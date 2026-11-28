@@ -1004,7 +1004,7 @@
     } catch (e) { /* storage full or blocked */ }
   }
   function showEventsUpdated(iso) {
-    var t = Date.parse(iso || ''), msg = 'Events refreshed once a day.';
+    var t = Date.parse(iso || ''), msg = 'Events refreshed once a week.';
     if (t) {
       var d = new Date(t), today = new Date();
       var when = d.toDateString() === today.toDateString() ? 'today' :
@@ -1061,7 +1061,7 @@
       if (!events.length) {
         if (shownCached) { $('events-count').textContent = $('events').children.length + ' upcoming'; return; }
         showEventsNote(evPlaces);
-        eventsEmpty(['No upcoming events found nearby yet.', 'Check back tomorrow.']); return;
+        eventsEmpty(['No upcoming events saved for your area yet.', 'Events are looked up once a week, so check back in a few days.']); return;
       }
       showEvents(evPlaces, events);
       showEventsUpdated(r.data.updated_at);

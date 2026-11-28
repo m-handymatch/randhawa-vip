@@ -2,7 +2,7 @@
 //
 // Source: Google Events results via SerpApi (engine=google_events).
 // SerpApi's free plan has 250 searches a month, so:
-//   - each city is looked up at most once every EVENTS_CACHE_HOURS (default 24) and saved in local_events_cache;
+//   - each city is looked up at most once every EVENTS_CACHE_HOURS (default 168 = weekly) and saved in local_events_cache;
 //   - once a city has saved events they are returned at once and refreshed in the background;
 //   - every SerpApi call first takes a slot from a monthly budget (EVENTS_MONTHLY_LIMIT, default 240);
 //     when the budget is used up, saved (older) results are shown instead.
@@ -12,7 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const CACHE_HOURS = Number(Deno.env.get("EVENTS_CACHE_HOURS") ?? "24");
+const CACHE_HOURS = Number(Deno.env.get("EVENTS_CACHE_HOURS") ?? "168");
 const MONTHLY_LIMIT = Number(Deno.env.get("EVENTS_MONTHLY_LIMIT") ?? "240");
 const MAX_RESULTS = 20;
 const RETRY_HOURS = 3;
