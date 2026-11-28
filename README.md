@@ -117,7 +117,7 @@ All loaded in the visitor's browser from free public sources (no keys), except h
 
 - **localconnect.site is the only address.** Member pages are `<name>.localconnect.site`; `www.localconnect.site` redirects to the bare domain. The admin page stays on mandeepsr.us.
 - **randhawa.vip is disconnected.** The Worker answers any other domain with a 404, and the Supabase functions no longer accept requests from it. The Worker and repo keep the name `randhawa-vip` (renaming the Worker would break the GitHub deploy link).
-- **Still private:** `SITE_IS_PUBLIC` in `src/worker.js` is `false`, so only the IPs in `LOCK_TO_IPS` (or the older `ALLOWED_IPS`) can open the site. Set it to `true` to open it to everyone.
+- **Public since Nov 28, 2026:** `SITE_IS_PUBLIC` in `src/worker.js` is `true`, so anyone can open localconnect.site. The admin page on mandeepsr.us stays locked to `ADMIN_IPS` (or `LOCK_TO_IPS`). Set `SITE_IS_PUBLIC` back to `false` to make the site private again.
 - Cloudflare for localconnect.site: Worker custom domains `localconnect.site` and `www.localconnect.site`, DNS `AAAA *` → `100::` proxied, Worker route `*.localconnect.site/*`. Leave the MX records alone (they carry the site's email).
 - Supabase (zip-zcta) → Authentication → URL Configuration: Site URL `https://localconnect.site`, Redirect URL `https://localconnect.site/**`.
 

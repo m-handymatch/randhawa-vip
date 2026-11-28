@@ -10,7 +10,7 @@
 // Needs a proxied DNS record for * and a Worker route for *.localconnect.site/* (see README).
 const PRIMARY = 'localconnect.site';
 // Set to true to open the site to everyone.
-const SITE_IS_PUBLIC = false;
+const SITE_IS_PUBLIC = true;
 
 function privatePage(ip) {
   const safeIp = String(ip || 'unknown').replace(/[^0-9a-fA-F:.]/g, '');
