@@ -83,8 +83,9 @@ const ADMIN_EVENTS = { admin_sign_in: 'ok', admin_sign_in_failed: 'failed' };
 
 function isPageLoad(request, url) {
   if (request.method !== 'GET' || STATIC_FILE.test(url.pathname)) return false;
+  // Browsers say what they're loading; scripts and bots usually don't, so count those too.
   const dest = request.headers.get('sec-fetch-dest');
-  return dest ? dest === 'document' : (request.headers.get('accept') || '').includes('text/html');
+  return dest ? dest === 'document' : true;
 }
 
 function geoOf(request) {
