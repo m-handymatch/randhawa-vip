@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=5">
+  <link rel="stylesheet" href="/admin/admin.css?v=6">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -62,6 +62,80 @@
         </div>
       </div>
       <div class="stats" id="stats"></div>
+    </section>
+
+    <section class="card access" aria-labelledby="acc-title">
+      <div class="card-head">
+        <h2 id="acc-title">People and access</h2>
+        <button type="button" class="btn-quiet" id="acc-refresh">Refresh</button>
+      </div>
+      <p class="muted">Every visit, blocked visit, sign-in attempt and new account, with IP address. Location is Cloudflare's estimate from the IP address (usually the internet provider's city and ZIP), not the member's home. Entries are kept for 180 days.</p>
+      <p class="acc-warn" id="acc-off" hidden>Logging isn't switched on yet: add the secret <code>LOG_KEY</code> to the Worker in Cloudflare. Until then only new accounts are recorded.</p>
+      <div class="stats" id="acc-stats"></div>
+      <div class="acc-tabs" role="tablist" aria-label="Access views">
+        <button type="button" role="tab" class="acc-tab" id="tab-members" aria-selected="true" aria-controls="acc-members">Members</button>
+        <button type="button" role="tab" class="acc-tab" id="tab-log" aria-selected="false" aria-controls="acc-log">Activity</button>
+        <button type="button" role="tab" class="acc-tab" id="tab-ips" aria-selected="false" aria-controls="acc-ips">By IP address</button>
+      </div>
+
+      <div id="acc-members" role="tabpanel" aria-labelledby="tab-members">
+        <div class="table-wrap">
+          <table class="acc-table">
+            <thead><tr><th scope="col">Member</th><th scope="col">Home ZIP</th><th scope="col">Joined</th><th scope="col">Last sign-in</th>
+              <th scope="col" class="num">Sign-ins</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Visits</th><th scope="col" class="num">Devices</th>
+              <th scope="col">Last seen from</th><th scope="col">Device</th></tr></thead>
+            <tbody id="acc-people"></tbody>
+          </table>
+        </div>
+        <p class="muted acc-empty" id="acc-people-empty" hidden>No members yet.</p>
+      </div>
+
+      <div id="acc-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+        <form class="acc-filters" id="acc-filter-form">
+          <label>Show
+            <select name="filter" id="acc-filter">
+              <option value="all">Everything</option>
+              <option value="failed">Failed and blocked only</option>
+              <option value="sign_ins">Sign-ins and passwords</option>
+              <option value="accounts">New accounts</option>
+              <option value="visits">Page visits</option>
+              <option value="blocked">Blocked visits</option>
+            </select>
+          </label>
+          <label class="grow">Search email, IP, city or ZIP
+            <input type="search" name="q" id="acc-search" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-quiet">Search</button>
+          <button type="button" class="btn-quiet" id="acc-clear">Clear</button>
+        </form>
+        <div class="table-wrap">
+          <table class="acc-table">
+            <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Who</th><th scope="col">IP address</th>
+              <th scope="col">Location (from IP)</th><th scope="col">Network</th><th scope="col">Device</th><th scope="col">Page</th><th scope="col">Detail</th></tr></thead>
+            <tbody id="acc-entries"></tbody>
+          </table>
+        </div>
+        <p class="muted acc-empty" id="acc-log-empty" hidden>Nothing matches.</p>
+        <button type="button" class="btn-quiet acc-more" id="acc-more" hidden>Show older</button>
+      </div>
+
+      <div id="acc-ips" role="tabpanel" aria-labelledby="tab-ips" hidden>
+        <form class="acc-filters">
+          <label>Period
+            <select id="acc-days"><option value="1">Last 24 hours</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="180">Last 180 days</option></select>
+          </label>
+        </form>
+        <div class="table-wrap">
+          <table class="acc-table">
+            <thead><tr><th scope="col">IP address</th><th scope="col">Location (from IP)</th><th scope="col">Network</th>
+              <th scope="col" class="num">Requests</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Blocked</th><th scope="col" class="num">Sign-ins</th>
+              <th scope="col">Emails used</th><th scope="col">First seen</th><th scope="col">Last seen</th></tr></thead>
+            <tbody id="acc-iplist"></tbody>
+          </table>
+        </div>
+        <p class="muted acc-empty" id="acc-ips-empty" hidden>No visits recorded in this period.</p>
+      </div>
+      <p class="hint" id="acc-hint" role="status"></p>
     </section>
 
     <div class="cols">
@@ -179,6 +253,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=5"></script>
+<script src="/admin/admin.js?v=6"></script>
 </body>
 </html>

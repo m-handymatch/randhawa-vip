@@ -6,6 +6,22 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var state = { user: null, profile: null, places: [] };
+
+  // Report sign-in events to the access log (the Worker adds IP address and location).
+  function track(event, fields, token) {
+    try {
+      fetch('/api/access', {
+        method: 'POST', keepalive: true,
+        headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}),
+        body: JSON.stringify(Object.assign({ event: event }, fields || {}))
+      }).catch(function () {});
+    } catch (e) { /* logging never blocks the page */ }
+  }
+  function withToken(fn) {
+    db.auth.getSession().then(function (r) { fn(r.data && r.data.session ? r.data.session.access_token : null); },
+      function () { fn(null); });
+  }
+
   // Shared with forum.js (the forum and personal pages).
   window.RV = { db: db, state: state };
 
@@ -148,11 +164,13 @@
       });
     }).then(function (r) {
       if (r.error) throw r.error;
+      track('sign_up', { email: email, detail: name + ' · ZIP ' + zip }, r.data.session && r.data.session.access_token);
       if (!r.data.session) {
         message(msg, 'Almost there. We sent a link to ' + email + '. Open it to confirm your email, then sign in.', 'ok');
         f.reset(); $('signup-zip-hint').textContent = '';
       }
     }).catch(function (err) {
+      track('sign_up_failed', { email: email, detail: (err && err.message) || 'unknown error' });
       message(msg, (err && err.message) || 'Something went wrong. Try again.', 'bad');
     }).finally(function () { btn.disabled = false; });
   });
@@ -161,8 +179,11 @@
     e.preventDefault();
     var f = e.target, msg = $('signin-message'), btn = f.querySelector('button');
     btn.disabled = true; message(msg, '');
-    db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value })
+    var tried = f.email.value.trim();
+    db.auth.signInWithPassword({ email: tried, password: f.password.value })
       .then(function (r) {
+        if (r.error) track('sign_in_failed', { email: tried, detail: r.error.message });
+        else track('sign_in', { email: tried }, r.data.session && r.data.session.access_token);
         if (r.error) {
           var text = /confirm/i.test(r.error.message) ? 'Confirm your email first: open the link we sent you.' : 'That email and password don’t match. Try again.';
           message(msg, text, 'bad');
@@ -171,7 +192,9 @@
       .finally(function () { btn.disabled = false; });
   });
 
-  $('signout').addEventListener('click', function () { db.auth.signOut(); });
+  $('signout').addEventListener('click', function () {
+    withToken(function (token) { track('sign_out', {}, token); db.auth.signOut(); });
+  });
 
   // ---------- Forgot / change password ----------
   $('forgot-form').addEventListener('submit', function (e) {
@@ -180,6 +203,7 @@
     if (!/^\S+@\S+\.\S+$/.test(email)) return message(msg, 'Enter the email you joined with.', 'bad');
     btn.disabled = true;
     db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' }).then(function (r) {
+      track('password_reset_requested', { email: email, detail: r.error ? r.error.message : null });
       if (r.error) return message(msg, r.error.message, 'bad');
       message(msg, 'If ' + email + ' has an account, a reset link is on its way. Open it on this device.', 'ok');
     }).finally(function () { btn.disabled = false; });
@@ -202,6 +226,7 @@
     btn.disabled = true;
     db.auth.updateUser({ password: f.password.value }).then(function (r) {
       if (r.error) return message(msg, r.error.message, 'bad');
+      withToken(function (token) { track('password_changed', {}, token); });
       message(msg, 'Saved. Use your new password next time you sign in.', 'ok');
       f.password.value = ''; f.confirm.value = '';
       setTimeout(function () { $('pw-dialog').close(); }, 1800);

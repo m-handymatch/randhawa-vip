@@ -9,6 +9,21 @@
   var $ = function (id) { return document.getElementById(id); };
   var ledger = [], editing = false;
 
+  // Report sign-in events to the access log (the Worker adds IP address and location).
+  function track(event, fields, token) {
+    try {
+      fetch('/api/access', {
+        method: 'POST', keepalive: true,
+        headers: Object.assign({ 'content-type': 'application/json' }, token ? { authorization: 'Bearer ' + token } : {}),
+        body: JSON.stringify(Object.assign({ event: event }, fields || {}))
+      }).catch(function () {});
+    } catch (e) { /* logging never blocks the page */ }
+  }
+  function withToken(fn) {
+    db.auth.getSession().then(function (r) { fn(r.data && r.data.session ? r.data.session.access_token : null); },
+      function () { fn(null); });
+  }
+
   function money(v) {
     if (v === null || v === undefined || v === '') return null;
     var n = Number(v);
@@ -370,6 +385,228 @@
     });
   }
 
+
+  // ---------- People and access ----------
+  var EVENTS = {
+    page_view: ['Visited', 'visit'], admin_page_view: ['Opened admin page', 'visit'],
+    blocked: ['Blocked (IP not allowed)', 'blocked'], admin_blocked: ['Admin page blocked', 'blocked'],
+    sign_in: ['Signed in', 'ok'], sign_in_failed: ['Sign-in failed', 'failed'],
+    admin_sign_in: ['Admin signed in', 'ok'], admin_sign_in_failed: ['Admin sign-in failed', 'failed'],
+    sign_up: ['Signed up', 'ok'], sign_up_failed: ['Sign-up failed', 'failed'], sign_out: ['Signed out', ''],
+    password_reset_requested: ['Password reset requested', ''], password_changed: ['Password changed', 'ok'],
+    account_created: ['Account created', 'ok'], email_confirmed: ['Email confirmed', 'ok']
+  };
+  var acc = { lastId: null, filter: 'all', q: '' };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
+  }
+  function td(content, cls) {
+    var c = el('td', cls);
+    (Array.isArray(content) ? content : [content]).forEach(function (x) {
+      if (x === null || x === undefined || x === '') return;
+      c.append(typeof x === 'string' || typeof x === 'number' ? document.createTextNode(String(x)) : x);
+    });
+    if (!c.childNodes.length) c.append(el('span', 'dash', '—'));
+    return c;
+  }
+  function when(t) {
+    if (!t) return '';
+    var d = new Date(t);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }) +
+      ', ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  }
+  function ago(t) {
+    if (!t) return '';
+    var m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60); if (h < 48) return h + ' h ago';
+    return Math.round(h / 24) + ' days ago';
+  }
+  // "Chrome on Windows", "Safari on iPhone" from a user-agent string.
+  function device(ua) {
+    if (!ua) return '';
+    var b = /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' :
+      /Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' :
+      /curl|wget|python|bot|crawl|spider/i.test(ua) ? 'Script/bot' : 'Other browser';
+    var o = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' :
+      /Windows/.test(ua) ? 'Windows' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : '';
+    return o ? b + ' on ' + o : b;
+  }
+  function place(r, prefix) {
+    prefix = prefix || '';
+    var city = r[prefix + 'city'], region = r[prefix + 'region'], postal = r[prefix + 'postal'], country = r[prefix + 'country'];
+    var parts = [city, [region, postal].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    if (country && country !== 'US') parts = [parts, country].filter(Boolean).join(' · ');
+    return parts;
+  }
+  function ipLink(ip) {
+    var b = el('button', 'linkbtn acc-ip', ip);
+    b.type = 'button'; b.title = 'Show all activity from this IP address';
+    b.addEventListener('click', function (e) { e.stopPropagation(); showLog('all', ip); });
+    return b;
+  }
+  function tag(text, warn) { return el('span', 'acc-tag' + (warn ? ' warn' : ''), text); }
+
+  function loadAccessSummary() {
+    return db.rpc('admin_access_summary').then(function (r) {
+      var s = r.data; if (!s) return;
+      var box = $('acc-stats'); box.innerHTML = '';
+      var failed = stat('Failed sign-ins, 7 days', s.failed_7d.toLocaleString());
+      if (s.failed_7d > 0) failed.classList.add('alert');
+      box.append(
+        stat('Members (' + s.new_7d + ' new this week' + (s.unconfirmed ? ', ' + s.unconfirmed + ' unconfirmed' : '') + ')', s.members.toLocaleString()),
+        stat('Sign-ins, 7 days', s.sign_ins_7d.toLocaleString()),
+        failed,
+        stat('Blocked visits, 7 days', s.blocked_7d.toLocaleString()),
+        stat('Page visits, 7 days', s.visits_7d.toLocaleString()),
+        stat('Different IP addresses, 7 days', s.ips_7d.toLocaleString())
+      );
+      // The admin page itself is logged on load, so no recent entry means LOG_KEY isn't set.
+      var recent = s.last_logged && Date.now() - new Date(s.last_logged).getTime() < 3600000;
+      $('acc-off').hidden = !!recent;
+    });
+  }
+
+  function loadPeople() {
+    return db.rpc('admin_people').then(function (r) {
+      var rows = r.data || [], body = $('acc-people');
+      body.innerHTML = '';
+      $('acc-people-empty').hidden = rows.length > 0;
+      rows.forEach(function (p) {
+        var tr = el('tr', 'click');
+        tr.title = 'Show this member’s activity';
+        tr.addEventListener('click', function () { showLog('all', p.email); });
+        var who = [el('div', 'acc-who', p.display_name || '(no name)')];
+        if (p.is_admin) who[0].append(tag('admin'));
+        if (!p.email_confirmed_at) who[0].append(tag('unconfirmed', true));
+        who.push(el('div', 'acc-sub', p.email));
+        if (p.has_page) {
+          var a = el('a', 'acc-sub', p.has_page + '.localconnect.site');
+          a.href = 'https://' + p.has_page + '.localconnect.site'; a.target = '_blank'; a.rel = 'noopener';
+          a.addEventListener('click', function (e) { e.stopPropagation(); });
+          who.push(el('div')); who[who.length - 1].append(a);
+        }
+        var seen = [];
+        if (p.last_ip) {
+          seen.push(ipLink(p.last_ip));
+          seen.push(el('div', 'acc-sub', place(p, 'last_')));
+          if (p.last_seen) seen.push(el('div', 'acc-sub', ago(p.last_seen)));
+        }
+        tr.append(
+          td(who),
+          td([p.zip || '', p.zip_place ? el('div', 'acc-sub', p.zip_place) : '']),
+          td([when(p.created_at)], 'acc-when'),
+          td(p.last_sign_in_at ? [when(p.last_sign_in_at), el('div', 'acc-sub', ago(p.last_sign_in_at))] : '', 'acc-when'),
+          td(String(p.sign_ins), 'num'),
+          td(p.failed > 0 ? el('span', 'acc-bad', String(p.failed)) : '0', 'num'),
+          td(String(p.visits), 'num'),
+          td(String(p.devices), 'num'),
+          td(seen),
+          td([device(p.last_user_agent), p.last_network ? el('div', 'acc-sub', p.last_network) : ''])
+        );
+        body.append(tr);
+      });
+    });
+  }
+
+  function loadLog(more) {
+    if (!more) acc.lastId = null;
+    return db.rpc('admin_access_log', { p_limit: 100, p_before: acc.lastId, p_filter: acc.filter, p_search: acc.q || null })
+      .then(function (r) {
+        var rows = r.data || [], body = $('acc-entries');
+        if (r.error) { $('acc-hint').textContent = r.error.message; return; }
+        if (!more) body.innerHTML = '';
+        rows.forEach(function (e) {
+          var ev = EVENTS[e.event] || [e.event, ''];
+          var tr = el('tr');
+          var loc = [];
+          if (place(e)) loc.push(place(e));
+          if (e.latitude && e.longitude) {
+            var m = el('a', 'acc-map', 'map');
+            m.href = 'https://www.openstreetmap.org/?mlat=' + e.latitude + '&mlon=' + e.longitude + '#map=11/' + e.latitude + '/' + e.longitude;
+            m.target = '_blank'; m.rel = 'noopener'; loc.push(' '); loc.push(m);
+          }
+          if (e.timezone) loc.push(el('div', 'acc-sub', e.timezone));
+          tr.append(
+            td([when(e.at), el('div', 'acc-sub', ago(e.at))], 'acc-when'),
+            td(el('span', 'acc-ev ' + ev[1], ev[0])),
+            td(e.email || ''),
+            td(e.ip ? ipLink(e.ip) : ''),
+            td(loc),
+            td([e.network || '', e.asn ? el('div', 'acc-sub', 'AS' + e.asn) : '']),
+            td(e.user_agent ? (function () { var d = el('span', null, device(e.user_agent)); d.title = e.user_agent; return d; })() : ''),
+            td(e.path === '/api/access' ? e.host : e.host ? (e.host === 'localconnect.site' ? '' : e.host) + (e.path || '') : ''),
+            td(e.detail || '')
+          );
+          body.append(tr);
+          acc.lastId = e.id;
+        });
+        $('acc-log-empty').hidden = more || rows.length > 0;
+        $('acc-more').hidden = rows.length < 100;
+      });
+  }
+
+  function loadIps() {
+    return db.rpc('admin_access_ips', { p_days: Number($('acc-days').value) }).then(function (r) {
+      var rows = r.data || [], body = $('acc-iplist');
+      body.innerHTML = '';
+      $('acc-ips-empty').hidden = rows.length > 0;
+      rows.forEach(function (x) {
+        var tr = el('tr', 'click');
+        tr.title = 'Show all activity from this IP address';
+        tr.addEventListener('click', function () { showLog('all', x.ip); });
+        tr.append(
+          td(el('span', 'acc-ip', x.ip)),
+          td(place(x)),
+          td(x.network || ''),
+          td(String(x.attempts), 'num'),
+          td(x.failed > 0 ? el('span', 'acc-bad', String(x.failed)) : '0', 'num'),
+          td(x.blocked > 0 ? el('span', 'acc-bad', String(x.blocked)) : '0', 'num'),
+          td(String(x.sign_ins), 'num'),
+          td((x.emails || []).map(function (m, i) { return el('div', i ? 'acc-sub' : null, m); })),
+          td(when(x.first_seen), 'acc-when'),
+          td([when(x.last_seen), el('div', 'acc-sub', ago(x.last_seen))], 'acc-when')
+        );
+        body.append(tr);
+      });
+    });
+  }
+
+  function selectTab(name) {
+    ['members', 'log', 'ips'].forEach(function (t) {
+      var on = t === name;
+      $('tab-' + t).setAttribute('aria-selected', String(on));
+      $('acc-' + t).hidden = !on;
+    });
+  }
+  function showLog(filter, q) {
+    acc.filter = filter; acc.q = q || '';
+    $('acc-filter').value = filter; $('acc-search').value = acc.q;
+    selectTab('log');
+    loadLog(false);
+    $('acc-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function loadAccess() {
+    $('acc-hint').textContent = '';
+    return Promise.all([loadAccessSummary(), loadPeople(), loadLog(false), loadIps()]).catch(function (err) {
+      $('acc-hint').textContent = 'Couldn’t load access data: ' + ((err && err.message) || err);
+    });
+  }
+
+  $('tab-members').addEventListener('click', function () { selectTab('members'); });
+  $('tab-log').addEventListener('click', function () { selectTab('log'); });
+  $('tab-ips').addEventListener('click', function () { selectTab('ips'); });
+  $('acc-refresh').addEventListener('click', loadAccess);
+  $('acc-filter').addEventListener('change', function () { acc.filter = this.value; loadLog(false); });
+  $('acc-filter-form').addEventListener('submit', function (e) { e.preventDefault(); acc.q = $('acc-search').value.trim(); loadLog(false); });
+  $('acc-clear').addEventListener('click', function () { showLog('all', ''); });
+  $('acc-more').addEventListener('click', function () { loadLog(true); });
+  $('acc-days').addEventListener('change', loadIps);
+
   function start() {
     $('loading').hidden = false;
     db.rpc('am_i_admin').then(function (r) {
@@ -378,7 +615,7 @@
       $('app').hidden = false;
       return Promise.all([
         db.from('admin_ledger').select('*').order('sort').then(function (res) { ledger = res.data || []; renderLedger(); }),
-        loadNext(), loadStats(), loadMoney(), loadInvoices(), setupPaypal()
+        loadNext(), loadStats(), loadMoney(), loadInvoices(), setupPaypal(), loadAccess()
       ]);
     });
   }
@@ -395,8 +632,10 @@
     e.preventDefault();
     var f = e.target;
     $('signin-hint').textContent = 'Signing in…';
-    db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }).then(function (r) {
-      if (r.error) { $('signin-hint').textContent = r.error.message; return; }
+    var tried = f.email.value.trim();
+    db.auth.signInWithPassword({ email: tried, password: f.password.value }).then(function (r) {
+      if (r.error) { track('admin_sign_in_failed', { email: tried, detail: r.error.message }); $('signin-hint').textContent = r.error.message; return; }
+      track('admin_sign_in', { email: tried }, r.data.session && r.data.session.access_token);
       f.password.value = '';
     });
   });
@@ -418,6 +657,7 @@
     $('signin').hidden = false; $('who').hidden = true;
     $('app').hidden = true; $('not-admin').hidden = true; $('loading').hidden = true;
     ledger = []; $('ledger').innerHTML = ''; $('next').innerHTML = ''; $('stats').innerHTML = ''; $('money-list').innerHTML = ''; $('inv-list').innerHTML = '';
+    $('acc-stats').innerHTML = ''; $('acc-people').innerHTML = ''; $('acc-entries').innerHTML = ''; $('acc-iplist').innerHTML = '';
   }
   db.auth.onAuthStateChange(function (_e, session) {
     var id = session ? session.user.id : null;

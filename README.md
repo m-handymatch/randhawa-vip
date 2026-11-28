@@ -145,3 +145,11 @@ Don't send cold email to this list through Resend (its policy forbids unsolicite
 
 To set it up: Cloudflare → Workers & Pages → randhawa-vip → Settings → Domains & Routes → Add → Custom domain → `mandeepsr.us` (and `www.mandeepsr.us`).
 Costs can be edited on the page ("Edit costs"); "Next up" items can be ticked off there.
+
+## Access log (admin page → People and access)
+
+The Worker records page visits, blocked visits (IP not on the allowlist) and sign-in events in `public.access_log`, with the visitor's IP address and Cloudflare's IP-based location (city, region, ZIP, country, network) and browser. The sign-in, sign-up, sign-out and password forms report each attempt to `POST /api/access`; database triggers add "account created" and "email confirmed". Entries older than 180 days are deleted whenever the admin page loads.
+
+- **Switch it on:** add the secret `LOG_KEY` to the Worker in Cloudflare (Settings → Variables and Secrets). The database only accepts entries signed with that key (its SHA-256 is stored in `private.app_settings`). Without it, nothing is logged and the site works as before.
+- **Read it:** only admins, through `admin_access_summary()`, `admin_people()`, `admin_access_log()` and `admin_access_ips()`. SQL in `supabase/access_log.sql`.
+- Location comes from the IP address, so it's the internet provider's area, not the member's home. The privacy page says what's logged.

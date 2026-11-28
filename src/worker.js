@@ -69,18 +69,82 @@ export function isAllowed(visitorIp, allowedList) {
   return rules.some((match) => match(visitor));
 }
 
+// ---------- Access log ----------
+// Visits, blocked visits and sign-in events go to public.access_log in Supabase (read on the
+// admin page). Needs the secret LOG_KEY in Cloudflare (Settings -> Variables and Secrets);
+// without it nothing is logged and the site works as before.
+const SUPABASE_URL = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN'; // public key
+const STATIC_FILE = /\.(css|js|mjs|map|png|jpe?g|gif|webp|svg|ico|woff2?|ttf|json|txt|xml|webmanifest)$/i;
+// Events the pages may report through POST /api/access, and their outcome.
+const SITE_EVENTS = { sign_in: 'ok', sign_in_failed: 'failed', sign_up: 'ok', sign_up_failed: 'failed',
+  sign_out: 'ok', password_reset_requested: 'ok', password_changed: 'ok' };
+const ADMIN_EVENTS = { admin_sign_in: 'ok', admin_sign_in_failed: 'failed' };
+
+function isPageLoad(request, url) {
+  if (request.method !== 'GET' || STATIC_FILE.test(url.pathname)) return false;
+  const dest = request.headers.get('sec-fetch-dest');
+  return dest ? dest === 'document' : (request.headers.get('accept') || '').includes('text/html');
+}
+
+function geoOf(request) {
+  const cf = request.cf || {};
+  return { country: cf.country, region: cf.region, city: cf.city, postal: cf.postalCode,
+    latitude: cf.latitude, longitude: cf.longitude, timezone: cf.timezone,
+    asn: cf.asn, network: cf.asOrganization };
+}
+
+export function logAccess(env, ctx, request, event, outcome, extra = {}) {
+  if (!env.LOG_KEY) return;
+  const url = new URL(request.url);
+  const body = {
+    p_key: env.LOG_KEY, p_event: event, p_outcome: outcome || 'ok', p_email: extra.email || null,
+    p_ip: request.headers.get('CF-Connecting-IP'), p_geo: geoOf(request),
+    p_user_agent: request.headers.get('user-agent'), p_host: url.hostname, p_path: url.pathname,
+    p_referer: request.headers.get('referer'), p_detail: extra.detail || null,
+  };
+  const send = (token) => fetch(SUPABASE_URL + '/rest/v1/rpc/log_access', {
+    method: 'POST',
+    headers: Object.assign({ apikey: SUPABASE_KEY, 'content-type': 'application/json' },
+      token ? { authorization: 'Bearer ' + token } : {}),
+    body: JSON.stringify(body),
+  });
+  // With the member's sign-in token the entry is tied to their account; if the token
+  // is no longer valid, log it without one.
+  const job = send(extra.token).then((res) => (res.status === 401 && extra.token ? send(null) : res))
+    .catch(() => {});
+  if (ctx && ctx.waitUntil) ctx.waitUntil(job);
+}
+
+// POST /api/access {event, email?, detail?}: sign-in events reported by the page.
+async function accessEndpoint(request, env, ctx, allowed) {
+  if (request.method !== 'POST') return new Response('Use POST', { status: 405 });
+  let data = {};
+  try { data = await request.json(); } catch (e) { /* empty body */ }
+  const event = String(data.event || '');
+  if (!Object.prototype.hasOwnProperty.call(allowed, event)) return new Response('Unknown event', { status: 400 });
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '') || null;
+  logAccess(env, ctx, request, event, allowed[event], {
+    email: typeof data.email === 'string' ? data.email.slice(0, 254) : null,
+    detail: typeof data.detail === 'string' ? data.detail.slice(0, 300) : null,
+    token,
+  });
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } });
+}
+
 // Admin page: mandeepsr.us shows /admin/ and is always locked to ADMIN_IPS
 // (or LOCK_TO_IPS / ALLOWED_IPS), even once the main site is public.
 const ADMIN_HOSTS = ['mandeepsr.us', 'www.mandeepsr.us'];
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const adminUrl = new URL(request.url);
     const adminHost = adminUrl.hostname.toLowerCase();
     if (ADMIN_HOSTS.includes(adminHost)) {
       const adminLock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || env.ALLOWED_IPS || '').trim();
       if (adminLock === '*' || !isAllowed(visitorIp, adminLock)) {
+        if (!STATIC_FILE.test(adminUrl.pathname)) logAccess(env, ctx, request, 'admin_blocked', 'blocked');
         return new Response(privatePage(visitorIp), {
           status: 403,
           headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
@@ -90,6 +154,8 @@ export default {
         adminUrl.hostname = adminHost.slice(4);
         return Response.redirect(adminUrl.toString(), 301);
       }
+      if (adminUrl.pathname === '/api/access') return accessEndpoint(request, env, ctx, ADMIN_EVENTS);
+      if (adminUrl.pathname === '/' && isPageLoad(request, adminUrl)) logAccess(env, ctx, request, 'admin_page_view', 'ok');
       // "/" is the admin page; shared styles/scripts/fonts come from the site's assets.
       const path = adminUrl.pathname === '/' ? '/admin/index.html' : adminUrl.pathname;
       const res = await env.ASSETS.fetch(new Request(new URL(path, adminUrl), request));
@@ -113,6 +179,7 @@ export default {
     // A few public files stay reachable while the site is private (PayPal loads the invoice logo).
     const PUBLIC_FILES = ['/assets/invoice-logo.png'];
     if (!SITE_IS_PUBLIC && !PUBLIC_FILES.includes(new URL(request.url).pathname) && !isAllowed(visitorIp, lock)) {
+      if (!STATIC_FILE.test(adminUrl.pathname)) logAccess(env, ctx, request, 'blocked', 'blocked');
       return new Response(privatePage(visitorIp), {
         status: 403,
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
@@ -127,6 +194,8 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    if (url.pathname === '/api/access') return accessEndpoint(request, env, ctx, SITE_EVENTS);
+    if (isPageLoad(request, url)) logAccess(env, ctx, request, 'page_view', 'ok');
     // <name>.localconnect.site: the member's page. Other paths (styles, scripts, images) are shared.
     const sub = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
     if (sub && (url.pathname === '/' || url.pathname === '/index.html')) {
