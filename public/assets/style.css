@@ -1349,3 +1349,5 @@ img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9;
 .panel-health .panel-head .wd-hero .note { font-size: 15px; line-height: 1.4; }
 @media (min-width: 1100px) { .panel-health .panel-head .wd-hero .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (max-width: 600px) { .panel-health .panel-head { padding: 14px 16px 12px; } }
+/* Center the icon row in the space between the date and the AI badge */
+@media (min-width: 601px) { .panel-health .panel-head h2 .wd-art { margin-left: auto; margin-right: 0; } .panel-health .panel-head h2 .wd-badge { margin-left: auto; } }
