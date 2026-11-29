@@ -1308,3 +1308,7 @@ button.sale-btn { width: 100%; }
 /* Digest title now lives in the panel header */
 .panel-health .panel-head h2 .wd-date { font-family: var(--body); letter-spacing: 0; font-size: 14px; font-weight: 700; color: #9D174D; background: rgba(255,255,255,.7); border: 1px solid #F5D0E6; border-radius: 999px; padding: 3px 10px; }
 .panel-health .panel-head h2 .wd-date:empty { display: none; }
+/* Wellness photo */
+.wd-hero picture { flex: none; display: block; }
+img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+@media (max-width: 600px) { .wd-hero picture, img.wd-scene { width: 100%; max-width: 360px; } }

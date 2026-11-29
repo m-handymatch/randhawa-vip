@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129w">
+  <link rel="stylesheet" href="assets/style.css?v=20261129x">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -302,58 +302,7 @@
           <header class="panel-head">
             <h2 id="health-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></span>Today’s wellness digest<span class="wd-date" id="wd-date"></span></h2>
             <div class="wd-hero">
-              <svg class="wd-scene" viewBox="0 0 240 132" role="img" aria-label="Dumbbells, a towel, an apple and a water bottle on a wooden table">
-                <defs>
-                  <linearGradient id="ws-wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ED3C9"/><stop offset="1" stop-color="#1A8F95"/></linearGradient>
-                  <radialGradient id="ws-glow" cx="30%" cy="25%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-                  <linearGradient id="ws-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D89B63"/><stop offset="1" stop-color="#A86A3B"/></linearGradient>
-                  <linearGradient id="ws-bottle" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E0F7FF" stop-opacity=".95"/><stop offset=".5" stop-color="#BDEBFA" stop-opacity=".75"/><stop offset="1" stop-color="#8FD3EE" stop-opacity=".9"/></linearGradient>
-                  <linearGradient id="ws-bell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F15B5B"/><stop offset="1" stop-color="#B91C1C"/></linearGradient>
-                  <radialGradient id="ws-apple" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#C7E85B"/><stop offset="1" stop-color="#5E9E1E"/></radialGradient>
-                  <clipPath id="ws-clip"><rect width="240" height="132" rx="16"/></clipPath>
-                </defs>
-                <g clip-path="url(#ws-clip)">
-                  <rect width="240" height="132" fill="url(#ws-wall)"/>
-                  <rect width="240" height="132" fill="url(#ws-glow)"/>
-                  <!-- table -->
-                  <rect y="96" width="240" height="36" fill="url(#ws-wood)"/>
-                  <path d="M0 96h240" stroke="#E9B884" stroke-width="2"/>
-                  <path d="M0 108h240M0 120h240" stroke="#9A5F33" stroke-opacity=".35" stroke-width="1.2"/>
-                  <path d="M60 96v12M150 108v12M200 96v12M30 120v12" stroke="#9A5F33" stroke-opacity=".35" stroke-width="1.2"/>
-                  <!-- towel -->
-                  <path d="M58 82h58c4 0 6 3 6 7v8H52v-8c0-4 2-7 6-7z" fill="#34B27A"/>
-                  <path d="M54 90h66" stroke="#7FD9AE" stroke-width="2.5"/>
-                  <!-- dumbbells -->
-                  <g>
-                    <rect x="38" y="70" width="12" height="20" rx="4" fill="url(#ws-bell)"/>
-                    <rect x="78" y="70" width="12" height="20" rx="4" fill="url(#ws-bell)"/>
-                    <rect x="49" y="77" width="30" height="6" rx="3" fill="#D63A3A"/>
-<g transform="translate(0 6)">
-                    <rect x="62" y="56" width="12" height="20" rx="4" fill="url(#ws-bell)" transform="rotate(-8 68 66)"/>
-                    <rect x="102" y="54" width="12" height="20" rx="4" fill="url(#ws-bell)" transform="rotate(-8 108 64)"/>
-                    <rect x="73" y="60" width="30" height="6" rx="3" fill="#D63A3A" transform="rotate(-8 88 63)"/>
-                    </g>
-                  </g>
-                  <!-- apple -->
-                  <circle cx="138" cy="86" r="13" fill="url(#ws-apple)"/>
-                  <path d="M138 74c0-4 1-6 3-8" stroke="#6B4423" stroke-width="2" fill="none" stroke-linecap="round"/>
-                  <path d="M141 70c4-3 8-2 9 0-3 3-7 3-9 0z" fill="#3F8F2A"/>
-                  <ellipse cx="133" cy="81" rx="4" ry="2.5" fill="#fff" opacity=".35"/>
-                  <!-- water bottle -->
-                  <rect x="171" y="20" width="16" height="9" rx="2" fill="#F3F4F6"/>
-                  <rect x="169" y="28" width="20" height="5" rx="1.5" fill="#E5E7EB"/>
-                  <path d="M167 38c0-3 2-5 5-5h14c3 0 5 2 5 5v58c0 2-1.5 3-3.5 3h-17c-2 0-3.5-1-3.5-3z" fill="url(#ws-bottle)" stroke="#9BD5EA" stroke-width="1"/>
-                  <rect x="167" y="56" width="24" height="16" fill="#38BDF8" opacity=".35"/>
-                  <path d="M172 42v48" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
-                  <!-- sneaker -->
-                  <path d="M198 84c6-1 10-6 14-6 3 0 4 3 8 4 6 1 14 3 17 7v6h-41c-3 0-3-11 2-11z" fill="#E5E7EB"/>
-                  <path d="M196 92h44v4h-44z" fill="#9CA3AF"/>
-                  <path d="M206 82l4 4M210 80l4 4M214 80l3 4" stroke="#6B7280" stroke-width="1.4" stroke-linecap="round"/>
-                  <!-- leaves -->
-                  <path d="M14 70c10-2 18 4 20 14-10 2-18-4-20-14z" fill="#2F9E6A" opacity=".85"/>
-                  <path d="M20 90c4-12 14-18 24-16-4 11-14 17-24 16z" fill="#46B97F" opacity=".85"/>
-                </g>
-              </svg>
+              <picture><source srcset="/assets/img/wellness.webp" type="image/webp"><img class="wd-scene" src="/assets/img/wellness.jpg" width="640" height="360" alt="What is Health &amp; Wellness? Dumbbells, a towel, an apple, a water bottle and sneakers on a wooden table"></picture>
               <p class="note wd-lead" id="wd-lead">Today’s health news in brief, summarized for you by AI.</p>
             </div>
             <span class="wd-badge" aria-label="AI summary"><span aria-hidden="true">✨</span> AI summary</span>
