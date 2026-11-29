@@ -21,6 +21,17 @@ function privatePage(ip) {
     'If this is you, add it to LOCK_TO_IPS in Cloudflare.</p></div></body>';
 }
 
+// localconnect.site (and member pages) only open for visitors in these countries, as Cloudflare
+// sees them. US territories count as the US. Addresses in ADMIN_IPS always get in.
+const ALLOWED_COUNTRIES = ['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'IN'];
+
+function countryPage() {
+  return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>localconnect.site</title><body style="font:18px/1.5 system-ui,sans-serif;background:#EEF3EF;color:#14284B;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px">' +
+    '<div><p style="font-size:22px;font-weight:700;margin:0 0 8px">localconnect.site</p>' +
+    '<p style="margin:0">This site is available in the United States and India.</p></div></body></html>';
+}
+
 // IP address -> { v: 4|6, n: BigInt }, or null if not an IP.
 function parseIp(ip) {
   ip = ip.trim();
@@ -182,6 +193,17 @@ export default {
     if (!SITE_IS_PUBLIC && !PUBLIC_FILES.includes(new URL(request.url).pathname) && !isAllowed(visitorIp, lock)) {
       if (!STATIC_FILE.test(adminUrl.pathname)) logAccess(env, ctx, request, 'blocked', 'blocked');
       return new Response(privatePage(visitorIp), {
+        status: 403,
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+      });
+    }
+    const country = String((request.cf && request.cf.country) || '').toUpperCase();
+    if (!ALLOWED_COUNTRIES.includes(country) && !PUBLIC_FILES.includes(adminUrl.pathname)
+        && !isAllowed(visitorIp, String(env.ADMIN_IPS || '').trim())) {
+      if (isPageLoad(request, adminUrl)) {
+        logAccess(env, ctx, request, 'blocked', 'blocked', { detail: 'Country not allowed: ' + (country || 'unknown') });
+      }
+      return new Response(countryPage(), {
         status: 403,
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
       });

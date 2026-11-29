@@ -389,7 +389,7 @@
   // ---------- People and access ----------
   var EVENTS = {
     page_view: ['Visited', 'visit'], admin_page_view: ['Opened admin page', 'visit'],
-    blocked: ['Blocked (IP not allowed)', 'blocked'], admin_blocked: ['Admin page blocked', 'blocked'],
+    blocked: ['Blocked (IP or country not allowed)', 'blocked'], admin_blocked: ['Admin page blocked', 'blocked'],
     sign_in: ['Signed in', 'ok'], sign_in_failed: ['Sign-in failed', 'failed'],
     admin_sign_in: ['Admin signed in', 'ok'], admin_sign_in_failed: ['Admin sign-in failed', 'failed'],
     sign_up: ['Signed up', 'ok'], sign_up_failed: ['Sign-up failed', 'failed'], sign_out: ['Signed out', ''],

@@ -163,3 +163,7 @@ Members can tick "I'm a real estate agent" in **Your page** (brokerage and licen
 - SQL: `supabase/agent_pages.sql` (migration `agent_pages`).
 - **Stats tab** (agents): `public.my_page_stats(days)` counts visits to the member's own page from `access_log`, without bots or the member's own visits.
 - **Market snapshot** on agent pages: `scripts/market.py` (workflow "Refresh market snapshot", monthly on the 20th and whenever the script changes) writes `public/data/market/<ZIP prefix>.json` from Zillow Research: ZIP home values for 25 months and rent; metro days to pending, homes for sale and Market Heat Index. Agents pick up to 3 ZIPs in Your page; until the data exists the page falls back to `data/home-values/`.
+
+## Countries (Nov 28)
+
+localconnect.site and every member page only open for visitors Cloudflare places in the **United States (including its territories) or India** (`ALLOWED_COUNTRIES` in `src/worker.js`). Everyone else gets a short "available in the United States and India" page, and the visit is logged as `blocked` with the country. Addresses in `ADMIN_IPS` always get in. The admin site (mandeepsr.us) keeps its own IP lock.
