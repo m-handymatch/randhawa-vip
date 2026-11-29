@@ -802,12 +802,33 @@
     return a;
   }
 
+  // City names under a box's title: each one jumps to that city's row of links in the box.
+  function cityJump(note, cities, list, fallback) {
+    note.innerHTML = '';
+    note.removeAttribute('data-full'); note.removeAttribute('tabindex'); note.removeAttribute('aria-label');
+    note.classList.toggle('city-jump', cities.length > 0);
+    if (!cities.length) { note.textContent = fallback; return; }
+    note.appendChild(document.createTextNode('From '));
+    cities.forEach(function (c, i) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'city-chip'; b.textContent = c.city;
+      b.setAttribute('aria-label', 'Go to ' + c.city + ' links');
+      b.addEventListener('click', function () {
+        var row = list.children[i]; if (!row) return;
+        var body = list.closest('.panel-body') || list.parentNode;
+        body.scrollTo({ top: row.offsetTop - list.offsetTop, behavior: 'smooth' });
+        [].forEach.call(list.children, function (x) { x.classList.remove('is-flash'); });
+        void row.offsetWidth; row.classList.add('is-flash');
+        var first = row.querySelector('a'); if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 350);
+      });
+      note.appendChild(b);
+    });
+  }
+
   // ---------- Garage & estate sales: links to each site's own listings ----------
   function renderSales(cities) {
     var list = $('sales-list'); list.innerHTML = '';
-    var names = cities.map(function (c) { return c.city; });
-    $('sales-note').textContent = names.length ? 'From ' + listJoin(names) + '.' : 'This week\u2019s sales on each site.';
-    fullNote($('sales-note'));
+    cityJump($('sales-note'), cities, list, 'This week\u2019s sales on each site.');
     cities.forEach(function (c) {
       var li = document.createElement('li'); li.className = 'oh-row';
       var name = document.createElement('span'); name.className = 'oh-city'; name.textContent = c.city;
@@ -1001,6 +1022,7 @@
         li.append(name, links);
         list.appendChild(li);
       });
+      cityJump($('oh-note'), cities, list, 'Home values and open-house links.');
       renderSales(cities);
       renderMarkets(cities);
       return homeValues(cities[0].st).then(function (hv) {

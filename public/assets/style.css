@@ -436,11 +436,11 @@ input:focus { box-shadow: 0 0 0 3px #BFE3C9; border-color: var(--forest); }
 .panel-sales .panel-icon { background: #C7782A; }
 .panel-sales .oh-link { border-color: #E2B98C; color: #8A4E12; }
 .panel-sales .oh-link:hover { background: #FBEBD8; border-color: #C7782A; }
-/* Right column: Garage & estate sales on top, Open houses below, together as tall as the other boxes */
+/* Right column: Open houses on top, Garage & estate sales below, together as tall as the other boxes */
 .panel-stack { display: flex; flex-direction: column; gap: 20px; height: 760px; min-width: 0; }
 .panel-stack .panel { height: auto; min-height: 0; }
-.panel-stack .panel-sales { flex: 0 0 320px; }
-.panel-stack .panel-homes { flex: 1 1 auto; }
+.panel-stack .panel-homes { flex: 1.25 1 0; }
+.panel-stack .panel-sales { flex: 1 1 0; }
 .panel-head { border-bottom: 1px solid var(--line); background: linear-gradient(#fff, #FBFCFB); }
 .panel-head h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; }
 .panel-head .note { margin-left: 42px; }
@@ -1035,3 +1035,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
   .mk-value { font-size: 32px; }
   .mk-side { text-align: left; }
 }
+
+/* City names under the Open houses and Garage & estate sales titles: tap one to jump to its links */
+.panel-head .note.city-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: 0; margin-top: 8px; white-space: normal; overflow: visible; }
+.city-chip { min-height: 26px; padding: 1px 9px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.city-chip:hover { border-color: var(--forest); background: var(--lime); }
+.city-chip:focus-visible { outline: 3px solid var(--marigold); outline-offset: 1px; }
+.panel-sales .city-chip:hover { border-color: #C7782A; background: #FBEBD8; }
+.oh-row.is-flash { animation: row-flash 1.6s ease-out; }
+@keyframes row-flash { 0%, 30% { background: #FFF3C4; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .oh-row.is-flash { animation: none; background: #FFF3C4; } }
