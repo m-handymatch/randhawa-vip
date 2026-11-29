@@ -840,13 +840,14 @@
       var li = document.createElement('li');
       var a = document.createElement('a'); a.className = 'sale-btn'; a.href = href; a.target = '_blank'; a.rel = 'noopener';
       var t = document.createElement('span'); t.className = 'sale-btn-title'; t.textContent = title;
-      var s2 = document.createElement('span'); s2.className = 'sale-btn-sub'; s2.textContent = sub;
-      a.append(t, s2); li.appendChild(a);
+      a.appendChild(t);
+      if (sub) { var s2 = document.createElement('span'); s2.className = 'sale-btn-sub'; s2.textContent = sub; a.appendChild(s2); }
+      li.appendChild(a);
       return li;
     }
     list.className = 'sale-btns';
     list.append(
-      bigLink(garage, 'Garage sales', 'Search ' + (cities.length > 1 ? 'all ' + cities.length + ' towns' : home.city)),
+      bigLink(garage, 'Garage sales'),
       bigLink(estate, 'Estate sales', 'EstateSales.net near ' + home.city)
     );
   }

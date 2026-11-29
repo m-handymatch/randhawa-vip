@@ -1055,7 +1055,7 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 
 /* Garage & estate sales: two big buttons */
 .sale-btns { list-style: none; margin: 0; padding: 12px 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.sale-btn { display: grid; gap: 2px; height: 100%; padding: 12px 14px; border: 2px solid #E2B98C; border-radius: 14px; background: #fff; color: #8A4E12; text-decoration: none; text-align: center; transition: background .15s, border-color .15s; }
+.sale-btn { display: grid; align-content: center; gap: 2px; height: 100%; padding: 12px 14px; border: 2px solid #E2B98C; border-radius: 14px; background: #fff; color: #8A4E12; text-decoration: none; text-align: center; transition: background .15s, border-color .15s; }
 .sale-btn:hover { background: #FBEBD8; border-color: #C7782A; }
 .sale-btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
 .sale-btn-title { font-family: var(--display); font-size: 18px; font-weight: 700; }
