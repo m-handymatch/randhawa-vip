@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129m">
+  <link rel="stylesheet" href="assets/style.css?v=20261129n">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -185,40 +185,25 @@
             </a>
             <div class="homepage">
               <button type="button" class="hp-btn" id="hp-btn" aria-expanded="false" aria-controls="hp-help">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20"/></svg>Make this your home page
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>Bookmark this page
               </button>
-              <div class="hp-help" id="hp-help" role="dialog" aria-label="Make this your home page" hidden>
+              <div class="hp-help" id="hp-help" role="dialog" aria-label="Bookmark this page" hidden>
                 <div class="hp-tabs" role="tablist">
-                  <button type="button" role="tab" data-hp="chrome">Chrome</button>
+                  <button type="button" role="tab" data-hp="computer">Computer</button>
+                  <button type="button" role="tab" data-hp="iphone">iPhone or iPad</button>
                   <button type="button" role="tab" data-hp="android">Android</button>
-                  <button type="button" role="tab" data-hp="edge">Edge</button>
-                  <button type="button" role="tab" data-hp="safari">Safari</button>
-                  <button type="button" role="tab" data-hp="firefox">Firefox</button>
                 </div>
-                <ol class="hp-steps" data-hp-steps="chrome">
-                  <li>Open the <b>&#8942;</b> menu, then <b>Settings</b>, then <b>Appearance</b>.</li>
-                  <li>Turn on <b>Show home button</b>, choose <b>Enter custom web address</b>, and paste this site's address.</li>
-                  <li>To open it every time Chrome starts: <b>Settings</b> &gt; <b>On startup</b> &gt; <b>Open a specific page or set of pages</b> &gt; <b>Add a new page</b>, then paste the address.</li>
+                <ol class="hp-steps" data-hp-steps="computer">
+                  <li>Press <kbd class="hp-key" id="hp-key">Ctrl + D</kbd>, or click the <b>&#9734;</b> star at the right end of the address bar.</li>
+                  <li>Choose <b>Bookmarks bar</b> as the folder so it's always one click away, then click <b>Done</b>.</li>
+                </ol>
+                <ol class="hp-steps" data-hp-steps="iphone" hidden>
+                  <li>In Safari, tap the <b>Share</b> button (the square with an arrow).</li>
+                  <li>Tap <b>Add Bookmark</b>, or <b>Add to Home Screen</b> to get an app-style icon on your phone.</li>
                 </ol>
                 <ol class="hp-steps" data-hp-steps="android" hidden>
-                  <li>In Chrome on your phone, tap <b>&#8942;</b>, then <b>Settings</b>.</li>
-                  <li>Tap <b>Homepage</b> (under Advanced) and turn it on.</li>
-                  <li>Choose <b>Enter custom web address</b> and paste this site's address.</li>
-                </ol>
-                <ol class="hp-steps" data-hp-steps="edge" hidden>
-                  <li>Open <b>Settings</b>, then <b>Start, home, and new tab page</b> (or type <code>edge://settings/startHomeNTP</code> in the address bar).</li>
-                  <li>Under <b>When Edge starts</b>, choose <b>Open these pages</b>, then <b>Add a new page</b>, and paste this site's address.</li>
-                  <li>Optional: under <b>Home button</b>, turn on <b>Show home button</b> and enter the same address.</li>
-                </ol>
-                <ol class="hp-steps" data-hp-steps="safari" hidden>
-                  <li>Open <b>Safari</b>, then <b>Settings</b>, then <b>General</b>.</li>
-                  <li>Next to <b>Homepage</b>, select <b>Set to Current Page</b>.</li>
-                  <li>Set <b>New windows open with</b> to <b>Homepage</b>.</li>
-                </ol>
-                <ol class="hp-steps" data-hp-steps="firefox" hidden>
-                  <li>Open the <b>&#9776;</b> menu, then <b>Settings</b>, then <b>Home</b>.</li>
-                  <li>Set <b>Homepage and new windows</b> to <b>Custom URLs&hellip;</b>.</li>
-                  <li>Paste this site's address.</li>
+                  <li>In Chrome, tap <b>&#8942;</b> at the top right.</li>
+                  <li>Tap the <b>&#9734;</b> star to bookmark it, or <b>Add to Home screen</b> for an icon on your phone.</li>
                 </ol>
                 <div class="hp-copy">
                   <button type="button" id="hp-copy">Copy this site's address</button>
@@ -594,7 +579,7 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261129l"></script>
+<script src="assets/app.js?v=20261129m"></script>
 <script src="assets/forum.js?v=20261128i"></script>
 <script src="assets/agent.js?v=20261128b"></script>
 <script src="assets/sales.js?v=20261129a"></script>

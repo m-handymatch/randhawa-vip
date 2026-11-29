@@ -1090,15 +1090,15 @@
     }, { passive: false });
   })();
 
-  // ---------- Make this your home page ----------
-  // Browsers don't let a site set itself as the home page, so this shows the
-  // steps for the visitor's browser and copies the address.
+  // ---------- Bookmark this page ----------
+  // Browsers don't let a site bookmark itself, so this shows the steps for the
+  // visitor's device (with the right keyboard shortcut) and copies the address.
   (function homePage() {
     var btn = $('hp-btn'), help = $('hp-help');
     if (!btn || !help) return;
     var ua = navigator.userAgent;
-    var mine = /Edg[A]?\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox' : /Android/.test(ua) ? 'android' :
-      (/Safari\//.test(ua) && !/Chrome\/|Chromium\//.test(ua)) ? 'safari' : 'chrome';
+    var mine = /Android/.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone' : 'computer';
+    if (/Mac/.test(navigator.platform || ua) && mine === 'computer') $('hp-key').textContent = '\u2318 + D';
     function pick(name) {
       help.querySelectorAll('[data-hp]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.hp === name)); });
       help.querySelectorAll('[data-hp-steps]').forEach(function (ol) { ol.hidden = ol.dataset.hpSteps !== name; });
