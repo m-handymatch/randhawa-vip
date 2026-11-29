@@ -1149,3 +1149,16 @@ button.sale-btn { width: 100%; }
 .gr-close { margin-left: auto; min-height: 32px; padding: 0 16px; border: 2px solid #C7782A; border-radius: 999px; background: #fff; color: #8A4E12; font: inherit; font-weight: 700; cursor: pointer; }
 .gr-close:hover { background: #FBEBD8; }
 .gr-close:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+
+/* Close / Open on boxes */
+.panel[data-fold] .panel-head { position: relative; padding-right: 78px; }
+.fold-btn { position: absolute; top: 14px; right: 12px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: #fff; color: var(--ink-soft); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.fold-btn:hover { border-color: var(--ink); color: var(--ink); background: var(--sky); }
+.fold-btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.panel.is-folded { height: auto !important; align-self: start; }
+.panel.is-folded > :not(.panel-head) { display: none !important; }
+.panel.is-folded .panel-head { border-bottom: 0; }
+.panel.is-folded .fold-btn { border-color: var(--forest); background: var(--forest); color: #fff; }
+.panel-stack .panel.is-folded { flex: none; min-height: 0; align-self: stretch; }
+.panel[data-fold] .panel-head h2 { padding-right: 4px; }

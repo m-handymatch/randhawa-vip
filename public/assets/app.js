@@ -825,6 +825,33 @@
     });
   }
 
+  // ---------- Close / Open buttons on the Local news, Markets & events and Open houses boxes ----------
+  // A closed box shows just its title bar; the choice is remembered in this browser.
+  (function () {
+    var KEY = 'rv-folded', folded = {};
+    try { folded = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { folded = {}; }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) { /* storage off */ } }
+    [].forEach.call(document.querySelectorAll('section.panel[data-fold]'), function (panel) {
+      var name = panel.dataset.fold, head = panel.querySelector('.panel-head');
+      var title = (panel.querySelector('h2') || {}).textContent || 'this box';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fold-btn';
+      function set(closed) {
+        panel.classList.toggle('is-folded', closed);
+        b.textContent = closed ? 'Open' : 'Close';
+        b.setAttribute('aria-expanded', String(!closed));
+        b.setAttribute('aria-label', (closed ? 'Open ' : 'Close ') + title.trim());
+      }
+      b.addEventListener('click', function () {
+        var closed = !panel.classList.contains('is-folded');
+        set(closed);
+        if (closed) folded[name] = 1; else delete folded[name];
+        save();
+      });
+      head.appendChild(b);
+      set(!!folded[name]);
+    });
+  })();
+
   // ---------- Garage & estate sales: links to each site's own listings ----------
   function renderSales(cities) {
     var list = $('sales-list'); list.innerHTML = '';
