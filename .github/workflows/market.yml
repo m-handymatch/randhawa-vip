@@ -1,0 +1,39 @@
+# Builds public/data/market/*.json (market snapshot on agent pages) from Zillow Research.
+# Runs monthly after Zillow's mid-month update, and whenever the script itself changes.
+name: Refresh market snapshot
+on:
+  schedule:
+    - cron: "41 9 20 * *"
+  push:
+    branches: [main]
+    paths:
+      - scripts/market.py
+      - .github/workflows/market.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/market.py
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain public/data/market)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/data/market
+            git commit -m "Refresh market snapshot from Zillow Research"
+            git pull --rebase origin main
+            git push
+          else
+            echo "No changes"
+          fi

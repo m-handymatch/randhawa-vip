@@ -31,7 +31,7 @@
 
   if (!/^[a-z0-9-]{3,30}$/.test(slug)) { missing(); return; }
 
-  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, brokerage, license_no, phone, service_area, headshot').eq('slug', slug).maybeSingle().then(function (r) {
+  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, brokerage, license_no, phone, service_area, headshot, market_zips').eq('slug', slug).maybeSingle().then(function (r) {
     var site = r.data;
     if (!site) { missing(); return; }
     document.title = site.title + ' · ' + BASE;
@@ -113,7 +113,7 @@
     $('mp-contact').hidden = false;
     $('mp-hello').hidden = true;
     $('mp-eho').hidden = false;
-    loadGallery(site); loadSold(site);
+    loadGallery(site); loadSold(site); loadMarket(site);
     $('lead-form').addEventListener('submit', function (e) { sendLead(e, site); });
   }
 
@@ -176,6 +176,147 @@
         });
         $('mp-sold').hidden = false;
       });
+  }
+
+  // ---------- Market snapshot (Zillow Research, refreshed monthly into /data/market/) ----------
+  function getData(u) { return fetch(u, { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function bigMoney(v) { return v >= 1e6 ? '$' + (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(v / 1e3) + 'K'; }
+  function monthName(ym, short) { return ym ? new Date(ym + '-15T12:00:00').toLocaleDateString('en-US', { month: short ? 'short' : 'long', year: 'numeric' }) : ''; }
+  function addMonths(ym, n) { var d = new Date(ym + '-15T12:00:00'); d.setMonth(d.getMonth() + n); return d.toISOString().slice(0, 7); }
+
+  function loadMarket(site) {
+    var zips = (site.market_zips || site.zip || '').split(',').filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3);
+    if (!zips.length) return;
+    db.from('zip_zcta').select('zip, city, state').in('zip', zips).then(function (r) {
+      var where = {}; (r.data || []).forEach(function (x) { where[x.zip] = x; });
+      var prefixes = zips.map(function (z) { return z.slice(0, 3); }).filter(function (p, i, a) { return a.indexOf(p) === i; });
+      var states = zips.map(function (z) { return where[z] && where[z].state; }).filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+      return Promise.all([
+        Promise.all(prefixes.map(function (p) { return getData('/data/market/' + p + '.json'); })),
+        Promise.all(states.map(function (st) { return getData('/data/home-values/' + st + '.json'); }))
+      ]).then(function (res) {
+        var market = {}, metros = {}, month = null, hv = {}, hvMonth = null;
+        res[0].forEach(function (f) { if (!f) return; month = f.month; Object.assign(market, f.zips || {}); Object.assign(metros, f.metros || {}); });
+        res[1].forEach(function (f) { if (!f) return; hvMonth = f.month; Object.assign(hv, f.zips || {}); });
+        var items = zips.map(function (z) {
+          var m = market[z], w = where[z] || {};
+          if (m && m.v && m.v.length) {
+            var v = m.v, last = v[v.length - 1], yr = v.length > 12 ? v[v.length - 13] : null;
+            return { zip: z, city: w.city, value: last * 1000, chg: yr ? (last / yr - 1) * 100 : null, series: v, month: month,
+              rent: m.rent, metro: m.metro && metros[m.metro] ? { name: m.metro, d: metros[m.metro] } : null };
+          }
+          if (hv[z]) return { zip: z, city: w.city, value: hv[z][0], chg: hv[z][1], month: hvMonth };
+          return null;
+        }).filter(Boolean);
+        if (!items.length) return;
+        drawMarket(site, items);
+      });
+    }).catch(function () {});
+  }
+
+  function drawMarket(site, items) {
+    var tabs = $('mk-tabs');
+    function show(i) {
+      [].forEach.call(tabs.children, function (b, k) { b.classList.toggle('is-on', k === i); b.setAttribute('aria-selected', String(k === i)); });
+      $('mk-body').innerHTML = '';
+      $('mk-body').appendChild(marketCard(site, items[i]));
+      var it = items[i];
+      $('mk-credit').textContent = 'Typical home value: Zillow Home Value Index' + (it.rent ? '; rent: Zillow Observed Rent Index' : '') +
+        (it.metro ? '; market speed and heat: Zillow Research' : '') + ' (' + monthName(it.month) + '). These are figures for the whole ZIP code or metro area, not a value for any one home.';
+    }
+    if (items.length > 1) items.forEach(function (it, i) {
+      var b = el('button', 'mk-tab', (it.city ? it.city + ' ' : '') + it.zip); b.type = 'button'; b.setAttribute('role', 'tab');
+      b.addEventListener('click', function () { show(i); });
+      tabs.appendChild(b);
+    });
+    show(0);
+    $('mp-market').hidden = false;
+  }
+
+  function sparkline(series, month) {
+    var W = 560, H = 120, P = 6, min = Math.min.apply(null, series), max = Math.max.apply(null, series);
+    if (max === min) { max += 1; min -= 1; }
+    var pts = series.map(function (v, i) {
+      return [P + i * (W - 2 * P) / (series.length - 1), P + (1 - (v - min) / (max - min)) * (H - 2 * P)];
+    });
+    var line = pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
+    var area = 'M' + pts[0][0] + ',' + H + ' L' + line.replace(/ /g, ' L') + ' L' + pts[pts.length - 1][0] + ',' + H + ' Z';
+    var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'mk-spark'); svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('role', 'img');
+    var first = series[0] * 1000, last = series[series.length - 1] * 1000;
+    svg.setAttribute('aria-label', 'Typical home value from ' + bigMoney(first) + ' in ' + monthName(addMonths(month, -(series.length - 1))) + ' to ' + bigMoney(last) + ' in ' + monthName(month));
+    var a = document.createElementNS(ns, 'path'); a.setAttribute('d', area); a.setAttribute('class', 'mk-area');
+    var l = document.createElementNS(ns, 'polyline'); l.setAttribute('points', line); l.setAttribute('class', 'mk-line');
+    var dot = document.createElementNS(ns, 'circle'); var e = pts[pts.length - 1];
+    dot.setAttribute('cx', e[0]); dot.setAttribute('cy', e[1]); dot.setAttribute('r', 5); dot.setAttribute('class', 'mk-dot');
+    svg.append(a, l, dot);
+    var wrap = el('div', 'mk-chart');
+    var axis = el('div', 'mk-axis');
+    axis.append(el('span', null, monthName(addMonths(month, -(series.length - 1)), true) + ' · ' + bigMoney(first)),
+                el('span', null, monthName(month, true) + ' · ' + bigMoney(last)));
+    wrap.append(svg, axis);
+    return wrap;
+  }
+
+  function change(pct, what) {
+    if (pct == null || isNaN(pct)) return null;
+    var s = el('span', 'mk-chg ' + (pct >= 0 ? 'up' : 'down'), (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(1) + '%');
+    s.title = what || 'Change over the last 12 months';
+    return s;
+  }
+
+  function marketCard(site, it) {
+    var box = el('div', 'mk-card');
+    var head = el('div', 'mk-head');
+    var main = el('div', 'mk-main');
+    main.appendChild(el('span', 'mk-label', 'Typical home value' + (it.city ? ' in ' + it.city + ' ' + it.zip : ' in ' + it.zip)));
+    var val = el('div', 'mk-value', bigMoney(it.value));
+    var c = change(it.chg); if (c) { val.appendChild(c); val.appendChild(el('span', 'mk-sub', 'past year')); }
+    main.appendChild(val);
+    head.appendChild(main);
+    if (it.rent) {
+      var rent = el('div', 'mk-side');
+      rent.appendChild(el('span', 'mk-label', 'Typical rent'));
+      var rv = el('div', 'mk-value small', '$' + it.rent[0].toLocaleString('en-US') + '/mo');
+      var rc = change(it.rent[1]); if (rc) rv.appendChild(rc);
+      rent.appendChild(rv);
+      head.appendChild(rent);
+    }
+    box.appendChild(head);
+    if (it.series && it.series.length > 2) box.appendChild(sparkline(it.series, it.month));
+    if (it.metro) {
+      var d = it.metro.d, facts = el('ul', 'mk-facts');
+      var area = it.metro.name.split(/[-,]/)[0] + ' area';
+      if (d.dtp && d.dtp[0] != null) {
+        var t = 'Homes went under contract in about ' + d.dtp[0] + ' days' + (d.dtp[1] != null ? ' (' + d.dtp[1] + ' a year ago)' : '');
+        facts.appendChild(fact(t, area + ', average'));
+      }
+      if (d.inv && d.inv[0] != null) {
+        var ip = d.inv[1] ? (d.inv[0] / d.inv[1] - 1) * 100 : null;
+        facts.appendChild(fact(d.inv[0].toLocaleString('en-US') + ' homes for sale' + (ip != null ? ' (' + (ip >= 0 ? 'up ' : 'down ') + Math.abs(ip).toFixed(0) + '% from a year ago)' : ''), area));
+      }
+      if (d.heat != null) {
+        var lean = d.heat >= 55 ? 'favors sellers' : d.heat <= 45 ? 'favors buyers' : 'is fairly balanced';
+        facts.appendChild(fact('Market heat ' + d.heat + ': the market ' + lean, area + '; 50 is balanced, higher favors sellers'));
+      }
+      if (facts.children.length) box.appendChild(facts);
+    }
+    var first = site.title.split(/\s+/)[0];
+    var ask = el('a', 'btn btn-small mk-ask', 'What’s my home worth? Ask ' + first);
+    ask.href = '#mp-contact';
+    ask.addEventListener('click', function () {
+      var msg = $('lead-message');
+      if (!msg.value.trim()) msg.value = 'Hi ' + first + ', I’d like to know what my home might sell for. My address is: ';
+      setTimeout(function () { $('lead-name').focus(); }, 300);
+    });
+    box.appendChild(ask);
+    return box;
+  }
+  function fact(text, note) {
+    var li = el('li');
+    li.append(el('span', null, text), el('span', 'mk-note', note));
+    return li;
   }
 
   function sendLead(e, site) {

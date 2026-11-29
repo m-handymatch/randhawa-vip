@@ -208,3 +208,8 @@ create policy "member photos: see own folder" on storage.objects for select to a
 drop policy if exists "member photos: delete own" on storage.objects;
 create policy "member photos: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'member-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Migration `agent_stats_and_market`:
+--   member_sites.market_zips (up to 3 ZIPs, comma separated) for the market snapshot;
+--   index access_log_host_at; public.my_page_stats(p_days) returns the signed-in member's own page visits
+--   (bots and visits from IPs the member signed in from are left out). Definition lives in the database.

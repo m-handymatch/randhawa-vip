@@ -311,6 +311,59 @@
     });
   }
 
+  // ---------- Stats: visits to the agent's page ----------
+  var statDays = 30;
+  function loadStats() {
+    ['st-views', 'st-visitors', 'st-messages'].forEach(function (id) { $(id).textContent = '…'; });
+    db.rpc('my_page_stats', { p_days: statDays }).then(function (r) {
+      var d = r.data;
+      if (r.error || !d) { $('st-views').textContent = '–'; $('st-visitors').textContent = '–'; $('st-messages').textContent = '–'; return; }
+      $('st-views').textContent = d.views.toLocaleString('en-US');
+      $('st-visitors').textContent = d.visitors.toLocaleString('en-US');
+      $('st-messages').textContent = d.messages.toLocaleString('en-US');
+      var c = $('st-views-chg');
+      if (d.views_before > 0) {
+        var pct = Math.round((d.views / d.views_before - 1) * 100);
+        c.textContent = (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% vs previous ' + d.days + ' days';
+        c.className = 'stat-chg ' + (pct >= 0 ? 'up' : 'down');
+      } else { c.textContent = d.views ? 'New this period' : ''; c.className = 'stat-chg'; }
+      drawChart(d.by_day || []);
+      list('st-sources', d.sources, 'src', 'No visits yet.');
+      list('st-places', d.places, 'place', 'No visits yet.');
+    });
+  }
+  function drawChart(days) {
+    var box = $('st-chart'); box.innerHTML = '';
+    var max = Math.max.apply(null, days.map(function (x) { return x.n; }).concat([1]));
+    days.forEach(function (x) {
+      var b = el('span', 'bar');
+      b.style.height = Math.max(2, Math.round(x.n / max * 100)) + '%';
+      if (!x.n) b.classList.add('zero');
+      b.title = new Date(x.d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ': ' + x.n + (x.n === 1 ? ' view' : ' views');
+      box.appendChild(b);
+    });
+    var busiest = days.reduce(function (a, x) { return x.n > a.n ? x : a; }, { n: 0 });
+    $('st-chart-text').textContent = busiest.n ? 'Busiest day: ' + busiest.d + ' with ' + busiest.n + ' views.' : 'No views in this period.';
+  }
+  function list(id, rows, key, empty) {
+    var ul = $(id); ul.innerHTML = '';
+    if (!rows || !rows.length) { ul.appendChild(el('li', 'muted small', empty)); return; }
+    var top = rows[0].n || 1;
+    rows.forEach(function (x) {
+      var li = el('li');
+      var fill = el('span', 'stat-fill'); fill.style.width = Math.round(x.n / top * 100) + '%';
+      li.append(fill, el('span', 'stat-name', x[key]), el('span', 'stat-n', String(x.n)));
+      ul.appendChild(li);
+    });
+  }
+  [].forEach.call(document.querySelectorAll('.seg button'), function (b) {
+    b.addEventListener('click', function () {
+      statDays = +b.dataset.days;
+      [].forEach.call(document.querySelectorAll('.seg button'), function (x) { x.classList.toggle('is-on', x === b); });
+      loadStats();
+    });
+  });
+
   // ---------- Editor window ----------
   function showTab(name) {
     [].forEach.call(document.querySelectorAll('.studio-tab'), function (b) {
@@ -327,9 +380,9 @@
     var d = $('studio');
     $('studio-view').href = 'https://' + site.slug + '.localconnect.site/';
     showHeadshot();
-    showTab(leads.some(function (l) { return !l.is_read; }) ? 'leads' : 'photos');
+    showTab(leads.some(function (l) { return !l.is_read; }) ? 'leads' : 'stats');
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
-    loadPhotos(); loadSales(); loadLeads();
+    loadStats(); loadPhotos(); loadSales(); loadLeads();
   });
   $('studio-close').addEventListener('click', function () { $('studio').close(); });
   $('studio').addEventListener('click', function (e) { if (e.target === $('studio')) $('studio').close(); });

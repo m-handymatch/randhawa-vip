@@ -53,7 +53,7 @@
   // ---------- Your page ----------
   function loadMyPage() {
     if (!state.user) return Promise.resolve();
-    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme, is_agent, brokerage, license_no, phone, service_area, headshot').eq('user_id', state.user.id).maybeSingle()
+    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme, is_agent, brokerage, license_no, phone, service_area, headshot, market_zips').eq('user_id', state.user.id).maybeSingle()
       .then(function (r) {
         me.site = r.data || null;
         $('mypage-claim').hidden = !!me.site;
@@ -70,6 +70,7 @@
           $('agent-license').value = me.site.license_no || '';
           $('agent-phone').value = me.site.phone || '';
           $('agent-area').value = me.site.service_area || '';
+          $('agent-zips').value = (me.site.market_zips || '').replace(/,/g, ', ');
           showAgentFields();
           if (me.site.is_hidden) hint('page-hint', 'Your page is hidden by a moderator.', 'bad');
         }
@@ -192,7 +193,9 @@
     if (!title) return hint('page-hint', 'Add a name for your page.', 'bad');
     var change = { title: title, about: about, theme: theme, is_agent: $('page-agent').checked,
       brokerage: $('agent-brokerage').value.trim(), license_no: $('agent-license').value.trim(),
-      phone: $('agent-phone').value.trim(), service_area: $('agent-area').value.trim() };
+      phone: $('agent-phone').value.trim(), service_area: $('agent-area').value.trim(),
+      market_zips: ($('agent-zips').value.match(/\b\d{5}\b/g) || []).filter(function (z, i, a) { return a.indexOf(z) === i; }).slice(0, 3).join(',') || null };
+    if (/\d/.test($('agent-zips').value) && !change.market_zips) { $('agent-zips').focus(); return hint('page-hint', 'ZIP codes are 5 digits, like 94538.', 'bad'); }
     if (change.is_agent && !change.brokerage) { $('agent-brokerage').focus(); return hint('page-hint', 'Add your brokerage.', 'bad'); }
     if (change.is_agent && !change.license_no) { $('agent-license').focus(); return hint('page-hint', 'Add your license number.', 'bad'); }
     var btn = e.target.querySelector('button'); btn.disabled = true;
