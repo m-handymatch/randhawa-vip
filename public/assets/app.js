@@ -825,29 +825,36 @@
     });
   }
 
-  // ---------- Close / Open buttons on the Local news, Markets & events and Open houses boxes ----------
-  // A closed box shows just its title bar; the choice is remembered in this browser.
+  // ---------- Close buttons at the end of the Local news, Markets & events and Open houses lists ----------
+  // Close folds the box to its title bar, where an Open button brings it back; remembered in this browser.
   (function () {
     var KEY = 'rv-folded', folded = {};
     try { folded = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { folded = {}; }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(folded)); } catch (e) { /* storage off */ } }
     [].forEach.call(document.querySelectorAll('section.panel[data-fold]'), function (panel) {
       var name = panel.dataset.fold, head = panel.querySelector('.panel-head');
-      var title = (panel.querySelector('h2') || {}).textContent || 'this box';
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'fold-btn';
+      var title = ((panel.querySelector('h2') || {}).textContent || 'this box').trim();
+      var end = panel.querySelector('[data-fold-end]') || panel.querySelector('.panel-body');
+      var foot = document.createElement('div'); foot.className = 'fold-foot';
+      var close = document.createElement('button'); close.type = 'button'; close.className = 'gr-close fold-close';
+      close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + title);
+      foot.appendChild(close); end.appendChild(foot);
+      var open = document.createElement('button'); open.type = 'button'; open.className = 'fold-btn';
+      open.textContent = 'Open'; open.setAttribute('aria-label', 'Open ' + title);
+      head.appendChild(open);
       function set(closed) {
         panel.classList.toggle('is-folded', closed);
-        b.textContent = closed ? 'Open' : 'Close';
-        b.setAttribute('aria-expanded', String(!closed));
-        b.setAttribute('aria-label', (closed ? 'Open ' : 'Close ') + title.trim());
+        open.hidden = !closed;
       }
-      b.addEventListener('click', function () {
-        var closed = !panel.classList.contains('is-folded');
-        set(closed);
-        if (closed) folded[name] = 1; else delete folded[name];
-        save();
+      close.addEventListener('click', function () {
+        set(true); folded[name] = 1; save();
+        panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        open.focus({ preventScroll: true });
       });
-      head.appendChild(b);
+      open.addEventListener('click', function () {
+        set(false); delete folded[name]; save();
+        close.focus({ preventScroll: true });
+      });
       set(!!folded[name]);
     });
   })();
