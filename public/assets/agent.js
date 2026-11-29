@@ -1,0 +1,348 @@
+// localconnect.site: agent page tools in the "Your page" box: headshot, photos (drag and drop),
+// homes sold and contact-form messages. forum.js announces the member's page with 'rv:my-site'.
+(function () {
+  var RV = window.RV;
+  if (!RV) return;
+  var db = RV.db, state = RV.state;
+  var $ = function (id) { return document.getElementById(id); };
+  var BUCKET = 'member-photos', MAX_PHOTOS = 24;
+  var site = null, photos = [], sales = [], leads = [];
+  var soldPhoto = null; // { path, url } uploaded for the home being added
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function hint(id, text, kind) { var h = $(id); h.textContent = text || ''; h.className = 'hint' + (kind ? ' ' + kind : ''); }
+  function url(path) { return path ? db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : ''; }
+  function money(n) { return '$' + Number(n).toLocaleString('en-US'); }
+  function errText(err, fallback) {
+    var m = err && (err.message || err.error_description || err.error);
+    if (!m) return fallback;
+    if (/row-level security|policy/i.test(m)) return 'Save your page as an agent page first.';
+    if (/exceeded|too large|payload/i.test(m)) return 'That photo is too large.';
+    return m;
+  }
+
+  // ---------- Photos: shrink in the browser, then upload to <user id>/<random>.jpg ----------
+  // Re-drawing the photo also drops its hidden location data (EXIF).
+  function shrink(file, maxSide) {
+    if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)) {
+      return Promise.reject(new Error(file.name + ' isn’t a photo.'));
+    }
+    var load = window.createImageBitmap
+      ? createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return viaImg(file); })
+      : viaImg(file);
+    return load.catch(function () {
+      throw new Error('Couldn’t open ' + file.name + '. Try a JPG or PNG.');
+    }).then(function (img) {
+      var w = img.width, h = img.height, k = Math.min(1, maxSide / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      if (img.close) img.close();
+      return new Promise(function (res, rej) {
+        c.toBlob(function (b) { b ? res(b) : rej(new Error('Couldn’t prepare ' + file.name + '.')); }, 'image/jpeg', 0.84);
+      });
+    });
+  }
+  function viaImg(file) {
+    return new Promise(function (res, rej) {
+      var i = new Image(), u = URL.createObjectURL(file);
+      i.onload = function () { URL.revokeObjectURL(u); res(i); };
+      i.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+      i.src = u;
+    });
+  }
+  function rid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+  function upload(file, maxSide) {
+    return shrink(file, maxSide).then(function (blob) {
+      var path = state.user.id + '/' + rid() + '.jpg';
+      return db.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false })
+        .then(function (r) { if (r.error) throw r.error; return path; });
+    });
+  }
+  function removeFile(path) {
+    if (path) db.storage.from(BUCKET).remove([path]).then(function () {}, function () {});
+  }
+
+  // Drag and drop (plus tap to choose) for any .drop label wrapping a file input.
+  function dropZone(zoneId, onFiles) {
+    var z = $(zoneId), input = z.querySelector('input[type=file]');
+    ['dragenter', 'dragover'].forEach(function (t) {
+      z.addEventListener(t, function (e) { e.preventDefault(); z.classList.add('is-over'); });
+    });
+    ['dragleave', 'dragend', 'drop'].forEach(function (t) {
+      z.addEventListener(t, function (e) { if (t !== 'dragleave' || e.target === z) z.classList.remove('is-over'); });
+    });
+    z.addEventListener('drop', function (e) {
+      e.preventDefault();
+      var files = [].slice.call((e.dataTransfer && e.dataTransfer.files) || []);
+      if (files.length) onFiles(files);
+    });
+    input.addEventListener('change', function () {
+      var files = [].slice.call(input.files || []);
+      input.value = '';
+      if (files.length) onFiles(files);
+    });
+  }
+  // Dropping a photo anywhere else in the editor shouldn't open it in the browser tab.
+  ['dragover', 'drop'].forEach(function (t) {
+    $('studio').addEventListener(t, function (e) { if (!e.target.closest('.drop')) e.preventDefault(); });
+  });
+
+  // ---------- Headshot ----------
+  function showHeadshot() {
+    var has = !!(site && site.headshot);
+    $('headshot-img').hidden = !has;
+    if (has) $('headshot-img').src = url(site.headshot);
+    $('headshot-text').hidden = has;
+    $('headshot-remove').hidden = !has;
+    $('headshot-drop').classList.toggle('has-img', has);
+  }
+  dropZone('headshot-drop', function (files) {
+    var old = site.headshot;
+    $('headshot-drop').classList.add('is-busy');
+    upload(files[0], 700).then(function (path) {
+      return db.from('member_sites').update({ headshot: path }).eq('slug', site.slug).then(function (r) {
+        if (r.error) { removeFile(path); throw r.error; }
+        site.headshot = path; removeFile(old); showHeadshot();
+      });
+    }).catch(function (err) { hint('photo-hint', errText(err, 'Couldn’t add your photo.'), 'bad'); })
+      .finally(function () { $('headshot-drop').classList.remove('is-busy'); });
+  });
+  $('headshot-remove').addEventListener('click', function () {
+    var old = site.headshot;
+    db.from('member_sites').update({ headshot: null }).eq('slug', site.slug).then(function (r) {
+      if (r.error) return hint('photo-hint', errText(r.error, 'Couldn’t remove it.'), 'bad');
+      site.headshot = null; removeFile(old); showHeadshot();
+    });
+  });
+
+  // ---------- Gallery ----------
+  function loadPhotos() {
+    return db.from('site_photos').select('id, path, caption, sort, created_at').eq('site_slug', site.slug)
+      .order('sort').order('created_at').then(function (r) { photos = r.data || []; drawPhotos(); });
+  }
+  function drawPhotos() {
+    var ul = $('photo-grid'); ul.innerHTML = '';
+    $('photo-count').textContent = photos.length ? '(' + photos.length + ' of ' + MAX_PHOTOS + ')' : '';
+    photos.forEach(function (p, i) {
+      var li = el('li', 'photo-item');
+      var img = el('img'); img.src = url(p.path); img.alt = p.caption || 'Photo ' + (i + 1); img.loading = 'lazy';
+      var bar = el('div', 'photo-bar');
+      var left = el('button', 'icon-btn', '‹'); left.type = 'button'; left.setAttribute('aria-label', 'Move earlier'); left.disabled = i === 0;
+      var right = el('button', 'icon-btn', '›'); right.type = 'button'; right.setAttribute('aria-label', 'Move later'); right.disabled = i === photos.length - 1;
+      var del = el('button', 'icon-btn danger', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Remove photo');
+      left.addEventListener('click', function () { move(i, -1); });
+      right.addEventListener('click', function () { move(i, 1); });
+      del.addEventListener('click', function () { removePhoto(p); });
+      bar.append(left, right, del);
+      if (i === 0) li.appendChild(el('span', 'photo-cover', 'First'));
+      li.append(img, bar);
+      ul.appendChild(li);
+    });
+  }
+  function move(i, d) {
+    var j = i + d; if (j < 0 || j >= photos.length) return;
+    var t = photos[i]; photos[i] = photos[j]; photos[j] = t;
+    drawPhotos();
+    photos.forEach(function (p, k) {
+      if (p.sort !== k) { p.sort = k; db.from('site_photos').update({ sort: k }).eq('id', p.id).then(function () {}); }
+    });
+  }
+  function removePhoto(p) {
+    db.from('site_photos').delete().eq('id', p.id).then(function (r) {
+      if (r.error) return hint('photo-hint', errText(r.error, 'Couldn’t remove it.'), 'bad');
+      removeFile(p.path);
+      photos = photos.filter(function (x) { return x.id !== p.id; });
+      drawPhotos();
+    });
+  }
+  dropZone('photo-drop', function (files) {
+    var room = MAX_PHOTOS - photos.length;
+    if (room <= 0) return hint('photo-hint', 'You have 24 photos. Remove one to add another.', 'bad');
+    var extra = files.length - room;
+    files = files.slice(0, room);
+    var done = 0, failed = [];
+    $('photo-drop').classList.add('is-busy');
+    hint('photo-hint', 'Adding ' + files.length + (files.length === 1 ? ' photo…' : ' photos…'));
+    var next = photos.length;
+    // One at a time keeps phones responsive and the order the same as chosen.
+    files.reduce(function (chain, f) {
+      return chain.then(function () {
+        return upload(f, 1800).then(function (path) {
+          return db.from('site_photos').insert({ site_slug: site.slug, path: path, sort: next++ })
+            .select('id, path, caption, sort, created_at').single().then(function (r) {
+              if (r.error) { removeFile(path); throw r.error; }
+              photos.push(r.data); done++; drawPhotos();
+              hint('photo-hint', 'Added ' + done + ' of ' + files.length + '…');
+            });
+        }).catch(function (err) { failed.push(errText(err, f.name)); });
+      });
+    }, Promise.resolve()).then(function () {
+      $('photo-drop').classList.remove('is-busy');
+      var msg = done ? 'Added ' + done + (done === 1 ? ' photo.' : ' photos.') : '';
+      if (extra > 0) msg += ' ' + extra + ' not added: the limit is 24.';
+      if (failed.length) msg += ' ' + failed[0];
+      hint('photo-hint', msg.trim(), failed.length || extra > 0 ? 'bad' : 'ok');
+    });
+  });
+
+  // ---------- Homes sold ----------
+  function loadSales() {
+    return db.from('agent_sales').select('id, address, city, sold_on, price, beds, baths, note, photo, created_at')
+      .eq('site_slug', site.slug).order('sold_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false })
+      .then(function (r) { sales = r.data || []; drawSales(); });
+  }
+  function saleLine(s) {
+    var bits = [];
+    if (s.city) bits.push(s.city);
+    if (s.sold_on) bits.push('Sold ' + new Date(s.sold_on + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }));
+    if (s.price) bits.push(money(s.price));
+    var bb = [];
+    if (s.beds != null) bb.push(+s.beds + ' bd'); if (s.baths != null) bb.push(+s.baths + ' ba');
+    if (bb.length) bits.push(bb.join(' / '));
+    return bits.join(' · ');
+  }
+  function drawSales() {
+    var ul = $('sold-list'); ul.innerHTML = '';
+    if (!sales.length) { ul.appendChild(el('li', 'muted small', 'No homes yet. Add your first one above.')); return; }
+    sales.forEach(function (s) {
+      var li = el('li', 'sold-item');
+      var pic = el('div', 'sold-pic');
+      if (s.photo) { var img = el('img'); img.src = url(s.photo); img.alt = ''; img.loading = 'lazy'; pic.appendChild(img); }
+      var txt = el('div', 'sold-txt');
+      txt.append(el('b', null, s.address), el('span', 'small muted', saleLine(s)));
+      if (s.note) txt.appendChild(el('span', 'small', s.note));
+      var del = el('button', 'linkish danger', 'Remove'); del.type = 'button';
+      del.addEventListener('click', function () {
+        db.from('agent_sales').delete().eq('id', s.id).then(function (r) {
+          if (r.error) return hint('sold-hint', errText(r.error, 'Couldn’t remove it.'), 'bad');
+          removeFile(s.photo);
+          sales = sales.filter(function (x) { return x.id !== s.id; }); drawSales();
+        });
+      });
+      li.append(pic, txt, del);
+      ul.appendChild(li);
+    });
+  }
+  function showSoldPhoto() {
+    $('sold-img').hidden = !soldPhoto;
+    if (soldPhoto) $('sold-img').src = soldPhoto.url;
+    $('sold-text').hidden = !!soldPhoto;
+    $('sold-drop').classList.toggle('has-img', !!soldPhoto);
+  }
+  dropZone('sold-drop', function (files) {
+    var old = soldPhoto && soldPhoto.path;
+    $('sold-drop').classList.add('is-busy');
+    upload(files[0], 1600).then(function (path) {
+      soldPhoto = { path: path, url: url(path) }; removeFile(old); showSoldPhoto(); hint('sold-hint', '');
+    }).catch(function (err) { hint('sold-hint', errText(err, 'Couldn’t add the photo.'), 'bad'); })
+      .finally(function () { $('sold-drop').classList.remove('is-busy'); });
+  });
+  function num(v) { v = String(v || '').replace(/[^0-9.]/g, ''); return v === '' ? null : Number(v); }
+  $('sold-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, address = f.address.value.trim();
+    if (address.length < 3) { f.address.focus(); return hint('sold-hint', 'Add the address.', 'bad'); }
+    var price = num(f.price.value), beds = num(f.beds.value), baths = num(f.baths.value);
+    if (price != null) price = Math.round(price);
+    if (price === 0 || (price && price > 999999999)) return hint('sold-hint', 'Check the price.', 'bad');
+    if ((beds != null && beds > 50) || (baths != null && baths > 50)) return hint('sold-hint', 'Check beds and baths.', 'bad');
+    var row = { site_slug: site.slug, address: address, city: f.city.value.trim() || null, sold_on: f.sold_on.value || null,
+      price: price, beds: beds, baths: baths, note: f.note.value.trim() || null, photo: soldPhoto ? soldPhoto.path : null };
+    var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    db.from('agent_sales').insert(row).select('id, address, city, sold_on, price, beds, baths, note, photo, created_at').single()
+      .then(function (r) {
+        if (r.error) throw r.error;
+        sales.unshift(r.data);
+        sales.sort(function (a, b) { return (b.sold_on || '').localeCompare(a.sold_on || ''); });
+        drawSales();
+        var keepCity = f.city.value;
+        f.reset(); f.city.value = keepCity; soldPhoto = null; showSoldPhoto();
+        hint('sold-hint', 'Added ' + address + '.', 'ok');
+        f.address.focus();
+      }).catch(function (err) {
+        hint('sold-hint', /check constraint/i.test(err && err.message) ? 'Check the date, price, beds and baths.' : errText(err, 'Couldn’t add it.'), 'bad');
+      }).finally(function () { btn.disabled = false; });
+  });
+
+  // ---------- Messages ----------
+  function loadLeads() {
+    return db.from('agent_leads').select('id, name, email, phone, message, is_read, created_at')
+      .order('created_at', { ascending: false }).limit(200).then(function (r) { leads = r.data || []; drawLeads(); });
+  }
+  function badge() {
+    var n = leads.filter(function (l) { return !l.is_read; }).length;
+    ['lead-badge', 'lead-badge-2'].forEach(function (id) { $(id).hidden = !n; $(id).textContent = n; });
+  }
+  function drawLeads() {
+    badge();
+    var ul = $('lead-list'); ul.innerHTML = '';
+    if (!leads.length) { ul.appendChild(el('li', 'muted small', 'No messages yet. Share your page so people can reach you.')); return; }
+    leads.forEach(function (l) {
+      var li = el('li', 'lead' + (l.is_read ? '' : ' is-new'));
+      var top = el('div', 'lead-top');
+      top.append(el('b', null, l.name), el('span', 'small muted',
+        new Date(l.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+      var how = el('div', 'lead-how small');
+      if (l.email) { var a = el('a', null, l.email); a.href = 'mailto:' + l.email; how.appendChild(a); }
+      if (l.phone) { var t = el('a', null, l.phone); t.href = 'tel:' + l.phone.replace(/[^0-9+]/g, ''); how.appendChild(t); }
+      var del = el('button', 'linkish danger', 'Delete'); del.type = 'button';
+      del.addEventListener('click', function () {
+        db.from('agent_leads').delete().eq('id', l.id).then(function (r) {
+          if (r.error) return;
+          leads = leads.filter(function (x) { return x.id !== l.id; }); drawLeads();
+        });
+      });
+      li.append(top, how, el('p', 'lead-msg', l.message), del);
+      ul.appendChild(li);
+    });
+  }
+  function markRead() {
+    var ids = leads.filter(function (l) { return !l.is_read; }).map(function (l) { return l.id; });
+    if (!ids.length) return;
+    db.from('agent_leads').update({ is_read: true }).in('id', ids).then(function (r) {
+      if (r.error) return;
+      leads.forEach(function (l) { l.is_read = true; }); badge();
+    });
+  }
+
+  // ---------- Editor window ----------
+  function showTab(name) {
+    [].forEach.call(document.querySelectorAll('.studio-tab'), function (b) {
+      var on = b.dataset.tab === name; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
+    });
+    [].forEach.call(document.querySelectorAll('.studio-pane'), function (p) { p.hidden = p.dataset.pane !== name; });
+    if (name === 'leads') setTimeout(markRead, 1500);
+  }
+  [].forEach.call(document.querySelectorAll('.studio-tab'), function (b) {
+    b.addEventListener('click', function () { showTab(b.dataset.tab); });
+  });
+  $('open-studio').addEventListener('click', function () {
+    if (!site) return;
+    var d = $('studio');
+    $('studio-view').href = 'https://' + site.slug + '.localconnect.site/';
+    showHeadshot();
+    showTab(leads.some(function (l) { return !l.is_read; }) ? 'leads' : 'photos');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    loadPhotos(); loadSales(); loadLeads();
+  });
+  $('studio-close').addEventListener('click', function () { $('studio').close(); });
+  $('studio').addEventListener('click', function (e) { if (e.target === $('studio')) $('studio').close(); });
+  $('studio').addEventListener('close', function () {
+    if (soldPhoto && !$('sold-form').address.value.trim()) { removeFile(soldPhoto.path); soldPhoto = null; showSoldPhoto(); }
+  });
+
+  document.addEventListener('rv:my-site', function (e) {
+    site = e.detail && e.detail.is_agent ? e.detail : null;
+    if (site) loadLeads(); // for the unread count on the button
+  });
+  document.addEventListener('rv:signed-out', function () {
+    site = null; photos = []; sales = []; leads = [];
+    if ($('studio').open) $('studio').close();
+  });
+})();

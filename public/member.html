@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=20261128g">
+  <link rel="stylesheet" href="/assets/style.css?v=20261128h">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 </head>
@@ -24,9 +24,17 @@
     <a class="btn btn-small mp-join" href="https://localconnect.site/">Join your neighborhood</a>
   </div>
   <div class="wrap mp-hero" id="mp-hero">
-    <p class="mp-address" id="mp-address"></p>
-    <h1 id="mp-title">Loading…</h1>
-    <p class="mp-where" id="mp-where"></p>
+    <img class="mp-headshot" id="mp-headshot" alt="" width="132" height="132" hidden>
+    <div class="mp-hero-text">
+      <p class="mp-address" id="mp-address"></p>
+      <h1 id="mp-title">Loading…</h1>
+      <p class="mp-where" id="mp-where"></p>
+      <p class="mp-agent-line" id="mp-agent-line" hidden></p>
+      <div class="mp-cta" id="mp-cta" hidden>
+        <a class="btn btn-small mp-call" id="mp-call" hidden></a>
+        <a class="btn btn-small btn-quiet" href="#mp-contact">Send a message</a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -43,19 +51,45 @@
         <p class="mp-wx" id="mp-wx"></p>
         <p class="muted small">National Weather Service</p>
       </section>
-      <section class="card-lite">
+      <section class="card-lite mp-contact" id="mp-contact" aria-labelledby="mp-contact-title" hidden>
+        <h2 id="mp-contact-title">Contact <span id="mp-contact-name"></span></h2>
+        <form id="lead-form" class="stack-form" novalidate>
+          <label for="lead-name">Your name</label>
+          <input id="lead-name" name="name" maxlength="80" autocomplete="name" required>
+          <label for="lead-email">Email</label>
+          <input id="lead-email" name="email" type="email" maxlength="120" autocomplete="email">
+          <label for="lead-phone">Phone (optional)</label>
+          <input id="lead-phone" name="phone" type="tel" maxlength="30" autocomplete="tel">
+          <label for="lead-message">Message</label>
+          <textarea id="lead-message" name="message" maxlength="2000" rows="4" required placeholder="I’m thinking about buying or selling…"></textarea>
+          <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+          <button class="btn btn-small" type="submit">Send message</button>
+          <p class="hint" id="lead-hint" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="card-lite" id="mp-hello">
         <h2>Say hello</h2>
         <p class="small">Reply to posts and get your own page like this one on localconnect.site.</p>
         <p><a class="btn btn-small" href="https://localconnect.site/">Join free</a></p>
       </section>
     </aside>
-    <section class="panel mp-posts" aria-labelledby="mp-posts-title">
+    <div class="mp-mainstack">
+    <section class="panel mp-gallery" id="mp-gallery" aria-labelledby="mp-gallery-title" hidden>
+      <header class="panel-head"><h2 id="mp-gallery-title">Photos</h2></header>
+      <ul class="mp-photos" id="mp-photos"></ul>
+    </section>
+    <section class="panel mp-sold" id="mp-sold" aria-labelledby="mp-sold-title" hidden>
+      <header class="panel-head"><h2 id="mp-sold-title">Homes sold</h2><p class="note" id="mp-sold-count"></p></header>
+      <ul class="mp-sold-list" id="mp-sold-list"></ul>
+    </section>
+    <section class="panel mp-posts" id="mp-posts" aria-labelledby="mp-posts-title">
       <header class="panel-head"><h2 id="mp-posts-title"><span class="panel-icon forum-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></span>Posts</h2></header>
       <div class="mp-posts-body">
         <ul class="feed" id="mp-feed"></ul>
         <div class="empty" id="mp-empty" hidden><p>No posts yet.</p></div>
       </div>
     </section>
+    </div>
   </div>
   <div class="empty mp-missing" id="mp-missing" hidden>
     <h2>This page doesn’t exist yet</h2>
@@ -64,13 +98,21 @@
   </div>
 </main>
 
+<dialog class="lightbox" id="lightbox" aria-label="Photo">
+  <img id="lightbox-img" alt="">
+  <button type="button" class="lb-btn lb-prev" id="lb-prev" aria-label="Previous photo">‹</button>
+  <button type="button" class="lb-btn lb-next" id="lb-next" aria-label="Next photo">›</button>
+  <button type="button" class="lb-btn lb-close" id="lb-close" aria-label="Close">×</button>
+</dialog>
+
 <footer class="foot">
   <div class="wrap">
+    <p class="mp-eho" id="mp-eho" hidden>Equal Housing Opportunity. Agent details are provided by the agent.</p>
     <p>A neighbor's page on <a href="https://localconnect.site/">localconnect.site</a>, where neighbors share local news, events and posts. Posts are written by members; see the <a href="https://localconnect.site/rules.html">house rules</a> to report a problem.</p>
   </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/assets/member.js?v=20261128a"></script>
+<script src="/assets/member.js?v=20261128b"></script>
 </body>
 </html>

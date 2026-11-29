@@ -30,6 +30,7 @@
     if (/duplicate key|member_sites_pkey/i.test(m)) return 'That address is taken. Try another.';
     if (/member_sites_user_id_key/i.test(m)) return 'You already have a page.';
     if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed: it may be a reserved name. Try another.';
+    if (/agent_needs_license/i.test(m)) return 'Agents need a brokerage and license number.';
     if (/check constraint/i.test(m)) return 'Please check the length of what you typed.';
     return m;
   }
@@ -52,7 +53,7 @@
   // ---------- Your page ----------
   function loadMyPage() {
     if (!state.user) return Promise.resolve();
-    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme').eq('user_id', state.user.id).maybeSingle()
+    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme, is_agent, brokerage, license_no, phone, service_area, headshot').eq('user_id', state.user.id).maybeSingle()
       .then(function (r) {
         me.site = r.data || null;
         $('mypage-claim').hidden = !!me.site;
@@ -64,14 +65,34 @@
           $('page-title').value = me.site.title;
           setTheme(me.site.theme || 'neighborhood');
           $('page-about').value = me.site.about || '';
+          $('page-agent').checked = !!me.site.is_agent;
+          $('agent-brokerage').value = me.site.brokerage || '';
+          $('agent-license').value = me.site.license_no || '';
+          $('agent-phone').value = me.site.phone || '';
+          $('agent-area').value = me.site.service_area || '';
+          showAgentFields();
           if (me.site.is_hidden) hint('page-hint', 'Your page is hidden by a moderator.', 'bad');
-        } else {
+        }
+        announceSite();
+        if (!me.site) {
           var name = (state.profile && state.profile.display_name) || '';
           if (!$('claim-title').value) $('claim-title').value = name;
           if (!$('claim-slug').value && name) $('claim-slug').value = cleanSlug(name.split(/\s+/).pop());
         }
       });
   }
+
+  // Tell agent.js (photos, homes sold, messages) about the member's page.
+  function announceSite() {
+    $('agent-tools').hidden = !(me.site && me.site.is_agent);
+    document.dispatchEvent(new CustomEvent('rv:my-site', { detail: me.site }));
+  }
+  function showAgentFields() { $('agent-fields').hidden = !$('page-agent').checked; paintPreview(); }
+  $('agent-brokerage').addEventListener('input', paintPreview);
+  $('page-agent').addEventListener('change', function () {
+    showAgentFields();
+    if ($('page-agent').checked) $('agent-brokerage').focus();
+  });
 
   // Header link: "Get your free web address" (jumps to the box), or the member's own address.
   function showTopPage() {
@@ -150,7 +171,8 @@
     $('tp-title').textContent = $('page-title').value.trim() || 'Your name';
     if (me.site) {
       $('tp-addr').textContent = me.site.slug + '.' + BASE_DOMAIN;
-      $('tp-where').textContent = me.site.city ? 'Neighbor in ' + me.site.city + ', ' + me.site.state : 'Neighbor on ' + BASE_DOMAIN;
+      $('tp-where').textContent = $('page-agent').checked ? 'Real estate agent' + ($('agent-brokerage').value.trim() ? ' · ' + $('agent-brokerage').value.trim() : '')
+        : me.site.city ? 'Neighbor in ' + me.site.city + ', ' + me.site.state : 'Neighbor on ' + BASE_DOMAIN;
     }
   }
   function setTheme(t) {
@@ -168,11 +190,19 @@
     if (!me.site) return;
     var title = $('page-title').value.trim(), about = $('page-about').value.trim(), theme = pickedTheme();
     if (!title) return hint('page-hint', 'Add a name for your page.', 'bad');
+    var change = { title: title, about: about, theme: theme, is_agent: $('page-agent').checked,
+      brokerage: $('agent-brokerage').value.trim(), license_no: $('agent-license').value.trim(),
+      phone: $('agent-phone').value.trim(), service_area: $('agent-area').value.trim() };
+    if (change.is_agent && !change.brokerage) { $('agent-brokerage').focus(); return hint('page-hint', 'Add your brokerage.', 'bad'); }
+    if (change.is_agent && !change.license_no) { $('agent-license').focus(); return hint('page-hint', 'Add your license number.', 'bad'); }
     var btn = e.target.querySelector('button'); btn.disabled = true;
-    db.from('member_sites').update({ title: title, about: about, theme: theme }).eq('slug', me.site.slug).then(function (r) {
+    var becameAgent = change.is_agent && !me.site.is_agent;
+    db.from('member_sites').update(change).eq('slug', me.site.slug).then(function (r) {
       if (r.error) throw r.error;
-      me.site.title = title; me.site.about = about; me.site.theme = theme;
-      hint('page-hint', 'Saved.', 'ok');
+      Object.keys(change).forEach(function (k) { me.site[k] = change[k] || (k === 'is_agent' ? false : null); });
+      me.site.title = title; me.site.about = about;
+      hint('page-hint', becameAgent ? 'Saved. Now add your photos and homes sold.' : 'Saved.', 'ok');
+      announceSite();
     }).catch(function (err) {
       hint('page-hint', errText(err, 'Couldn’t save. Try again.'), 'bad');
     }).finally(function () { btn.disabled = false; });

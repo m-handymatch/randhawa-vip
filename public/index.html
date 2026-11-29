@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261128g">
+  <link rel="stylesheet" href="assets/style.css?v=20261128h">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -333,6 +333,18 @@
                   <input id="page-title" name="title" maxlength="60">
                   <label for="page-about">About you (optional)</label>
                   <textarea id="page-about" name="about" maxlength="1000" rows="3" placeholder="A few words for your neighbors"></textarea>
+                  <label class="check-row agent-toggle"><input type="checkbox" id="page-agent"> I’m a real estate agent</label>
+                  <div class="agent-fields" id="agent-fields" hidden>
+                    <p class="note">Your page becomes an agent page: your photo, license, homes you’ve sold, photos and a contact form.</p>
+                    <label for="agent-brokerage">Brokerage</label>
+                    <input id="agent-brokerage" maxlength="80" autocomplete="organization" placeholder="Bay Homes Realty">
+                    <label for="agent-license">License number</label>
+                    <input id="agent-license" maxlength="30" autocomplete="off" placeholder="DRE #01234567">
+                    <label for="agent-phone">Phone on your page (optional)</label>
+                    <input id="agent-phone" type="tel" maxlength="30" autocomplete="tel" placeholder="(510) 555-0123">
+                    <label for="agent-area">Areas you serve (optional)</label>
+                    <input id="agent-area" maxlength="120" placeholder="Fremont, Newark, Union City">
+                  </div>
                   <fieldset class="theme-pick">
                     <legend>Page design</legend>
                     <div class="theme-swatches">
@@ -350,6 +362,9 @@
                   <p class="theme-preview-label">Preview. Save page to use this design.</p>
                   <div class="form-row"><button class="btn btn-small btn-quiet" type="submit">Save page</button><span class="hint" id="page-hint" aria-live="polite"></span></div>
                 </form>
+                <div class="agent-tools" id="agent-tools" hidden>
+                  <button class="btn btn-small" type="button" id="open-studio">Photos, homes sold &amp; messages<span class="lead-badge" id="lead-badge" hidden></span></button>
+                </div>
               </div>
             </section>
 
@@ -426,8 +441,72 @@
   </form>
 </dialog>
 
+<dialog class="studio" id="studio" aria-labelledby="studio-title">
+  <div class="studio-head">
+    <h2 id="studio-title">Your agent page</h2>
+    <a class="studio-view" id="studio-view" href="#" target="_blank" rel="noopener">View page</a>
+    <button class="studio-close" type="button" id="studio-close" aria-label="Close">×</button>
+  </div>
+  <div class="studio-tabs" role="tablist">
+    <button type="button" role="tab" class="studio-tab is-on" data-tab="photos" aria-selected="true">Photos</button>
+    <button type="button" role="tab" class="studio-tab" data-tab="sold" aria-selected="false">Homes sold</button>
+    <button type="button" role="tab" class="studio-tab" data-tab="leads" aria-selected="false">Messages<span class="lead-badge" id="lead-badge-2" hidden></span></button>
+  </div>
+
+  <section class="studio-pane" data-pane="photos">
+    <div class="studio-row">
+      <div class="headshot-box">
+        <h3>Your photo</h3>
+        <label class="drop drop-round" id="headshot-drop">
+          <input type="file" accept="image/*" id="headshot-file">
+          <img id="headshot-img" alt="" hidden>
+          <span class="drop-text" id="headshot-text">Drop your headshot here<br>or tap to choose</span>
+        </label>
+        <button class="linkish" type="button" id="headshot-remove" hidden>Remove photo</button>
+      </div>
+      <div class="gallery-box">
+        <h3>Photos on your page <span class="muted small" id="photo-count"></span></h3>
+        <label class="drop" id="photo-drop">
+          <input type="file" accept="image/*" multiple id="photo-file">
+          <span class="drop-text"><b>Drag photos here</b> or tap to choose. Up to 24 photos; big photos are resized for you.</span>
+        </label>
+        <p class="hint" id="photo-hint" aria-live="polite"></p>
+        <ul class="photo-grid" id="photo-grid"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="studio-pane" data-pane="sold" hidden>
+    <form id="sold-form" class="sold-form" novalidate>
+      <h3>Add a home you sold</h3>
+      <div class="sold-fields">
+        <label class="span2">Address<input name="address" maxlength="120" required placeholder="123 Maple Ave"></label>
+        <label>City<input name="city" maxlength="60" placeholder="Fremont"></label>
+        <label>Sold on<input name="sold_on" type="date"></label>
+        <label>Sale price (optional)<input name="price" inputmode="numeric" maxlength="12" placeholder="$1,250,000"></label>
+        <label>Beds<input name="beds" inputmode="decimal" maxlength="4" placeholder="3"></label>
+        <label>Baths<input name="baths" inputmode="decimal" maxlength="4" placeholder="2"></label>
+        <label class="span2">Note (optional)<input name="note" maxlength="200" placeholder="Sold over asking in 9 days"></label>
+      </div>
+      <label class="drop drop-wide" id="sold-drop">
+        <input type="file" accept="image/*" id="sold-file">
+        <img id="sold-img" alt="" hidden>
+        <span class="drop-text" id="sold-text"><b>Drag a photo of the home here</b> or tap to choose (optional)</span>
+      </label>
+      <div class="form-row"><button class="btn btn-small" type="submit">Add home</button><span class="hint" id="sold-hint" aria-live="polite"></span></div>
+    </form>
+    <ul class="sold-list" id="sold-list"></ul>
+  </section>
+
+  <section class="studio-pane" data-pane="leads" hidden>
+    <p class="note">Messages people send from the contact form on your page. Only you can see them.</p>
+    <ul class="lead-list" id="lead-list"></ul>
+  </section>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/app.js?v=20261128c"></script>
-<script src="assets/forum.js?v=20261128g"></script>
+<script src="assets/forum.js?v=20261128h"></script>
+<script src="assets/agent.js?v=20261128a"></script>
 </body>
 </html>
