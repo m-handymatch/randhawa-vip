@@ -1279,3 +1279,9 @@ button.sale-btn { width: 100%; }
   .panel-health .panel-head h2 { font-size: 24px; }
   .panel-health .panel-head .note { margin-left: 0; }
 }
+
+/* Wellness header illustration (original SVG, blue hues) */
+.panel-health .panel-head { position: relative; min-height: 118px; }
+.wd-art { position: absolute; right: 22px; top: 50%; transform: translateY(-50%); width: min(470px, 42%); height: auto; pointer-events: none; }
+.wd-art circle[fill^="url"] { transition: transform .3s; }
+@media (max-width: 900px) { .wd-art { display: none; } }
