@@ -1150,15 +1150,9 @@ button.sale-btn { width: 100%; }
 .gr-close:hover { background: #FBEBD8; }
 .gr-close:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
 
-/* Close at the end of a box's list; Open in the title bar of a closed box */
+/* Close at the end of a box's list; a closed box opens again from its title bar */
 .panel[data-fold] .panel-head { position: relative; }
-.panel[data-fold].is-folded .panel-head { padding-right: 78px; }
 .fold-foot { display: flex; justify-content: flex-end; padding: 12px 0 4px; }
-.fold-btn { position: absolute; top: 14px; right: 12px; min-height: 28px; padding: 0 12px; border: 1px solid var(--forest); border-radius: 999px;
-  background: var(--forest); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.fold-btn[hidden] { display: none; }
-.fold-btn:hover { background: #18593B; }
-.fold-btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
 .panel.is-folded { height: auto !important; align-self: start; }
 .panel.is-folded > :not(.panel-head) { display: none !important; }
 .panel.is-folded .panel-head { border-bottom: 0; }
@@ -1171,3 +1165,6 @@ button.sale-btn { width: 100%; }
 .panel-homes .fold-close { border-color: var(--leaf); color: var(--forest); }
 .panel-homes .fold-close:hover { background: var(--lime); }
 .fold-close { margin-left: 0; font-size: 13px; }
+.panel.is-folded .panel-head { cursor: pointer; }
+.panel.is-folded .panel-head:hover { background: var(--sky); }
+.panel.is-folded .panel-head:focus-visible { outline: 3px solid var(--marigold); outline-offset: -3px; }
