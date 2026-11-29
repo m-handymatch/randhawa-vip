@@ -1312,3 +1312,13 @@ button.sale-btn { width: 100%; }
 .wd-hero picture { flex: none; display: block; }
 img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 @media (max-width: 600px) { .wd-hero picture, img.wd-scene { width: 100%; max-width: 360px; } }
+/* Wellness header: photo as a soft background, small icon row in the title line */
+.panel-health .panel-head { min-height: 0; padding-right: 150px; isolation: isolate; overflow: hidden;
+  background: linear-gradient(100deg, rgba(253,242,248,.92) 0%, rgba(253,242,248,.72) 45%, rgba(240,249,255,.45) 100%); }
+.panel-health .panel-head::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .38;
+  background: url(/assets/img/wellness.webp) right center / cover no-repeat; }
+.panel-health .panel-head h2 .wd-art { position: static; transform: none; top: auto; right: auto; width: auto; height: 34px; flex: none; margin-left: 4px; }
+.wd-hero { max-width: 62ch; margin-top: 10px; }
+.panel-health .panel-head .wd-hero .note { color: #4A1532; }
+@media (max-width: 900px) { .panel-health .panel-head h2 .wd-art { display: block; height: 28px; } }
+@media (max-width: 600px) { .panel-health .panel-head { padding-right: 24px; } .panel-health .panel-head h2 .wd-art { height: 24px; } }
