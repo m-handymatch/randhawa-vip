@@ -1285,3 +1285,10 @@ button.sale-btn { width: 100%; }
 .wd-art { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); width: min(410px, 40%); height: auto; pointer-events: none; }
 .wd-art circle[fill^="url"] { transition: transform .3s; }
 @media (max-width: 900px) { .wd-art { display: none; } }
+
+/* AI summary badge top-right; illustration just below it */
+.panel-health .panel-head { min-height: 150px; }
+.panel-health .wd-badge { position: absolute; top: 14px; right: 20px; z-index: 1; background: #fff; box-shadow: 0 2px 6px rgba(131, 24, 67, .15); }
+.wd-art { top: 46px; transform: none; }
+@media (max-width: 900px) { .panel-health .panel-head { min-height: 0; padding-right: 130px; } }
+@media (max-width: 600px) { .panel-health .wd-badge { position: static; display: inline-flex; margin: 10px 0 0; } .panel-health .panel-head { padding-right: 24px; } }
