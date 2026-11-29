@@ -153,3 +153,11 @@ The Worker records page visits, blocked visits (IP not on the allowlist) and sig
 - **Switch it on:** add the secret `LOG_KEY` to the Worker in Cloudflare (Settings → Variables and Secrets). The database only accepts entries signed with that key (its SHA-256 is stored in `private.app_settings`). Without it, nothing is logged and the site works as before.
 - **Read it:** only admins, through `admin_access_summary()`, `admin_people()`, `admin_access_log()` and `admin_access_ips()`. SQL in `supabase/access_log.sql`.
 - Location comes from the IP address, so it's the internet provider's area, not the member's home. The privacy page says what's logged.
+
+## Agent pages (Nov 28)
+
+Members can tick "I'm a real estate agent" in **Your page** (brokerage and license number required). Their name.localconnect.site page then shows their headshot, license, call/message buttons, a photo gallery, homes sold and a contact form.
+
+- Editor: "Photos, homes sold & messages" in Your page (`public/assets/agent.js`). Photos are resized in the browser (which also strips location data) and uploaded to the public Storage bucket `member-photos`, in a folder named after the member's user id. Limits: 24 photos, 100 homes sold, 3 MB per file.
+- Contact form: visitors call `public.send_lead()` (spam trap field, 10 messages per page per hour, 5 per sender per day). Messages land in `agent_leads`; only the agent and admins can read them. There is no email notification yet.
+- SQL: `supabase/agent_pages.sql` (migration `agent_pages`).
