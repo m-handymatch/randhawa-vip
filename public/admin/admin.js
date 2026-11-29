@@ -466,10 +466,16 @@
         stat('Different IP addresses, 7 days', s.ips_7d.toLocaleString())
       );
       // The admin page itself is logged on load, so no recent entry means LOG_KEY isn't set.
-      var recent = s.last_logged && Date.now() - new Date(s.last_logged).getTime() < 3600000;
-      $('acc-off').hidden = !!recent;
+      // That entry is saved in the background, so look again a few seconds later before warning.
+      if (isRecent(s.last_logged)) { $('acc-off').hidden = true; return; }
+      setTimeout(function () {
+        db.rpc('admin_access_summary').then(function (r2) {
+          $('acc-off').hidden = !!(r2.data && isRecent(r2.data.last_logged));
+        });
+      }, 5000);
     });
   }
+  function isRecent(t) { return !!t && Date.now() - new Date(t).getTime() < 3600000; }
 
   function loadPeople() {
     return db.rpc('admin_people').then(function (r) {
