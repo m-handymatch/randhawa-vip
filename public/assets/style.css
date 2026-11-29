@@ -1351,3 +1351,33 @@ img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9;
 @media (max-width: 600px) { .panel-health .panel-head { padding: 14px 16px 12px; } }
 /* Center the icon row in the space between the date and the AI badge */
 @media (min-width: 601px) { .panel-health .panel-head h2 .wd-art { margin-left: auto; margin-right: 0; } .panel-health .panel-head h2 .wd-badge { margin-left: auto; } }
+/* About box: more compact */
+.about { padding-top: 14px; }
+.about-card { grid-template-columns: 180px minmax(0, 1fr) 210px; gap: 18px; padding: 12px 16px; }
+.about-card.no-photo { grid-template-columns: minmax(0, 1fr) 210px; }
+.about-photo img { height: 110px; }
+.about-photo figcaption { font-size: 11px; margin-top: 2px; }
+.about-text h2 { font-size: 20px; }
+.about-text #about-extract { -webkit-line-clamp: 3; line-clamp: 3; font-size: 14px; line-height: 1.45; margin-top: 4px; }
+.about-links { margin-top: 4px; }
+.about-county { margin-top: 4px; }
+.about-credit { margin-top: 2px; font-size: 11px; }
+.about-alert { gap: 8px; }
+.about-alert .tile { min-height: 0; padding: 10px 14px; }
+.about-alert .tile-main { font-size: 19px; line-height: 1.2; }
+.about-alert .tile-sub { font-size: 13px; }
+.about-alert .hp-btn { padding-top: 7px; padding-bottom: 7px; }
+@media (max-width: 900px) { .about-card, .about-card.no-map { grid-template-columns: 150px minmax(0, 1fr); } .about-card.no-photo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .about-card, .about-card.no-map { grid-template-columns: minmax(0, 1fr); } .about-photo img { height: 130px; } }
+.about-card { grid-template-columns: 190px minmax(0, 1fr) 210px; }
+.about-card.no-photo { grid-template-columns: minmax(0, 1fr) 210px; }
+.about-card > .about-photo img { min-height: 110px; }
+.about-body { min-height: 0; }
+.about-alert .tile-main { font-size: 17px; }
+.about-alert .tile-label { font-size: 12px; }
+.about-alert .tile-label .tile-icon { width: 24px; height: 24px; }
+.about-alert .hp-links a { width: 32px; height: 32px; border-radius: 10px; }
+.about-alert .hp-links img { width: 20px; height: 20px; }
+@media (max-width: 900px) { .about-card, .about-card.no-map { grid-template-columns: 150px minmax(0, 1fr); } .about-card.no-photo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .about-card, .about-card.no-map { grid-template-columns: minmax(0, 1fr); } .about-card > .about-photo img { height: 140px; flex: none; } }
+@media (max-width: 900px) { .about-body { flex: none; } .about-text #about-extract { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; } }
