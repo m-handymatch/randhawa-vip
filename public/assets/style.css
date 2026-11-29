@@ -1045,3 +1045,10 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .oh-row.is-flash { animation: row-flash 1.6s ease-out; }
 @keyframes row-flash { 0%, 30% { background: #FFF3C4; } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .oh-row.is-flash { animation: none; background: #FFF3C4; } }
+
+/* Open houses and Garage & estate sales: same row layout, buttons share the row width evenly */
+.panel-stack .oh-row { flex-direction: column; align-items: stretch; gap: 6px; }
+.panel-stack .oh-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.panel-stack .oh-link { justify-content: center; min-height: 32px; padding: 0 8px; font-size: 13px; text-align: center; white-space: nowrap; }
+.panel-stack .oh-all .oh-city { font-family: var(--body); font-size: 14px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
+.panel-stack .oh-all { background: #FFF8EF; margin: 0 -16px 0 -20px; padding: 10px 16px 10px 20px; }

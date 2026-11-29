@@ -814,7 +814,7 @@
       b.type = 'button'; b.className = 'city-chip'; b.textContent = c.city;
       b.setAttribute('aria-label', 'Go to ' + c.city + ' links');
       b.addEventListener('click', function () {
-        var row = list.children[i]; if (!row) return;
+        var row = list.querySelectorAll('.oh-row:not(.oh-all)')[i]; if (!row) return;
         var body = list.closest('.panel-body') || list.parentNode;
         body.scrollTo({ top: row.offsetTop - list.offsetTop, behavior: 'smooth' });
         [].forEach.call(list.children, function (x) { x.classList.remove('is-flash'); });
@@ -828,18 +828,28 @@
   // ---------- Garage & estate sales: links to each site's own listings ----------
   function renderSales(cities) {
     var list = $('sales-list'); list.innerHTML = '';
-    cityJump($('sales-note'), cities, list, 'This week\u2019s sales on each site.');
-    cities.forEach(function (c) {
-      var li = document.createElement('li'); li.className = 'oh-row';
-      var name = document.createElement('span'); name.className = 'oh-city'; name.textContent = c.city;
+    cityJump($('sales-note'), cities, list, 'This week\u2019s sales near you.');
+    function garageSearch(places) {
+      var q = places.map(function (c) { return '"' + c.city + ', ' + c.st + '"'; }).join(' OR ');
+      return 'https://www.google.com/search?q=' + encodeURIComponent('garage sales this weekend ' + q);
+    }
+    function estateSales(c) {
+      return 'https://www.estatesales.net/' + c.st + '/' + encodeURIComponent(c.city.replace(/ /g, '-')) + (c.zip ? '/' + c.zip : '');
+    }
+    function row(label, garageHref, estateHref, cls) {
+      var li = document.createElement('li'); li.className = 'oh-row' + (cls ? ' ' + cls : '');
+      var name = document.createElement('span'); name.className = 'oh-city'; name.textContent = label;
       var links = document.createElement('span'); links.className = 'oh-links';
-      var cityPath = c.city.replace(/ /g, '-');
-      links.appendChild(ohLink('https://www.estatesales.net/' + c.st + '/' + encodeURIComponent(cityPath) + (c.zip ? '/' + c.zip : ''), 'EstateSales.net'));
-      links.appendChild(ohLink('https://estatesales.org/estate-sales/' + c.st.toLowerCase() + '/' + encodeURIComponent(slug(c.city)), 'EstateSales.org'));
-      links.appendChild(ohLink('https://www.google.com/search?q=' + encodeURIComponent('garage sales this weekend ' + c.city + ', ' + c.st), 'Garage sales'));
+      links.append(ohLink(garageHref, 'Garage sales'), ohLink(estateHref, 'Estate sales'));
       li.append(name, links);
-      list.appendChild(li);
-    });
+      return li;
+    }
+    // First row: one Google search across every selected town, and EstateSales.net around home
+    // (its city page also lists sales nearby). Then one row per town.
+    if (cities.length > 1) {
+      list.appendChild(row('All ' + cities.length + ' towns', garageSearch(cities), estateSales(cities[0]), 'oh-all'));
+    }
+    cities.forEach(function (c) { list.appendChild(row(c.city, garageSearch([c]), estateSales(c))); });
   }
 
   // ---------- Farmers markets: USDA directory, in 1-degree tiles ----------
