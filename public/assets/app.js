@@ -840,63 +840,21 @@
     });
   }
 
-  // ---------- Health news (edge function health-news: several outlets' health RSS feeds) ----------
-  var healthItems = null, healthFilter = 'all';
-  function healthAgo(iso) {
-    if (!iso) return '';
-    var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
-    if (m < 60) return Math.max(1, m) + ' min ago';
-    var h = Math.round(m / 60); if (h < 24) return h + ' hr ago';
-    var d = Math.round(h / 24); return d === 1 ? 'yesterday' : d + ' days ago';
-  }
-  function drawHealth() {
-    var ul = $('hn-list'); ul.innerHTML = '';
-    var rows = (healthItems || []).filter(function (x) { return healthFilter === 'all' || x.key === healthFilter; }).slice(0, 36);
-    rows.forEach(function (x) {
-      var li = document.createElement('li');
-      var a = document.createElement('a'); a.className = 'hn-item hn-' + x.key; a.href = x.link; a.target = '_blank'; a.rel = 'noopener';
-      var top = document.createElement('span'); top.className = 'hn-top';
-      var src = document.createElement('span'); src.className = 'hn-src'; src.textContent = x.source;
-      var ago = document.createElement('span'); ago.className = 'hn-ago'; ago.textContent = healthAgo(x.at);
-      top.append(src, ago);
-      var t = document.createElement('span'); t.className = 'hn-title'; t.textContent = x.title;
-      a.append(top, t); li.appendChild(a); ul.appendChild(li);
-    });
-    [].forEach.call($('hn-filters').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.key === healthFilter)); });
-  }
-  function loadHealth() {
-    if (healthItems) return;
-    healthItems = [];
-    db.functions.invoke('health-news', { method: 'GET' }).then(function (r) {
-      $('hn-loading').hidden = true;
-      var d = r.data || {};
-      healthItems = d.items || [];
-      if (!healthItems.length) { $('hn-loading').hidden = false; $('hn-loading').textContent = 'No health headlines right now. Check back later.'; return; }
-      var f = $('hn-filters'); f.innerHTML = '';
-      [{ key: 'all', name: 'All' }].concat(d.sources || []).forEach(function (s) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'hn-chip hn-' + s.key; b.dataset.key = s.key; b.textContent = s.name;
-        b.addEventListener('click', function () { healthFilter = s.key; drawHealth(); $('hn-list').closest('.panel-body').scrollTop = 0; });
-        f.appendChild(b);
-      });
-      drawHealth();
-    }).catch(function () {
-      healthItems = null;
-      $('hn-loading').textContent = 'Couldn\u2019t load health headlines. Try again later.';
-    });
-  }
-  document.addEventListener('rv:area-changed', loadHealth);
-
+  // ---------- Wellness ----------
   // Daily AI-written digest of the health headlines (edge function wellness-digest)
   var wellnessAsked = false;
   function loadWellness(retry) {
     if (wellnessAsked && !retry) return;
     wellnessAsked = true;
-    db.functions.invoke('wellness-digest', { method: 'GET' }).then(function (r) {
+    // The digest is written from the saved health headlines, so refresh those first (not shown here).
+    var headlines = retry ? Promise.resolve() : db.functions.invoke('health-news', { method: 'GET' }).catch(function () {});
+    headlines.then(function () { return db.functions.invoke('wellness-digest', { method: 'GET' }); }).then(function (r) {
       var d = r.data || {};
       if (d.digest) drawWellness(d.digest, d.day);
-      $('wd-wait').hidden = !(d.writing && !d.digest);
+      else if (d.writing) $('wd-wait').textContent = 'Writing today\u2019s digest\u2026';
+      else $('wd-wait').textContent = 'Today\u2019s digest isn\u2019t ready yet. Check back later.';
       if (d.writing && !retry) setTimeout(function () { loadWellness(true); }, 20000);
-    }).catch(function () { /* digest is optional */ });
+    }).catch(function () { $('wd-wait').textContent = 'Couldn\u2019t load today\u2019s digest. Try again later.'; });
   }
   function drawWellness(dg, day) {
     var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
@@ -931,8 +889,7 @@
       { scroll: document.querySelector('.panel-news .panel-body'), label: 'Local news' },
       { scroll: document.querySelector('.panel-homes .panel-body'), label: 'Open houses' },
       { scroll: $('markets-list'), label: 'Farmers markets', item: true },
-      { scroll: document.querySelector('.evbox-scroll'), label: 'Local events' },
-      { scroll: document.querySelector('.panel-health .panel-body'), label: 'Wellness' }
+      { scroll: document.querySelector('.evbox-scroll'), label: 'Local events' }
     ];
     targets.forEach(function (t) {
       if (!t.scroll) return;
