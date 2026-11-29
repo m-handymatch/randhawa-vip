@@ -62,13 +62,13 @@ async function write(db: SupabaseClient, day: string, apiKey: string): Promise<D
   const list = (all as (Ref & { at: string | null })[])
     .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, MAX_HEADLINES)
     .map((r, i) => ({ n: i + 1, title: r.title, source: r.source, link: r.link }));
-  if (list.length < 4) return null;
+  if (list.length < 4) { console.log(`wellness-digest: only ${list.length} headlines saved`); return null; }
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 1200, system: SYSTEM,
+      model: MODEL, max_tokens: 3000, system: SYSTEM,
       messages: [{ role: "user", content: "Today's headlines:\n" + list.map((r) => `${r.n}. ${r.title} (${r.source})`).join("\n") }],
     }),
     signal: AbortSignal.timeout(60000),
@@ -77,16 +77,17 @@ async function write(db: SupabaseClient, day: string, apiKey: string): Promise<D
   const out = await res.json();
   const text: string = (out?.content ?? []).map((c: { text?: string }) => c.text ?? "").join("");
   const m = text.match(/\{[\s\S]*\}/);
-  if (!m) return null;
+  if (!m) { console.log(`wellness-digest: no JSON (stop: ${out?.stop_reason}): ${text.slice(0, 300)}`); return null; }
   // deno-lint-ignore no-explicit-any
-  let parsed: any; try { parsed = JSON.parse(m[0]); } catch { return null; }
+  let parsed: any;
+  try { parsed = JSON.parse(m[0]); } catch (e) { console.log(`wellness-digest: bad JSON (stop: ${out?.stop_reason}): ${String(e).slice(0, 100)} ${m[0].slice(0, 300)}`); return null; }
   const byN = new Map(list.map((r) => [r.n, r]));
   const sections = (Array.isArray(parsed?.sections) ? parsed.sections : []).map((s: { heading?: unknown; text?: unknown; refs?: unknown }) => ({
     heading: String(s?.heading ?? "").slice(0, 60).trim(),
     text: String(s?.text ?? "").slice(0, 600).trim(),
     refs: (Array.isArray(s?.refs) ? s.refs : []).map(Number).filter((n: number) => byN.has(n)).slice(0, 6),
   })).filter((s: { heading: string; text: string; refs: number[] }) => s.heading && s.text && s.refs.length).slice(0, 6);
-  if (!sections.length) return null;
+  if (!sections.length) { console.log(`wellness-digest: no usable sections: ${m[0].slice(0, 400)}`); return null; }
   const used = [...new Set(sections.flatMap((s: { refs: number[] }) => s.refs))].sort((a, b) => a - b);
   return { intro: String(parsed?.intro ?? "").slice(0, 200).trim(), sections, refs: used.map((n) => byN.get(n)!) };
 }
