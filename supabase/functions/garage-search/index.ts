@@ -59,8 +59,9 @@ export function parseResults(json: any): Result[] {
 }
 
 // Sites searched by name, so results aren't all from one listing site.
-const SITES = ["craigslist.org", "facebook.com", "nextdoor.com", "yardsalesearch.com", "gsalr.com",
-  "garagesalefinder.com", "estatesales.net"];
+const SITES = ["craigslist.org", "facebook.com", "nextdoor.com", "gsalr.com", "garagesalefinder.com", "estatesales.net"];
+// Never shown, even from saved results.
+const BLOCKED_SITES = ["yardsalesearch.com"];
 const PER_SITE = 2;
 
 // Keep results whose title or web address names one of the member's towns (snippets are ignored:
@@ -77,6 +78,7 @@ export function inTowns(results: Result[], towns: string[]): Result[] {
       site = u.hostname.replace(/^(www|m|[a-z]{2,10})\.(?=[^.]+\.[^.]+$)/, "");
       path = u.hostname + " " + decodeURIComponent(u.pathname);
     } catch { return false; }
+    if (BLOCKED_SITES.includes(site)) return false;
     const text = " " + norm(r.title + " " + path) + " ";
     if (!names.some((n) => text.includes(" " + n + " "))) return false;
     const page = site + "|" + (() => { try { return new URL(r.link).pathname; } catch { return r.link; } })();
