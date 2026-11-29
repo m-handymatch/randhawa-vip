@@ -1022,7 +1022,6 @@
         li.append(name, links);
         list.appendChild(li);
       });
-      cityJump($('oh-note'), cities, list, 'Home values and open-house links.');
       renderSales(cities);
       renderMarkets(cities);
       return homeValues(cities[0].st).then(function (hv) {
