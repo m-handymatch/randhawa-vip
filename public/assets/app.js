@@ -848,7 +848,7 @@
     list.className = 'sale-btns';
     list.append(
       bigLink(garage, 'Garage sales'),
-      bigLink(estate, 'Estate sales', 'EstateSales.net near ' + home.city)
+      bigLink(estate, 'Estate sales')
     );
   }
 
