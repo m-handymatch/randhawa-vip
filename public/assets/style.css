@@ -811,7 +811,8 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .hp-tabs button { padding-left: 2px; padding-right: 2px; }
 
 /* Join form: optional web address */
-#signup-form label[for="signup-slug"] { margin-top: 2px; }
+#signup-form label[for="signup-slug"] { display: block; margin-top: 2px; }
+#signup-form label[for="signup-slug"] .optional { display: inline; }
 #signup-form .optional { font-weight: 400; color: var(--ink-soft); }
 #signup-form .signup-slug { margin-top: -6px; }
 #signup-form #signup-slug-hint { margin-top: -6px; font-size: 14px; }
