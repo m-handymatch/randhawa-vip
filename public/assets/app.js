@@ -616,6 +616,17 @@
     box.hidden = false;
   }
 
+  // Each town gets the same colour everywhere (markets, events)
+  var TOWN_COLORS = ['#1F8A84', '#C2410C', '#6D28D9', '#1D4ED8', '#B45309', '#BE185D', '#15803D', '#0E7490'];
+  function townTag(name, extra) {
+    var key = String(name || '').split(',')[0].trim().toLowerCase(), h = 0;
+    for (var i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+    var t = document.createElement('span'); t.className = 'town-tag';
+    t.style.setProperty('--town', TOWN_COLORS[h % TOWN_COLORS.length]);
+    t.textContent = String(name || '').split(',')[0].trim() + (extra ? ' \u00b7 ' + extra : '');
+    return t;
+  }
+
   function renderEvents(events) {
     var list = $('events'); list.innerHTML = '';
     events.forEach(function (ev) {
@@ -636,9 +647,12 @@
         h3.appendChild(a);
       } else { h3.textContent = ev.title; }
       body.appendChild(h3);
-      if (ev.when) { var w = document.createElement('p'); w.className = 'event-when'; w.textContent = ev.when; body.appendChild(w); }
-      var where = [ev.venue, ev.place].filter(Boolean).join(', ');
-      if (where) { var p = document.createElement('p'); p.className = 'event-where'; p.textContent = where; body.appendChild(p); }
+      var meta = document.createElement('p'); meta.className = 'event-meta';
+      if (ev.place) meta.appendChild(townTag(ev.place));
+      var bits = [ev.when, ev.venue].filter(Boolean).join(' \u00b7 ');
+      if (bits) { var w = document.createElement('span'); w.className = 'event-bits'; w.textContent = bits; meta.appendChild(w); }
+      if (meta.childNodes.length) body.appendChild(meta);
+      if (m) li.style.setProperty('--ev', ['#1F8A84', '#C2410C', '#6D28D9', '#1D4ED8', '#B45309', '#BE185D', '#15803D'][new Date(ev.start + 'T12:00:00').getDay()]);
       li.append(date, body);
       list.appendChild(li);
     });
@@ -1029,6 +1043,7 @@
     list.innerHTML = '';
     if (!found.length) { box.hidden = true; return; }
     $('markets-count').textContent = found.length + ' nearby';
+    $('markets-count').title = 'Many markets are seasonal, so check hours before you go.';
     found.forEach(function (f, i) {
       var m = f.m;
       var li = document.createElement('li'); li.className = 'market';
@@ -1038,20 +1053,14 @@
       a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ', ' + m.addr);
       a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.name;
       h.appendChild(a);
-      var where = document.createElement('p'); where.className = 'market-where';
-      where.textContent = m.addr.replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ');
+      a.title = m.addr.replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ');
       var meta = document.createElement('p'); meta.className = 'market-meta';
-      var near = document.createElement('span'); near.className = 'market-near';
-      near.textContent = f.near.d < 1 ? f.near.city : f.near.d.toFixed(1) + ' mi from ' + f.near.city;
-      meta.appendChild(near);
-      if (m.ebt) { var e = document.createElement('span'); e.className = 'market-tag'; e.textContent = 'SNAP/EBT'; meta.appendChild(e); }
-      if (m.organic) { var o = document.createElement('span'); o.className = 'market-tag'; o.textContent = 'Organic'; meta.appendChild(o); }
-      li.append(h, where);
-      if (m.about) {
-        var ab = document.createElement('p'); ab.className = 'market-about';
-        ab.textContent = m.about; li.appendChild(ab);
-      }
-      li.appendChild(meta);
+      var tag = townTag(f.near.city, f.near.d < 1 ? 'in town' : f.near.d.toFixed(1) + ' mi');
+      meta.appendChild(tag);
+      li.style.setProperty('--town', tag.style.getPropertyValue('--town'));
+      if (m.ebt) { var e = document.createElement('span'); e.className = 'market-tag ebt'; e.textContent = 'SNAP'; meta.appendChild(e); }
+      if (m.organic) { var o = document.createElement('span'); o.className = 'market-tag organic'; o.textContent = 'Organic'; meta.appendChild(o); }
+      li.append(h, meta);
       list.appendChild(li);
     });
     var hidden = found.length - MARKETS_SHOWN;
