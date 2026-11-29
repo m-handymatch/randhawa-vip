@@ -176,3 +176,4 @@ Members post sales from **Post your sale** in the Garage & estate sales box (`pu
 - The street address stays hidden until the day before the sale (Pacific time) unless the poster ticks "Show my street address right away". Visitors never read the `sales` table directly.
 - Sales drop off after their last day. Admins can hide one by setting `is_hidden` (Supabase table editor) or delete it.
 - SQL: `supabase/sales.sql` (migration `member_sales`).
+- **Garage sales button** opens web results inside the box: edge function `garage-search` searches Google (SerpApi, pages from the past week) for garage/yard sales in the member's towns. Results are saved per set of towns in `garage_search_cache` for `GARAGE_CACHE_HOURS` (default 72) and share the SerpApi monthly budget with events. The search only runs when someone opens the results.

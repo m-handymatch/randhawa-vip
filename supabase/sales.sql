@@ -142,3 +142,5 @@ create policy "sale photos: delete own" on storage.objects for delete to authent
 
 -- Migration `pin_helper_search_paths`: fixed search_path on private.sales_today, private.sale_public
 -- and private.access_log_group (Supabase security advisor).
+
+-- Migration `garage_search_cache`: saved Google results (edge function garage-search) per set of towns.

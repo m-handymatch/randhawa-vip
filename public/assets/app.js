@@ -831,25 +831,84 @@
     var names = cities.map(function (c) { return c.city; });
     $('sales-note').textContent = names.length ? 'From ' + listJoin(names) + '.' : 'This week\u2019s sales near you.';
     fullNote($('sales-note'));
+    var box = $('garage-results'); box.hidden = true; box.innerHTML = ''; garageLoaded = false;
     if (!cities.length) return;
     var home = cities[0];
-    var q = cities.map(function (c) { return '"' + c.city + ', ' + c.st + '"'; }).join(' OR ');
-    var garage = 'https://www.google.com/search?q=' + encodeURIComponent('garage sales this weekend ' + q);
     var estate = 'https://www.estatesales.net/' + home.st + '/' + encodeURIComponent(home.city.replace(/ /g, '-')) + (home.zip ? '/' + home.zip : '');
-    function bigLink(href, title, sub) {
-      var li = document.createElement('li');
-      var a = document.createElement('a'); a.className = 'sale-btn'; a.href = href; a.target = '_blank'; a.rel = 'noopener';
-      var t = document.createElement('span'); t.className = 'sale-btn-title'; t.textContent = title;
-      a.appendChild(t);
-      if (sub) { var s2 = document.createElement('span'); s2.className = 'sale-btn-sub'; s2.textContent = sub; a.appendChild(s2); }
-      li.appendChild(a);
-      return li;
-    }
+    garageGoogle = 'https://www.google.com/search?q=' + encodeURIComponent('garage sales this weekend ' +
+      cities.map(function (c) { return '"' + c.city + ', ' + c.st + '"'; }).join(' OR '));
+
+    var gli = document.createElement('li');
+    var g = document.createElement('button'); g.type = 'button'; g.className = 'sale-btn'; g.id = 'garage-toggle';
+    g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-controls', 'garage-results');
+    var gt = document.createElement('span'); gt.className = 'sale-btn-title'; gt.textContent = 'Garage sales';
+    g.appendChild(gt); gli.appendChild(g);
+    g.addEventListener('click', function () {
+      var open = box.hidden;
+      box.hidden = !open; g.setAttribute('aria-expanded', String(open)); g.classList.toggle('is-on', open);
+      if (open && !garageLoaded) loadGarage();
+    });
+
+    var eli = document.createElement('li');
+    var e = document.createElement('a'); e.className = 'sale-btn'; e.href = estate; e.target = '_blank'; e.rel = 'noopener';
+    var et = document.createElement('span'); et.className = 'sale-btn-title'; et.textContent = 'Estate sales';
+    e.appendChild(et); eli.appendChild(e);
     list.className = 'sale-btns';
-    list.append(
-      bigLink(garage, 'Garage sales'),
-      bigLink(estate, 'Estate sales')
-    );
+    list.append(gli, eli);
+  }
+
+  // Garage sales found on the web for the member's towns (edge function garage-search, saved for a few days)
+  var garageLoaded = false, garageGoogle = '';
+  function loadGarage() {
+    var box = $('garage-results');
+    garageLoaded = true;
+    box.innerHTML = '';
+    box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Searching for garage sales near you…' }));
+    db.functions.invoke('garage-search', { method: 'GET' }).then(function (r) {
+      if (r.error) throw r.error;
+      drawGarage(r.data || {});
+    }).catch(function () {
+      garageLoaded = false;
+      box.innerHTML = '';
+      box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Couldn\u2019t search right now. ' }));
+      box.lastChild.appendChild(garageMore('Search Google instead'));
+    });
+  }
+  function garageMore(text) {
+    var a = document.createElement('a'); a.href = garageGoogle; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
+    return a;
+  }
+  function drawGarage(d) {
+    var box = $('garage-results'); box.innerHTML = '';
+    var rows = d.results || [];
+    var head = document.createElement('p'); head.className = 'gr-status';
+    if (rows.length) {
+      head.textContent = 'Found on the web this past week' + (d.updated_at ? ', checked ' + agoText(d.updated_at) : '') + '.';
+    } else {
+      head.textContent = d.configured === false ? 'Web search isn\u2019t set up yet. ' : 'Nothing found on the web this past week. ';
+      head.appendChild(garageMore('Try Google'));
+    }
+    box.appendChild(head);
+    if (!rows.length) return;
+    var ul = document.createElement('ul'); ul.className = 'gr-list';
+    rows.forEach(function (x) {
+      var li = document.createElement('li');
+      var a = document.createElement('a'); a.className = 'gr-title'; a.href = x.link; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = x.title;
+      var meta = document.createElement('span'); meta.className = 'gr-meta'; meta.textContent = [x.source, x.date].filter(Boolean).join(' \u00b7 ');
+      li.append(a, meta);
+      if (x.snippet) { var p = document.createElement('span'); p.className = 'gr-snippet'; p.textContent = x.snippet; li.appendChild(p); }
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    var more = document.createElement('p'); more.className = 'gr-more'; more.appendChild(garageMore('More results on Google'));
+    box.appendChild(more);
+  }
+  function agoText(iso) {
+    var h = Math.round((Date.now() - Date.parse(iso)) / 3600000);
+    if (isNaN(h)) return '';
+    if (h < 1) return 'just now';
+    if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    var d = Math.round(h / 24); return d + (d === 1 ? ' day ago' : ' days ago');
   }
 
   // ---------- Farmers markets: USDA directory, in 1-degree tiles ----------
