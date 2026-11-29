@@ -177,3 +177,7 @@ Members post sales from **Post your sale** in the Garage & estate sales box (`pu
 - Sales drop off after their last day. Admins can hide one by setting `is_hidden` (Supabase table editor) or delete it.
 - SQL: `supabase/sales.sql` (migration `member_sales`).
 - **Garage sales button** opens web results inside the box: edge function `garage-search` searches Google (SerpApi, pages from the past week) for garage/yard sales in the member's towns. Results are saved per set of towns in `garage_search_cache` for `GARAGE_CACHE_HOURS` (default 72) and share the SerpApi monthly budget with events. The search only runs when someone opens the results.
+
+## Health news (Nov 29)
+
+The **Health news** box (below the four main boxes) shows health headlines from The Epoch Times, NPR, Fox News, CBS News, ABC News, ScienceDaily and KFF Health News, newest first, with a filter button per outlet. Edge function `health-news` reads each outlet's public health RSS feed at most every `HEALTH_CACHE_HOURS` (default 2), keeps the 8 newest stories per outlet from the last 10 days in `health_news_cache`, and returns only the headline, link, outlet and time; every headline opens the story on the outlet's own site. To add or drop an outlet, edit `FEEDS` in `supabase/functions/health-news/index.ts` and redeploy.
