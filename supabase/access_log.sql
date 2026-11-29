@@ -210,3 +210,7 @@ grant execute on function public.admin_access_summary(), public.admin_people(),
 -- private.member_sites_guard(): signed-in inserts are always owned by the signed-in member; inserts
 --   with no signed-in user (the trigger above) keep the user_id they were given.
 -- Definitions live in the database; see Supabase -> Database -> Functions.
+
+-- Member page designs (migration member_sites_theme):
+-- alter table public.member_sites add column theme text not null default 'neighborhood'
+--   check (theme in ('neighborhood','garden','coast','sunset','porch'));

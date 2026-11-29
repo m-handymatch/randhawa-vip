@@ -560,24 +560,25 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 }
 
 /* Personal page (name.localconnect.site) and rules page */
-.member-page { background: var(--sky); }
-.mp-top { background: var(--ink); color: #fff; border-bottom: 5px solid var(--leaf); padding: 16px 0 28px; }
+.member-page { background: var(--mp-bg, var(--sky)); }
+.mp-top { background: var(--mp-top, var(--ink)); color: var(--mp-top-ink, #fff); border-bottom: 5px solid var(--mp-accent, var(--leaf)); padding: 16px 0 28px; }
 .mp-top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.mp-home { display: inline-flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; font: 700 26px/1 var(--display); }
+.mp-home { display: inline-flex; align-items: center; gap: 12px; color: var(--mp-top-ink, #fff); text-decoration: none; font: 700 26px/1 var(--display); }
 .mp-home img { border-radius: 50%; box-shadow: 0 0 0 3px rgba(255,255,255,.9); }
-.mp-home .vip { color: #8FD16F; }
-.mp-join { background: var(--leaf); border-color: var(--leaf); }
+.mp-home .vip { color: var(--mp-hi, #8FD16F); }
+.mp-join { background: var(--mp-accent, var(--leaf)); border-color: var(--mp-accent, var(--leaf)); color: var(--mp-join-ink, var(--ink)); }
 .mp-hero { margin-top: 24px; }
-.mp-address { font-size: 14px; color: #8FD16F; font-weight: 700; letter-spacing: .01em; }
-.mp-hero h1 { margin-top: 4px; font-size: clamp(32px, 5vw, 48px); color: #fff; }
-.mp-where { margin-top: 6px; color: #C9D6E8; font-size: 17px; }
+.mp-address { font-size: 14px; color: var(--mp-hi, #8FD16F); font-weight: 700; letter-spacing: .01em; }
+.mp-hero h1 { margin-top: 4px; font-size: clamp(32px, 5vw, 48px); color: var(--mp-top-ink, #fff); }
+.mp-where { margin-top: 6px; color: var(--mp-sub, #C9D6E8); font-size: 17px; }
 .mp-main { padding-top: 28px; padding-bottom: 56px; }
 .mp-grid { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
 .mp-side { display: flex; flex-direction: column; gap: 16px; }
 .mp-side p + p { margin-top: 8px; }
 #mp-about { margin-top: 6px; font-size: 16px; white-space: pre-wrap; }
 .mp-wx { margin-top: 6px; font-family: var(--display); font-size: 20px; font-weight: 600; }
-.mp-posts { height: auto; border-top-color: #6B4FA0; }
+.mp-posts { height: auto; border-top-color: var(--mp-card, #6B4FA0); }
+.member-page .mp-side .card-lite { border-top: 4px solid var(--mp-card, var(--line)); }
 .mp-posts-body { padding: 4px 20px 16px; }
 .mp-missing { max-width: 620px; margin: 0 auto; text-align: center; padding: 32px; }
 .mp-missing h2 { font-size: 26px; }
@@ -822,3 +823,36 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .top-greeting .top-actions .btn, .top-greeting .top-actions .top-page { justify-self: stretch; text-align: center; }
 .top-greeting .top-actions .top-page .btn { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; }
 #mypage { scroll-margin-top: 16px; }
+
+/* ---------- Member page designs (member_sites.theme) ----------
+   Used on name.localconnect.site (body class) and in the preview in "Your page". */
+.theme-neighborhood { --mp-top: #14284B; --mp-top-ink: #fff; --mp-sub: #C9D6E8; --mp-hi: #8FD16F; --mp-accent: #2F8F4E; --mp-bg: #EEF3EF; --mp-card: #6B4FA0; }
+.theme-garden { --mp-top: #234D33; --mp-top-ink: #FFF9EE; --mp-sub: #CFE3D2; --mp-hi: #F2C46B; --mp-accent: #C8693D; --mp-bg: #F7F2E7; --mp-card: #C8693D; --mp-join-ink: #fff; }
+.theme-coast { --mp-top: #0F4C6E; --mp-top-ink: #fff; --mp-sub: #C6E2F0; --mp-hi: #8EE0D8; --mp-accent: #F2795C; --mp-bg: #EEF5F8; --mp-card: #1A8FB2; --mp-join-ink: #fff; }
+.theme-sunset { --mp-top: #4A1E44; --mp-top-ink: #FFF4EC; --mp-sub: #F1CFD9; --mp-hi: #FFB35C; --mp-accent: #E8683B; --mp-bg: #FDF1EA; --mp-card: #B8457A; --mp-join-ink: #fff; }
+.theme-porch { --mp-top: #FFFDF7; --mp-top-ink: #14284B; --mp-sub: #4B5A6E; --mp-hi: #B7791F; --mp-accent: #F2B33D; --mp-bg: #F8F5EE; --mp-card: #F2B33D; }
+.theme-porch .mp-home img { box-shadow: 0 0 0 3px #14284B; }
+
+/* Design picker + live preview in "Your page" */
+.theme-pick { border: 0; margin: 4px 0 0; padding: 0; }
+.theme-pick legend { font-size: 14px; font-weight: 700; padding: 0; margin-bottom: 6px; }
+.theme-swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.theme-swatch { position: relative; display: grid; justify-items: center; gap: 3px; cursor: pointer; font-size: 11px; color: var(--ink-soft); min-width: 0; }
+.theme-swatch .name { max-width: 100%; text-align: center; letter-spacing: -.01em; }
+.theme-swatch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.theme-swatch .dot { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 2px var(--line);
+  background: linear-gradient(135deg, var(--mp-top) 0 50%, var(--mp-accent) 50% 100%); }
+.theme-swatch input:checked + .dot { box-shadow: 0 0 0 3px var(--forest); }
+.theme-swatch input:focus-visible + .dot { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.theme-swatch input:checked ~ .name { color: var(--ink); font-weight: 700; }
+.theme-preview { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--mp-bg); font-size: 12px; }
+.theme-preview .tp-top { background: var(--mp-top); color: var(--mp-top-ink); border-bottom: 3px solid var(--mp-accent); padding: 8px 10px 10px; }
+.theme-preview .tp-addr { color: var(--mp-hi); font-weight: 700; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-preview .tp-title { font: 700 17px/1.15 var(--display); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.theme-preview .tp-where { color: var(--mp-sub); font-size: 11px; margin-top: 1px; }
+.theme-preview .tp-body { display: grid; grid-template-columns: 1fr 1.6fr; gap: 6px; padding: 8px; }
+.theme-preview .tp-card { background: #fff; border-radius: 6px; border-top: 3px solid var(--mp-card); padding: 5px 6px; min-height: 42px; }
+.theme-preview .tp-card b { display: block; font-size: 10px; color: var(--ink); }
+.theme-preview .tp-line { height: 5px; border-radius: 3px; background: #E3E8EE; margin-top: 5px; }
+.theme-preview .tp-line.short { width: 60%; }
+.theme-preview-label { font-size: 12px; color: var(--ink-soft); margin-top: 4px; }

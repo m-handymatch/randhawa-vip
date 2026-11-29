@@ -52,7 +52,7 @@
   // ---------- Your page ----------
   function loadMyPage() {
     if (!state.user) return Promise.resolve();
-    return db.from('member_sites').select('slug, title, about, city, state, is_hidden').eq('user_id', state.user.id).maybeSingle()
+    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme').eq('user_id', state.user.id).maybeSingle()
       .then(function (r) {
         me.site = r.data || null;
         $('mypage-claim').hidden = !!me.site;
@@ -62,6 +62,7 @@
         if (me.site) {
           var a = $('mypage-url'); a.href = siteUrl(me.site.slug); a.textContent = me.site.slug + '.' + BASE_DOMAIN;
           $('page-title').value = me.site.title;
+          setTheme(me.site.theme || 'neighborhood');
           $('page-about').value = me.site.about || '';
           if (me.site.is_hidden) hint('page-hint', 'Your page is hidden by a moderator.', 'bad');
         } else {
@@ -136,15 +137,41 @@
     }).finally(function () { btn.disabled = false; });
   });
 
+  // ---------- Page design picker + live preview ----------
+  var THEMES = ['neighborhood', 'garden', 'coast', 'sunset', 'porch'];
+  function pickedTheme() {
+    var c = document.querySelector('#page-form input[name="theme"]:checked');
+    return c && THEMES.indexOf(c.value) >= 0 ? c.value : 'neighborhood';
+  }
+  function paintPreview() {
+    var pv = $('theme-preview'); if (!pv) return;
+    var t = pickedTheme();
+    pv.className = 'theme-preview theme-' + t;
+    $('tp-title').textContent = $('page-title').value.trim() || 'Your name';
+    if (me.site) {
+      $('tp-addr').textContent = me.site.slug + '.' + BASE_DOMAIN;
+      $('tp-where').textContent = me.site.city ? 'Neighbor in ' + me.site.city + ', ' + me.site.state : 'Neighbor on ' + BASE_DOMAIN;
+    }
+  }
+  function setTheme(t) {
+    var input = document.querySelector('#page-form input[name="theme"][value="' + (THEMES.indexOf(t) >= 0 ? t : 'neighborhood') + '"]');
+    if (input) input.checked = true;
+    paintPreview();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#page-form input[name="theme"]'), function (i) {
+    i.addEventListener('change', function () { paintPreview(); hint('page-hint', ''); });
+  });
+  $('page-title').addEventListener('input', paintPreview);
+
   $('page-form').addEventListener('submit', function (e) {
     e.preventDefault();
     if (!me.site) return;
-    var title = $('page-title').value.trim(), about = $('page-about').value.trim();
+    var title = $('page-title').value.trim(), about = $('page-about').value.trim(), theme = pickedTheme();
     if (!title) return hint('page-hint', 'Add a name for your page.', 'bad');
     var btn = e.target.querySelector('button'); btn.disabled = true;
-    db.from('member_sites').update({ title: title, about: about }).eq('slug', me.site.slug).then(function (r) {
+    db.from('member_sites').update({ title: title, about: about, theme: theme }).eq('slug', me.site.slug).then(function (r) {
       if (r.error) throw r.error;
-      me.site.title = title; me.site.about = about;
+      me.site.title = title; me.site.about = about; me.site.theme = theme;
       hint('page-hint', 'Saved.', 'ok');
     }).catch(function (err) {
       hint('page-hint', errText(err, 'Couldn’t save. Try again.'), 'bad');

@@ -31,10 +31,11 @@
 
   if (!/^[a-z0-9-]{3,30}$/.test(slug)) { missing(); return; }
 
-  db.from('member_sites').select('slug, title, about, city, state, zip, created_at').eq('slug', slug).maybeSingle().then(function (r) {
+  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme').eq('slug', slug).maybeSingle().then(function (r) {
     var site = r.data;
     if (!site) { missing(); return; }
     document.title = site.title + ' · ' + BASE;
+    if (/^(neighborhood|garden|coast|sunset|porch)$/.test(site.theme || '')) document.body.classList.add('theme-' + site.theme);
     $('mp-address').textContent = site.slug + '.' + BASE;
     $('mp-title').textContent = site.title;
     $('mp-where').textContent = site.city ? 'Neighbor in ' + site.city + ', ' + site.state : 'Neighbor on ' + BASE;
