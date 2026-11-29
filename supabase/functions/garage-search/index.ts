@@ -12,7 +12,7 @@ import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 const CACHE_HOURS = Number(Deno.env.get("GARAGE_CACHE_HOURS") ?? "72");
 const MONTHLY_LIMIT = Number(Deno.env.get("GARAGE_MONTHLY_LIMIT") ?? Deno.env.get("EVENTS_MONTHLY_LIMIT") ?? "240");
 const RETRY_HOURS = 3;
-const MAX_RESULTS = 12;
+const MAX_RESULTS = 20; // kept per search; up to 12 shown after keeping only the member's towns
 const ALLOWED_ORIGINS = new Set(["https://localconnect.site", "https://www.localconnect.site"]);
 
 function cors(origin: string | null): Record<string, string> {
@@ -56,6 +56,18 @@ export function parseResults(json: any): Result[] {
     if (out.length >= MAX_RESULTS) break;
   }
   return out;
+}
+
+// Keep only results that name one of the member's towns (in the title, snippet or address of the page).
+function norm(s: string): string { return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
+export function inTowns(results: Result[], towns: string[]): Result[] {
+  const names = towns.map((t) => norm(t.split(",")[0])).filter((n) => n.length > 2);
+  return results.filter((r) => {
+    let path = r.link;
+    try { const u = new URL(r.link); path = u.hostname + " " + decodeURIComponent(u.pathname); } catch { /* keep link */ }
+    const text = " " + norm([r.title, r.snippet ?? "", path].join(" ")) + " ";
+    return names.some((n) => text.includes(" " + n + " "));
+  });
 }
 
 async function takeBudget(db: SupabaseClient): Promise<boolean> {
@@ -134,5 +146,5 @@ Deno.serve(async (req) => {
       at = new Date().toISOString();
     }
   }
-  return reply(200, { towns, results, updated_at: at, refreshing, configured: !!apiKey }, origin);
+  return reply(200, { towns, results: inTowns(results, towns).slice(0, 12), updated_at: at, refreshing, configured: !!apiKey }, origin);
 });

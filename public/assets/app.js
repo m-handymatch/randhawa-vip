@@ -880,27 +880,28 @@
   }
   function drawGarage(d) {
     var box = $('garage-results'); box.innerHTML = '';
-    var rows = d.results || [];
-    var head = document.createElement('p'); head.className = 'gr-status';
-    if (rows.length) {
-      head.textContent = 'Found on the web this past week' + (d.updated_at ? ', checked ' + agoText(d.updated_at) : '') + '.';
-    } else {
-      head.textContent = d.configured === false ? 'Web search isn\u2019t set up yet. ' : 'Nothing found on the web this past week. ';
+    var seenTitles = {};
+    var rows = (d.results || []).filter(function (x) {
+      var k = String(x.title || '').toLowerCase();
+      if (!k || seenTitles[k]) return false;
+      seenTitles[k] = true; return true;
+    });
+    if (!rows.length) {
+      var head = document.createElement('p'); head.className = 'gr-status';
+      head.textContent = d.configured === false ? 'Web search isn\u2019t set up yet. ' : 'Nothing found for your towns this past week. ';
       head.appendChild(garageMore('Try Google'));
+      box.appendChild(head);
+      return;
     }
-    box.appendChild(head);
-    if (!rows.length) return;
     var ul = document.createElement('ul'); ul.className = 'gr-list';
     rows.forEach(function (x) {
       var li = document.createElement('li');
       var a = document.createElement('a'); a.className = 'gr-title'; a.href = x.link; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = x.title;
-      var meta = document.createElement('span'); meta.className = 'gr-meta'; meta.textContent = [x.source, x.date].filter(Boolean).join(' \u00b7 ');
-      li.append(a, meta);
-      if (x.snippet) { var p = document.createElement('span'); p.className = 'gr-snippet'; p.textContent = x.snippet; li.appendChild(p); }
+      li.appendChild(a);
       ul.appendChild(li);
     });
     box.appendChild(ul);
-    var more = document.createElement('p'); more.className = 'gr-more'; more.appendChild(garageMore('More results on Google'));
+    var more = document.createElement('p'); more.className = 'gr-more'; more.appendChild(garageMore('More on Google'));
     box.appendChild(more);
   }
   function agoText(iso) {
