@@ -1022,6 +1022,8 @@
         li.append(name, links);
         list.appendChild(li);
       });
+      $('oh-note').textContent = 'From ' + listJoin(cities.map(function (c) { return c.city; })) + '.';
+      fullNote($('oh-note'));
       renderSales(cities);
       renderMarkets(cities);
       return homeValues(cities[0].st).then(function (hv) {
