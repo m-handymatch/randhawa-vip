@@ -607,6 +607,24 @@
   $('tab-log').addEventListener('click', function () { selectTab('log'); });
   $('tab-ips').addEventListener('click', function () { selectTab('ips'); });
   $('acc-refresh').addEventListener('click', loadAccess);
+  // Clear log: asks first, then deletes every access_log entry (admins only, checked in the database).
+  $('acc-wipe').addEventListener('click', function () {
+    $('acc-confirm').hidden = false; $('acc-wipe').disabled = true; $('acc-wipe-no').focus();
+  });
+  $('acc-wipe-no').addEventListener('click', function () {
+    $('acc-confirm').hidden = true; $('acc-wipe').disabled = false; $('acc-wipe').focus();
+  });
+  $('acc-wipe-yes').addEventListener('click', function () {
+    var btn = this; btn.disabled = true;
+    db.rpc('admin_clear_access_log').then(function (r) {
+      if (r.error) throw r.error;
+      $('acc-confirm').hidden = true;
+      var msg = 'Cleared ' + Number(r.data || 0).toLocaleString() + ' entries. New visits are recorded from now on.';
+      return loadAccess().then(function () { $('acc-off').hidden = true; $('acc-hint').textContent = msg; });
+    }).catch(function (err) {
+      $('acc-hint').textContent = 'Couldn’t clear the log: ' + ((err && err.message) || err);
+    }).finally(function () { btn.disabled = false; $('acc-wipe').disabled = false; });
+  });
   $('acc-filter').addEventListener('change', function () { acc.filter = this.value; loadLog(false); });
   $('acc-filter-form').addEventListener('submit', function (e) { e.preventDefault(); acc.q = $('acc-search').value.trim(); loadLog(false); });
   $('acc-clear').addEventListener('click', function () { showLog('all', ''); });

@@ -180,3 +180,12 @@ td input[type="date"] { width: 140px; text-align: left; }
 .acc-empty { margin-top: 10px; }
 .acc-more { margin-top: 12px; }
 .acc-map { font-size: 12px; margin-left: 4px; }
+
+/* Clear log */
+.acc-actions { display: flex; gap: 8px; }
+.acc-confirm { margin-top: 10px; padding: 12px 14px; border: 1px solid #F1B8B0; border-radius: 10px; background: #FDECEA; color: #7A1A10; font-size: 14px; }
+.acc-confirm p { margin: 0; }
+.acc-confirm-actions { display: flex; gap: 8px; margin-top: 10px; }
+.btn-danger { padding: 7px 12px; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #fff; font: 600 14px var(--body); cursor: pointer; }
+.btn-danger:hover { background: #912018; }
+.btn-danger[disabled], #acc-wipe[disabled] { opacity: .6; cursor: default; }

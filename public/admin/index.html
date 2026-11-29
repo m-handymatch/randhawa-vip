@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=6">
+  <link rel="stylesheet" href="/admin/admin.css?v=7">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -67,7 +67,17 @@
     <section class="card access" aria-labelledby="acc-title">
       <div class="card-head">
         <h2 id="acc-title">People and access</h2>
-        <button type="button" class="btn-quiet" id="acc-refresh">Refresh</button>
+        <div class="acc-actions">
+          <button type="button" class="btn-quiet" id="acc-wipe">Clear log</button>
+          <button type="button" class="btn-quiet" id="acc-refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="acc-confirm" id="acc-confirm" role="alertdialog" aria-labelledby="acc-confirm-text" hidden>
+        <p id="acc-confirm-text">Delete every entry in the access log? Visits, blocked visits, sign-ins and IP addresses all start from zero, and agents' page stats reset too. This can't be undone. Member accounts aren't affected.</p>
+        <div class="acc-confirm-actions">
+          <button type="button" class="btn-danger" id="acc-wipe-yes">Delete all entries</button>
+          <button type="button" class="btn-quiet" id="acc-wipe-no">Cancel</button>
+        </div>
       </div>
       <p class="muted">Every visit, blocked visit, sign-in attempt and new account, with IP address. Location is Cloudflare's estimate from the IP address (usually the internet provider's city and ZIP), not the member's home. Entries are kept for 180 days.</p>
       <p class="acc-warn" id="acc-off" hidden>Logging isn't switched on yet: add the secret <code>LOG_KEY</code> to the Worker in Cloudflare. Until then only new accounts are recorded.</p>
@@ -253,6 +263,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=8"></script>
+<script src="/admin/admin.js?v=9"></script>
 </body>
 </html>

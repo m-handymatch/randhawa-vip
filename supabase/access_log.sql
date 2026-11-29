@@ -214,3 +214,6 @@ grant execute on function public.admin_access_summary(), public.admin_people(),
 -- Member page designs (migration member_sites_theme):
 -- alter table public.member_sites add column theme text not null default 'neighborhood'
 --   check (theme in ('neighborhood','garden','coast','sunset','porch'));
+
+-- public.admin_clear_access_log(): admins only; deletes every access_log entry and returns how many
+-- (the "Clear log" button on the admin page). Migration `admin_clear_access_log`.
