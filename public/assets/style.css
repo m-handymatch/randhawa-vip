@@ -439,8 +439,8 @@ input:focus { box-shadow: 0 0 0 3px #BFE3C9; border-color: var(--forest); }
 /* Right column: Open houses on top, Garage & estate sales below, together as tall as the other boxes */
 .panel-stack { display: flex; flex-direction: column; gap: 20px; height: 760px; min-width: 0; }
 .panel-stack .panel { height: auto; min-height: 0; }
-.panel-stack .panel-homes { flex: 1.25 1 0; }
-.panel-stack .panel-sales { flex: 1 1 0; }
+.panel-stack .panel-homes { flex: 1 1 auto; }
+.panel-stack .panel-sales { flex: none; }
 .panel-head { border-bottom: 1px solid var(--line); background: linear-gradient(#fff, #FBFCFB); }
 .panel-head h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; }
 .panel-head .note { margin-left: 42px; }
@@ -1052,3 +1052,12 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .panel-stack .oh-link { justify-content: center; min-height: 32px; padding: 0 8px; font-size: 13px; text-align: center; white-space: nowrap; }
 .panel-stack .oh-all .oh-city { font-family: var(--body); font-size: 14px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .04em; }
 .panel-stack .oh-all { background: #FFF8EF; margin: 0 -16px 0 -20px; padding: 10px 16px 10px 20px; }
+
+/* Garage & estate sales: two big buttons */
+.sale-btns { list-style: none; margin: 0; padding: 12px 0 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sale-btn { display: grid; gap: 2px; height: 100%; padding: 12px 14px; border: 2px solid #E2B98C; border-radius: 14px; background: #fff; color: #8A4E12; text-decoration: none; text-align: center; transition: background .15s, border-color .15s; }
+.sale-btn:hover { background: #FBEBD8; border-color: #C7782A; }
+.sale-btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.sale-btn-title { font-family: var(--display); font-size: 18px; font-weight: 700; }
+.sale-btn-sub { font-size: 12px; color: var(--ink-soft); }
+.panel-sales .panel-body { flex: none; overflow: visible; }
