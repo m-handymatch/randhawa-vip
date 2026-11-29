@@ -1322,3 +1322,5 @@ img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9;
 .panel-health .panel-head .wd-hero .note { color: #4A1532; }
 @media (max-width: 900px) { .panel-health .panel-head h2 .wd-art { display: block; height: 28px; } }
 @media (max-width: 600px) { .panel-health .panel-head { padding-right: 24px; } .panel-health .panel-head h2 .wd-art { height: 24px; } }
+.panel-health .panel-head { min-height: 150px; }
+@media (max-width: 600px) { .panel-health .panel-head { min-height: 0; } }
