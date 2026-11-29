@@ -872,7 +872,25 @@
       box.innerHTML = '';
       box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Couldn\u2019t search right now. ' }));
       box.lastChild.appendChild(garageMore('Search Google instead'));
+      box.appendChild(garageFoot(false));
     });
+  }
+  function closeGarage() {
+    var box = $('garage-results'), g = $('garage-toggle');
+    box.hidden = true;
+    if (g) {
+      g.setAttribute('aria-expanded', 'false'); g.classList.remove('is-on');
+      g.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      g.focus({ preventScroll: true });
+    }
+  }
+  function garageFoot(withMore) {
+    var foot = document.createElement('div'); foot.className = 'gr-foot';
+    if (withMore) foot.appendChild(garageMore('More on Google'));
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'gr-close'; c.textContent = 'Close';
+    c.addEventListener('click', closeGarage);
+    foot.appendChild(c);
+    return foot;
   }
   function garageMore(text) {
     var a = document.createElement('a'); a.href = garageGoogle; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
@@ -891,6 +909,7 @@
       head.textContent = d.configured === false ? 'Web search isn\u2019t set up yet. ' : 'Nothing found for your towns this past week. ';
       head.appendChild(garageMore('Try Google'));
       box.appendChild(head);
+      box.appendChild(garageFoot(false));
       return;
     }
     var ul = document.createElement('ul'); ul.className = 'gr-list';
@@ -904,8 +923,7 @@
       ul.appendChild(li);
     });
     box.appendChild(ul);
-    var more = document.createElement('p'); more.className = 'gr-more'; more.appendChild(garageMore('More on Google'));
-    box.appendChild(more);
+    box.appendChild(garageFoot(true));
   }
   // Site name and colour class for a result's link
   function garageSite(link) {

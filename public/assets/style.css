@@ -1143,3 +1143,9 @@ button.sale-btn { width: 100%; }
 .gr-gsf { --gr: #C2410C; --gr-bg: #FCE9DF; }
 .gr-esnet { --gr: #14284B; --gr-bg: #E6ECF5; }
 .gr-other { --gr: #6B7280; --gr-bg: #F1F2F4; }
+
+.gr-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; }
+.gr-foot a { color: #8A4E12; font-weight: 700; }
+.gr-close { margin-left: auto; min-height: 32px; padding: 0 16px; border: 2px solid #C7782A; border-radius: 999px; background: #fff; color: #8A4E12; font: inherit; font-weight: 700; cursor: pointer; }
+.gr-close:hover { background: #FBEBD8; }
+.gr-close:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
