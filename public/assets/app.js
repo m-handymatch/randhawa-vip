@@ -150,29 +150,67 @@
     e.preventDefault();
     var f = e.target, msg = $('signup-message'), btn = f.querySelector('button');
     var name = f.name.value.trim(), zip = f.zip.value.trim(), email = f.email.value.trim(), pw = f.password.value;
+    var slug = cleanSlug(f.page_slug ? f.page_slug.value : '');
     if (!name) return message(msg, 'Add your first name.', 'bad');
     if (!validZip(zip)) return message(msg, 'Enter your 5-digit ZIP code.', 'bad');
     if (!/^\S+@\S+\.\S+$/.test(email)) return message(msg, 'Enter a valid email address.', 'bad');
     if (pw.length < 8) return message(msg, 'Use a password with at least 8 characters.', 'bad');
     if (f.rules && !f.rules.checked) return message(msg, 'Please agree to the house rules to join.', 'bad');
     btn.disabled = true; message(msg, '');
-    lookupZip(zip).then(function (p) {
+    (slug ? slugStatus(slug) : Promise.resolve('ok')).then(function (st) {
+      if (st !== 'ok') throw new Error('Web address: ' + (SLUG_TEXT[st] || SLUG_TEXT.invalid));
+      return lookupZip(zip);
+    }).then(function (p) {
       if (!p) throw new Error('We don’t recognize ZIP code ' + zip + '. Check it and try again.');
+      var data = { zip: zip, display_name: name };
+      if (slug) data.page_slug = slug;
       return db.auth.signUp({
         email: email, password: pw,
-        options: { data: { zip: zip, display_name: name }, emailRedirectTo: location.href.split('#')[0] }
+        options: { data: data, emailRedirectTo: location.href.split('#')[0] }
       });
     }).then(function (r) {
       if (r.error) throw r.error;
       track('sign_up', { email: email, detail: name + ' · ZIP ' + zip }, r.data.session && r.data.session.access_token);
       if (!r.data.session) {
-        message(msg, 'Almost there. We sent a link to ' + email + '. Open it to confirm your email, then sign in.', 'ok');
+        message(msg, 'Almost there. We sent a link to ' + email + '. Open it to confirm your email, then sign in.' +
+          (slug ? ' Your page ' + slug + '.localconnect.site will be ready once you confirm.' : ''), 'ok');
         f.reset(); $('signup-zip-hint').textContent = '';
+        signupSlugHint('Your own free page for an intro and posts. You can also pick it later.');
       }
     }).catch(function (err) {
       track('sign_up_failed', { email: email, detail: (err && err.message) || 'unknown error' });
       message(msg, (err && err.message) || 'Something went wrong. Try again.', 'bad');
     }).finally(function () { btn.disabled = false; });
+  });
+
+  // ---------- Web address picked at sign-up (optional) ----------
+  // The page is created when the member confirms their email (database trigger),
+  // so the name is checked here and again by the database.
+  var SLUG_TEXT = {
+    invalid: 'Use 3 to 30 letters, numbers or single dashes, starting and ending with a letter or number.',
+    reserved: 'That name is reserved. Try another.',
+    taken: 'That address is taken. Try another.'
+  };
+  function cleanSlug(v) { return String(v || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''); }
+  function slugStatus(s) {
+    return db.rpc('slug_status', { p: s }).then(function (r) { return r.error ? 'ok' : r.data; }, function () { return 'ok'; });
+  }
+  var signupSlugTimer = null;
+  function signupSlugHint(text, kind) { var h = $('signup-slug-hint'); h.textContent = text; h.className = 'hint' + (kind ? ' ' + kind : ''); }
+  $('signup-slug').addEventListener('input', function (e) {
+    var s = cleanSlug(e.target.value);
+    if (s !== e.target.value) e.target.value = s;
+    clearTimeout(signupSlugTimer);
+    if (!s) return signupSlugHint('Your own free page for an intro and posts. You can also pick it later.');
+    if (s.length < 3) return signupSlugHint('Use at least 3 characters.', 'bad');
+    signupSlugHint('Checking ' + s + '.localconnect.site…');
+    signupSlugTimer = setTimeout(function () {
+      slugStatus(s).then(function (st) {
+        if (cleanSlug($('signup-slug').value) !== s) return;
+        if (st === 'ok') signupSlugHint(s + '.localconnect.site is available.', 'ok');
+        else signupSlugHint(SLUG_TEXT[st] || SLUG_TEXT.invalid, 'bad');
+      });
+    }, 350);
   });
 
   $('signin-form').addEventListener('submit', function (e) {

@@ -199,3 +199,14 @@ revoke all on function public.admin_access_log(int, bigint, text, text) from pub
 revoke all on function public.admin_access_ips(int) from public, anon;
 grant execute on function public.admin_access_summary(), public.admin_people(),
   public.admin_access_log(int, bigint, text, text), public.admin_access_ips(int) to authenticated;
+
+-- ---------------------------------------------------------------------
+-- Member page names (migration member_page_reserved_names_and_signup_claim, Nov 28, 2026)
+-- private.slug_allowed(p): format + reserved system names + brand/scam words
+--   (any dash-separated part equal to a blocked token, or a brand word anywhere).
+-- public.slug_status(p) -> 'ok' | 'taken' | 'reserved' | 'invalid', used by the Join form and "Your page".
+-- private.claim_page_on_confirm(): trigger z_claim_page_on_confirm on auth.users creates the page
+--   picked at sign-up (raw_user_meta_data.page_slug) once the email is confirmed; skips silently if taken.
+-- private.member_sites_guard(): signed-in inserts are always owned by the signed-in member; inserts
+--   with no signed-in user (the trigger above) keep the user_id they were given.
+-- Definitions live in the database; see Supabase -> Database -> Functions.

@@ -29,7 +29,7 @@
     if (!m) return fallback;
     if (/duplicate key|member_sites_pkey/i.test(m)) return 'That address is taken. Try another.';
     if (/member_sites_user_id_key/i.test(m)) return 'You already have a page.';
-    if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed. Use 3 to 30 letters, numbers or dashes.';
+    if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed: it may be a reserved name. Try another.';
     if (/check constraint/i.test(m)) return 'Please check the length of what you typed.';
     return m;
   }
@@ -80,10 +80,13 @@
     if (problem) { hint('claim-hint', problem, s ? 'bad' : ''); return; }
     hint('claim-hint', 'Checking ' + s + '.' + BASE_DOMAIN + '…');
     slugTimer = setTimeout(function () {
-      db.from('member_sites').select('slug').eq('slug', s).maybeSingle().then(function (r) {
+      db.rpc('slug_status', { p: s }).then(function (r) {
         if (cleanSlug($('claim-slug').value) !== s) return;
-        if (r.data) hint('claim-hint', s + '.' + BASE_DOMAIN + ' is taken.', 'bad');
-        else hint('claim-hint', s + '.' + BASE_DOMAIN + ' looks available.', 'ok');
+        var st = r.error ? 'ok' : r.data;
+        if (st === 'taken') hint('claim-hint', s + '.' + BASE_DOMAIN + ' is taken.', 'bad');
+        else if (st === 'reserved') hint('claim-hint', 'That name is reserved. Try another.', 'bad');
+        else if (st === 'invalid') hint('claim-hint', slugProblem(s) || 'Letters, numbers and single dashes only.', 'bad');
+        else hint('claim-hint', s + '.' + BASE_DOMAIN + ' is available.', 'ok');
       });
     }, 350);
   });

@@ -809,3 +809,9 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .pw-actions { display: flex; gap: 10px; margin-top: 4px; }
 .hp-steps code { font-size: 12px; background: var(--sky); border-radius: 4px; padding: 1px 4px; word-break: break-all; }
 .hp-tabs button { padding-left: 2px; padding-right: 2px; }
+
+/* Join form: optional web address */
+#signup-form label[for="signup-slug"] { margin-top: 2px; }
+#signup-form .optional { font-weight: 400; color: var(--ink-soft); }
+#signup-form .signup-slug { margin-top: -6px; }
+#signup-form #signup-slug-hint { margin-top: -6px; font-size: 14px; }
