@@ -856,6 +856,33 @@
     });
   })();
 
+  // Farmers markets and Local events (inside Markets & events) each get their own Close; clicking the
+  // section's heading opens it again.
+  [].forEach.call(document.querySelectorAll('[data-subfold]'), function (box) {
+    var head = box.firstElementChild;
+    var title = ((head.querySelector('h3') || {}).textContent || 'this list').trim();
+    var end = box.querySelector('[data-subfold-end]') || box;
+    var foot = document.createElement('div'); foot.className = 'fold-foot';
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'gr-close fold-close';
+    close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + title);
+    foot.appendChild(close); end.appendChild(foot);
+    function reopen() {
+      if (!box.classList.contains('is-folded')) return;
+      box.classList.remove('is-folded');
+      head.removeAttribute('role'); head.removeAttribute('tabindex'); head.removeAttribute('aria-expanded');
+    }
+    close.addEventListener('click', function () {
+      box.classList.add('is-folded');
+      head.setAttribute('role', 'button'); head.setAttribute('tabindex', '0'); head.setAttribute('aria-expanded', 'false');
+      head.setAttribute('aria-label', 'Open ' + title);
+      head.focus({ preventScroll: true });
+    });
+    head.addEventListener('click', reopen);
+    head.addEventListener('keydown', function (e) {
+      if (box.classList.contains('is-folded') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reopen(); }
+    });
+  });
+
   // ---------- Garage & estate sales: links to each site's own listings ----------
   function renderSales(cities) {
     var list = $('sales-list'); list.innerHTML = '';

@@ -1160,11 +1160,22 @@ button.sale-btn { width: 100%; }
 /* Close buttons match the box colour */
 .panel-news .fold-close { border-color: var(--ink); color: var(--ink); }
 .panel-news .fold-close:hover { background: var(--sky); }
-.panel-events .fold-close { border-color: var(--teal); color: #14615C; }
-.panel-events .fold-close:hover { background: #E0F3F1; }
 .panel-homes .fold-close { border-color: var(--leaf); color: var(--forest); }
 .panel-homes .fold-close:hover { background: var(--lime); }
 .fold-close { margin-left: 0; font-size: 13px; }
 .panel.is-folded .panel-head { cursor: pointer; }
 .panel.is-folded .panel-head:hover { background: var(--sky); }
 .panel.is-folded .panel-head:focus-visible { outline: 3px solid var(--marigold); outline-offset: -3px; }
+
+/* Farmers markets / Local events: each folds to its heading */
+.markets .fold-foot { padding: 8px 0 0; }
+.evbox .fold-foot { padding: 10px 0 2px; }
+.markets .fold-close { border-color: var(--forest); color: var(--forest); background: #fff; }
+.markets .fold-close:hover { background: #F3F9EE; }
+.evbox .fold-close { border-color: #3B5E8C; color: #1E3A63; background: #fff; }
+.evbox .fold-close:hover { background: #F3F7FC; }
+[data-subfold].is-folded > :not(:first-child) { display: none !important; }
+.panel-events [data-subfold].is-folded { flex: none; padding-bottom: 14px; }
+[data-subfold].is-folded > :first-child { cursor: pointer; }
+[data-subfold].is-folded > :first-child:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+[data-subfold].is-folded > :first-child:focus-visible { outline: 3px solid var(--marigold); outline-offset: 4px; border-radius: 6px; }
