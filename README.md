@@ -167,3 +167,12 @@ Members can tick "I'm a real estate agent" in **Your page** (brokerage and licen
 ## Countries (Nov 28)
 
 localconnect.site and every member page only open for visitors Cloudflare places in the **United States (including its territories) or India** (`ALLOWED_COUNTRIES` in `src/worker.js`). Everyone else gets a short "available in the United States and India" page, and the visit is logged as `blocked` with the country. Addresses in `ADMIN_IPS` always get in. The admin site (mandeepsr.us) keeps its own IP lock.
+
+## Neighbors' garage and estate sales (Nov 29)
+
+Members post sales from **Post your sale** in the Garage & estate sales box (`public/assets/sales.js`): type, title, street address, ZIP, first and last day (up to 7 days, starting within 60 days), hours, details and up to 6 photos (Storage bucket `sale-photos`, each member's own folder). Up to 3 upcoming sales per member.
+
+- The box lists upcoming sales within 15 miles of the member's ZIP (`public.sales_near`), nearest first by date. Each opens in a window with photos, hours and directions, and has a share link `localconnect.site/#sale-<id>` (`public.sale_by_id`, works for visitors who aren't signed in).
+- The street address stays hidden until the day before the sale (Pacific time) unless the poster ticks "Show my street address right away". Visitors never read the `sales` table directly.
+- Sales drop off after their last day. Admins can hide one by setting `is_hidden` (Supabase table editor) or delete it.
+- SQL: `supabase/sales.sql` (migration `member_sales`).

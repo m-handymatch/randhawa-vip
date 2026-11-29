@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261128m">
+  <link rel="stylesheet" href="assets/style.css?v=20261129a">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -296,8 +296,14 @@
             <h2 id="sales-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z"/><circle cx="8" cy="8" r="1.6"/></svg></span>Garage &amp; estate sales</h2>
             <p class="note" id="sales-note">This week's sales near you.</p>
           </header>
-          <div class="panel-body" tabindex="0" aria-label="Garage and estate sale links">
+          <div class="panel-body" tabindex="0" aria-label="Garage and estate sales">
             <ul class="sale-btns" id="sales-list"></ul>
+            <div class="nsales-head">
+              <h3>Neighbors’ sales</h3>
+              <button class="btn btn-small" type="button" id="sale-post-open">Post your sale</button>
+            </div>
+            <ul class="nsales" id="nsales"></ul>
+            <p class="nsales-empty" id="nsales-empty" hidden>No sales posted nearby yet. Having one? Post it here for free.</p>
           </div>
         </section>
 
@@ -528,9 +534,69 @@
   </section>
 </dialog>
 
+<dialog class="studio sale-dialog" id="sale-dialog" aria-labelledby="sale-dialog-title">
+  <div class="studio-head">
+    <h2 id="sale-dialog-title">Post your sale</h2>
+    <button class="studio-close" type="button" id="sale-dialog-close" aria-label="Close">×</button>
+  </div>
+  <form class="sale-form" id="sale-form" novalidate>
+    <fieldset class="sale-kind">
+      <legend>Type of sale</legend>
+      <label><input type="radio" name="kind" value="garage" checked> Garage or yard sale</label>
+      <label><input type="radio" name="kind" value="estate"> Estate sale</label>
+    </fieldset>
+    <div class="sold-fields">
+      <label class="span3">Title<input name="headline" maxlength="80" required placeholder="Moving sale: furniture, tools, kids’ clothes"></label>
+      <label class="span2">Street address<input name="address" maxlength="120" required autocomplete="street-address" placeholder="123 Maple Ave"></label>
+      <label>ZIP code<input name="zip" maxlength="5" inputmode="numeric" required autocomplete="postal-code"></label>
+      <label>First day<input name="starts_on" type="date" required></label>
+      <label>Last day<input name="ends_on" type="date" required></label>
+      <span></span>
+      <label>Opens<input name="opens" type="time" value="08:00"></label>
+      <label>Closes<input name="closes" type="time" value="14:00"></label>
+      <span></span>
+      <label class="span3">What’s for sale (optional)<textarea name="details" maxlength="1500" rows="3" placeholder="Furniture, tools, toys, books… Cash or Venmo."></textarea></label>
+    </div>
+    <label class="check-row sale-show"><input type="checkbox" name="show_address"> Show my street address right away (otherwise it appears the day before the sale)</label>
+    <label class="drop drop-wide" id="sale-drop">
+      <input type="file" accept="image/*" multiple id="sale-file">
+      <span class="drop-text"><b>Drag photos here</b> or tap to choose (up to 6, optional)</span>
+    </label>
+    <ul class="photo-grid sale-photo-grid" id="sale-photo-grid"></ul>
+    <div class="form-row"><button class="btn btn-small" type="submit">Post sale</button><span class="hint" id="sale-hint" aria-live="polite"></span></div>
+  </form>
+  <section class="my-sales" aria-labelledby="my-sales-title">
+    <h3 id="my-sales-title">Your sales</h3>
+    <ul class="sold-list" id="my-sales"></ul>
+  </section>
+</dialog>
+
+<dialog class="studio sale-view" id="sale-view" aria-labelledby="sv-title">
+  <div class="studio-head">
+    <span class="sale-tag" id="sv-kind"></span>
+    <h2 id="sv-title"></h2>
+    <button class="studio-close" type="button" id="sale-view-close" aria-label="Close">×</button>
+  </div>
+  <div class="sv-body">
+    <div class="sv-photos" id="sv-photos" hidden>
+      <img id="sv-photo" alt="">
+      <div class="sv-thumbs" id="sv-thumbs"></div>
+    </div>
+    <p class="sv-when" id="sv-when"></p>
+    <p class="sv-where" id="sv-where"></p>
+    <p class="sv-details" id="sv-details"></p>
+    <div class="form-row sv-actions">
+      <a class="btn btn-small" id="sv-directions" target="_blank" rel="noopener" hidden>Directions</a>
+      <button class="btn btn-small btn-quiet" type="button" id="sv-share">Copy link</button>
+      <span class="hint" id="sv-hint" aria-live="polite"></span>
+    </div>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/app.js?v=20261128j"></script>
 <script src="assets/forum.js?v=20261128i"></script>
 <script src="assets/agent.js?v=20261128b"></script>
+<script src="assets/sales.js?v=20261129a"></script>
 </body>
 </html>
