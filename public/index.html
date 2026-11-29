@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129v">
+  <link rel="stylesheet" href="assets/style.css?v=20261129w">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -300,7 +300,7 @@
       <div class="wrap">
         <section class="panel panel-health" aria-labelledby="health-title">
           <header class="panel-head">
-            <h2 id="health-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></span>Wellness</h2>
+            <h2 id="health-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M3 12h4l2-3 3 6 2-3h7"/></svg></span>Today’s wellness digest<span class="wd-date" id="wd-date"></span></h2>
             <div class="wd-hero">
               <svg class="wd-scene" viewBox="0 0 240 132" role="img" aria-label="Dumbbells, a towel, an apple and a water bottle on a wooden table">
                 <defs>
@@ -364,8 +364,7 @@
             </svg>
           </header>
           <div class="panel-body" tabindex="0" aria-label="Wellness">
-            <article class="wd" id="wd" hidden aria-labelledby="wd-title">
-              <div class="wd-head"><h3 id="wd-title">Today’s wellness digest</h3><span class="wd-date" id="wd-date"></span></div>
+            <article class="wd" id="wd" hidden aria-labelledby="health-title">
               <div class="wd-sections" id="wd-sections"></div>
               <p class="wd-note">Written by AI from today’s health headlines, so it can miss details. Tap an outlet to read the full story. Not medical advice.</p>
             </article>
