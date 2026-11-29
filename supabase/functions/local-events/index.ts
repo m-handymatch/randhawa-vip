@@ -89,7 +89,11 @@ export function parseEvents(json: any, city: string): LocalEvent[] {
     const address = Array.isArray(e?.address) ? tidy(e.address.join(", "), 160) : tidy(e?.address, 160);
     return {
       title,
-      link: safeUrl(e?.link),
+      // Google Events often leaves out the main link; fall back to a ticket/info link, then the venue's page.
+      link: safeUrl(e?.link)
+        ?? (Array.isArray(e?.ticket_info) ? e.ticket_info.map((t: any) => safeUrl(t?.link)).find((u: string | null) => !!u) ?? null : null)
+        ?? safeUrl(e?.venue?.link)
+        ?? safeUrl(e?.event_location_map?.link),
       when: tidy(e?.date?.when, 80),
       start: startDate(e?.date?.start_date),
       venue: tidy(e?.venue?.name, 80),

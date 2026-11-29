@@ -642,10 +642,11 @@
       }
       var body = document.createElement('div');
       var h3 = document.createElement('h3');
-      if (ev.link) {
-        var a = document.createElement('a'); a.href = ev.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ev.title;
-        h3.appendChild(a);
-      } else { h3.textContent = ev.title; }
+      // The event's own page when there is one, otherwise a Google search for it (Google shows its details card).
+      var href = ev.link || 'https://www.google.com/search?q=' + encodeURIComponent([ev.title, ev.venue, ev.place].filter(Boolean).join(' '));
+      var a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ev.title;
+      a.className = 'event-link';
+      h3.appendChild(a);
       body.appendChild(h3);
       var meta = document.createElement('p'); meta.className = 'event-meta';
       if (ev.place) meta.appendChild(townTag(ev.place));

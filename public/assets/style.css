@@ -1199,3 +1199,12 @@ button.sale-btn { width: 100%; }
 .panel .evbox .event h3 { font-family: 'Public Sans', system-ui, sans-serif; font-weight: 700; }
 .markets .market h4 { -webkit-line-clamp: 2; }
 .markets-count { white-space: nowrap; }
+
+/* Whole event card opens the event */
+.evbox .events .event { position: relative; transition: box-shadow .15s, transform .15s; }
+.evbox .events .event:hover { box-shadow: 0 2px 8px rgba(20, 40, 75, .12); transform: translateY(-1px); }
+.evbox .event-link { color: var(--ink); text-decoration: none; }
+.evbox .event-link::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.evbox .event-link:focus-visible { outline: none; }
+.evbox .event-link:focus-visible::after { outline: 3px solid var(--marigold); outline-offset: 1px; }
+.evbox .event:hover .event-link { text-decoration: underline; text-decoration-color: var(--ev, var(--teal)); text-underline-offset: 2px; }
