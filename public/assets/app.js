@@ -858,7 +858,7 @@
   }
   function drawWellness(dg, day) {
     var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
-    $('wd-intro').textContent = dg.intro || '';
+    if (dg.intro) $('wd-lead').textContent = dg.intro;
     $('wd-date').textContent = day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
     var box = $('wd-sections'); box.innerHTML = '';
     (dg.sections || []).forEach(function (sec, i) {

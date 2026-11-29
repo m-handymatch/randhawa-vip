@@ -1292,3 +1292,15 @@ button.sale-btn { width: 100%; }
 .wd-art { top: 46px; transform: none; }
 @media (max-width: 900px) { .panel-health .panel-head { min-height: 0; padding-right: 130px; } }
 @media (max-width: 600px) { .panel-health .wd-badge { position: static; display: inline-flex; margin: 10px 0 0; } .panel-health .panel-head { padding-right: 24px; } }
+
+/* Wellness hero: picture + today's one-line summary under the title */
+.wd-hero { display: flex; align-items: center; gap: 16px; margin: 12px 0 0 56px; max-width: calc(58% - 56px); }
+.wd-scene { flex: none; width: 200px; height: auto; border-radius: 16px; box-shadow: 0 8px 20px rgba(15, 118, 110, .28); }
+.panel-health .panel-head .wd-hero .note { margin: 0; font-size: 16px; line-height: 1.45; color: #5B1A3C; font-weight: 500; }
+.panel-health .panel-head { min-height: 190px; }
+.wd-art { top: 58px; }
+@media (max-width: 900px) { .wd-hero { max-width: none; } }
+@media (max-width: 600px) {
+  .wd-hero { flex-direction: column; align-items: flex-start; margin-left: 0; }
+  .wd-scene { width: 100%; max-width: 320px; }
+}
