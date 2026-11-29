@@ -56,6 +56,7 @@
       .then(function (r) {
         me.site = r.data || null;
         $('mypage-claim').hidden = !!me.site;
+        showTopPage();
         $('mypage-own').hidden = !me.site;
         $('compose').hidden = !me.site;
         if (me.site) {
@@ -69,6 +70,30 @@
           if (!$('claim-slug').value && name) $('claim-slug').value = cleanSlug(name.split(/\s+/).pop());
         }
       });
+  }
+
+  // Header link: "Get your free web address" (jumps to the box), or the member's own address.
+  function showTopPage() {
+    var p = $('top-page');
+    if (!p) return;
+    p.innerHTML = '';
+    if (me.site) {
+      p.append('Your page: ');
+      var a = document.createElement('a');
+      a.href = siteUrl(me.site.slug); a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = me.site.slug + '.' + BASE_DOMAIN;
+      p.append(a);
+    } else {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'linkish top-page-cta';
+      b.textContent = 'Get your free web address \u2192';
+      b.addEventListener('click', function () {
+        $('mypage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(function () { $('claim-slug').focus({ preventScroll: true }); }, 500);
+      });
+      p.append(b);
+    }
+    p.hidden = false;
   }
 
   var slugTimer = null;
@@ -347,6 +372,7 @@
   });
   document.addEventListener('rv:signed-out', function () {
     started = false; me.site = null; me.isAdmin = false;
+    if ($('top-page')) { $('top-page').hidden = true; $('top-page').innerHTML = ''; }
     $('feed').innerHTML = ''; $('admin-card').hidden = true;
   });
 })();

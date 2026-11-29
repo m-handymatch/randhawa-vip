@@ -816,3 +816,9 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 #signup-form .optional { font-weight: 400; color: var(--ink-soft); }
 #signup-form .signup-slug { margin-top: -6px; }
 #signup-form #signup-slug-hint { margin-top: -6px; font-size: 14px; }
+
+/* Signed-in header: link to "Your page" */
+.top-page { margin: 4px 0 0; font-size: 15px; color: #C9D6E8; }
+.top-page a, .top-page .top-page-cta { color: #9BE3B4; font-weight: 700; }
+.top-page .top-page-cta { font-size: 15px; }
+#mypage { scroll-margin-top: 16px; }
