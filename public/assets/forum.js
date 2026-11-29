@@ -77,22 +77,24 @@
     var p = $('top-page');
     if (!p) return;
     p.innerHTML = '';
+    var c;
     if (me.site) {
-      p.append('Your page: ');
-      var a = document.createElement('a');
-      a.href = siteUrl(me.site.slug); a.target = '_blank'; a.rel = 'noopener';
-      a.textContent = me.site.slug + '.' + BASE_DOMAIN;
-      p.append(a);
+      c = document.createElement('a');
+      c.href = siteUrl(me.site.slug); c.target = '_blank'; c.rel = 'noopener';
+      c.textContent = 'My page';
+      c.title = me.site.slug + '.' + BASE_DOMAIN;
     } else {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'linkish top-page-cta';
-      b.textContent = 'Get your free web address \u2192';
-      b.addEventListener('click', function () {
+      c = document.createElement('button');
+      c.type = 'button';
+      c.textContent = 'Get web address';
+      c.title = 'Get your free name.localconnect.site page';
+      c.addEventListener('click', function () {
         $('mypage').scrollIntoView({ behavior: 'smooth', block: 'start' });
         setTimeout(function () { $('claim-slug').focus({ preventScroll: true }); }, 500);
       });
-      p.append(b);
     }
+    c.className = 'btn btn-quiet btn-small';
+    p.append(c);
     p.hidden = false;
   }
 
