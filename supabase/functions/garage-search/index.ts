@@ -1,6 +1,6 @@
 // localconnect.site: Google results for garage sales in the signed-in member's towns.
 //
-// Source: Google web search via SerpApi (engine=google), limited to pages from the past week.
+// Source: Google web search via SerpApi (engine=google) on a set of garage-sale listing sites.
 // Shares the SerpApi monthly budget with local-events (take_serpapi_search, GARAGE_MONTHLY_LIMIT
 // defaults to the same 240), and each set of towns is searched at most once every
 // GARAGE_CACHE_HOURS (default 72), saved in garage_search_cache. Saved results are returned at once
@@ -58,15 +58,32 @@ export function parseResults(json: any): Result[] {
   return out;
 }
 
-// Keep only results that name one of the member's towns (in the title, snippet or address of the page).
+// Sites searched by name, so results aren't all from one listing site.
+const SITES = ["craigslist.org", "facebook.com", "nextdoor.com", "yardsalesearch.com", "gsalr.com",
+  "garagesalefinder.com", "estatesales.net"];
+const PER_SITE = 2;
+
+// Keep results whose title or web address names one of the member's towns (snippets are ignored:
+// listing sites often quote sales from other towns there), at most PER_SITE per site, one per page.
 function norm(s: string): string { return s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(); }
 export function inTowns(results: Result[], towns: string[]): Result[] {
   const names = towns.map((t) => norm(t.split(",")[0])).filter((n) => n.length > 2);
+  const perSite: Record<string, number> = {};
+  const seenPage = new Set<string>();
   return results.filter((r) => {
-    let path = r.link;
-    try { const u = new URL(r.link); path = u.hostname + " " + decodeURIComponent(u.pathname); } catch { /* keep link */ }
-    const text = " " + norm([r.title, r.snippet ?? "", path].join(" ")) + " ";
-    return names.some((n) => text.includes(" " + n + " "));
+    let site = "", path = "";
+    try {
+      const u = new URL(r.link);
+      site = u.hostname.replace(/^(www|m|[a-z]{2,10})\.(?=[^.]+\.[^.]+$)/, "");
+      path = u.hostname + " " + decodeURIComponent(u.pathname);
+    } catch { return false; }
+    const text = " " + norm(r.title + " " + path) + " ";
+    if (!names.some((n) => text.includes(" " + n + " "))) return false;
+    const page = site + "|" + (() => { try { return new URL(r.link).pathname; } catch { return r.link; } })();
+    if (seenPage.has(page)) return false; // same page with different ?date= etc.
+    if ((perSite[site] ?? 0) >= PER_SITE) return false;
+    seenPage.add(page); perSite[site] = (perSite[site] ?? 0) + 1;
+    return true;
   });
 }
 
@@ -80,9 +97,10 @@ async function refresh(db: SupabaseClient, key: string, towns: string[], apiKey:
   // Claim this refresh so other visitors don't start the same search for RETRY_HOURS.
   await db.from("garage_search_cache").upsert({ area_key: key, towns, results: stale, fetched_at: holdUntil() });
   if (!(await takeBudget(db))) return stale;
-  const q = "garage sale OR yard sale " + towns.map((t) => `"${t}"`).join(" OR ");
+  const q = "(garage sale OR yard sale OR moving sale) (" + towns.map((t) => `"${t.split(",")[0]}"`).join(" OR ") +
+    ") (" + SITES.map((d) => "site:" + d).join(" OR ") + ")";
   const url = "https://serpapi.com/search.json?" + new URLSearchParams({
-    engine: "google", q, hl: "en", gl: "us", num: "20", tbs: "qdr:w", api_key: apiKey,
+    engine: "google", q, hl: "en", gl: "us", num: "20", api_key: apiKey,
   });
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
