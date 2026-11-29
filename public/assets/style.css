@@ -1124,3 +1124,22 @@ button.sale-btn { width: 100%; }
 .gr-meta { font-size: 12px; color: #8A4E12; }
 .gr-snippet { font-size: 13px; color: var(--ink-soft); line-height: 1.4; }
 .gr-more { margin: 8px 0 0; font-size: 13px; }
+
+/* Garage sales results: coloured site tags */
+.gr-list { gap: 6px; }
+.gr-list li { padding: 0; border-bottom: 0; }
+.gr-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #F0D9BC;
+  border-left: 4px solid var(--gr, #C7782A); text-decoration: none; color: var(--ink); transition: background .15s, transform .15s; }
+.gr-item:hover { background: var(--gr-bg, #FBEBD8); transform: translateX(2px); }
+.gr-item:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.gr-item .gr-title { font-weight: 700; font-size: 14px; line-height: 1.3; min-width: 0; }
+.gr-item:hover .gr-title { text-decoration: none; }
+.gr-site { flex: none; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; background: var(--gr, #C7782A); white-space: nowrap; }
+.gr-craigslist { --gr: #5A2D82; --gr-bg: #F0E8F7; }
+.gr-facebook { --gr: #1877F2; --gr-bg: #E7F0FD; }
+.gr-nextdoor { --gr: #1B8A3A; --gr-bg: #E5F4EA; }
+.gr-yss { --gr: #E07A1F; --gr-bg: #FDEEDF; }
+.gr-gsalr { --gr: #0E8C8C; --gr-bg: #E0F3F3; }
+.gr-gsf { --gr: #C2410C; --gr-bg: #FCE9DF; }
+.gr-esnet { --gr: #14284B; --gr-bg: #E6ECF5; }
+.gr-other { --gr: #6B7280; --gr-bg: #F1F2F4; }

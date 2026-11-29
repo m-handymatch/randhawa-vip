@@ -895,14 +895,26 @@
     }
     var ul = document.createElement('ul'); ul.className = 'gr-list';
     rows.forEach(function (x) {
+      var site = garageSite(x.link);
       var li = document.createElement('li');
-      var a = document.createElement('a'); a.className = 'gr-title'; a.href = x.link; a.target = '_blank'; a.rel = 'noopener nofollow'; a.textContent = x.title;
-      li.appendChild(a);
+      var a = document.createElement('a'); a.className = 'gr-item gr-' + site.key; a.href = x.link; a.target = '_blank'; a.rel = 'noopener nofollow';
+      var tag = document.createElement('span'); tag.className = 'gr-site'; tag.textContent = site.name;
+      var t = document.createElement('span'); t.className = 'gr-title'; t.textContent = x.title.replace(/\s+[-|·]\s+(Marketplace|Facebook|craigslist|Nextdoor)$/i, '');
+      a.append(tag, t); li.appendChild(a);
       ul.appendChild(li);
     });
     box.appendChild(ul);
     var more = document.createElement('p'); more.className = 'gr-more'; more.appendChild(garageMore('More on Google'));
     box.appendChild(more);
+  }
+  // Site name and colour class for a result's link
+  function garageSite(link) {
+    var h = ''; try { h = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
+    var known = [['craigslist.org', 'craigslist', 'Craigslist'], ['facebook.com', 'facebook', 'Facebook'], ['nextdoor.com', 'nextdoor', 'Nextdoor'],
+      ['yardsalesearch.com', 'yss', 'YardSaleSearch'], ['gsalr.com', 'gsalr', 'Gsalr'], ['garagesalefinder.com', 'gsf', 'Garage Sale Finder'],
+      ['estatesales.net', 'esnet', 'EstateSales.net']];
+    for (var i = 0; i < known.length; i++) if (h === known[i][0] || h.slice(-known[i][0].length - 1) === '.' + known[i][0]) return { key: known[i][1], name: known[i][2] };
+    return { key: 'other', name: h || 'Web' };
   }
   function agoText(iso) {
     var h = Math.round((Date.now() - Date.parse(iso)) / 3600000);
