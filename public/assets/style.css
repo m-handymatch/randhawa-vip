@@ -1343,3 +1343,9 @@ img.wd-scene { display: block; width: 240px; height: auto; aspect-ratio: 16 / 9;
 .panel-health .panel-head h2 .wd-badge { position: static; margin: 0; font-family: var(--body); letter-spacing: 0; font-size: 13px; line-height: 1.4; align-self: center; }
 .panel-health .panel-head h2 .wd-art { margin-right: 4px; align-self: center; }
 @media (max-width: 600px) { .panel-health .panel-head h2 .wd-badge { margin: 0; } }
+/* Wellness header: digest line on one line, tighter panel */
+.panel-health .panel-head { min-height: 0; padding: 16px 24px 14px; }
+.wd-hero { max-width: none; margin-top: 6px; }
+.panel-health .panel-head .wd-hero .note { font-size: 15px; line-height: 1.4; }
+@media (min-width: 1100px) { .panel-health .panel-head .wd-hero .note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 600px) { .panel-health .panel-head { padding: 14px 16px 12px; } }
