@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129j">
+  <link rel="stylesheet" href="assets/style.css?v=20261129k">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -238,7 +238,7 @@
 
     <div class="panels-band">
       <div class="wrap panels">
-        <section class="panel panel-news" data-fold="news" aria-labelledby="news-title">
+        <section class="panel panel-news" aria-labelledby="news-title">
           <header class="panel-head">
             <h2 id="news-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg></span>Local news</h2>
             <p class="note" id="news-note">Headlines from local and regional news.</p>
@@ -256,7 +256,7 @@
             <p class="note" id="events-note">Around you and your nearby cities.</p>
           </header>
           <div class="panel-body split-body">
-            <div class="markets" id="markets" data-subfold hidden>
+            <div class="markets" id="markets" hidden>
               <div class="markets-head">
                 <h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l2-5h14l2 5M4 10v9h16v-9M3 10h18M9 19v-5h6v5"/></svg>Farmers markets</h3>
                 <span class="markets-count" id="markets-count"></span>
@@ -265,13 +265,13 @@
               <ul class="markets-list box-scroll" id="markets-list" tabindex="0" aria-label="Farmers markets list"></ul>
               <button type="button" class="markets-more" id="markets-more" hidden></button>
             </div>
-            <div class="evbox" id="evbox" data-subfold>
+            <div class="evbox" id="evbox">
               <div class="evbox-head">
                 <h3><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Local events</h3>
                 <span class="evbox-count" id="events-count"></span>
               </div>
               <p class="evbox-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg><span id="events-updated">Events refreshed once a day.</span></p>
-              <div class="evbox-scroll box-scroll" tabindex="0" aria-label="Local events list" data-subfold-end>
+              <div class="evbox-scroll box-scroll" tabindex="0" aria-label="Local events list">
                 <p class="loading" id="events-loading" role="status">Looking for events nearby…</p>
                 <ul class="events" id="events"></ul>
                 <div class="empty" id="events-empty" hidden></div>
@@ -281,7 +281,7 @@
         </section>
 
         <div class="panel-stack">
-        <section class="panel panel-homes" data-fold="homes" aria-labelledby="oh-title">
+        <section class="panel panel-homes" aria-labelledby="oh-title">
           <header class="panel-head">
             <h2 id="oh-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span>Open houses</h2>
             <p class="note" id="oh-note">Home values and open-house links.</p>
@@ -595,7 +595,7 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261129i"></script>
+<script src="assets/app.js?v=20261129j"></script>
 <script src="assets/forum.js?v=20261128i"></script>
 <script src="assets/agent.js?v=20261128b"></script>
 <script src="assets/sales.js?v=20261129a"></script>

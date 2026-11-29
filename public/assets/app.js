@@ -825,63 +825,33 @@
     });
   }
 
-  // ---------- Close buttons at the end of the Local news, Markets & events and Open houses lists ----------
-  // Like the Garage sales results: Close folds the box to its title bar; clicking the title bar opens it again.
+  // ---------- Close buttons at the end of each list ----------
+  // Like the Garage sales results, Close puts the box back the way it first looked: scrolled to the top.
+  // Lists that are redrawn (markets) get the button added back at the end each time.
   (function () {
     try { localStorage.removeItem('rv-folded'); } catch (e) { /* storage off */ }
-    [].forEach.call(document.querySelectorAll('section.panel[data-fold]'), function (panel) {
-      var head = panel.querySelector('.panel-head');
-      var title = ((panel.querySelector('h2') || {}).textContent || 'this box').trim();
-      var end = panel.querySelector('[data-fold-end]') || panel.querySelector('.panel-body');
-      var foot = document.createElement('div'); foot.className = 'fold-foot';
+    var targets = [
+      { scroll: document.querySelector('.panel-news .panel-body'), label: 'Local news' },
+      { scroll: document.querySelector('.panel-homes .panel-body'), label: 'Open houses' },
+      { scroll: $('markets-list'), label: 'Farmers markets', item: true },
+      { scroll: document.querySelector('.evbox-scroll'), label: 'Local events' }
+    ];
+    targets.forEach(function (t) {
+      if (!t.scroll) return;
+      var foot = document.createElement(t.item ? 'li' : 'div'); foot.className = 'fold-foot';
       var close = document.createElement('button'); close.type = 'button'; close.className = 'gr-close fold-close';
-      close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + title);
-      foot.appendChild(close); end.appendChild(foot);
-      function reopen() {
-        if (!panel.classList.contains('is-folded')) return;
-        panel.classList.remove('is-folded');
-        head.removeAttribute('role'); head.removeAttribute('tabindex'); head.removeAttribute('aria-expanded');
-      }
+      close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + t.label + ' and go back to the top');
       close.addEventListener('click', function () {
-        panel.classList.add('is-folded');
-        head.setAttribute('role', 'button'); head.setAttribute('tabindex', '0'); head.setAttribute('aria-expanded', 'false');
-        head.setAttribute('aria-label', 'Open ' + title);
-        panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        head.focus({ preventScroll: true });
+        t.scroll.scrollTo({ top: 0, behavior: 'smooth' });
+        var panel = t.scroll.closest('.panel');
+        if (panel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       });
-      head.addEventListener('click', function (e) { if (!e.target.closest('a, .note[data-full]')) reopen(); });
-      head.addEventListener('keydown', function (e) {
-        if (panel.classList.contains('is-folded') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reopen(); }
-      });
+      foot.appendChild(close);
+      var place = function () { if (t.scroll.lastElementChild !== foot) t.scroll.appendChild(foot); };
+      place();
+      if (window.MutationObserver) new MutationObserver(place).observe(t.scroll, { childList: true });
     });
   })();
-
-  // Farmers markets and Local events (inside Markets & events) each get their own Close; clicking the
-  // section's heading opens it again.
-  [].forEach.call(document.querySelectorAll('[data-subfold]'), function (box) {
-    var head = box.firstElementChild;
-    var title = ((head.querySelector('h3') || {}).textContent || 'this list').trim();
-    var end = box.querySelector('[data-subfold-end]') || box;
-    var foot = document.createElement('div'); foot.className = 'fold-foot';
-    var close = document.createElement('button'); close.type = 'button'; close.className = 'gr-close fold-close';
-    close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + title);
-    foot.appendChild(close); end.appendChild(foot);
-    function reopen() {
-      if (!box.classList.contains('is-folded')) return;
-      box.classList.remove('is-folded');
-      head.removeAttribute('role'); head.removeAttribute('tabindex'); head.removeAttribute('aria-expanded');
-    }
-    close.addEventListener('click', function () {
-      box.classList.add('is-folded');
-      head.setAttribute('role', 'button'); head.setAttribute('tabindex', '0'); head.setAttribute('aria-expanded', 'false');
-      head.setAttribute('aria-label', 'Open ' + title);
-      head.focus({ preventScroll: true });
-    });
-    head.addEventListener('click', reopen);
-    head.addEventListener('keydown', function (e) {
-      if (box.classList.contains('is-folded') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); reopen(); }
-    });
-  });
 
   // ---------- Garage & estate sales: links to each site's own listings ----------
   function renderSales(cities) {
