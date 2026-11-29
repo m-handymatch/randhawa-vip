@@ -440,7 +440,9 @@ input:focus { box-shadow: 0 0 0 3px #BFE3C9; border-color: var(--forest); }
 .panel-stack { display: flex; flex-direction: column; gap: 20px; height: 760px; min-width: 0; }
 .panel-stack .panel { height: auto; min-height: 0; }
 .panel-stack .panel-homes { flex: 1 1 0; min-height: 260px; }
-.panel-stack .panel-sales { flex: 1 1 0; min-height: 260px; }
+/* Sales box is as tall as what's in it; with many sales it scrolls instead of growing past the column */
+.panel-stack .panel-sales { flex: 0 1 auto; min-height: 0; }
+.panel-stack .panel-sales .panel-body { flex: 0 1 auto; }
 .panel-head { border-bottom: 1px solid var(--line); background: linear-gradient(#fff, #FBFCFB); }
 .panel-head h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; }
 .panel-head .note { margin-left: 42px; }
