@@ -607,23 +607,58 @@
   $('tab-log').addEventListener('click', function () { selectTab('log'); });
   $('tab-ips').addEventListener('click', function () { selectTab('ips'); });
   $('acc-refresh').addEventListener('click', loadAccess);
-  // Clear log: asks first, then deletes every access_log entry (admins only, checked in the database).
+  // Clear log: pick the kinds of entries (and how old), see how many that is, then delete.
+  // Admins only, checked in the database.
+  var wipeCounts = {};
+  function wipeGroups() {
+    return [].filter.call(document.querySelectorAll('input[name="acc-group"]'), function (c) { return c.checked; })
+      .map(function (c) { return c.value; });
+  }
+  function wipeTotal() {
+    return wipeGroups().reduce(function (t, g) { return t + (wipeCounts[g] || 0); }, 0);
+  }
+  function showWipeTotal() {
+    var n = wipeTotal(), groups = wipeGroups(), yes = $('acc-wipe-yes');
+    yes.disabled = n === 0;
+    yes.textContent = n ? 'Delete ' + n.toLocaleString() + (n === 1 ? ' entry' : ' entries') : 'Delete';
+    var note = n ? 'This can’t be undone. Member accounts, pages and messages aren’t affected.' : 'Nothing to delete with these choices.';
+    if (n && groups.indexOf('visits') >= 0) note += ' Clearing site visits also resets agents’ page stats.';
+    $('acc-confirm-note').textContent = note;
+  }
+  function loadWipeCounts() {
+    $('acc-wipe-yes').disabled = true;
+    return db.rpc('admin_access_log_counts', { p_older_days: +$('acc-age').value }).then(function (r) {
+      wipeCounts = r.data || {};
+      [].forEach.call(document.querySelectorAll('.acc-n'), function (sp) {
+        sp.textContent = '(' + (wipeCounts[sp.dataset.g] || 0).toLocaleString() + ')';
+      });
+      showWipeTotal();
+    });
+  }
+  [].forEach.call(document.querySelectorAll('input[name="acc-group"]'), function (c) { c.addEventListener('change', showWipeTotal); });
+  $('acc-age').addEventListener('change', loadWipeCounts);
   $('acc-wipe').addEventListener('click', function () {
-    $('acc-confirm').hidden = false; $('acc-wipe').disabled = true; $('acc-wipe-no').focus();
+    $('acc-confirm').hidden = false; $('acc-wipe').disabled = true;
+    loadWipeCounts();
+    $('acc-wipe-no').focus();
   });
   $('acc-wipe-no').addEventListener('click', function () {
     $('acc-confirm').hidden = true; $('acc-wipe').disabled = false; $('acc-wipe').focus();
   });
   $('acc-wipe-yes').addEventListener('click', function () {
-    var btn = this; btn.disabled = true;
-    db.rpc('admin_clear_access_log').then(function (r) {
+    var btn = this, groups = wipeGroups();
+    if (!groups.length) return;
+    btn.disabled = true;
+    db.rpc('admin_clear_access_log', { p_groups: groups, p_older_days: +$('acc-age').value }).then(function (r) {
       if (r.error) throw r.error;
       $('acc-confirm').hidden = true;
-      var msg = 'Cleared ' + Number(r.data || 0).toLocaleString() + ' entries. New visits are recorded from now on.';
-      return loadAccess().then(function () { $('acc-off').hidden = true; $('acc-hint').textContent = msg; });
+      var n = Number(r.data || 0);
+      var msg = 'Cleared ' + n.toLocaleString() + (n === 1 ? ' entry.' : ' entries.') + ' New activity is recorded from now on.';
+      return loadAccess().then(function () { $('acc-hint').textContent = msg; });
     }).catch(function (err) {
       $('acc-hint').textContent = 'Couldn’t clear the log: ' + ((err && err.message) || err);
-    }).finally(function () { btn.disabled = false; $('acc-wipe').disabled = false; });
+      btn.disabled = false;
+    }).finally(function () { $('acc-wipe').disabled = false; });
   });
   $('acc-filter').addEventListener('change', function () { acc.filter = this.value; loadLog(false); });
   $('acc-filter-form').addEventListener('submit', function (e) { e.preventDefault(); acc.q = $('acc-search').value.trim(); loadLog(false); });

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=7">
+  <link rel="stylesheet" href="/admin/admin.css?v=8">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -72,10 +72,27 @@
           <button type="button" class="btn-quiet" id="acc-refresh">Refresh</button>
         </div>
       </div>
-      <div class="acc-confirm" id="acc-confirm" role="alertdialog" aria-labelledby="acc-confirm-text" hidden>
-        <p id="acc-confirm-text">Delete every entry in the access log? Visits, blocked visits, sign-ins and IP addresses all start from zero, and agents' page stats reset too. This can't be undone. Member accounts aren't affected.</p>
+      <div class="acc-confirm" id="acc-confirm" role="group" aria-labelledby="acc-confirm-title" hidden>
+        <p class="acc-confirm-title" id="acc-confirm-title">Choose what to clear</p>
+        <div class="acc-choices">
+          <label><input type="checkbox" name="acc-group" value="visits" checked> Site visits <span class="acc-n" data-g="visits"></span></label>
+          <label><input type="checkbox" name="acc-group" value="admin_visits" checked> Admin page visits <span class="acc-n" data-g="admin_visits"></span></label>
+          <label><input type="checkbox" name="acc-group" value="blocked" checked> Blocked visits <span class="acc-n" data-g="blocked"></span></label>
+          <label><input type="checkbox" name="acc-group" value="sign_ins" checked> Sign-ins and sign-outs <span class="acc-n" data-g="sign_ins"></span></label>
+          <label><input type="checkbox" name="acc-group" value="failed" checked> Failed sign-ins <span class="acc-n" data-g="failed"></span></label>
+          <label><input type="checkbox" name="acc-group" value="accounts" checked> New accounts and password changes <span class="acc-n" data-g="accounts"></span></label>
+        </div>
+        <label class="acc-age">Entries
+          <select id="acc-age">
+            <option value="0">of any age</option>
+            <option value="7">older than 7 days</option>
+            <option value="30">older than 30 days</option>
+            <option value="90">older than 90 days</option>
+          </select>
+        </label>
+        <p class="acc-confirm-note" id="acc-confirm-note"></p>
         <div class="acc-confirm-actions">
-          <button type="button" class="btn-danger" id="acc-wipe-yes">Delete all entries</button>
+          <button type="button" class="btn-danger" id="acc-wipe-yes" disabled>Delete</button>
           <button type="button" class="btn-quiet" id="acc-wipe-no">Cancel</button>
         </div>
       </div>
@@ -263,6 +280,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=9"></script>
+<script src="/admin/admin.js?v=10"></script>
 </body>
 </html>

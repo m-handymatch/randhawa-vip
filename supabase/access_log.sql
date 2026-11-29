@@ -217,3 +217,6 @@ grant execute on function public.admin_access_summary(), public.admin_people(),
 
 -- public.admin_clear_access_log(): admins only; deletes every access_log entry and returns how many
 -- (the "Clear log" button on the admin page). Migration `admin_clear_access_log`.
+-- Migration `admin_clear_access_log_choices`: admin_clear_access_log(p_groups text[], p_older_days int) and
+-- admin_access_log_counts(p_older_days) let the admin pick groups (visits, admin_visits, blocked, sign_ins,
+-- failed, accounts; see private.access_log_group) and an age before clearing.

@@ -189,3 +189,12 @@ td input[type="date"] { width: 140px; text-align: left; }
 .btn-danger { padding: 7px 12px; border: 1px solid #B42318; border-radius: 8px; background: #B42318; color: #fff; font: 600 14px var(--body); cursor: pointer; }
 .btn-danger:hover { background: #912018; }
 .btn-danger[disabled], #acc-wipe[disabled] { opacity: .6; cursor: default; }
+
+.acc-confirm-title { font-weight: 700; font-size: 15px; }
+.acc-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 16px; margin-top: 8px; }
+.acc-choices label { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 600; }
+.acc-choices input { width: 18px; height: 18px; accent-color: #B42318; }
+.acc-n { font-weight: 400; color: var(--ink-soft); }
+.acc-age { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink); font-weight: 600; }
+.acc-age select { font: 14px var(--body); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.acc-confirm-note { margin-top: 10px !important; }
