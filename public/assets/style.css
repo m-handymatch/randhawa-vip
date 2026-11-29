@@ -1262,3 +1262,20 @@ button.sale-btn { width: 100%; }
 .wd-wait { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); }
 .hn-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .hn-head h3 { font-size: 18px; }
+
+/* Wellness header */
+.panel-health { border-top: 0; overflow: hidden; }
+.panel-health .panel-head { padding: 22px 24px 20px; border-bottom: 0;
+  background: linear-gradient(120deg, #FBCFE8 0%, #FCE7F3 35%, #E0F2FE 75%, #DBEAFE 100%); }
+.panel-health .panel-head h2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 28px; color: #831843; }
+.panel-health .panel-icon { width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #EC4899, #BE185D);
+  box-shadow: 0 6px 16px rgba(190, 24, 93, .35); }
+.panel-health .panel-icon svg { width: 24px; height: 24px; }
+.wd-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, .85);
+  border: 1px solid #F9A8D4; color: #9D174D; font: 700 12px var(--body); letter-spacing: .02em; }
+.panel-health .panel-head .note { margin: 6px 0 0 56px; font-size: 15px; color: #6B2148; white-space: normal; }
+.panel-health .panel-body { padding-top: 16px; }
+@media (max-width: 600px) {
+  .panel-health .panel-head h2 { font-size: 24px; }
+  .panel-health .panel-head .note { margin-left: 0; }
+}
