@@ -973,7 +973,7 @@
     var h = ''; try { h = new URL(link).hostname.replace(/^www\./, ''); } catch (e) {}
     var known = [['craigslist.org', 'craigslist', 'Craigslist'], ['facebook.com', 'facebook', 'Facebook'], ['nextdoor.com', 'nextdoor', 'Nextdoor'],
       ['yardsalesearch.com', 'yss', 'YardSaleSearch'], ['gsalr.com', 'gsalr', 'Gsalr'], ['garagesalefinder.com', 'gsf', 'Garage Sale Finder'],
-      ['estatesales.net', 'esnet', 'EstateSales.net']];
+      ['estatesales.net', 'esnet', 'EstateSales.net'], ['estatesales.org', 'esorg', 'EstateSales.org'], ['patch.com', 'patch', 'Patch']];
     for (var i = 0; i < known.length; i++) if (h === known[i][0] || h.slice(-known[i][0].length - 1) === '.' + known[i][0]) return { key: known[i][1], name: known[i][2] };
     return { key: 'other', name: h || 'Web' };
   }

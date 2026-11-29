@@ -12,7 +12,8 @@ import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2.45.4";
 const CACHE_HOURS = Number(Deno.env.get("GARAGE_CACHE_HOURS") ?? "72");
 const MONTHLY_LIMIT = Number(Deno.env.get("GARAGE_MONTHLY_LIMIT") ?? Deno.env.get("EVENTS_MONTHLY_LIMIT") ?? "240");
 const RETRY_HOURS = 3;
-const MAX_RESULTS = 20; // kept per search; up to 12 shown after keeping only the member's towns
+const MAX_RESULTS = 40; // kept per search; up to SHOWN shown after keeping only the member's towns
+const SHOWN = 16;
 const ALLOWED_ORIGINS = new Set(["https://localconnect.site", "https://www.localconnect.site"]);
 
 function cors(origin: string | null): Record<string, string> {
@@ -59,10 +60,11 @@ export function parseResults(json: any): Result[] {
 }
 
 // Sites searched by name, so results aren't all from one listing site.
-const SITES = ["craigslist.org", "facebook.com", "nextdoor.com", "gsalr.com", "garagesalefinder.com", "estatesales.net"];
+const SITES = ["craigslist.org", "facebook.com", "nextdoor.com", "gsalr.com", "garagesalefinder.com", "estatesales.net",
+  "estatesales.org", "patch.com"];
 // Never shown, even from saved results.
 const BLOCKED_SITES = ["yardsalesearch.com"];
-const PER_SITE = 2;
+const PER_SITE = 4;
 
 // Keep results whose title or web address names one of the member's towns (snippets are ignored:
 // listing sites often quote sales from other towns there), at most PER_SITE per site, one per page.
@@ -102,7 +104,7 @@ async function refresh(db: SupabaseClient, key: string, towns: string[], apiKey:
   const q = "(garage sale OR yard sale OR moving sale) (" + towns.map((t) => `"${t.split(",")[0]}"`).join(" OR ") +
     ") (" + SITES.map((d) => "site:" + d).join(" OR ") + ")";
   const url = "https://serpapi.com/search.json?" + new URLSearchParams({
-    engine: "google", q, hl: "en", gl: "us", num: "20", api_key: apiKey,
+    engine: "google", q, hl: "en", gl: "us", num: "40", api_key: apiKey,
   });
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
@@ -166,5 +168,5 @@ Deno.serve(async (req) => {
       at = new Date().toISOString();
     }
   }
-  return reply(200, { towns, results: inTowns(results, towns).slice(0, 12), updated_at: at, refreshing, configured: !!apiKey }, origin);
+  return reply(200, { towns, results: inTowns(results, towns).slice(0, SHOWN), updated_at: at, refreshing, configured: !!apiKey }, origin);
 });

@@ -1210,3 +1210,5 @@ button.sale-btn { width: 100%; }
 .evbox .event:hover .event-link { text-decoration: underline; text-decoration-color: var(--ev, var(--teal)); text-underline-offset: 2px; }
 
 .hp-key { display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: #fff; font: 700 13px var(--body); color: var(--ink); white-space: nowrap; }
+.gr-esorg { --gr: #7C3AED; --gr-bg: #F1EAFE; }
+.gr-patch { --gr: #B91C1C; --gr-bg: #FDE8E8; }
