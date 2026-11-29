@@ -181,3 +181,7 @@ Members post sales from **Post your sale** in the Garage & estate sales box (`pu
 ## Health news (Nov 29)
 
 The **Health news** box (below the four main boxes) shows health headlines from The Epoch Times, NPR, Fox News, CBS News, ABC News, ScienceDaily and KFF Health News, newest first, with a filter button per outlet. Edge function `health-news` reads each outlet's public health RSS feed at most every `HEALTH_CACHE_HOURS` (default 2), keeps the 8 newest stories per outlet from the last 10 days in `health_news_cache`, and returns only the headline, link, outlet and time; every headline opens the story on the outlet's own site. To add or drop an outlet, edit `FEEDS` in `supabase/functions/health-news/index.ts` and redeploy.
+
+## Wellness digest (Nov 29)
+
+The Health news box is now **Wellness**. At the top, a daily digest written by Claude (edge function `wellness-digest`, model `WELLNESS_MODEL`, default `claude-haiku-5-5`) groups the saved health headlines into 3–5 themes, credits the outlets and links every point to its stories. It only restates the headlines (titles and outlets are all it receives), gives no medical advice, and is labelled as AI-written. One digest per Pacific day, saved in `wellness_digest`; the first visitor of the day triggers it. Needs the Supabase secret `ANTHROPIC_API_KEY`; without it the digest is simply hidden.

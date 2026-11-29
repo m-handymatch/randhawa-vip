@@ -886,6 +886,42 @@
   }
   document.addEventListener('rv:area-changed', loadHealth);
 
+  // Daily AI-written digest of the health headlines (edge function wellness-digest)
+  var wellnessAsked = false;
+  function loadWellness(retry) {
+    if (wellnessAsked && !retry) return;
+    wellnessAsked = true;
+    db.functions.invoke('wellness-digest', { method: 'GET' }).then(function (r) {
+      var d = r.data || {};
+      if (d.digest) drawWellness(d.digest, d.day);
+      $('wd-wait').hidden = !(d.writing && !d.digest);
+      if (d.writing && !retry) setTimeout(function () { loadWellness(true); }, 20000);
+    }).catch(function () { /* digest is optional */ });
+  }
+  function drawWellness(dg, day) {
+    var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
+    $('wd-intro').textContent = dg.intro || '';
+    $('wd-date').textContent = day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
+    var box = $('wd-sections'); box.innerHTML = '';
+    (dg.sections || []).forEach(function (sec, i) {
+      var div = document.createElement('section'); div.className = 'wd-sec wd-c' + (i % 6);
+      var h = document.createElement('h4'); h.textContent = sec.heading;
+      var p = document.createElement('p'); p.textContent = sec.text;
+      var links = document.createElement('p'); links.className = 'wd-links';
+      (sec.refs || []).forEach(function (n) {
+        var ref = refs[n]; if (!ref) return;
+        var a = document.createElement('a'); a.href = ref.link; a.target = '_blank'; a.rel = 'noopener';
+        a.textContent = ref.source; a.title = ref.title;
+        links.appendChild(a);
+      });
+      div.append(h, p);
+      if (links.childNodes.length) div.appendChild(links);
+      box.appendChild(div);
+    });
+    $('wd').hidden = false; $('wd-wait').hidden = true;
+  }
+  document.addEventListener('rv:area-changed', function () { loadWellness(false); });
+
   // ---------- Close buttons at the end of each list ----------
   // Like the Garage sales results, Close puts the box back the way it first looked: scrolled to the top.
   // Lists that are redrawn (markets) get the button added back at the end each time.
@@ -896,7 +932,7 @@
       { scroll: document.querySelector('.panel-homes .panel-body'), label: 'Open houses' },
       { scroll: $('markets-list'), label: 'Farmers markets', item: true },
       { scroll: document.querySelector('.evbox-scroll'), label: 'Local events' },
-      { scroll: document.querySelector('.panel-health .panel-body'), label: 'Health news' }
+      { scroll: document.querySelector('.panel-health .panel-body'), label: 'Wellness' }
     ];
     targets.forEach(function (t) {
       if (!t.scroll) return;

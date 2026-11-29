@@ -1218,7 +1218,7 @@ button.sale-btn { width: 100%; }
 .panel-health { height: auto; border-top-color: #BE185D; }
 .panel-health .panel-icon { background: #BE185D; }
 .panel-health .panel-body { max-height: 520px; overflow-y: auto; }
-.hn-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hn-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .hn-chip { min-height: 30px; padding: 0 12px; border: 2px solid var(--hn, var(--ink)); border-radius: 999px; background: #fff; color: var(--hn, var(--ink));
   font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .hn-chip[aria-pressed="true"] { background: var(--hn, var(--ink)); color: #fff; }
@@ -1242,3 +1242,23 @@ button.sale-btn { width: 100%; }
 .hn-kff { --hn: #B45309; --hn-bg: #FDF1E3; }
 .panel-health .fold-close { border-color: #BE185D; color: #9D174D; }
 .panel-health .fold-close:hover { background: #FCE7F3; }
+
+/* Wellness digest */
+.panel-health .panel-body { max-height: 760px; }
+.wd { margin: 0 0 18px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, #FDF2F8, #F0F9FF); border: 1px solid #F5D0E6; }
+.wd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.wd-head h3 { font-size: 20px; color: #9D174D; }
+.wd-date { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.wd-intro { margin: 6px 0 12px; font-size: 16px; }
+.wd-sections { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.wd-sec { padding: 10px 12px; border-radius: 12px; background: #fff; border-top: 4px solid var(--wd, #BE185D); }
+.wd-sec h4 { font-size: 15px; color: var(--wd, #BE185D); margin: 0 0 4px; }
+.wd-sec p { margin: 0; font-size: 14px; line-height: 1.45; }
+.wd-c0 { --wd: #BE185D; } .wd-c1 { --wd: #1F8A84; } .wd-c2 { --wd: #6D28D9; } .wd-c3 { --wd: #B45309; } .wd-c4 { --wd: #1D4ED8; } .wd-c5 { --wd: #15803D; }
+.wd-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px !important; }
+.wd-links a { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--wd, #BE185D) 12%, #fff); color: var(--wd, #BE185D); font-size: 12px; font-weight: 700; text-decoration: none; }
+.wd-links a:hover { text-decoration: underline; }
+.wd-note { margin: 12px 0 0; font-size: 12px; color: var(--ink-soft); }
+.wd-wait { margin: 0 0 14px; font-size: 14px; color: var(--ink-soft); }
+.hn-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.hn-head h3 { font-size: 18px; }
