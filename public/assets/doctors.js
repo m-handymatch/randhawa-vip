@@ -35,10 +35,28 @@
       var keepS = spec.value, keepH = hosp.value;
       spec.length = 1; hosp.length = 1;
       (f.specialties || []).forEach(function (s) { spec.add(new Option(s.name + ' (' + s.count + ')', s.name)); });
+      fillList('doc-dl-spec', (f.specialties || []).map(function (x) { return x.name; }));
+      fillList('doc-dl-group', (f.groups || []).map(function (x) { return x.name; }));
       (f.facilities || []).forEach(function (h) { hosp.add(new Option(h.name + (h.city ? ' · ' + h.city : ''), h.ccn)); });
       spec.value = keepS; if (spec.value !== keepS) spec.value = '';
       hosp.value = keepH; if (hosp.value !== keepH) hosp.value = '';
     });
+  }
+
+  function fillList(id, names) {
+    var dl = $(id); dl.innerHTML = '';
+    names.forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+  }
+  var FIELD = {
+    any: { ph: 'Name, specialty or group', list: null },
+    name: { ph: 'e.g. Agarwal', list: null },
+    specialty: { ph: 'e.g. Cardiology', list: 'doc-dl-spec' },
+    group: { ph: 'e.g. Sutter or Kaiser', list: 'doc-dl-group' },
+  };
+  function setField() {
+    var f = FIELD[$('doc-field').value] || FIELD.any, input = $('doc-q');
+    input.placeholder = f.ph;
+    if (f.list) input.setAttribute('list', f.list); else input.removeAttribute('list');
   }
 
   // ---------- Results ----------
@@ -83,6 +101,7 @@
       p_zip: zip(), p_miles: miles(), p_q: $('doc-q').value.trim() || null,
       p_specialty: $('doc-spec').value || null, p_ccn: $('doc-hosp').value || null,
       p_medicare: $('doc-medicare').checked ? true : null, p_limit: PAGE, p_offset: q.offset,
+      p_field: $('doc-field').value || 'any',
     }).then(function (r) {
       if (my !== q.token) return;
       q.busy = false; $('doc-more').disabled = false;
@@ -211,6 +230,8 @@
   var timer = null;
   $('doc-form').addEventListener('submit', function (e) { e.preventDefault(); search(true); });
   ['doc-spec', 'doc-hosp', 'doc-medicare'].forEach(function (id) { $(id).addEventListener('change', function () { search(true); }); });
+  $('doc-field').addEventListener('change', function () { setField(); if ($('doc-q').value.trim()) search(true); $('doc-q').focus(); });
+  setField();
   $('doc-miles').addEventListener('change', function () { filtersFor = null; search(true); });
   $('doc-q').addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { search(true); }, 450); });
   $('doc-more').addEventListener('click', function () { if (!q.busy) search(false); });
