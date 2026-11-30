@@ -198,3 +198,5 @@ td input[type="date"] { width: 140px; text-align: left; }
 .acc-age { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; color: var(--ink); font-weight: 600; }
 .acc-age select { font: 14px var(--body); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .acc-confirm-note { margin-top: 10px !important; }
+.btn-danger-quiet { border: 1px solid #FCA5A5; background: #fff; color: #B91C1C; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.btn-danger-quiet:hover { background: #FEF2F2; }

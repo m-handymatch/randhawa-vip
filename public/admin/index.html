@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=8">
+  <link rel="stylesheet" href="/admin/admin.css?v=9">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -133,7 +133,8 @@
             <input type="search" name="q" id="acc-search" autocomplete="off">
           </label>
           <button type="submit" class="btn-quiet">Search</button>
-          <button type="button" class="btn-quiet" id="acc-clear">Clear</button>
+          <button type="button" class="btn-quiet" id="acc-clear" title="Show everything again (clears the search and filter)">Reset search</button>
+          <button type="button" class="btn-danger-quiet" id="acc-wipe2">Delete activity…</button>
         </form>
         <div class="table-wrap">
           <table class="acc-table">
@@ -280,6 +281,6 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=10"></script>
+<script src="/admin/admin.js?v=11"></script>
 </body>
 </html>

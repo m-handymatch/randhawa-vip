@@ -642,6 +642,11 @@
     loadWipeCounts();
     $('acc-wipe-no').focus();
   });
+  // The Activity tab has its own button for this, next to the search.
+  $('acc-wipe2').addEventListener('click', function () {
+    $('acc-wipe').click();
+    $('acc-confirm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   $('acc-wipe-no').addEventListener('click', function () {
     $('acc-confirm').hidden = true; $('acc-wipe').disabled = false; $('acc-wipe').focus();
   });
