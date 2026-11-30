@@ -1248,10 +1248,8 @@
     });
   }
   function closeHomes() {
-    var box = $('hs-results'), t = $('hs-toggle');
-    box.hidden = true; t.setAttribute('aria-expanded', 'false'); t.classList.remove('is-on');
-    var body = t.closest('.panel-body'); if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
-    t.focus({ preventScroll: true });
+    var d = $('hs-dialog');
+    if (d.close) d.close(); else d.removeAttribute('open');
   }
   function homesFoot() {
     var foot = document.createElement('div'); foot.className = 'gr-foot';
@@ -1271,6 +1269,7 @@
       box.appendChild(homesFoot());
       return;
     }
+    $('hs-sub').textContent = all.length + ' homes within ' + (d.miles || 10) + ' miles' + (d.fetched_at ? ' · updated ' + agoText(d.fetched_at) : '');
     var towns = myTowns(), lower = towns.map(function (t) { return t.toLowerCase(); });
     var inMine = all.filter(function (h) { return lower.indexOf(String(h.city || '').toLowerCase()) >= 0; });
     var rows = homesTown === 'all' ? all : homesTown === 'mine' ? inMine
@@ -1281,7 +1280,7 @@
     function chip(label, val, n) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'hs-chip' + (homesTown === val ? ' is-on' : '');
       b.textContent = label + ' (' + n + ')';
-      b.addEventListener('click', function () { homesTown = val; homesShown = 30; drawHomes(); });
+      b.addEventListener('click', function () { homesTown = val; homesShown = 30; drawHomes(); $('hs-results').scrollTop = 0; });
       chips.appendChild(b);
     }
     if (inMine.length && towns.length > 1) chip('My towns', 'mine', inMine.length);
@@ -1325,12 +1324,14 @@
     box.appendChild(homesFoot());
   }
   $('hs-toggle').addEventListener('click', function () {
-    var box = $('hs-results'), t = this;
-    if (!box.hidden) { closeHomes(); return; }
-    box.hidden = false; t.setAttribute('aria-expanded', 'true'); t.classList.add('is-on');
+    var d = $('hs-dialog');
+    if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+    $('hs-results').scrollTop = 0;
     if (homesData) drawHomes(); else loadHomes();
   });
-  document.addEventListener('rv:area-changed', function () { homesData = null; if (!$('hs-results').hidden) loadHomes(); });
+  $('hs-close').addEventListener('click', closeHomes);
+  $('hs-dialog').addEventListener('click', function (e) { if (e.target === this) closeHomes(); });
+  document.addEventListener('rv:area-changed', function () { homesData = null; if ($('hs-dialog').open) loadHomes(); });
 
   function renderOpenHouses() {
     var list = $('oh-list'); list.innerHTML = ''; $('hv-credit').hidden = true;

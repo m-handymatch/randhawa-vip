@@ -1611,3 +1611,29 @@ form.doc-search.wdf-form { position: static; margin: 0; padding: 12px 14px 14px;
 .hs-by { font-size: 12.5px; color: var(--ink-soft); }
 .hs-more { margin-top: 8px; padding: 6px 14px; border: 2px solid #1D4ED8; border-radius: 999px; background: #fff; color: #1D4ED8; font: inherit; font-weight: 700; cursor: pointer; }
 .hs-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-soft); }
+/* Homes button: two lines */
+.hs-toggle { min-height: 56px; gap: 12px; }
+.hs-ico { font-size: 24px; }
+.hs-lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.hs-l1 { font-size: 16px; font-weight: 800; }
+.hs-l2 { font-size: 12.5px; font-weight: 600; opacity: .85; }
+/* Homes for sale: focused window */
+.hs-dialog { width: min(1100px, calc(100vw - 24px)); height: min(860px, calc(100vh - 32px)); display: none; flex-direction: column; overflow: hidden; }
+.hs-dialog[open] { display: flex; }
+.hs-head { flex: none; align-items: center; padding: 16px 22px 14px; background: linear-gradient(100deg, #0F766E, #1D4ED8); color: #fff; border-radius: 0; }
+.hs-head-txt { margin-right: auto; min-width: 0; }
+.hs-head h2 { color: #fff; font-size: 24px; margin: 0; }
+.hs-sub { margin: 2px 0 0; font-size: 14px; color: #DBEAFE; }
+.hs-head .studio-close { background: rgba(255,255,255,.18); color: #fff; }
+.hs-head .studio-close:hover { background: rgba(255,255,255,.3); }
+.hs-body { flex: 1; overflow: auto; padding: 16px 22px 20px; background: #F8FAFC; }
+.hs-dialog .hs-chips { position: sticky; top: -16px; z-index: 2; margin: -16px -22px 12px; padding: 12px 22px; background: rgba(248,250,252,.96); border-bottom: 1px solid #E2E8F0; }
+.hs-dialog .hs-chip { font-size: 14px; padding: 6px 14px; }
+.hs-dialog .hs-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.hs-dialog .hs-item { height: 100%; padding: 14px 16px; gap: 4px; }
+.hs-dialog .hs-price { font-size: 21px; }
+.hs-dialog .hs-facts { font-size: 15px; }
+.hs-dialog .hs-addr { font-size: 15px; }
+.hs-dialog .hs-more { display: block; margin: 14px auto 0; }
+.hs-dialog .gr-foot { justify-content: center; }
+@media (max-width: 600px) { .hs-dialog { height: calc(100vh - 16px); width: calc(100vw - 12px); } .hs-body { padding: 12px; } .hs-dialog .hs-chips { margin: -12px -12px 10px; padding: 10px 12px; top: -12px; } .hs-dialog .hs-list { grid-template-columns: minmax(0, 1fr); } }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129zo">
+  <link rel="stylesheet" href="assets/style.css?v=20261129zp">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -271,8 +271,7 @@
             <p class="note" id="oh-note">Home values and open-house links.</p>
           </header>
           <div class="panel-body" tabindex="0" aria-label="Open houses list">
-            <button type="button" class="hs-toggle" id="hs-toggle" aria-expanded="false" aria-controls="hs-results"><span aria-hidden="true">🏡</span> Homes for sale near you</button>
-            <div class="hs-results" id="hs-results" hidden></div>
+            <button type="button" class="hs-toggle" id="hs-toggle" aria-haspopup="dialog" aria-controls="hs-dialog"><span class="hs-ico" aria-hidden="true">🏡</span><span class="hs-lines"><span class="hs-l1">Homes for sale near you</span><span class="hs-l2">Click to view</span></span></button>
             <ul class="oh-list" id="oh-list"></ul>
             <p class="about-credit" id="hv-credit" hidden>Typical home values: <a href="https://www.zillow.com/research/data/" target="_blank" rel="noopener">Zillow Home Value Index</a> (Zillow Research), <span id="hv-month"></span>; change over 12 months. Links open in a new tab.</p>
           </div>
@@ -602,8 +601,16 @@
   </div>
 </dialog>
 
+<dialog class="studio hs-dialog" id="hs-dialog" aria-labelledby="hs-title">
+  <div class="studio-head hs-head">
+    <div class="hs-head-txt"><h2 id="hs-title"><span aria-hidden="true">🏡</span> Homes for sale near you</h2><p class="hs-sub" id="hs-sub"></p></div>
+    <button class="studio-close" type="button" id="hs-close" aria-label="Close">×</button>
+  </div>
+  <div class="hs-body" id="hs-results"></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261129x"></script>
+<script src="assets/app.js?v=20261129y"></script>
 <script src="assets/forum.js?v=20261129a"></script>
 <script src="assets/agent.js?v=20261128b"></script>
 <script src="assets/sales.js?v=20261129a"></script>
