@@ -84,7 +84,7 @@ async function townPage(env, slug) {
   if (!m || !STATES[m[2].toUpperCase()]) return null;
   const state = m[2].toUpperCase();
   const cityGuess = m[1].replace(/-/g, ' ');
-  const [d, list] = await Promise.all([rpc('town_page', { p_city: cityGuess, p_state: state }), rpc('town_list').catch(() => [])]);
+  const [d, list] = await Promise.all([rpc('town_page', { p_city: cityGuess, p_state: state }), rpc('town_list_json').catch(() => [])]);
   const known = d && (d.known || list.some((t) => townSlug(t.city, t.state) === slug));
   if (!d || (!known && !d.zips.length)) return null;
   const city = d.city, place = `${city}, ${state}`;
@@ -165,7 +165,7 @@ ${more}
 }
 
 async function townsIndex() {
-  const list = await rpc('town_list');
+  const list = await rpc('town_list_json');
   const byState = {};
   list.forEach((t) => { (byState[t.state] = byState[t.state] || []).push(t); });
   const biggest = list.filter((t) => t.population).slice(0, 50);
@@ -181,7 +181,7 @@ ${cta('your town')}</main>`;
 }
 
 async function sitemap() {
-  const list = await rpc('town_list').catch(() => []);
+  const list = await rpc('town_list_json').catch(() => []);
   const urls = [{ loc: ORIGIN + '/', pri: '1.0' }, { loc: ORIGIN + '/towns', pri: '0.8' }]
     .concat(list.map((t) => ({ loc: `${ORIGIN}/town/${townSlug(t.city, t.state)}`, mod: t.updated, pri: '0.7' })));
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
