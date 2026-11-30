@@ -272,9 +272,23 @@
 
   // ---------- Messages ----------
   function loadLeads() {
-    return db.from('agent_leads').select('id, name, email, phone, message, is_read, created_at')
-      .order('created_at', { ascending: false }).limit(200).then(function (r) { leads = r.data || []; drawLeads(); });
+    return db.from('agent_leads').select('id, name, email, phone, message, is_read, created_at, last_at, visitor_unread')
+      .order('last_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(200)
+      .then(function (r) {
+        var next = r.data || [];
+        var ids = next.map(function (l) { return l.id; });
+        if (!ids.length) { leads = next; drawLeads(); return; }
+        return db.from('lead_replies').select('id, lead_id, sender, body, created_at').in('lead_id', ids).order('id')
+          .then(function (rr) {
+            var by = {}; (rr.data || []).forEach(function (x) { (by[x.lead_id] = by[x.lead_id] || []).push(x); });
+            next.forEach(function (l) { l.replies = by[l.id] || []; });
+            var sig = JSON.stringify(next.map(function (l) { return [l.id, l.replies.length]; }));
+            if (sig === leadsSig) { leads = next; badge(); return; }   // nothing new: don't disturb a reply being typed
+            leadsSig = sig; leads = next; drawLeads();
+          });
+      });
   }
+  var leadsSig = '', drafts = {};
   function badge() {
     var n = leads.filter(function (l) { return !l.is_read; }).length;
     ['lead-badge', 'lead-badge-2', 'lead-badge-3'].forEach(function (id) { if ($(id)) { $(id).hidden = !n; $(id).textContent = n; } });
@@ -299,8 +313,35 @@
           leads = leads.filter(function (x) { return x.id !== l.id; }); drawLeads();
         });
       });
-      li.append(top, how, el('p', 'lead-msg', l.message), del);
+      // The conversation: their first message, then the back-and-forth.
+      var log = el('ol', 'lead-log');
+      [{ sender: 'visitor', body: l.message, created_at: l.created_at }].concat(l.replies || []).forEach(function (m) {
+        var b = el('li', 'lead-bubble ' + (m.sender === 'owner' ? 'from-me' : 'from-them'));
+        b.append(el('span', 'lead-body', m.body), el('span', 'lead-at',
+          (m.sender === 'owner' ? 'You · ' : '') + new Date(m.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+        log.appendChild(b);
+      });
+      var form = el('form', 'lead-reply'); form.noValidate = true;
+      var ta = el('textarea'); ta.rows = 2; ta.maxLength = 2000; ta.placeholder = 'Reply to ' + l.name.split(/\s+/)[0] + '…';
+      ta.value = drafts[l.id] || '';
+      ta.addEventListener('input', function () { drafts[l.id] = ta.value; });
+      ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+      var go = el('button', 'btn btn-small', 'Send'); go.type = 'submit';
+      var hint = el('span', 'small muted lead-reply-hint',
+        l.email ? 'They see your reply on your page, and we email it to them.' : 'They see your reply on your page if they still have it open. They didn’t leave an email' + (l.phone ? ', so you can also call or text them.' : '.'));
+      form.append(ta, go, hint);
+      function send() {
+        var text = ta.value.trim(); if (!text) return;
+        go.disabled = true;
+        db.rpc('chat_reply', { p_chat: l.id, p_body: text }).then(function (r) {
+          if (r.error || r.data !== 'ok') { hint.textContent = r.data === 'busy' ? 'Lots of replies; try again shortly.' : 'Couldn’t send. Try again.'; return; }
+          ta.value = ''; delete drafts[l.id]; leadsSig = ''; loadLeads();
+        }).finally(function () { go.disabled = false; });
+      }
+      form.addEventListener('submit', function (e) { e.preventDefault(); send(); });
+      li.append(top, how, log, form, del);
       ul.appendChild(li);
+      log.scrollTop = log.scrollHeight;
     });
   }
   function markRead() {
@@ -390,6 +431,11 @@
   if ($('msgs-open')) $('msgs-open').addEventListener('click', function () { openStudio('leads'); });
   // Keep the unread count current while the page is open.
   setInterval(function () { if (site && !document.hidden) loadLeads(); }, 120000);
+  // While the Messages tab is open, check for new messages every few seconds (a live chat).
+  setInterval(function () {
+    var pane = document.querySelector('.studio-pane[data-pane="leads"]');
+    if (site && !document.hidden && $('studio').open && pane && !pane.hidden) { loadLeads().then(function () { markRead(); }); }
+  }, 5000);
   document.addEventListener('visibilitychange', function () { if (site && !document.hidden) loadLeads(); });
   $('studio-close').addEventListener('click', function () { $('studio').close(); });
   $('studio').addEventListener('click', function (e) { if (e.target === $('studio')) $('studio').close(); });
@@ -405,6 +451,10 @@
     if ($('studio-title')) $('studio-title').textContent = site && site.is_agent ? 'Your agent page' : 'Your page: photos & messages';
     if ($('top-msgs')) $('top-msgs').hidden = !site;
     if (site) loadLeads(); // for the unread count on the button
+    if (site && /[?&]messages=1/.test(location.search)) {
+      try { history.replaceState(null, '', location.pathname); } catch (err) { /* ignore */ }
+      setTimeout(function () { openStudio('leads'); }, 300);
+    }
   });
   document.addEventListener('rv:signed-out', function () {
     site = null; photos = []; sales = []; leads = [];
