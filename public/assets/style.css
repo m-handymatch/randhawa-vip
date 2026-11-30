@@ -1818,3 +1818,5 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .panels > .panel-health .panel-head h2 { font-size: 22px; }
 .panels > .panel-health .panel-icon { width: 32px; height: 32px; border-radius: 9px; }
 .panels > .panel-health .panel-icon svg { width: 18px; height: 18px; }
+.panels > .panel-health .panel-head h2 { justify-content: start; grid-template-columns: auto max-content; }
+.panels > .panel-health .panel-head h2 .wd-date { justify-self: center; }
