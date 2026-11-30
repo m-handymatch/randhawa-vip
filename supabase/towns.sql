@@ -1,0 +1,15 @@
+-- Town pages for the 1,000 largest U.S. cities (applied as migrations towns_table, towns_pages_and_warm,
+-- town_list_json, town_list_json_order on 2026-11-30).
+--
+-- public.towns: city, state, population, pop_rank. Loaded once from the U.S. Census Bureau's Vintage 2024
+--   city and town population estimates (sub-est2024.csv, SUMLEV 162 = incorporated places, July 1, 2024),
+--   the 1,000 largest. Names cleaned ("Los Angeles city" -> "Los Angeles", "Nashville-Davidson
+--   metropolitan government (balance)" -> "Nashville", "St." -> "Saint" to match the ZIP table).
+--   To add more later, insert rows with the next pop_rank values.
+-- public.town_list(): towns + any place with cached news/events, largest first.
+-- public.town_list_json(): the same as one JSON array (the API caps set results at 1,000 rows).
+-- public.town_page(city, state): accepts the URL form ("lee s summit"), returns known/population too.
+-- public.town_warm_next(key, n): service role only; hands the town-warm function its next towns
+--   (never-checked first, then oldest, largest first) and stamps news_checked_at.
+-- private.kick_town_warm(): pg_net call to the town-warm edge function with app_settings 'town_warm_key'.
+-- pg_cron job 'town-warm': '3-59/10 * * * *' (12 towns per run, so every town about every 14 hours).
