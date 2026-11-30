@@ -951,6 +951,7 @@
       var close = document.createElement('button'); close.type = 'button'; close.className = 'gr-close fold-close';
       close.textContent = 'Close'; close.setAttribute('aria-label', 'Close ' + t.label + ' and go back to the top');
       close.addEventListener('click', function () {
+        if (t.scroll.closest('#fx-dialog')) { closeFx(); return; }
         t.scroll.scrollTo({ top: 0, behavior: 'smooth' });
         var panel = t.scroll.closest('.panel');
         if (panel) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -975,22 +976,19 @@
     garageGoogle = 'https://www.google.com/search?q=' + encodeURIComponent('garage sales this weekend ' +
       cities.map(function (c) { return '"' + c.city + ', ' + c.st + '"'; }).join(' OR '));
 
-    var gli = document.createElement('li');
-    var g = document.createElement('button'); g.type = 'button'; g.className = 'sale-btn'; g.id = 'garage-toggle';
-    g.setAttribute('aria-expanded', 'false'); g.setAttribute('aria-controls', 'garage-results');
-    var gt = document.createElement('span'); gt.className = 'sale-btn-title'; gt.textContent = 'Garage sales';
-    g.appendChild(gt); gli.appendChild(g);
-    g.addEventListener('click', function () {
-      var open = box.hidden;
-      box.hidden = !open; g.setAttribute('aria-expanded', String(open)); g.classList.toggle('is-on', open);
-      if (open && !garageLoaded) loadGarage();
+    var estateLinks = cities.map(function (c) {
+      return { city: c.city, href: 'https://www.estatesales.net/' + c.st + '/' + encodeURIComponent(c.city.replace(/ /g, '-')) + (c.zip ? '/' + c.zip : '') };
     });
-
+    estateLinks[0].href = estate;
+    var gli = document.createElement('li');
+    var g = fxButton('garage-toggle', '\uD83C\uDFF7\uFE0F', 'Garage sales', 'fx-gs');
+    g.addEventListener('click', function () { openGarage(); });
+    gli.appendChild(g);
     var eli = document.createElement('li');
-    var e = document.createElement('a'); e.className = 'sale-btn'; e.href = estate; e.target = '_blank'; e.rel = 'noopener';
-    var et = document.createElement('span'); et.className = 'sale-btn-title'; et.textContent = 'Estate sales';
-    e.appendChild(et); eli.appendChild(e);
-    list.className = 'sale-btns';
+    var e = fxButton('estate-toggle', '\uD83D\uDECB\uFE0F', 'Estate sales', 'fx-es');
+    e.addEventListener('click', function () { openEstate(estateLinks); });
+    eli.appendChild(e);
+    list.className = 'sale-btns fx-sale-btns';
     list.append(gli, eli);
   }
 
@@ -1012,15 +1010,7 @@
       box.appendChild(garageFoot(false));
     });
   }
-  function closeGarage() {
-    var box = $('garage-results'), g = $('garage-toggle');
-    box.hidden = true;
-    if (g) {
-      g.setAttribute('aria-expanded', 'false'); g.classList.remove('is-on');
-      g.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      g.focus({ preventScroll: true });
-    }
-  }
+  function closeGarage() { closeFx(); }
   function garageFoot(withMore) {
     var foot = document.createElement('div'); foot.className = 'gr-foot';
     if (withMore) foot.appendChild(garageMore('More on Google'));
@@ -1099,7 +1089,7 @@
   }
   function renderMarkets(cities) {
     var token = ++marketsToken, box = $('markets');
-    box.hidden = true; $('markets-list').innerHTML = '';
+    box.hidden = true; $('markets-list').innerHTML = ''; $('mk-open').hidden = true;
     Promise.all(cities.map(function (c) {
       return centroid(c.zip).then(function (p) {
         return p ? { city: c.city, lat: Number(p.lat), lon: Number(p.lon) } : null;
@@ -1136,6 +1126,7 @@
   function drawMarkets(found) {
     var box = $('markets'), list = $('markets-list'), more = $('markets-more');
     list.innerHTML = '';
+    $('mk-open').hidden = !found.length;
     if (!found.length) { box.hidden = true; return; }
     $('markets-count').textContent = found.length + ' nearby';
     $('markets-count').title = 'Many markets are seasonal, so check hours before you go.';
@@ -1333,9 +1324,112 @@
   $('hs-dialog').addEventListener('click', function (e) { if (e.target === this) closeHomes(); });
   document.addEventListener('rv:area-changed', function () { homesData = null; if ($('hs-dialog').open) loadHomes(); });
 
+  // ---------- Focused views: markets, events, garage and estate sales open in a big dialog ----------
+  // The lists already on the page are moved into the dialog while it's open and put back when it
+  // closes, so nothing is fetched again and every link and button keeps working.
+  var fxMoved = [];
+  function fxButton(id, ico, title, cls) {
+    var b = document.createElement('button'); b.type = 'button'; b.id = id;
+    b.className = 'hs-toggle fx-toggle ' + cls;
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-controls', 'fx-dialog');
+    b.innerHTML = '<span class="hs-ico" aria-hidden="true"></span><span class="hs-lines"><span class="hs-l1"></span><span class="hs-l2">Click to view</span></span>';
+    b.querySelector('.hs-ico').textContent = ico; b.querySelector('.hs-l1').textContent = title;
+    return b;
+  }
+  function fxRestore() {
+    fxMoved.forEach(function (m) {
+      if (m.ph.parentNode) { m.ph.parentNode.insertBefore(m.node, m.ph); m.ph.remove(); }
+      m.node.hidden = m.after();
+    });
+    fxMoved = [];
+  }
+  function closeFx() {
+    var d = $('fx-dialog');
+    if (d.open) { if (d.close) d.close(); else { d.removeAttribute('open'); fxRestore(); } }
+  }
+  function openFx(o) {
+    var d = $('fx-dialog'), body = $('fx-body');
+    if (d.open) closeFx();
+    fxRestore();
+    d.className = 'studio hs-dialog fx-dialog fx-' + o.key;
+    $('fx-title').textContent = '';
+    $('fx-title').append(Object.assign(document.createElement('span'), { textContent: o.icon + ' ', ariaHidden: 'true' }), o.title);
+    $('fx-sub').textContent = o.sub || '';
+    body.innerHTML = '';
+    (o.before || []).forEach(function (n) { body.appendChild(n); });
+    (o.move || []).forEach(function (m) {
+      var ph = document.createComment('fx'); m.node.parentNode.insertBefore(ph, m.node);
+      fxMoved.push({ node: m.node, ph: ph, after: m.after || function () { return m.node.hidden; } });
+      body.appendChild(m.node); m.node.hidden = false;
+    });
+    (o.after || []).forEach(function (n) { body.appendChild(n); });
+    var foot = document.createElement('div'); foot.className = 'gr-foot fx-foot';
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'gr-close'; c.textContent = 'Close';
+    c.addEventListener('click', closeFx); foot.appendChild(c); body.appendChild(foot);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    body.scrollTop = 0;
+    body.querySelectorAll('.box-scroll').forEach(function (x) { x.scrollTop = 0; });
+  }
+  $('fx-dialog').addEventListener('close', fxRestore);
+  $('fx-close').addEventListener('click', closeFx);
+  $('fx-dialog').addEventListener('click', function (e) { if (e.target === this) closeFx(); });
+
+  // Neighbors' posted sales of one kind, as copies whose buttons open the original sale
+  function neighborSales(kind) {
+    var wrap = document.createElement('section'); wrap.className = 'fx-nsales';
+    var head = document.createElement('div'); head.className = 'nsales-head';
+    head.appendChild(Object.assign(document.createElement('h3'), { textContent: 'Posted by neighbors' }));
+    var post = document.createElement('button'); post.type = 'button'; post.className = 'btn btn-small'; post.textContent = 'Post your sale';
+    post.addEventListener('click', function () { closeFx(); $('sale-post-open').click(); });
+    head.appendChild(post); wrap.appendChild(head);
+    var ul = document.createElement('ul'); ul.className = 'nsales';
+    [].forEach.call($('nsales').children, function (li) {
+      var tag = li.querySelector('.sale-tag'), btn = li.querySelector('button');
+      if (!tag || !tag.classList.contains(kind) || !btn) return;
+      var copy = li.cloneNode(true);
+      copy.querySelector('button').addEventListener('click', function () { btn.click(); });
+      ul.appendChild(copy);
+    });
+    if (ul.children.length) wrap.appendChild(ul);
+    else wrap.appendChild(Object.assign(document.createElement('p'), { className: 'nsales-empty',
+      textContent: 'No ' + (kind === 'estate' ? 'estate' : 'garage') + ' sales posted nearby yet. Having one? Post it here for free.' }));
+    return wrap;
+  }
+  function openGarage() {
+    var web = document.createElement('h3'); web.className = 'fx-h3'; web.textContent = 'Found on the web this week';
+    openFx({ key: 'gs', icon: '🏷️', title: 'Garage sales', sub: $('sales-note').textContent,
+      before: [neighborSales('garage'), web],
+      move: [{ node: $('garage-results'), after: function () { return true; } }] });
+    if (!garageLoaded) loadGarage();
+  }
+  function openEstate(links) {
+    var box = document.createElement('section'); box.className = 'fx-estate-links';
+    box.appendChild(Object.assign(document.createElement('h3'), { className: 'fx-h3', textContent: 'Estate sales by town' }));
+    box.appendChild(Object.assign(document.createElement('p'), { className: 'fx-note',
+      textContent: 'Each link opens that town’s estate sales on EstateSales.net, with photos, dates and addresses, in a new tab.' }));
+    var ul = document.createElement('ul'); ul.className = 'fx-links';
+    links.forEach(function (l) {
+      var li = document.createElement('li');
+      var a = document.createElement('a'); a.href = l.href; a.target = '_blank'; a.rel = 'noopener';
+      a.append(townTag(l.city), Object.assign(document.createElement('span'), { className: 'fx-link-go', textContent: 'See estate sales →' }));
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    openFx({ key: 'es', icon: '🛋️', title: 'Estate sales', sub: $('sales-note').textContent,
+      before: [neighborSales('estate'), box] });
+  }
+  $('mk-open').addEventListener('click', function () {
+    openFx({ key: 'mk', icon: '🥕', title: 'Farmers markets', sub: $('markets-count').textContent + ' · many are seasonal, so check hours before you go',
+      move: [{ node: $('markets'), after: function () { return !$('markets-list').querySelector('.market'); } }] });
+  });
+  $('ev-open').addEventListener('click', function () {
+    openFx({ key: 'ev', icon: '🎉', title: 'Local events', sub: [$('events-count').textContent, $('events-updated').textContent].filter(Boolean).join(' · '),
+      move: [{ node: $('evbox'), after: function () { return false; } }] });
+  });
+
   function renderOpenHouses() {
     var list = $('oh-list'); list.innerHTML = ''; $('hv-credit').hidden = true;
-    $('markets').hidden = true; marketsToken++;
+    $('markets').hidden = true; $('mk-open').hidden = true; marketsToken++;
     var p = state.profile;
     if (!p || !p.zip) return;
     lookupZip(p.zip).then(function (home) {

@@ -1637,3 +1637,58 @@ form.doc-search.wdf-form { position: static; margin: 0; padding: 12px 14px 14px;
 .hs-dialog .hs-more { display: block; margin: 14px auto 0; }
 .hs-dialog .gr-foot { justify-content: center; }
 @media (max-width: 600px) { .hs-dialog { height: calc(100vh - 16px); width: calc(100vw - 12px); } .hs-body { padding: 12px; } .hs-dialog .hs-chips { margin: -12px -12px 10px; padding: 10px 12px; top: -12px; } .hs-dialog .hs-list { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Focused views: markets, events, garage & estate sales ---------- */
+.fx-btns { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fx-btns .hs-toggle, .fx-sale-btns .hs-toggle { margin: 0; height: 100%; }
+.fx-btns .hs-toggle[hidden] { display: none; }
+.fx-btns:has(> [hidden]) { grid-template-columns: minmax(0, 1fr); }
+.fx-toggle { --fx-grad: linear-gradient(100deg, #0F766E, #1D4ED8); background: var(--fx-grad); }
+.fx-mk, .fx-dialog.fx-mk .fx-head { --fx-grad: linear-gradient(100deg, #166534, #65A30D); --fx-shadow: rgba(22,101,52,.28); }
+.fx-ev, .fx-dialog.fx-ev .fx-head { --fx-grad: linear-gradient(100deg, #6D28D9, #2563EB); --fx-shadow: rgba(109,40,217,.28); }
+.fx-gs, .fx-dialog.fx-gs .fx-head { --fx-grad: linear-gradient(100deg, #C2410C, #D97706); --fx-shadow: rgba(194,65,12,.28); }
+.fx-es, .fx-dialog.fx-es .fx-head { --fx-grad: linear-gradient(100deg, #9D174D, #7C3AED); --fx-shadow: rgba(157,23,77,.28); }
+.fx-toggle { box-shadow: 0 4px 12px var(--fx-shadow, rgba(29,78,216,.25)); }
+.fx-toggle .hs-lines { min-width: 0; }
+.fx-toggle .hs-l1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fx-dialog .fx-head { background: var(--fx-grad); }
+.fx-sale-btns { padding-top: 10px; }
+.fx-dialog { width: min(1000px, calc(100vw - 24px)); }
+.fx-body > * + * { margin-top: 14px; }
+.fx-body .fx-foot { margin-top: 18px; }
+.fx-body .fold-foot { display: none; }
+.fx-h3 { font-family: var(--display); font-size: 18px; margin: 18px 0 6px; color: var(--ink); }
+.fx-note { margin: 0 0 10px; color: var(--ink-soft); font-size: 14px; }
+/* lists lose their small-box scrolling and become a roomy grid */
+.fx-body .box-scroll { max-height: none !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; }
+.fx-body .markets, .fx-body .evbox { display: block; height: auto; max-height: none; padding: 0; border: 0; background: none; box-shadow: none; }
+.fx-body .markets-head, .fx-body .evbox-head { display: none; }
+.fx-body .markets-list { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.fx-body .markets .market { margin: 0; padding: 12px 14px 12px 18px; box-shadow: inset 5px 0 0 var(--town, var(--forest)), 0 1px 3px rgba(15,23,42,.08); }
+.fx-body .market h4 { font-size: 16px; }
+.fx-body .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin: 0; }
+.fx-body .evbox .events .event { margin: 0; padding: 12px 14px; border: 0; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+.fx-body .evbox .event h3 { font-size: 16px; -webkit-line-clamp: 3; }
+.fx-body .evbox-note { margin: 0 0 8px; }
+.fx-body .garage-results { margin: 0; }
+.fx-body .gr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; max-height: none; overflow: visible; }
+.fx-body .gr-foot { justify-content: center; }
+.fx-body .garage-results > .gr-foot .gr-close { display: none; }
+.fx-nsales .nsales { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.fx-nsales .nsales-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fx-nsales .nsales-head h3 { font-family: var(--display); font-size: 18px; margin: 0; }
+.fx-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.fx-links a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.1); text-decoration: none; color: var(--ink); font-weight: 700; }
+.fx-links a:hover { box-shadow: 0 0 0 2px #9D174D inset; }
+.fx-link-go { color: #9D174D; font-size: 14px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .fx-body .markets-list, .fx-body .events, .fx-body .gr-list, .fx-nsales .nsales, .fx-links { grid-template-columns: minmax(0, 1fr); }
+  .fx-btns .hs-toggle { gap: 8px; padding: 0 10px; } .fx-btns .hs-l1 { font-size: 14.5px; }
+}
+.fx-btns, .fx-sale-btns { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+.fx-btns .hs-toggle, .fx-sale-btns .hs-toggle { min-height: 50px; justify-content: flex-start; padding: 0 16px; }
+.fx-dialog { max-height: min(860px, calc(100vh - 32px)); }
+.fx-body .evbox-note { display: none; }
+.fx-nsales .nsales-head { border: 0; padding-top: 0; margin-top: 0; }
+@media (max-width: 600px) { .fx-dialog { max-height: calc(100vh - 16px); } }
+dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
