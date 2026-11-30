@@ -884,6 +884,11 @@
       if (links.childNodes.length) div.appendChild(links);
       box.appendChild(div);
     });
+    // Five topics: two wide cards on top, three below, with the lead topic at the bottom right,
+    // so the grid never leaves an empty corner. (Four topics: two even rows.)
+    var n = box.children.length;
+    box.setAttribute('data-count', String(n));
+    if (n === 5) box.appendChild(box.firstElementChild);
     $('wd').hidden = false; $('wd-wait').hidden = true;
   }
   document.addEventListener('rv:area-changed', function () { loadWellness(false); });

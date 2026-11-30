@@ -1564,3 +1564,10 @@ span.gg-author { color: var(--ink); }
 .mq-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed #E2E8F0; }
 .mq-stars { color: #D97706; letter-spacing: 1px; font-size: 15px; }
 .mq-title { color: #334155; }
+/* Wellness topics: no empty corner when there are 4 or 5 */
+@media (min-width: 900px) {
+  .wd-sections[data-count="5"], .wd-sections[data-count="4"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .wd-sections[data-count="5"] > .wd-sec { grid-column: span 2; }
+  .wd-sections[data-count="5"] > .wd-sec:nth-child(-n+2) { grid-column: span 3; }
+  .wd-sections[data-count="4"] > .wd-sec { grid-column: span 3; }
+}
