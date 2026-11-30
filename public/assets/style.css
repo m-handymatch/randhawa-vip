@@ -662,8 +662,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .feat-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .auth-card { padding: 0; overflow: hidden; border-radius: 20px; }
-/* Side by side: start the sign-in box level with the line under the headline. */
-@media (min-width: 861px) { .welcome-grid > .auth-card { margin-top: calc(clamp(40px, 5.5vw, 64px) * 1.12 + 14px); } }
+@media (min-width: 861px) {
+  /* Side by side: the sign-in box starts level with the first feature card (Local news). */
+  .welcome-grid { grid-template-rows: auto auto 1fr; row-gap: 0; }
+  .welcome-copy { display: contents; }
+  .welcome-copy > * { grid-column: 1; }
+  .welcome-grid > .auth-card { grid-column: 2; grid-row: 3; margin-top: 28px; }
+}
 .auth-card > div[id$="-panel"] { padding: 22px 26px 24px; }
 .auth-card h2 { font-size: 26px; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 26px 0; background: #fff; }
