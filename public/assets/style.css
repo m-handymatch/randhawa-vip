@@ -668,7 +668,8 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
   .welcome-grid { grid-template-rows: auto auto auto 1fr; row-gap: 0; align-items: stretch; }
   .welcome-copy { display: contents; }
   .welcome-copy > * { grid-column: 1; align-self: start; }
-  .welcome-copy > .feats { grid-row: 4; align-self: stretch; align-content: space-between; }
+  .welcome-copy > .feats { grid-row: 4; align-self: stretch; gap: 22px; grid-auto-rows: 1fr; }
+  .welcome-copy > .feats li { align-items: center; padding: 18px 20px; }
   .welcome-grid > .auth-card { grid-column: 2; grid-row: 1 / 5; margin-top: 0; display: flex; flex-direction: column; }
 }
 .auth-card > div[id$="-panel"] { padding: 22px 26px 24px; }
