@@ -8,7 +8,25 @@ const API = 'https://data.cms.gov/provider-data/api/1/datastore/query/';
 const PAGE = 1500;
 const BUDGET_MS = 55_000;
 
-type Job = { job: string; next_offset: number; total: number | null; gen: number; status: string };
+type Job = { job: string; next_offset: number; total: number | null; gen: number; status: string; dataset: string | null };
+
+// Yearly Medicare files get a new dataset ID each performance year ("PY 2024 ..."), so find the latest by title.
+const YEARLY: Record<string, RegExp> = {
+  group_survey: /^PY (\d{4}) Group Public Reporting: Patient Experience$/,
+  quality_clinicians: /^PY (\d{4}) Clinician Public Reporting: MIPS Measures and Attestations$/,
+};
+async function latestDataset(job: string): Promise<{ id: string; year: number }> {
+  const term = job === 'group_survey' ? 'Group Public Reporting Patient Experience' : 'Clinician Public Reporting MIPS Measures and Attestations';
+  const r = await fetch(`https://data.cms.gov/provider-data/api/1/search?fulltext=${encodeURIComponent(term)}&page-size=50`, { signal: AbortSignal.timeout(30_000) });
+  const j = await r.json();
+  let best: { id: string; year: number } | null = null;
+  for (const d of Object.values(j.results || {}) as any[]) {
+    const m = String(d.title || '').match(YEARLY[job]);
+    if (m && (!best || +m[1] > best.year)) best = { id: d.identifier, year: +m[1] };
+  }
+  if (!best) throw new Error('no dataset found for ' + job);
+  return best;
+}
 
 const FAC: Record<string, { id: string; ccn: string; name: string; city: string; zip: string; type: string }> = {
   fac_hospital:   { id: 'xubh-q36u', ccn: 'facility_id', name: 'facility_name', city: 'citytown', zip: 'zip_code', type: 'Hospital' },
@@ -98,6 +116,34 @@ async function doClinicians(job: Job, rows: Record<string, string>[]) {
   if (locs.size) await sql`insert into public.doctor_locations ${sql([...locs.values()])} on conflict (npi, adrs_id, org_pac_id) do update set group_name = excluded.group_name, group_size = excluded.group_size, address1 = excluded.address1, address2 = excluded.address2, city = excluded.city, state = excluded.state, zip5 = excluded.zip5, phone = excluded.phone, accepts_medicare_rate = excluded.accepts_medicare_rate, gen = excluded.gen`;
 }
 
+async function doGroupSurvey(job: Job, rows: Record<string, string>[]) {
+  const year = Number((job.dataset || '').split('|')[1]) || null;
+  const recs = new Map<string, any>();
+  for (const r of rows) {
+    const id = t(r.org_pac_id), cd = t(r.measure_cd), title_ = t(r.measure_title);
+    if (!id || !cd || !title_) continue;
+    recs.set(`${id}|${cd}`, { org_pac_id: id, group_name: title(r.facility_name), measure_cd: cd,
+      measure_title: title_.replace(/^CAHPS for MIPS SSM:\s*/i, ''), score: Number(r.prf_rate) || null, patients: Number(r.patient_count) || null, year, gen: job.gen });
+  }
+  if (recs.size) await sql`insert into public.group_patient_survey ${sql([...recs.values()])} on conflict (org_pac_id, measure_cd) do update set group_name = excluded.group_name, measure_title = excluded.measure_title, score = excluded.score, patients = excluded.patients, year = excluded.year, gen = excluded.gen`;
+}
+
+async function doQuality(job: Job, rows: Record<string, string>[]) {
+  const year = Number((job.dataset || '').split('|')[1]) || null;
+  const recs = new Map<string, any>();
+  for (const r of rows) {
+    const npi = t(r.npi), cd = t(r.measure_cd), stars = Number(r.star_value);
+    if (!npi || !cd || !(stars >= 1 && stars <= 5)) continue;
+    recs.set(`${npi}|${cd}`, { npi, measure_cd: cd, measure_title: t(r.measure_title) || cd, stars, rate: Number(r.prf_rate) || null, patients: Number(r.patient_count) || null, year, gen: job.gen });
+  }
+  if (!recs.size) return;
+  // Keep only doctors we list (California)
+  const npis = [...new Set([...recs.values()].map((x) => x.npi))];
+  const known = new Set((await sql`select npi from public.doctors where npi = any(${npis})`).map((x: any) => x.npi));
+  const keep = [...recs.values()].filter((x) => known.has(x.npi));
+  if (keep.length) await sql`insert into public.doctor_quality ${sql(keep)} on conflict (npi, measure_cd) do update set measure_title = excluded.measure_title, stars = excluded.stars, rate = excluded.rate, patients = excluded.patients, year = excluded.year, gen = excluded.gen`;
+}
+
 async function doAffiliations(job: Job, rows: Record<string, string>[]) {
   const recs = new Map<string, any>();
   for (const r of rows) {
@@ -110,6 +156,9 @@ async function doAffiliations(job: Job, rows: Record<string, string>[]) {
 
 function pageUrl(job: Job, offset: number) {
   const f = FAC[job.job];
+  const ds = (job.dataset || '').split('|')[0];
+  if (job.job === 'group_survey') return url(ds, offset, { props: ['org_pac_id', 'facility_name', 'measure_cd', 'measure_title', 'prf_rate', 'patient_count'], sorts: ['org_pac_id', 'measure_cd'] });
+  if (job.job === 'quality_clinicians') return url(ds, offset, { props: ['npi', 'measure_cd', 'measure_title', 'star_value', 'prf_rate', 'patient_count'], conds: [['star_value', '', '<>']], sorts: ['npi', 'measure_cd'] });
   if (f) return url(f.id, offset, { props: [f.ccn, f.name, f.city, f.zip, 'state'], sorts: [f.ccn] });
   if (job.job === 'clinicians_ca') return url('mj5m-pzi6', offset, { props: CLIN_PROPS, conds: [['state', 'CA']], sorts: ['npi', 'adrs_id', 'org_pac_id'] });
   // California facilities have certification numbers starting with 05
@@ -122,7 +171,9 @@ async function finalize() {
   await sql`delete from public.doctor_facilities where gen < ${gen}`;
   await sql`delete from public.doctors where gen < ${gen}`;
   await sql`delete from public.facilities where gen < ${gen}`;
-  await sql`analyze public.doctors, public.doctor_locations, public.doctor_facilities, public.facilities`;
+  await sql`delete from public.doctor_quality where gen < ${gen}`;
+  await sql`delete from public.group_patient_survey where gen < ${gen}`;
+  await sql`analyze public.doctors, public.doctor_locations, public.doctor_facilities, public.facilities, public.doctor_quality, public.group_patient_survey`;
 }
 
 Deno.serve(async (req) => {
@@ -135,7 +186,7 @@ Deno.serve(async (req) => {
     // Claim the next unfinished job (one worker at a time)
     const claimed = await sql<Job[]>`update private.doctor_load set lock_until = now() + interval '3 minutes', status = 'running', started_at = coalesce(started_at, now()), updated_at = now()
       where job = (select job from private.doctor_load where status in ('pending','running') and (lock_until is null or lock_until < now()) order by sort limit 1)
-      returning job, next_offset, total, gen, status`;
+      returning job, next_offset, total, gen, status, dataset`;
     if (!claimed.length) {
       const left = await sql`select count(*)::int n from private.doctor_load where status <> 'done'`;
       if (left[0].n === 0) {
@@ -146,12 +197,20 @@ Deno.serve(async (req) => {
     }
     const job = claimed[0];
     try {
+      // Yearly files: pick the newest dataset when a load starts
+      if (YEARLY[job.job] && (job.next_offset === 0 || !job.dataset)) {
+        const d = await latestDataset(job.job);
+        job.dataset = `${d.id}|${d.year}`;
+        await sql`update private.doctor_load set dataset = ${job.dataset} where job = ${job.job}`;
+      }
       let offset = job.next_offset;
       while (Date.now() - started < BUDGET_MS) {
         const page = await getPage(pageUrl(job, offset));
         const rows = page.results || [];
         if (FAC[job.job]) await doFacilities(job, rows);
         else if (job.job === 'clinicians_ca') await doClinicians(job, rows);
+        else if (job.job === 'group_survey') await doGroupSurvey(job, rows);
+        else if (job.job === 'quality_clinicians') await doQuality(job, rows);
         else await doAffiliations(job, rows);
         offset += rows.length;
         const done = rows.length < PAGE || offset >= page.count;

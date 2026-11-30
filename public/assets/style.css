@@ -1531,3 +1531,36 @@ form.doc-search { flex-direction: row; margin-top: -16px; gap: 8px; }
 .rv-acts { display: flex; gap: 6px; margin-top: 6px; }
 .rv-acts .act { min-height: 28px; padding: 0 10px; border: 1px solid #CBD5E1; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: #475569; cursor: pointer; }
 .rv-acts .act:hover { background: #F1F5F9; }
+/* Google reviews (live) */
+.gg-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; }
+.gg-head > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.gg-name { font-size: 15px; }
+.gg-addr { font-size: 13px; color: var(--ink-soft); }
+.gg-score { display: grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; text-align: right; flex: none; }
+.gg-num { font-size: 26px; font-weight: 800; color: #202124; grid-row: span 2; }
+.gg-stars { color: #FBBC04; letter-spacing: 1px; font-size: 15px; }
+.gg-stars.small { font-size: 13px; }
+.gg-count { font-size: 12.5px; color: #5F6368; }
+.gg-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gg-item { padding: 10px 12px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; }
+.gg-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.gg-ph { width: 24px; height: 24px; border-radius: 50%; }
+.gg-author { font-weight: 700; color: #1A73E8; }
+span.gg-author { color: var(--ink); }
+.gg-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 13.5px; }
+.gg-by { font-weight: 700; color: #5F6368; font-family: Roboto, Arial, sans-serif; }
+.gg-foot a { color: #1A73E8; font-weight: 600; }
+/* Medicare patient survey */
+.ps-group { padding: 10px 12px; border: 1px solid #DBEAFE; border-radius: 12px; background: #F8FBFF; margin-bottom: 8px; }
+.ps-name { margin: 0 0 6px; font-weight: 700; font-size: 14.5px; color: #1E3A8A; }
+.ps-row { display: grid; grid-template-columns: minmax(0, 1fr) 120px 54px; gap: 10px; align-items: center; font-size: 13.5px; padding: 3px 0; }
+.ps-k { color: #334155; }
+.ps-track { height: 9px; border-radius: 999px; background: #E2E8F0; overflow: hidden; }
+.ps-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #60A5FA, #2563EB); }
+.ps-n { text-align: right; font-weight: 700; color: #1E40AF; }
+@media (max-width: 600px) { .ps-row { grid-template-columns: minmax(0, 1fr) 70px 50px; } }
+/* Medicare quality stars */
+.mq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mq-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; padding: 4px 0; border-bottom: 1px dashed #E2E8F0; }
+.mq-stars { color: #D97706; letter-spacing: 1px; font-size: 15px; }
+.mq-title { color: #334155; }

@@ -229,6 +229,48 @@
     return f;
   }
 
+  // ---------- Google rating (live) ----------
+  function stars(n) { var r = Math.round(n || 0); return '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r); }
+  function drawGoogle(box, g) {
+    box.innerHTML = '';
+    if (g.error) { box.appendChild(el('p', 'dv-small', 'Couldn’t reach Google right now.')); return; }
+    var p = g.place;
+    if (!p) { box.appendChild(el('p', 'dv-small', 'No Google listing found for this doctor.')); return; }
+    var head = el('div', 'gg-head');
+    var left = el('div');
+    left.appendChild(el('strong', 'gg-name', p.name || 'Google listing'));
+    if (p.address) left.appendChild(el('span', 'gg-addr', p.address));
+    head.appendChild(left);
+    if (p.rating != null) {
+      var sc = el('div', 'gg-score');
+      sc.appendChild(el('span', 'gg-num', p.rating.toFixed(1)));
+      sc.appendChild(el('span', 'gg-stars', stars(p.rating)));
+      sc.appendChild(el('span', 'gg-count', (p.count || 0).toLocaleString() + ' Google reviews'));
+      head.appendChild(sc);
+    }
+    box.appendChild(head);
+    var list = el('ul', 'gg-list');
+    (p.reviews || []).forEach(function (r) {
+      var li = el('li', 'gg-item');
+      var top = el('div', 'gg-top');
+      if (r.author_photo) { var img = el('img', 'gg-ph'); img.src = r.author_photo; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; top.appendChild(img); }
+      var who = r.author_url ? el('a', 'gg-author', r.author) : el('span', 'gg-author', r.author);
+      if (r.author_url) { who.href = r.author_url; who.target = '_blank'; who.rel = 'noopener'; }
+      top.appendChild(who);
+      if (r.rating != null) top.appendChild(el('span', 'gg-stars small', stars(r.rating)));
+      if (r.when) top.appendChild(el('span', 'rv-date', r.when));
+      li.appendChild(top);
+      if (r.text) li.appendChild(el('p', 'rv-body', r.text));
+      list.appendChild(li);
+    });
+    if ((p.reviews || []).length) box.appendChild(list);
+    var foot = el('p', 'gg-foot');
+    foot.appendChild(el('span', 'gg-by', 'Reviews from Google'));
+    if (p.url) { var a = el('a', null, 'See all on Google Maps'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; foot.appendChild(a); }
+    box.appendChild(foot);
+    box.appendChild(el('p', 'dv-small', 'Shown live from Google and not stored here. The listing is Google’s best match for this doctor and may be their practice.'));
+  }
+
   // ---------- Results ----------
   function card(d) {
     var li = el('li');
@@ -407,6 +449,55 @@
       s5.appendChild(rbox);
       body.appendChild(s5);
       drawReviews(rbox, npi, rbox._onChange);
+
+      // Google reviews (live from Google; nothing stored but Google's place ID)
+      var sg = section('Google reviews'); sg.hidden = true;
+      var gbox = el('div', 'gg-box'); sg.appendChild(gbox); body.appendChild(sg);
+      db.functions.invoke('doctor-google', { body: { npi: npi } }).then(function (res) {
+        var g = res.data;
+        if (!g || g.configured === false) return; // not set up yet: keep hidden
+        sg.hidden = false;
+        drawGoogle(gbox, g);
+      });
+
+      // Medicare patient survey for the doctor's medical group
+      if ((d.patient_survey || []).length) {
+        var sp = section('Patient survey (Medicare)');
+        d.patient_survey.forEach(function (g) {
+          var box = el('div', 'ps-group');
+          box.appendChild(el('p', 'ps-name', g.group + (g.year ? ' · ' + g.year + ' survey' : '') + (g.patients ? ' · ' + g.patients + ' patients' : '')));
+          (g.measures || []).forEach(function (m) {
+            if (m.score == null) return;
+            var row = el('div', 'ps-row');
+            row.appendChild(el('span', 'ps-k', m.title));
+            var tr = el('span', 'ps-track'), fill = el('span', 'ps-fill'); fill.style.width = Math.max(0, Math.min(100, m.score)) + '%'; tr.appendChild(fill);
+            row.appendChild(tr);
+            row.appendChild(el('span', 'ps-n', m.score + '/100'));
+            box.appendChild(row);
+          });
+          sp.appendChild(box);
+        });
+        sp.appendChild(el('p', 'dv-small', 'Scores out of 100 from Medicare’s CAHPS patient survey of people with Medicare seen by this medical group (not just this doctor).'));
+        body.appendChild(sp);
+      }
+
+      // Medicare quality star ratings for this doctor
+      if ((d.quality || []).length) {
+        var sq = section('Medicare quality ratings');
+        var ul = el('ul', 'mq-list');
+        d.quality.slice(0, 12).forEach(function (m) {
+          var li = el('li', 'mq-item');
+          var st = el('span', 'mq-stars', '★★★★★'.slice(0, m.stars) + '☆☆☆☆☆'.slice(0, 5 - m.stars));
+          st.setAttribute('aria-label', m.stars + ' out of 5 stars');
+          li.appendChild(st);
+          li.appendChild(el('span', 'mq-title', m.title));
+          ul.appendChild(li);
+        });
+        sq.appendChild(ul);
+        var yr = d.quality[0] && d.quality[0].year;
+        sq.appendChild(el('p', 'dv-small', 'From Medicare’s Quality Payment Program' + (yr ? ' (' + yr + ')' : '') + '. Each measure is rated 1 to 5 stars compared with other clinicians reporting it; more stars is better.'));
+        body.appendChild(sq);
+      }
 
       // Background
       var s4 = section('Background');
