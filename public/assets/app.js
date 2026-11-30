@@ -1002,6 +1002,36 @@
     { id: 'chronic', icon: '❤️', heading: 'Managing chronic conditions', about: 'High blood pressure, cholesterol, diabetes and A1C.',
       more: [['Blood pressure', 'https://medlineplus.gov/highbloodpressure.html'], ['Cholesterol', 'https://medlineplus.gov/cholesterol.html'], ['Diabetes', 'https://medlineplus.gov/diabetes.html']] }
   ];
+  // One wellness topic in the big focused window
+  function openWellnessTopic(t, i, sec, refs, day) {
+    var wrap = document.createElement('div'); wrap.className = 'wd-focus wd-c' + (i % 6);
+    wrap.appendChild(Object.assign(document.createElement('p'), { className: 'wd-about', textContent: t.about }));
+    wrap.appendChild(Object.assign(document.createElement('p'), { className: 'wd-text' + (sec.text ? '' : ' wd-none'), textContent: sec.text || 'No news on this topic today. The links below are good places to read more.' }));
+    var stories = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
+    if (stories.length) {
+      wrap.appendChild(Object.assign(document.createElement('h3'), { className: 'fx-h3', textContent: 'Today’s stories' }));
+      var ul = document.createElement('ul'); ul.className = 'wd-stories';
+      stories.forEach(function (r) {
+        var li = document.createElement('li');
+        var a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener';
+        a.append(Object.assign(document.createElement('span'), { className: 'wd-src', textContent: r.source }), Object.assign(document.createElement('span'), { className: 'wd-st', textContent: r.title }));
+        li.appendChild(a); ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+    }
+    wrap.appendChild(Object.assign(document.createElement('h3'), { className: 'fx-h3', textContent: 'Learn more' }));
+    var more = document.createElement('ul'); more.className = 'fx-links wd-learn';
+    t.more.forEach(function (m) {
+      var li = document.createElement('li');
+      var a = document.createElement('a'); a.href = m[1]; a.target = '_blank'; a.rel = 'noopener';
+      a.append(Object.assign(document.createElement('span'), { textContent: m[0] }), Object.assign(document.createElement('span'), { className: 'fx-link-go', textContent: '→' }));
+      li.appendChild(a); more.appendChild(li);
+    });
+    wrap.appendChild(more);
+    wrap.appendChild(Object.assign(document.createElement('p'), { className: 'wd-note', textContent: 'Written by AI from today’s health headlines, so it can miss details. Not medical advice.' }));
+    openFx({ key: 'wd', icon: t.icon, title: t.heading, sub: $('wd-date').textContent, before: [wrap] });
+    $('fx-dialog').classList.add('wd-x' + (i % 6));
+  }
   function drawWellness(dg, day) {
     var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
     var byTopic = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) byTopic[sec.topic] = sec; });
@@ -1011,31 +1041,18 @@
     box.appendChild(findDoctorCard());
     WD_TOPICS.forEach(function (t, i) {
       var sec = byTopic[t.id] || {};
-      var div = document.createElement('section'); div.className = 'wd-sec wd-c' + (i % 6) + ' wd-t-' + t.id;
+      var card = document.createElement('button'); card.type = 'button';
+      card.className = 'wd-sec wd-card wd-c' + (i % 6) + ' wd-t-' + t.id;
+      card.setAttribute('aria-haspopup', 'dialog');
       var h = document.createElement('h4');
       h.append(Object.assign(document.createElement('span'), { className: 'wd-ico', textContent: t.icon }), t.heading);
       h.firstChild.setAttribute('aria-hidden', 'true');
-      div.appendChild(h);
-      div.appendChild(Object.assign(document.createElement('p'), { className: 'wd-about', textContent: t.about }));
-      if (sec.text) div.appendChild(Object.assign(document.createElement('p'), { textContent: sec.text }));
-      else div.appendChild(Object.assign(document.createElement('p'), { className: 'wd-none', textContent: 'No news on this topic today.' }));
-      var links = document.createElement('p'); links.className = 'wd-links';
-      (sec.refs || []).forEach(function (n) {
-        var ref = refs[n]; if (!ref) return;
-        var a = document.createElement('a'); a.href = ref.link; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = ref.source; a.title = ref.title;
-        links.appendChild(a);
-      });
-      if (links.childNodes.length) div.appendChild(links);
-      var more = document.createElement('p'); more.className = 'wd-more';
-      more.appendChild(document.createTextNode('Learn more: '));
-      t.more.forEach(function (m, j) {
-        if (j) more.appendChild(document.createTextNode(' · '));
-        var a = document.createElement('a'); a.href = m[1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[0];
-        more.appendChild(a);
-      });
-      div.appendChild(more);
-      box.appendChild(div);
+      var n = (sec.refs || []).filter(function (x) { return refs[x]; }).length;
+      card.append(h,
+        Object.assign(document.createElement('span'), { className: 'wd-snip' + (sec.text ? '' : ' wd-none'), textContent: sec.text || 'No news on this topic today.' }),
+        Object.assign(document.createElement('span'), { className: 'wd-cta', textContent: (n ? n + (n === 1 ? ' story' : ' stories') + ' · ' : '') + 'Click to view' }));
+      card.addEventListener('click', function () { openWellnessTopic(t, i, sec, refs, day); });
+      box.appendChild(card);
     });
     box.setAttribute('data-count', String(WD_TOPICS.length + 1));
     $('wd').hidden = false; $('wd-wait').hidden = true;

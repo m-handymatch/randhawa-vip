@@ -1754,3 +1754,53 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .wd-none { font-style: italic; color: var(--ink-soft); }
 .wd-more { margin: 8px 0 0 !important; font-size: 12px !important; color: var(--ink-soft); }
 .wd-more a { color: var(--wd, #BE185D); font-weight: 600; }
+
+/* ---------- Layout: News | Open houses + Markets | Wellness ---------- */
+.panels > .panel-stack { height: 760px; }
+.panel-stack .panel-homes { flex: 1 1 0; min-height: 260px; }
+.panel-stack .panel-events { flex: none; height: auto; }
+.panel-stack .panel-events .split-body { overflow: visible; }
+.panels > .panel-health { height: 760px; display: flex; flex-direction: column; min-width: 0; }
+.panels > .panel-health .panel-head { flex: none; padding: 14px 16px 12px; }
+.panels > .panel-health .panel-head h2 { font-size: 21px; gap: 8px; }
+.panels > .panel-health .panel-icon { width: 36px; height: 36px; border-radius: 11px; }
+.panels > .panel-health .panel-icon svg { width: 20px; height: 20px; }
+.panels > .panel-health .panel-head .note { margin: 4px 0 0; font-size: 13px; }
+.panels > .panel-health .panel-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding: 12px 14px 14px; }
+.panels .wd-sections { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; }
+.panels .wd-sections > .wd-find { grid-row: auto !important; }
+.panels .wd-find .wdf-head { padding: 10px 12px; }
+.panels .wd-find .wdf-head h2 { font-size: 18px; }
+.panels .wd-find .wdf-form { padding: 10px 12px 12px; }
+/* topic cards: compact, the whole card opens the big view */
+.wd-card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; transition: box-shadow .15s, transform .15s; }
+.wd-card:hover { box-shadow: 0 6px 18px rgba(15,23,42,.12); transform: translateY(-1px); }
+.wd-card:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.wd-card h4 { margin: 0; }
+.wd-snip { font-size: 13.5px; line-height: 1.4; color: #334155; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wd-cta { font-size: 12px; font-weight: 800; color: var(--wd, #BE185D); }
+/* focused topic window */
+.fx-dialog.fx-wd .fx-head { --fx-grad: linear-gradient(100deg, #BE185D, #DB2777); }
+.fx-dialog.fx-wd.wd-x1 .fx-head { --fx-grad: linear-gradient(100deg, #115E59, #1F8A84); }
+.fx-dialog.fx-wd.wd-x2 .fx-head { --fx-grad: linear-gradient(100deg, #5B21B6, #7C3AED); }
+.fx-dialog.fx-wd.wd-x3 .fx-head { --fx-grad: linear-gradient(100deg, #92400E, #D97706); }
+.fx-dialog.fx-wd.wd-x4 .fx-head { --fx-grad: linear-gradient(100deg, #1E3A8A, #2563EB); }
+.fx-dialog.fx-wd { width: min(820px, calc(100vw - 24px)); }
+.wd-focus .wd-about { font-size: 14px !important; }
+.wd-focus .wd-text { font-size: 17px; line-height: 1.6; margin: 0; color: var(--ink); }
+.wd-stories { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wd-stories a { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(15,23,42,.1); text-decoration: none; color: var(--ink); }
+.wd-stories a:hover { box-shadow: 0 0 0 2px var(--wd, #BE185D) inset; }
+.wd-src { font-size: 12px; font-weight: 800; color: var(--wd, #BE185D); text-transform: uppercase; letter-spacing: .03em; }
+.wd-st { font-size: 15.5px; font-weight: 600; }
+.wd-learn .fx-link-go { color: var(--wd, #BE185D); }
+.wd-learn a:hover { box-shadow: 0 0 0 2px var(--wd, #BE185D) inset; }
+@media (max-width: 1100px) { .panels > .panel-stack, .panels > .panel-health { height: 760px; } }
+@media (max-width: 760px) {
+  .panels > .panel-stack { height: auto; }
+  .panels > .panel-health { height: auto; }
+  .panels > .panel-health .panel-body { max-height: none; overflow: visible; }
+  .panel-stack .panel-events { height: auto; min-height: 0; }
+}
+.wd-card { border: 1px solid color-mix(in srgb, var(--wd, #BE185D) 22%, #fff); border-top: 4px solid var(--wd, #BE185D); border-radius: 12px; background: #fff; padding: 10px 12px; }
+@media (max-width: 760px) { .panel-stack .panel-homes { flex: none; height: 60vh; min-height: 360px; } }
