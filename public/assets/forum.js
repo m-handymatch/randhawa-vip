@@ -103,7 +103,7 @@
     p.innerHTML = '';
     var c = document.createElement('button');
     c.type = 'button';
-    c.textContent = me.site ? 'My page' : 'Make my page';
+    c.textContent = me.site ? '\u270F\uFE0F Edit my page' : '\u2728 Make my page';
     c.title = me.site ? 'Edit ' + me.site.slug + '.' + BASE_DOMAIN : 'Get your free name.' + BASE_DOMAIN + ' page';
     c.className = 'btn btn-small my-page-btn';
     c.addEventListener('click', function () { document.dispatchEvent(new CustomEvent('pb:open')); });
