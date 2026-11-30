@@ -1,0 +1,8 @@
+-- Applied as migrations `public_town_pages`, `weekly_digest`, `weekly_digest_rpcs` (Nov 29, 2026).
+-- public.town_page(city, state) / public.town_list(): public, read-only bundles for /town/<city>-<st>
+--   pages (event/headline titles + links, neighbors' sale titles/dates, member page names, homes-for-sale
+--   counts and prices). See the Worker (src/town.js).
+-- private.digest_subs + public.my_digest() / set_digest(bool): weekly email opt-in with an unsubscribe token.
+-- public.digest_targets / digest_target_self / digest_mark / digest_unsubscribe / digest_key_ok: service role only,
+--   used by the weekly-digest edge function. pg_cron job 'weekly-digest' runs Saturdays 16:07 UTC
+--   (private.kick_weekly_digest, authenticated with private.app_settings 'digest_key').

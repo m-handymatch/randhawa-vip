@@ -116,3 +116,22 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
   .pb-head { flex-wrap: wrap; }
 }
 .pb .pb-switch { width: 38px !important; height: 22px !important; min-width: 0; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 999px !important; box-shadow: none; }
+/* "Get your free web page" card on the dashboard */
+.getpage-wrap { padding-top: 18px; }
+.getpage { display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 18px; border-radius: 16px; color: #fff; background: linear-gradient(100deg, #4C1D95, #9D174D); box-shadow: 0 6px 18px rgba(76,29,149,.25); }
+.getpage[hidden] { display: none; }
+.getpage-ico { font-size: 28px; }
+.getpage-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.getpage-text b { font-size: 18px; }
+.getpage-text span { font-size: 14px; opacity: .9; }
+.getpage-go { background: #fff !important; color: #5B21B6 !important; border: 0 !important; font-weight: 800; white-space: nowrap; }
+.getpage-x { background: none; border: 0; color: #fff; font-size: 22px; opacity: .7; cursor: pointer; padding: 4px 6px; }
+.getpage-x:hover { opacity: 1; }
+@media (max-width: 640px) { .getpage { flex-wrap: wrap; } .getpage-go { width: 100%; } .getpage-x { position: absolute; right: 26px; } .getpage { position: relative; } }
+/* Weekly email dialog */
+.dg-dialog { width: min(680px, calc(100vw - 24px)); }
+.dg-body { padding: 16px 22px 22px; }
+.dg-toggle { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin: 8px 0; cursor: pointer; }
+.dg-toggle input { width: 22px; height: 22px; }
+.dg-actions { margin: 10px 0; }
+#dg-frame { width: 100%; height: 520px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; }

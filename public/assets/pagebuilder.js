@@ -74,6 +74,19 @@
   $('pb').addEventListener('close', function () { open = false; document.body.classList.remove('pb-open'); });
   $('pb-close').addEventListener('click', close);
   document.addEventListener('pb:open', show);
+  // "Get your free web page" card for signed-in members without a page (can be hidden for 30 days).
+  function promo(siteNow) {
+    var card = $('getpage'); if (!card) return;
+    var hiddenUntil = 0; try { hiddenUntil = +localStorage.getItem('rv-getpage-hide') || 0; } catch (e) { /* storage off */ }
+    card.hidden = !(state.user && !siteNow && Date.now() > hiddenUntil);
+  }
+  document.addEventListener('rv:my-site', function (e) { promo(e.detail); });
+  document.addEventListener('rv:signed-out', function () { promo(null); var c = $('getpage'); if (c) c.hidden = true; });
+  if ($('getpage-go')) $('getpage-go').addEventListener('click', show);
+  if ($('getpage-x')) $('getpage-x').addEventListener('click', function () {
+    try { localStorage.setItem('rv-getpage-hide', String(Date.now() + 30 * 864e5)); } catch (e) { /* storage off */ }
+    $('getpage').hidden = true;
+  });
   document.addEventListener('rv:signed-out', function () { site = null; draft = null; close(); });
 
   // ---------- Claim a page (first time) ----------

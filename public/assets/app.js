@@ -152,6 +152,19 @@
     });
   });
 
+  // Links from town pages and promos (?join=1) open the Join form.
+  (function () {
+    var qs = new URLSearchParams(location.search);
+    if (qs.get('join') !== '1') return;
+    qs.delete('join');
+    history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash);
+    setTimeout(function () {
+      if (state.user) return;
+      var b = document.querySelector('.auth-tab[data-show="signup"]') || document.querySelector('[data-show="signup"]');
+      if (b) { b.click(); var p = $('signup-panel'); if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }, 600);
+  })();
+
   wireZipHint($('signup-form').zip, $('signup-zip-hint'));
 
   $('signup-form').addEventListener('submit', function (e) {
