@@ -10,6 +10,7 @@
 // Only headlines, short summaries and links are returned, never full articles.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { sameStory, smallQuake } from "./dedupe.js";
 
 const CACHE_HOURS = Number(Deno.env.get("NEWS_CACHE_HOURS") ?? "3");
 
@@ -51,6 +52,7 @@ function reply(status: number, body: unknown, origin: string | null) {
 type Article = {
   title: string; link: string; source: string | null; published: string | null;
   image: string | null; summary: string | null; place?: string;
+  also?: { source: string; link: string }[];
 };
 
 const MAX_RESULTS = 30;
@@ -196,13 +198,22 @@ export function isObituary(a: Article): boolean {
 // then any spare room goes to the newest leftovers. Duplicates are dropped.
 function mergeArticles(lists: Article[][]): Article[] {
   const seen = new Set<string>();
+  const kept: Article[] = [];
   const perPlace = lists.map((list) => {
     const unique: Article[] = [];
     for (const a of [...list].sort(newestFirst)) {
-      if (isObituary(a)) continue;
+      if (isObituary(a) || smallQuake(a)) continue;
       const key = normalizedTitle(a.title);
       if (!key || seen.has(key) || seen.has(a.link)) continue;
       seen.add(key); seen.add(a.link);
+      // The same story told by another outlet (or for another nearby town) is shown once.
+      const twin = kept.find((k) => sameStory(k, a));
+      if (twin) {
+        const also = ((twin as any).also ??= []) as { source: string; link: string }[];
+        if (a.source && a.source !== twin.source && !also.some((x) => x.source === a.source)) also.push({ source: a.source, link: a.link });
+        continue;
+      }
+      kept.push(a);
       unique.push(a);
     }
     return unique;
@@ -210,7 +221,8 @@ function mergeArticles(lists: Article[][]): Article[] {
   const share = Math.ceil(MAX_RESULTS / Math.max(1, perPlace.length));
   const picked = perPlace.flatMap((list) => list.slice(0, share));
   const spare = perPlace.flatMap((list) => list.slice(share)).sort(newestFirst);
-  return [...picked, ...spare].slice(0, MAX_RESULTS).sort(newestFirst);
+  return [...picked, ...spare].slice(0, MAX_RESULTS).sort(newestFirst)
+    .map(({ _w, _k, ...a }: any) => a as Article);
 }
 
 // Optional IP allowlist: set the secret ALLOWED_IPS to comma-separated addresses
