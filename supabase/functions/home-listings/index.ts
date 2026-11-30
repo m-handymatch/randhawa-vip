@@ -1,0 +1,85 @@
+// Homes for sale near a member, from the RentCast API (/v1/listings/sale), cached per area for
+// 3 days so the plan's monthly request budget lasts (private.take_rentcast_request).
+// Stale-while-revalidate: old results are returned at once while a refresh runs in the background.
+// Needs the RENTCAST_API_KEY secret. Members only.
+import postgres from 'npm:postgres@3.4.4';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 2 });
+const auth = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!);
+const KEY = Deno.env.get('RENTCAST_API_KEY') || '';
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+  'access-control-allow-methods': 'POST, OPTIONS',
+};
+const FRESH_HOURS = 72;
+const MILES = 10;
+
+function trim(x: any) {
+  return {
+    id: x.id, address: x.addressLine1 || x.formattedAddress || null, unit: x.addressLine2 || null,
+    city: x.city || null, zip: x.zipCode || null, lat: x.latitude ?? null, lon: x.longitude ?? null,
+    type: x.propertyType || null, beds: x.bedrooms ?? null, baths: x.bathrooms ?? null, sqft: x.squareFootage ?? null,
+    lot: x.lotSize ?? null, year: x.yearBuilt ?? null, price: x.price ?? null, listed: x.listedDate || null,
+    days: x.daysOnMarket ?? null, hoa: x.hoa?.fee ?? null, mls: x.mlsNumber || null,
+    agent: x.listingAgent?.name || null, agent_phone: x.listingAgent?.phone || null,
+    office: x.listingOffice?.name || null, office_phone: x.listingOffice?.phone || null,
+  };
+}
+
+async function fetchArea(lat: number, lon: number) {
+  const u = new URL('https://api.rentcast.io/v1/listings/sale');
+  u.searchParams.set('latitude', String(lat)); u.searchParams.set('longitude', String(lon));
+  u.searchParams.set('radius', String(MILES)); u.searchParams.set('status', 'Active'); u.searchParams.set('limit', '500');
+  const r = await fetch(u, { headers: { 'X-Api-Key': KEY, accept: 'application/json' }, signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`RentCast ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const rows = await r.json();
+  return (Array.isArray(rows) ? rows : []).map(trim)
+    .sort((a, b) => String(b.listed || '').localeCompare(String(a.listed || '')));
+}
+
+async function refresh(key: string, lat: number, lon: number) {
+  const [{ ok }] = await sql`select private.take_rentcast_request() ok`;
+  if (!ok) return { error: 'budget' };
+  const listings = await fetchArea(lat, lon);
+  await sql`insert into private.home_listings_cache (area_key, listings, total, fetched_at, updated_at)
+    values (${key}, ${sql.json(listings)}, ${listings.length}, now(), now())
+    on conflict (area_key) do update set listings = excluded.listings, total = excluded.total, fetched_at = now(), updated_at = now()`;
+  return { listings, fetched_at: new Date().toISOString() };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'content-type': 'application/json' } });
+  if (!KEY) return json({ configured: false, listings: [] });
+
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  const { data: u } = await auth.auth.getUser(token);
+  if (!u?.user) return json({ error: 'sign in required' }, 401);
+
+  const [p] = await sql`select zip from public.profiles where id = ${u.user.id}`;
+  const zip = p?.zip;
+  if (!zip || !/^\d{5}$/.test(zip)) return json({ configured: true, listings: [], error: 'zip' });
+  const [c] = await sql`select c.lat, c.lon from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta where z.zip = ${zip} limit 1`;
+  if (!c) return json({ configured: true, listings: [], error: 'zip' });
+  const key = `${zip}|${MILES}`;
+
+  try {
+    const [row] = await sql`select listings, fetched_at, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh, updated_at > now() - interval '5 minutes' busy
+      from private.home_listings_cache where area_key = ${key}`;
+    if (row && row.fetched_at) {
+      if (!row.fresh && !row.busy) {
+        await sql`update private.home_listings_cache set updated_at = now() where area_key = ${key}`;
+        // @ts-ignore EdgeRuntime is provided by Supabase
+        EdgeRuntime.waitUntil(refresh(key, c.lat, c.lon).catch(() => {}));
+      }
+      return json({ configured: true, zip, miles: MILES, fetched_at: row.fetched_at, listings: row.listings });
+    }
+    const r = await refresh(key, c.lat, c.lon);
+    if ('error' in r) return json({ configured: true, zip, miles: MILES, listings: [], error: r.error });
+    return json({ configured: true, zip, miles: MILES, fetched_at: r.fetched_at, listings: r.listings });
+  } catch (e) {
+    return json({ configured: true, zip, listings: [], error: String(e).slice(0, 200) }, 502);
+  }
+});

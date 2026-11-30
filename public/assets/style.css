@@ -1588,3 +1588,26 @@ form.doc-search.wdf-form { position: static; margin: 0; padding: 12px 14px 14px;
 .doctors-page .doc-search { position: static; }
 .dp-signin { margin: 24px auto; padding: 16px 20px; background: #fff; border-radius: 14px; font-weight: 600; }
 .wdf-form .doc-qwrap select { max-width: 96px; padding: 0 4px 0 12px; }
+/* ---------- Homes for sale (inside Open houses) ---------- */
+.hs-toggle { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 0 0 10px; border: 0; border-radius: 12px; background: linear-gradient(100deg, #0F766E, #1D4ED8); color: #fff; font: inherit; font-weight: 800; font-size: 15.5px; cursor: pointer; box-shadow: 0 4px 12px rgba(29,78,216,.25); }
+.hs-toggle:hover { filter: brightness(1.08); }
+.hs-toggle.is-on { background: linear-gradient(100deg, #115E59, #1E3A8A); }
+.hs-toggle:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.hs-results { margin-bottom: 12px; }
+.hs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.hs-chip { padding: 4px 11px; border: 1px solid #BFDBFE; border-radius: 999px; background: #fff; color: #1E40AF; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.hs-chip.is-on { background: #1D4ED8; border-color: #1D4ED8; color: #fff; }
+.hs-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hs-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid #E2E8F0; border-left: 5px solid #0F766E; background: linear-gradient(100deg, #F0FDFA 0%, #fff 55%); color: var(--ink); text-decoration: none; }
+.hs-item:hover { border-color: #5EEAD4; box-shadow: 0 4px 14px rgba(15,118,110,.14); }
+.hs-list li:nth-child(3n+2) .hs-item { border-left-color: #1D4ED8; background: linear-gradient(100deg, #EFF6FF 0%, #fff 55%); }
+.hs-list li:nth-child(3n+3) .hs-item { border-left-color: #B45309; background: linear-gradient(100deg, #FFFBEB 0%, #fff 55%); }
+.hs-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hs-price { font-size: 18px; font-weight: 800; color: #0F172A; }
+.hs-new { font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: #DC2626; color: #fff; text-transform: uppercase; letter-spacing: .03em; }
+.hs-top .town-tag { margin-left: auto; }
+.hs-facts { font-size: 14px; font-weight: 700; color: #334155; }
+.hs-addr { font-size: 14px; color: var(--ink); }
+.hs-by { font-size: 12.5px; color: var(--ink-soft); }
+.hs-more { margin-top: 8px; padding: 6px 14px; border: 2px solid #1D4ED8; border-radius: 999px; background: #fff; color: #1D4ED8; font: inherit; font-weight: 700; cursor: pointer; }
+.hs-note { margin: 8px 0 0; font-size: 12px; color: var(--ink-soft); }

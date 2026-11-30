@@ -1225,6 +1225,113 @@
     this.textContent = open ? 'Show fewer' : 'Show ' + n + ' more';
   });
 
+  // ---------- Homes for sale (RentCast), shown inside the Open houses box ----------
+  var homesData = null, homesTown = null, homesShown = 30;
+  function myTowns() {
+    return Array.prototype.map.call(document.querySelectorAll('#oh-list .oh-city'), function (e) { return (e.dataset.city || e.textContent).trim(); });
+  }
+  function money(n) { return n == null ? '' : '$' + Math.round(n).toLocaleString('en-US'); }
+  function loadHomes() {
+    var box = $('hs-results'); box.innerHTML = '';
+    box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Finding homes for sale near you…' }));
+    db.functions.invoke('home-listings', { body: {} }).then(function (r) {
+      if (r.error) throw r.error;
+      homesData = r.data || {}; homesShown = 30;
+      var towns = myTowns().map(function (t) { return t.toLowerCase(); });
+      var mine = (homesData.listings || []).some(function (h) { return towns.indexOf(String(h.city || '').toLowerCase()) >= 0; });
+      homesTown = mine ? 'mine' : 'all';
+      drawHomes();
+    }).catch(function () {
+      homesData = null; box.innerHTML = '';
+      box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Couldn\u2019t load homes for sale right now.' }));
+      box.appendChild(homesFoot());
+    });
+  }
+  function closeHomes() {
+    var box = $('hs-results'), t = $('hs-toggle');
+    box.hidden = true; t.setAttribute('aria-expanded', 'false'); t.classList.remove('is-on');
+    var body = t.closest('.panel-body'); if (body) body.scrollTo({ top: 0, behavior: 'smooth' });
+    t.focus({ preventScroll: true });
+  }
+  function homesFoot() {
+    var foot = document.createElement('div'); foot.className = 'gr-foot';
+    var c = document.createElement('button'); c.type = 'button'; c.className = 'gr-close'; c.textContent = 'Close';
+    c.addEventListener('click', closeHomes); foot.appendChild(c);
+    return foot;
+  }
+  function drawHomes() {
+    var d = homesData || {}, box = $('hs-results'); box.innerHTML = '';
+    var all = d.listings || [];
+    if (d.configured === false || !all.length) {
+      var msg = d.configured === false ? 'Homes for sale isn\u2019t switched on yet.'
+        : d.error === 'budget' ? 'This month\u2019s home searches are used up. New listings will show next month.'
+        : d.error === 'zip' ? 'Add your ZIP code to see homes for sale near you.'
+        : 'No homes for sale found near you right now.';
+      box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: msg }));
+      box.appendChild(homesFoot());
+      return;
+    }
+    var towns = myTowns(), lower = towns.map(function (t) { return t.toLowerCase(); });
+    var inMine = all.filter(function (h) { return lower.indexOf(String(h.city || '').toLowerCase()) >= 0; });
+    var rows = homesTown === 'all' ? all : homesTown === 'mine' ? inMine
+      : all.filter(function (h) { return String(h.city || '').toLowerCase() === homesTown; });
+
+    // Town chips
+    var chips = document.createElement('div'); chips.className = 'hs-chips';
+    function chip(label, val, n) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'hs-chip' + (homesTown === val ? ' is-on' : '');
+      b.textContent = label + ' (' + n + ')';
+      b.addEventListener('click', function () { homesTown = val; homesShown = 30; drawHomes(); });
+      chips.appendChild(b);
+    }
+    if (inMine.length && towns.length > 1) chip('My towns', 'mine', inMine.length);
+    towns.forEach(function (t) {
+      var n = all.filter(function (h) { return String(h.city || '').toLowerCase() === t.toLowerCase(); }).length;
+      if (n) chip(t, t.toLowerCase(), n);
+    });
+    chip('Within ' + (d.miles || 10) + ' mi', 'all', all.length);
+    box.appendChild(chips);
+
+    var ul = document.createElement('ul'); ul.className = 'hs-list';
+    rows.slice(0, homesShown).forEach(function (h) {
+      var li = document.createElement('li');
+      var a = document.createElement('a'); a.className = 'hs-item'; a.target = '_blank'; a.rel = 'noopener nofollow';
+      var where = [h.address, h.unit, h.city, 'CA', h.zip].filter(Boolean).join(' ');
+      a.href = 'https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/';
+      a.title = 'See photos and details on Zillow';
+      var top = document.createElement('span'); top.className = 'hs-top';
+      top.appendChild(Object.assign(document.createElement('span'), { className: 'hs-price', textContent: money(h.price) || 'Price not listed' }));
+      if (h.days != null && h.days <= 7) top.appendChild(Object.assign(document.createElement('span'), { className: 'hs-new', textContent: 'New' }));
+      top.appendChild(townTag(h.city || ''));
+      var facts = [h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? h.sqft.toLocaleString('en-US') + ' sq ft' : '', h.type || ''].filter(Boolean).join(' \u00b7 ');
+      var addr = Object.assign(document.createElement('span'), { className: 'hs-addr', textContent: [h.address, h.unit].filter(Boolean).join(', ') });
+      a.append(top);
+      if (facts) a.appendChild(Object.assign(document.createElement('span'), { className: 'hs-facts', textContent: facts }));
+      a.appendChild(addr);
+      var by = [h.days != null ? (h.days === 0 ? 'Listed today' : h.days + (h.days === 1 ? ' day' : ' days') + ' on market') : '', h.office ? 'Listed by ' + h.office : ''].filter(Boolean).join(' \u00b7 ');
+      if (by) a.appendChild(Object.assign(document.createElement('span'), { className: 'hs-by', textContent: by }));
+      li.appendChild(a); ul.appendChild(li);
+    });
+    box.appendChild(ul);
+    if (rows.length > homesShown) {
+      var more = document.createElement('button'); more.type = 'button'; more.className = 'hs-more';
+      more.textContent = 'Show more (' + (rows.length - homesShown) + ')';
+      more.addEventListener('click', function () { homesShown += 30; drawHomes(); });
+      box.appendChild(more);
+    }
+    var note = document.createElement('p'); note.className = 'hs-note';
+    note.textContent = 'Listings from RentCast' + (d.fetched_at ? ', updated ' + agoText(d.fetched_at) : '') + '. Tap a home for photos on Zillow. May differ from the MLS; check with the listing agent.';
+    box.appendChild(note);
+    box.appendChild(homesFoot());
+  }
+  $('hs-toggle').addEventListener('click', function () {
+    var box = $('hs-results'), t = this;
+    if (!box.hidden) { closeHomes(); return; }
+    box.hidden = false; t.setAttribute('aria-expanded', 'true'); t.classList.add('is-on');
+    if (homesData) drawHomes(); else loadHomes();
+  });
+  document.addEventListener('rv:area-changed', function () { homesData = null; if (!$('hs-results').hidden) loadHomes(); });
+
   function renderOpenHouses() {
     var list = $('oh-list'); list.innerHTML = ''; $('hv-credit').hidden = true;
     $('markets').hidden = true; marketsToken++;
@@ -1246,7 +1353,7 @@
       cities.forEach(function (c) {
         var li = document.createElement('li'); li.className = 'oh-row';
         var name = document.createElement('span'); name.className = 'oh-city'; name.textContent = c.city;
-        c.nameEl = name;
+        c.nameEl = name; name.dataset.city = c.city;
         var links = document.createElement('span'); links.className = 'oh-links';
         links.appendChild(ohLink('https://www.zillow.com/' + slug(c.city) + '-' + c.st.toLowerCase() + '/open-house/', 'Zillow'));
         if (c.zip) links.appendChild(ohLink('https://www.redfin.com/zipcode/' + c.zip + '/open-houses', 'Redfin'));
