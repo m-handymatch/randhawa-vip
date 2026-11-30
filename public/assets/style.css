@@ -1804,3 +1804,7 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 }
 .wd-card { border: 1px solid color-mix(in srgb, var(--wd, #BE185D) 22%, #fff); border-top: 4px solid var(--wd, #BE185D); border-radius: 12px; background: #fff; padding: 10px 12px; }
 @media (max-width: 760px) { .panel-stack .panel-homes { flex: none; height: 60vh; min-height: 360px; } }
+/* Wellness header: just the title and date (no photo, icons, AI badge or intro line) */
+.panel-health .wd-art, .panel-health .wd-badge, .panel-health .wd-hero { display: none !important; }
+.panel-health .panel-head::before { content: none !important; }
+.panels > .panel-health .panel-head { background: linear-gradient(100deg, #FDF2F8, #fff); }
