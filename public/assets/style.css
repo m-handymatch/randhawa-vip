@@ -1729,3 +1729,17 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .st-cat [data-i="0"] { --c: #2563EB; } .st-cat [data-i="1"] { --c: #D97706; } .st-cat [data-i="2"] { --c: #059669; } .st-cat [data-i="3"] { --c: #9333EA; } .st-cat [data-i="4"] { --c: #DB2777; } .st-cat [data-i="5"] { --c: #64748B; }
 .st-legend [data-i] { color: #334155; }
 @media (max-width: 600px) { .st-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .st-table { font-size: 13.5px; } .st-table th, .st-table td { padding: 8px; } }
+
+/* Open houses: market stats per town (from Homes for sale) */
+.panel .oh-row:has(.oh-stats) { flex-direction: column; align-items: stretch; gap: 6px; }
+.oh-stats { display: block; font-size: 13px; color: var(--ink-soft); }
+.oh-stats.is-empty { font-style: italic; }
+.oh-stat-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; width: 100%; padding: 8px 10px; border: 1px solid #C7D7F5; border-radius: 10px; background: #F5F8FF; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.oh-stat-btn:hover { border-color: #1D4ED8; background: #EEF3FF; }
+.oh-stat-btn:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.oh-st-l1 { grid-column: 1 / -1; font-size: 14px; }
+.oh-st-l1 b { color: #1D4ED8; }
+.oh-st-l2 { grid-column: 1 / -1; font-size: 12.5px; color: var(--ink-soft); }
+.oh-st-bar { height: 8px; border-radius: 4px; gap: 1px; align-self: center; margin-top: 2px; }
+.oh-st-bar span { min-width: 2px; }
+.oh-st-range { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; align-self: center; }
