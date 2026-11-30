@@ -391,7 +391,11 @@
   });
 
   document.addEventListener('rv:my-site', function (e) {
-    site = e.detail && e.detail.is_agent ? e.detail : null;
+    site = e.detail || null;
+    // Homes sold is for agent pages only; photos and messages work on every page.
+    var soldTab = document.querySelector('.studio-tab[data-tab="sold"]');
+    if (soldTab) soldTab.hidden = !(site && site.is_agent);
+    if ($('studio-title')) $('studio-title').textContent = site && site.is_agent ? 'Your agent page' : 'Your page: photos & messages';
     if (site) loadLeads(); // for the unread count on the button
   });
   document.addEventListener('rv:signed-out', function () {

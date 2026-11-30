@@ -7,8 +7,9 @@
   <meta name="description" content="Sign up with your ZIP code and see local news from your own neighborhood.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css?v=20261130h">
+  <link rel="stylesheet" href="assets/pagebuilder.css?v=20261130a">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -616,10 +617,63 @@
   <div class="hs-body fx-body" id="fx-body"></div>
 </dialog>
 
+<dialog class="pb" id="pb" aria-labelledby="pb-title">
+  <header class="pb-head">
+    <div class="pb-head-l">
+      <h2 id="pb-title"><span id="pb-title-text">My page</span></h2>
+      <a class="pb-url" id="pb-url" href="#" target="_blank" rel="noopener"></a>
+      <span class="pb-unsaved" id="pb-unsaved" hidden>Unpublished changes</span>
+    </div>
+    <div class="pb-head-r" id="pb-headbtns">
+      <button type="button" class="btn btn-small btn-quiet" id="pb-photos">Photos &amp; messages</button>
+      <button type="button" class="pb-link" id="pb-discard">Discard changes</button>
+      <button type="button" class="btn btn-small" id="pb-save" disabled>Published</button>
+    </div>
+    <button type="button" class="studio-close" id="pb-close" aria-label="Close">×</button>
+  </header>
+  <p class="pb-status" id="pb-status" role="status"></p>
+
+  <section class="pb-claim" id="pb-claim" hidden>
+    <h3>Make your free page on localconnect.site</h3>
+    <p>Pick what kind of page you want. You can change everything later: sections, text, colors and fonts.</p>
+    <div class="pb-types" id="pbc-types"></div>
+    <form id="pbc-form" class="pbc-form" novalidate>
+      <label class="pb-field"><span class="pb-label">Your web address</span>
+        <span class="slug-row"><input id="pbc-slug" maxlength="30" autocomplete="off" spellcheck="false" placeholder="singh" class="pb-input"><span class="slug-suffix">.localconnect.site</span></span>
+      </label>
+      <span class="hint" id="pbc-hint" aria-live="polite">3 to 30 letters, numbers or dashes.</span>
+      <label class="pb-field"><span class="pb-label">Name on your page</span><input id="pbc-title" maxlength="60" class="pb-input" placeholder="Sam’s Handyman Services"></label>
+      <button type="submit" class="btn">Create my page</button>
+    </form>
+  </section>
+
+  <div class="pb-editor" id="pb-editor" hidden>
+    <aside class="pb-side">
+      <div class="pb-tabs" role="tablist">
+        <button type="button" role="tab" class="pb-tab" data-tab="template">Template</button>
+        <button type="button" role="tab" class="pb-tab is-on" data-tab="sections">Sections</button>
+        <button type="button" role="tab" class="pb-tab" data-tab="style">Style</button>
+        <button type="button" role="tab" class="pb-tab" data-tab="details">Details</button>
+      </div>
+      <div class="pb-pane" id="pb-pane"></div>
+    </aside>
+    <div class="pb-stage" id="pb-stage">
+      <div class="pb-devices" role="group" aria-label="Preview size">
+        <button type="button" class="pb-device is-on" data-device="desktop" aria-pressed="true">Computer</button>
+        <button type="button" class="pb-device" data-device="phone" aria-pressed="false">Phone</button>
+        <span class="pb-stage-note">Live preview</span>
+      </div>
+      <div class="pb-frame-wrap"><iframe id="pb-frame" title="Preview of your page"></iframe></div>
+    </div>
+  </div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/app.js?v=20261130b"></script>
-<script src="assets/forum.js?v=20261129a"></script>
-<script src="assets/agent.js?v=20261128b"></script>
+<script src="assets/forum.js?v=20261130a"></script>
+<script src="assets/agent.js?v=20261130a"></script>
+<script src="assets/pagekit.js?v=20261130a"></script>
+<script src="assets/pagebuilder.js?v=20261130a"></script>
 <script src="assets/sales.js?v=20261129a"></script>
 </body>
 </html>

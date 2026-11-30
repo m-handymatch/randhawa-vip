@@ -96,27 +96,17 @@
   });
 
   // Header link: "Get your free web address" (jumps to the box), or the member's own address.
+  // Header button: opens the "My page" editor (pagebuilder.js), or lets you make a page.
   function showTopPage() {
     var p = $('top-page');
     if (!p) return;
     p.innerHTML = '';
-    var c;
-    if (me.site) {
-      c = document.createElement('a');
-      c.href = siteUrl(me.site.slug); c.target = '_blank'; c.rel = 'noopener';
-      c.textContent = 'My page';
-      c.title = me.site.slug + '.' + BASE_DOMAIN;
-    } else {
-      c = document.createElement('button');
-      c.type = 'button';
-      c.textContent = 'Get web address';
-      c.title = 'Get your free name.localconnect.site page';
-      c.addEventListener('click', function () {
-        $('mypage').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        setTimeout(function () { $('claim-slug').focus({ preventScroll: true }); }, 500);
-      });
-    }
-    c.className = 'btn btn-quiet btn-small';
+    var c = document.createElement('button');
+    c.type = 'button';
+    c.textContent = me.site ? 'My page' : 'Make my page';
+    c.title = me.site ? 'Edit ' + me.site.slug + '.' + BASE_DOMAIN : 'Get your free name.' + BASE_DOMAIN + ' page';
+    c.className = 'btn btn-small my-page-btn';
+    c.addEventListener('click', function () { document.dispatchEvent(new CustomEvent('pb:open')); });
     p.append(c);
     p.hidden = false;
   }
@@ -432,6 +422,8 @@
       loadFeed(true);
     }
   });
+  // The "My page" editor announces new or updated pages.
+  document.addEventListener('rv:my-site', function (e) { if (e.detail && e.detail.slug) { me.site = e.detail; showTopPage(); } });
   document.addEventListener('rv:signed-out', function () {
     started = false; me.site = null; me.isAdmin = false;
     if ($('top-page')) { $('top-page').hidden = true; $('top-page').innerHTML = ''; }

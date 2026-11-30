@@ -1,0 +1,502 @@
+// localconnect.site: "My page" editor. Members pick a page type (personal, real estate agent,
+// home services, local business), then customize everything: which sections show and in what
+// order, the text in each, colors, fonts and the header layout. The live preview on the right is
+// the real page (member.html?edit=1) redrawn from the unsaved draft. "Publish" saves it.
+(function () {
+  var RV = window.RV, K = window.PageKit;
+  if (!RV || !K) return;
+  var db = RV.db, state = RV.state;
+  var $ = function (id) { return document.getElementById(id); };
+  var el = K.el, BASE = K.BASE;
+
+  var site = null;        // saved row
+  var draft = null;       // { title, phone, brokerage, license_no, service_area, market_zips, page_type, design }
+  var dirty = false, open = false, frameReady = false, tab = 'sections', expanded = null, photos = [];
+
+  var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips';
+  function hint(text, kind) { var h = $('pb-status'); h.textContent = text || ''; h.className = 'pb-status' + (kind ? ' ' + kind : ''); }
+  function siteUrl(slug) { return 'https://' + slug + '.' + BASE + '/'; }
+  function cleanSlug(v) { return String(v || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, ''); }
+  function slugProblem(s) {
+    if (s.length < 3) return 'Use at least 3 characters.';
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(s) || /--/.test(s)) return 'Letters, numbers and single dashes; no dash at the start or end.';
+    return null;
+  }
+  function errText(err, fallback) {
+    var m = err && (err.message || err.details);
+    if (!m) return fallback;
+    if (/duplicate key|member_sites_pkey/i.test(m)) return 'That address is taken. Try another.';
+    if (/member_sites_user_id_key/i.test(m)) return 'You already have a page.';
+    if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed. Try another.';
+    if (/design_check/.test(m)) return 'Your page is too big to save. Shorten some text.';
+    return fallback;
+  }
+
+  // ---------- Load ----------
+  function load() {
+    if (!state.user) return Promise.resolve(null);
+    return db.from('member_sites').select(FIELDS).eq('user_id', state.user.id).maybeSingle().then(function (r) {
+      site = r.data || null;
+      if (site) {
+        draft = {
+          title: site.title, phone: site.phone || '', brokerage: site.brokerage || '', license_no: site.license_no || '',
+          service_area: site.service_area || '', market_zips: site.market_zips || '', page_type: site.page_type || (site.is_agent ? 'agent' : 'personal'),
+          design: K.normalize(site.design, site)
+        };
+        dirty = false;
+      }
+      return site;
+    });
+  }
+  function draftSite() {
+    return Object.assign({}, site, {
+      title: draft.title || site.title, phone: draft.phone, brokerage: draft.brokerage, license_no: draft.license_no,
+      service_area: draft.service_area, market_zips: draft.market_zips, page_type: draft.page_type, is_agent: draft.page_type === 'agent'
+    });
+  }
+
+  // ---------- Open / close ----------
+  function show() {
+    var d = $('pb');
+    if (!state.user) return;
+    if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
+    open = true;
+    document.body.classList.add('pb-open');
+    hint('');
+    (draft && site ? Promise.resolve(site) : load()).then(function () {
+      if (!site) { showClaim(); return; }
+      showEditor();
+    });
+  }
+  function close() {
+    var d = $('pb'); if (d.open) d.close();
+  }
+  $('pb').addEventListener('close', function () { open = false; document.body.classList.remove('pb-open'); });
+  $('pb-close').addEventListener('click', close);
+  document.addEventListener('pb:open', show);
+  document.addEventListener('rv:signed-out', function () { site = null; draft = null; close(); });
+
+  // ---------- Claim a page (first time) ----------
+  var claimType = 'personal';
+  function showClaim() {
+    $('pb-claim').hidden = false; $('pb-editor').hidden = true;
+    $('pb-headbtns').hidden = true;
+    $('pb-title-text').textContent = 'Make your page';
+    $('pb-url').hidden = true; $('pb-unsaved').hidden = true;
+    var list = $('pbc-types'); list.innerHTML = '';
+    Object.keys(K.TYPES).forEach(function (k) {
+      var t = K.TYPES[k];
+      var b = el('button', 'pbc-type' + (k === claimType ? ' is-on' : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', String(k === claimType));
+      b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
+      b.addEventListener('click', function () { claimType = k; showClaim(); });
+      list.appendChild(b);
+    });
+    var name = state.profile && state.profile.display_name;
+    if (!$('pbc-title').value && name) $('pbc-title').value = name;
+    if (!$('pbc-slug').value && name) $('pbc-slug').value = cleanSlug(name.split(/\s+/).pop());
+  }
+  var slugTimer = null;
+  $('pbc-slug').addEventListener('input', function (e) {
+    var s = cleanSlug(e.target.value);
+    if (s !== e.target.value) e.target.value = s;
+    clearTimeout(slugTimer);
+    var problem = slugProblem(s), h = $('pbc-hint');
+    if (problem) { h.textContent = s ? problem : ''; h.className = 'hint' + (s ? ' bad' : ''); return; }
+    h.textContent = 'Checking ' + s + '.' + BASE + '…'; h.className = 'hint';
+    slugTimer = setTimeout(function () {
+      db.rpc('slug_status', { p: s }).then(function (r) {
+        if (cleanSlug($('pbc-slug').value) !== s) return;
+        var st = r.error ? 'ok' : r.data;
+        h.textContent = st === 'taken' ? s + '.' + BASE + ' is taken.' : st === 'reserved' ? 'That name is reserved. Try another.'
+          : st === 'invalid' ? (slugProblem(s) || 'Letters, numbers and single dashes only.') : s + '.' + BASE + ' is available.';
+        h.className = 'hint ' + (st === 'taken' || st === 'reserved' || st === 'invalid' ? 'bad' : 'ok');
+      });
+    }, 350);
+  });
+  $('pbc-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var slug = cleanSlug($('pbc-slug').value), title = $('pbc-title').value.trim(), h = $('pbc-hint');
+    var problem = slugProblem(slug);
+    if (problem) { h.textContent = problem; h.className = 'hint bad'; return; }
+    if (!title) { h.textContent = 'Add the name to show on your page.'; h.className = 'hint bad'; return; }
+    var btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+    var p = state.profile || {};
+    var base = { slug: slug, title: title, city: p.city, state: p.state };
+    db.from('member_sites').insert({ slug: slug, title: title, about: '', page_type: claimType, design: K.template(claimType, base) }).then(function (r) {
+      if (r.error) throw r.error;
+      return load();
+    }).then(function () {
+      announce();
+      showEditor();
+      hint('Your page is live at ' + slug + '.' + BASE + '. Customize it, then press Publish.', 'ok');
+    }).catch(function (err) {
+      h.textContent = errText(err, 'Couldn’t create your page. Try again.'); h.className = 'hint bad';
+    }).finally(function () { btn.disabled = false; });
+  });
+  function announce() { document.dispatchEvent(new CustomEvent('rv:my-site', { detail: site })); }
+
+  // ---------- Editor ----------
+  function showEditor() {
+    $('pb-claim').hidden = true; $('pb-editor').hidden = false; $('pb-headbtns').hidden = false;
+    $('pb-title-text').textContent = 'My page';
+    var a = $('pb-url'); a.href = siteUrl(site.slug); a.textContent = site.slug + '.' + BASE; a.hidden = false;
+    if (site.is_hidden) hint('Your page is hidden by a moderator.', 'bad');
+    showTab(tab);
+    var f = $('pb-frame');
+    if (!f.src || f.dataset.slug !== site.slug) {
+      frameReady = false; f.dataset.slug = site.slug;
+      f.src = '/member.html?u=' + encodeURIComponent(site.slug) + '&edit=1';
+    } else push({ reloadPhotos: true });
+    loadPhotos();
+    markDirty(dirty);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
+  });
+  var pushTimer = null;
+  function push(extra) {
+    if (!frameReady || !draft) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(function () {
+      $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: draft.design }, extra || {}), location.origin);
+    }, extra && extra.now ? 0 : 120);
+  }
+  function changed(scrollTo) { markDirty(true); push(scrollTo ? { scrollTo: scrollTo } : null); }
+  function markDirty(v) {
+    dirty = v;
+    $('pb-save').disabled = !v;
+    $('pb-save').textContent = v ? 'Publish changes' : 'Published';
+    $('pb-unsaved').hidden = !v;
+  }
+
+  function showTab(name) {
+    tab = name;
+    [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) {
+      var on = b.dataset.tab === name; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
+    });
+    var pane = $('pb-pane'); pane.innerHTML = '';
+    ({ template: paneTemplate, sections: paneSections, style: paneStyle, details: paneDetails })[name](pane);
+  }
+  [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
+
+  // Small form helpers
+  function field(label, input, help) {
+    var w = el('label', 'pb-field');
+    w.appendChild(el('span', 'pb-label', label));
+    w.appendChild(input);
+    if (help) w.appendChild(el('span', 'pb-help', help));
+    return w;
+  }
+  function textInput(value, onInput, opts) {
+    opts = opts || {};
+    var i = el(opts.long ? 'textarea' : 'input', 'pb-input');
+    if (!opts.long) i.type = opts.type || 'text';
+    if (opts.long) i.rows = opts.rows || 4;
+    i.value = value || ''; if (opts.max) i.maxLength = opts.max; if (opts.placeholder) i.placeholder = opts.placeholder;
+    i.addEventListener('input', function () { onInput(i.value); });
+    return i;
+  }
+  function head(text, sub) {
+    var w = el('div', 'pb-panehead'); w.appendChild(el('h3', null, text));
+    if (sub) w.appendChild(el('p', null, sub));
+    return w;
+  }
+
+  // ----- Template tab -----
+  function paneTemplate(pane) {
+    pane.appendChild(head('Page type', 'Each type starts with its own sections. Switching keeps your name, photos and details.'));
+    var list = el('div', 'pb-types');
+    Object.keys(K.TYPES).forEach(function (k) {
+      var t = K.TYPES[k], on = draft.page_type === k;
+      var b = el('button', 'pbc-type' + (on ? ' is-on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+      b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
+      b.addEventListener('click', function () {
+        if (on) return;
+        if (!window.confirm('Switch to the ' + t.name + ' template? Your sections will be replaced with its starting set (your name, details and photos stay).')) return;
+        switchType(k);
+      });
+      list.appendChild(b);
+    });
+    pane.appendChild(list);
+    var reset = el('button', 'pb-link', 'Start over with the ' + K.TYPES[draft.page_type].name + ' template'); reset.type = 'button';
+    reset.addEventListener('click', function () {
+      if (window.confirm('Replace your sections, colors and fonts with the starting template?')) switchType(draft.page_type);
+    });
+    pane.appendChild(reset);
+  }
+  function switchType(k) {
+    var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
+    draft.page_type = k;
+    draft.design = K.template(k, Object.assign(draftSite(), { about: about && about.text || site.about }));
+    changed(); showTab('template');
+  }
+
+  // ----- Sections tab -----
+  function paneSections(pane) {
+    pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, and click one to edit it.'));
+    var ul = el('ul', 'pb-secs');
+    var secs = draft.design.sections;
+    secs.forEach(function (s, i) {
+      var def = K.SECTIONS[s.type];
+      var li = el('li', 'pb-sec' + (s.on ? '' : ' is-off') + (expanded === s.id ? ' is-open' : ''));
+      var row = el('div', 'pb-sec-row');
+      var toggle = el('input'); toggle.type = 'checkbox'; toggle.checked = !!s.on; toggle.className = 'pb-switch';
+      toggle.setAttribute('aria-label', 'Show ' + (s.title || def.name));
+      toggle.addEventListener('change', function () { s.on = toggle.checked; li.classList.toggle('is-off', !s.on); changed(s.id); });
+      var name = el('button', 'pb-sec-name'); name.type = 'button';
+      name.append(el('span', 'pb-sec-ico', def.icon), el('span', 'pb-sec-title', s.title || def.name), el('span', 'pb-sec-kind', def.name));
+      name.setAttribute('aria-expanded', String(expanded === s.id));
+      name.addEventListener('click', function () { expanded = expanded === s.id ? null : s.id; showTab('sections'); if (expanded) push({ scrollTo: s.id, now: true }); });
+      var up = el('button', 'pb-icon', '↑'); up.type = 'button'; up.disabled = i === 0; up.setAttribute('aria-label', 'Move up');
+      var down = el('button', 'pb-icon', '↓'); down.type = 'button'; down.disabled = i === secs.length - 1; down.setAttribute('aria-label', 'Move down');
+      up.addEventListener('click', function () { secs.splice(i - 1, 0, secs.splice(i, 1)[0]); changed(s.id); showTab('sections'); });
+      down.addEventListener('click', function () { secs.splice(i + 1, 0, secs.splice(i, 1)[0]); changed(s.id); showTab('sections'); });
+      row.append(toggle, name, up, down);
+      li.appendChild(row);
+      if (expanded === s.id) li.appendChild(sectionEditor(s, i));
+      ul.appendChild(li);
+    });
+    pane.appendChild(ul);
+
+    // Add a section
+    var add = el('div', 'pb-add');
+    var sel = el('select', 'pb-input'); sel.appendChild(new Option('Add a section…', ''));
+    Object.keys(K.SECTIONS).forEach(function (k) {
+      var def = K.SECTIONS[k];
+      if (def.only && def.only !== draft.page_type) return;
+      if (!def.many && secs.some(function (s) { return s.type === k; })) return;
+      sel.appendChild(new Option(def.icon + ' ' + def.name, k));
+    });
+    sel.addEventListener('change', function () {
+      var k = sel.value; if (!k) return;
+      var id = k, n = 2; while (secs.some(function (s) { return s.id === id; })) id = k + '-' + n++;
+      var s = { id: id, type: k, on: true, title: K.SECTIONS[k].name };
+      if (k === 'hours') s.rows = K.DAYS.map(function (d) { return { day: d, hours: '' }; });
+      if (['services', 'reviews', 'faq', 'links'].indexOf(k) >= 0) s.items = [];
+      secs.push(s); expanded = id; changed(id); showTab('sections');
+    });
+    add.appendChild(sel);
+    pane.appendChild(add);
+  }
+
+  function sectionEditor(s, idx) {
+    var def = K.SECTIONS[s.type];
+    var box = el('div', 'pb-sec-edit');
+    if (def.note) box.appendChild(el('p', 'pb-help', def.note));
+    def.fields.forEach(function (f) {
+      var key = f[0], kind = f[1], label = f[2];
+      if (kind === 'text' || kind === 'long') {
+        var dflt = s[key] != null ? s[key] : (s.type === 'about' && key === 'text' ? site.about : s.type === 'area' && key === 'text' ? draft.service_area : '');
+        box.appendChild(field(label, textInput(dflt, function (v) {
+          s[key] = v;
+          if (key === 'title') { var t = box.parentNode && box.parentNode.querySelector('.pb-sec-title'); if (t) t.textContent = v || def.name; }
+          changed(s.id);
+        }, { long: kind === 'long', max: kind === 'long' ? 3000 : 140, rows: kind === 'long' ? 6 : undefined })));
+      } else if (kind === 'list') {
+        box.appendChild(listEditor(s, key, label, f[3]));
+      } else if (kind === 'hours') {
+        box.appendChild(hoursEditor(s));
+      }
+    });
+    {
+      var del = el('button', 'pb-link pb-danger', 'Remove this section'); del.type = 'button';
+      del.addEventListener('click', function () {
+        if (!window.confirm('Remove “' + (s.title || def.name) + '”? You can add it back later (its text will be gone).')) return;
+        draft.design.sections.splice(idx, 1); expanded = null; changed(); showTab('sections');
+      });
+      box.appendChild(del);
+    }
+    return box;
+  }
+  function listEditor(s, key, label, sub) {
+    s[key] = s[key] || [];
+    var wrap = el('div', 'pb-list');
+    wrap.appendChild(el('span', 'pb-label', label));
+    function draw() {
+      [].slice.call(wrap.querySelectorAll('.pb-item, .pb-additem')).forEach(function (n) { n.remove(); });
+      s[key].forEach(function (item, i) {
+        var card = el('div', 'pb-item');
+        sub.forEach(function (sf) {
+          var long = sf[0] === 'detail' || sf[0] === 'quote' || sf[0] === 'a';
+          card.appendChild(field(sf[1], textInput(item[sf[0]], function (v) { item[sf[0]] = v; changed(s.id); },
+            { long: long, rows: 2, max: long ? 600 : 120, type: sf[0] === 'url' ? 'url' : 'text', placeholder: sf[0] === 'url' ? 'https://' : '' })));
+        });
+        var tools = el('div', 'pb-itemtools');
+        var up = el('button', 'pb-icon', '↑'); up.type = 'button'; up.disabled = i === 0; up.setAttribute('aria-label', 'Move up');
+        var rm = el('button', 'pb-link pb-danger', 'Remove'); rm.type = 'button';
+        up.addEventListener('click', function () { s[key].splice(i - 1, 0, s[key].splice(i, 1)[0]); changed(s.id); draw(); });
+        rm.addEventListener('click', function () { s[key].splice(i, 1); changed(s.id); draw(); });
+        tools.append(up, rm); card.appendChild(tools);
+        wrap.appendChild(card);
+      });
+      if (s[key].length < 30) {
+        var add = el('button', 'pb-btn2 pb-additem', '+ Add ' + label.toLowerCase().replace(/s$/, '')); add.type = 'button';
+        add.addEventListener('click', function () { var o = {}; sub.forEach(function (sf) { o[sf[0]] = ''; }); s[key].push(o); changed(s.id); draw(); });
+        wrap.appendChild(add);
+      }
+    }
+    draw();
+    return wrap;
+  }
+  function hoursEditor(s) {
+    s.rows = s.rows && s.rows.length ? s.rows : K.DAYS.map(function (d) { return { day: d, hours: '' }; });
+    var w = el('div', 'pb-hours');
+    w.appendChild(el('span', 'pb-label', 'Hours (leave empty for Closed)'));
+    s.rows.forEach(function (r) {
+      var row = el('label', 'pb-hourrow');
+      row.append(el('span', null, r.day), textInput(r.hours, function (v) { r.hours = v; changed(s.id); }, { max: 40, placeholder: 'e.g. 9 am – 5 pm' }));
+      w.appendChild(row);
+    });
+    var copy = el('button', 'pb-link', 'Copy Monday to Tuesday–Friday'); copy.type = 'button';
+    copy.addEventListener('click', function () {
+      for (var i = 1; i < 5 && i < s.rows.length; i++) s.rows[i].hours = s.rows[0].hours;
+      changed(s.id); showTab('sections');
+    });
+    w.appendChild(copy);
+    return w;
+  }
+
+  // ----- Style tab -----
+  function paneStyle(pane) {
+    var d = draft.design;
+    pane.appendChild(head('Colors'));
+    var sw = el('div', 'pb-swatches');
+    K.PALETTES.forEach(function (p) {
+      var b = el('button', 'pb-swatch' + (d.palette === p.id ? ' is-on' : '')); b.type = 'button'; b.title = p.name;
+      b.setAttribute('aria-pressed', String(d.palette === p.id)); b.setAttribute('aria-label', p.name + ' colors');
+      b.style.setProperty('--a', p.top); b.style.setProperty('--b', p.accent); b.style.setProperty('--c', p.bg);
+      b.appendChild(el('span', 'pb-swatch-name', p.name));
+      b.addEventListener('click', function () { d.palette = p.id; d.accent = ''; changed(); showTab('style'); });
+      sw.appendChild(b);
+    });
+    pane.appendChild(sw);
+    var acc = el('div', 'pb-accent');
+    var pick = el('input'); pick.type = 'color';
+    var pal = K.PALETTES.filter(function (p) { return p.id === d.palette; })[0];
+    pick.value = /^#[0-9a-f]{6}$/i.test(d.accent) ? d.accent : pal.accent;
+    pick.addEventListener('input', function () { d.accent = pick.value; changed(); });
+    var reset = el('button', 'pb-link', 'Use the palette’s color'); reset.type = 'button';
+    reset.addEventListener('click', function () { d.accent = ''; changed(); showTab('style'); });
+    acc.append(field('Button and accent color', pick), reset);
+    pane.appendChild(acc);
+
+    pane.appendChild(head('Font'));
+    var fonts = el('div', 'pb-fonts');
+    K.FONTS.forEach(function (f) {
+      var b = el('button', 'pb-font' + (d.font === f.id ? ' is-on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(d.font === f.id));
+      var sample = el('span', 'pb-font-aa', 'Aa'); sample.style.fontFamily = f.head;
+      b.append(sample, el('span', null, f.name));
+      b.addEventListener('click', function () { d.font = f.id; changed(); showTab('style'); });
+      fonts.appendChild(b);
+    });
+    pane.appendChild(fonts);
+
+    pane.appendChild(head('Header'));
+    var lay = el('div', 'pb-layouts');
+    K.LAYOUTS.forEach(function (l) {
+      var b = el('button', 'pb-layout pb-layout-' + l.id + (d.hero.layout === l.id ? ' is-on' : '')); b.type = 'button';
+      b.setAttribute('aria-pressed', String(d.hero.layout === l.id));
+      b.append(el('span', 'pb-layout-pic'), el('span', null, l.name));
+      b.addEventListener('click', function () { d.hero.layout = l.id; changed(); showTab('style'); });
+      lay.appendChild(b);
+    });
+    pane.appendChild(lay);
+    pane.appendChild(field('Tagline under your name', textInput(d.hero.tagline, function (v) { d.hero.tagline = v; changed(); }, { max: 160 })));
+    if (d.hero.layout === 'cover') {
+      var covers = el('div', 'pb-covers');
+      covers.appendChild(el('span', 'pb-label', 'Cover photo'));
+      if (!photos.length) covers.appendChild(el('p', 'pb-help', 'Add photos with “Photos & messages”, then pick one here.'));
+      var grid = el('div', 'pb-cover-grid');
+      [{ path: '' }].concat(photos).forEach(function (p) {
+        var b = el('button', 'pb-cover' + ((d.hero.cover || '') === p.path ? ' is-on' : '')); b.type = 'button';
+        if (p.path) { var img = el('img'); img.src = db.storage.from('member-photos').getPublicUrl(p.path).data.publicUrl; img.alt = 'Photo'; b.appendChild(img); }
+        else b.textContent = 'No photo';
+        b.addEventListener('click', function () { d.hero.cover = p.path; changed(); showTab('style'); });
+        grid.appendChild(b);
+      });
+      covers.appendChild(grid);
+      pane.appendChild(covers);
+    }
+  }
+
+  // ----- Details tab -----
+  function paneDetails(pane) {
+    pane.appendChild(head('Details', 'Shown in the header and used by some sections.'));
+    pane.appendChild(field('Name on your page', textInput(draft.title, function (v) { draft.title = v; changed(); }, { max: 60 })));
+    pane.appendChild(field('Phone (optional)', textInput(draft.phone, function (v) { draft.phone = v; changed(); }, { type: 'tel', max: 30, placeholder: '(510) 555-0123' }),
+      'Adds a Call button to your header.'));
+    if (draft.page_type === 'agent') {
+      pane.appendChild(field('Brokerage', textInput(draft.brokerage, function (v) { draft.brokerage = v; changed(); }, { max: 80 })));
+      pane.appendChild(field('License number', textInput(draft.license_no, function (v) { draft.license_no = v; changed(); }, { max: 30, placeholder: 'DRE #01234567' }),
+        'Shown under your name, as real estate advertising rules require.'));
+      pane.appendChild(field('ZIP codes for your market snapshot (up to 3)', textInput(draft.market_zips.replace(/,/g, ', '), function (v) {
+        draft.market_zips = v.split(/[\s,]+/).filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3).join(','); changed('market');
+      }, { max: 30, placeholder: '94538, 94536' })));
+    }
+    pane.appendChild(el('p', 'pb-help', 'Your headshot, photos' + (draft.page_type === 'agent' ? ', homes sold' : '') + ' and contact-form messages are in “Photos & messages” at the top.'));
+    var url = el('p', 'pb-help'); url.append('Your address: ');
+    var a = el('a', null, site.slug + '.' + BASE); a.href = siteUrl(site.slug); a.target = '_blank'; a.rel = 'noopener';
+    url.appendChild(a); pane.appendChild(url);
+  }
+
+  // ---------- Photos (for the cover picker and the preview) ----------
+  function loadPhotos() {
+    return db.from('site_photos').select('path, caption').eq('site_slug', site.slug).order('sort').order('created_at')
+      .then(function (r) { photos = r.data || []; if (tab === 'style') showTab('style'); });
+  }
+  $('pb-photos').addEventListener('click', function () {
+    announce();
+    var b = $('open-studio'); if (b) b.click();
+  });
+  // When the photos window closes, show new photos in the preview.
+  var studio = $('studio');
+  if (studio) studio.addEventListener('close', function () {
+    if (!open || !site) return;
+    db.from('member_sites').select('headshot').eq('slug', site.slug).maybeSingle().then(function (r) {
+      if (r.data) site.headshot = r.data.headshot;
+      loadPhotos().then(function () { push({ reloadPhotos: true }); });
+    });
+  });
+
+  // ---------- Device toggle ----------
+  [].forEach.call(document.querySelectorAll('.pb-device'), function (b) {
+    b.addEventListener('click', function () {
+      [].forEach.call(document.querySelectorAll('.pb-device'), function (x) { x.classList.toggle('is-on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+      $('pb-stage').classList.toggle('is-phone', b.dataset.device === 'phone');
+    });
+  });
+
+  // ---------- Publish ----------
+  $('pb-save').addEventListener('click', function () {
+    if (!draft.title.trim()) { showTab('details'); return hint('Add the name to show on your page.', 'bad'); }
+    if (draft.page_type === 'agent' && (!draft.brokerage.trim() || !draft.license_no.trim())) {
+      showTab('details'); return hint('Agent pages need your brokerage and license number.', 'bad');
+    }
+    var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
+    var area = draft.design.sections.filter(function (s) { return s.type === 'area'; })[0];
+    var change = {
+      title: draft.title.trim(), phone: draft.phone.trim() || null, page_type: draft.page_type, design: draft.design,
+      brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null,
+      market_zips: draft.market_zips || null,
+      about: about && about.text != null ? about.text.slice(0, 1000) : site.about,
+      service_area: area && area.text != null ? area.text.slice(0, 120) : (draft.service_area || null)
+    };
+    var btn = this; btn.disabled = true; hint('Publishing…');
+    db.from('member_sites').update(change).eq('slug', site.slug).select(FIELDS).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      site = r.data || Object.assign(site, change);
+      markDirty(false);
+      announce();
+      hint('Published. Your page at ' + site.slug + '.' + BASE + ' is up to date.', 'ok');
+    }).catch(function (err) {
+      btn.disabled = false;
+      hint(errText(err, 'Couldn’t publish. Try again.'), 'bad');
+    });
+  });
+  $('pb-discard').addEventListener('click', function () {
+    if (!window.confirm('Throw away your unpublished changes?')) return;
+    load().then(function () { showEditor(); push({ now: true }); hint('Changes discarded.'); });
+  });
+})();

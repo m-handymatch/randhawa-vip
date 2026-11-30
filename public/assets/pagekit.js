@@ -1,0 +1,361 @@
+// localconnect.site page kit: templates, section library and the renderer for members' pages
+// (<slug>.localconnect.site). Used by member.html (the page itself) and by the "My page" editor
+// on localconnect.site, whose live preview renders the same way.
+//
+// A page = member_sites row (title, about, phone, headshot, agent fields...) + design JSON:
+//   { v: 1, palette, accent, font, hero: { layout, tagline, cover }, sections: [ { id, type, on, ...content } ] }
+// Everything members type is shown as plain text (never as HTML); links must be http(s).
+(function (root) {
+  var BASE = 'localconnect.site';
+
+  var TYPES = {
+    personal: { name: 'Personal', blurb: 'An about-me page for your neighbors: photo, a few words, links and a way to say hello.', icon: '👋' },
+    agent: { name: 'Real estate agent', blurb: 'Headshot, license, market snapshot, homes you’ve sold, client reviews and a contact form.', icon: '🏡' },
+    pro: { name: 'Home services', blurb: 'Handyman, plumber, cleaner, gardener: services and prices, service area, photos of your work, reviews and quote requests.', icon: '🛠️' },
+    business: { name: 'Local business', blurb: 'Shop, café, salon or studio: what you offer, opening hours, location, photos and a contact form.', icon: '🏪' }
+  };
+
+  var PALETTES = [
+    { id: 'navy', name: 'Navy', top: '#14284B', ink: '#FFFFFF', accent: '#2F8F4E', bg: '#EEF3EF' },
+    { id: 'forest', name: 'Forest', top: '#234D33', ink: '#FFF9EE', accent: '#C8693D', bg: '#F7F2E7' },
+    { id: 'ocean', name: 'Ocean', top: '#0F4C6E', ink: '#FFFFFF', accent: '#F2795C', bg: '#EEF5F8' },
+    { id: 'plum', name: 'Plum', top: '#4A1E44', ink: '#FFF4EC', accent: '#E8683B', bg: '#FDF1EA' },
+    { id: 'charcoal', name: 'Charcoal', top: '#1F2937', ink: '#FFFFFF', accent: '#F59E0B', bg: '#F3F4F6' },
+    { id: 'teal', name: 'Teal', top: '#134E4A', ink: '#FFFFFF', accent: '#0D9488', bg: '#F0FDFA' },
+    { id: 'rose', name: 'Rose', top: '#831843', ink: '#FFFFFF', accent: '#DB2777', bg: '#FDF2F8' },
+    { id: 'sand', name: 'Sand', top: '#FFFDF7', ink: '#14284B', accent: '#B7791F', bg: '#F8F5EE' }
+  ];
+  var FONTS = [
+    { id: 'classic', name: 'Classic', head: '"Newsreader", Georgia, serif', body: '"Public Sans", system-ui, sans-serif' },
+    { id: 'modern', name: 'Modern', head: '"Poppins", "Public Sans", system-ui, sans-serif', body: '"Public Sans", system-ui, sans-serif' },
+    { id: 'friendly', name: 'Friendly', head: '"Nunito", "Public Sans", system-ui, sans-serif', body: '"Nunito", "Public Sans", system-ui, sans-serif' },
+    { id: 'elegant', name: 'Elegant', head: '"Playfair Display", Georgia, serif', body: '"Public Sans", system-ui, sans-serif' }
+  ];
+  var LAYOUTS = [
+    { id: 'band', name: 'Photo beside name' },
+    { id: 'centered', name: 'Centered' },
+    { id: 'cover', name: 'Big cover photo' }
+  ];
+
+  // Section library: what each block holds and how the editor shows it.
+  // field kinds: text (one line), long (paragraph), list (repeating rows with sub-fields), hours.
+  var SECTIONS = {
+    about: { name: 'About', icon: '👤', fields: [['title', 'text', 'Heading'], ['text', 'long', 'About text']] },
+    services: { name: 'Services & prices', icon: '🧰', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Services', [['name', 'Service'], ['detail', 'Details'], ['price', 'Price (optional)']]]] },
+    hours: { name: 'Opening hours', icon: '🕒', fields: [['title', 'text', 'Heading'], ['rows', 'hours', 'Hours'], ['note', 'text', 'Note (e.g. holiday hours)']] },
+    location: { name: 'Location', icon: '📍', fields: [['title', 'text', 'Heading'], ['address', 'text', 'Street address'], ['note', 'long', 'Parking or directions (optional)']] },
+    area: { name: 'Service area', icon: '🗺️', fields: [['title', 'text', 'Heading'], ['text', 'text', 'Towns you serve, separated by commas']] },
+    gallery: { name: 'Photos', icon: '🖼️', fields: [['title', 'text', 'Heading']], note: 'Add photos with “Photos & messages”.' },
+    reviews: { name: 'Reviews', icon: '⭐', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Reviews', [['quote', 'What they said'], ['name', 'Their name']]]], note: 'Only add real reviews from real clients.' },
+    faq: { name: 'Questions & answers', icon: '❓', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Questions', [['q', 'Question'], ['a', 'Answer']]]] },
+    links: { name: 'Links', icon: '🔗', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Links', [['label', 'Label'], ['url', 'Web address (https://...)']]]] },
+    text: { name: 'Text block', icon: '📝', fields: [['title', 'text', 'Heading'], ['text', 'long', 'Text']], many: true },
+    contact: { name: 'Contact form', icon: '✉️', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the form']], note: 'Messages arrive in “Photos & messages”.' },
+    market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Details.' },
+    sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
+    weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading']] }
+  };
+  var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+  function sec(type, extra) { return Object.assign({ id: type, type: type, on: true }, extra || {}); }
+  // Starting point for each page type. Members can change all of it.
+  function template(type, site) {
+    site = site || {};
+    var first = String(site.title || 'me').split(/\s+/)[0];
+    if (type === 'agent') return {
+      v: 1, palette: 'navy', accent: '', font: 'classic',
+      hero: { layout: 'band', tagline: 'Helping neighbors buy and sell homes' + (site.city ? ' in ' + site.city : '') + '.' },
+      sections: [
+        sec('about', { title: 'About me', text: site.about || '' }),
+        sec('market', { title: 'Market snapshot' }),
+        sec('sold', { title: 'Homes I’ve sold' }),
+        sec('reviews', { title: 'What clients say', items: [] }),
+        sec('gallery', { title: 'Photos' }),
+        sec('area', { title: 'Areas I serve', text: site.service_area || '' }),
+        sec('contact', { title: 'Contact ' + first, intro: 'Thinking about buying or selling? Send me a message.' }),
+        sec('faq', { title: 'Questions & answers', items: [], on: false })
+      ]
+    };
+    if (type === 'pro') return {
+      v: 1, palette: 'charcoal', accent: '', font: 'modern',
+      hero: { layout: 'band', tagline: 'Reliable help around the house' + (site.city ? ' in ' + site.city : '') + '.' },
+      sections: [
+        sec('services', { title: 'What I do', items: [
+          { name: 'Repairs & fixes', detail: 'Doors, drywall, fixtures and small jobs.', price: '' },
+          { name: 'Installations', detail: 'Shelves, TVs, lights and more.', price: '' }] }),
+        sec('about', { title: 'About ' + first, text: site.about || '' }),
+        sec('area', { title: 'Where I work', text: site.service_area || '' }),
+        sec('gallery', { title: 'Recent work' }),
+        sec('reviews', { title: 'What customers say', items: [] }),
+        sec('faq', { title: 'Questions & answers', items: [{ q: 'Are you licensed and insured?', a: '' }, { q: 'How soon can you come out?', a: '' }] }),
+        sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' })
+      ]
+    };
+    if (type === 'business') return {
+      v: 1, palette: 'teal', accent: '', font: 'elegant',
+      hero: { layout: 'cover', tagline: 'A neighborhood favorite' + (site.city ? ' in ' + site.city : '') + '.' },
+      sections: [
+        sec('about', { title: 'About us', text: site.about || '' }),
+        sec('services', { title: 'Menu & services', items: [] }),
+        sec('hours', { title: 'Opening hours', rows: DAYS.map(function (d) { return { day: d, hours: d === 'Sunday' ? 'Closed' : '9 am – 6 pm' }; }), note: '' }),
+        sec('location', { title: 'Find us', address: '', note: '' }),
+        sec('gallery', { title: 'Photos' }),
+        sec('reviews', { title: 'Reviews', items: [] }),
+        sec('links', { title: 'Follow us', items: [] }),
+        sec('contact', { title: 'Get in touch', intro: 'Questions, orders or bookings: send us a message.' })
+      ]
+    };
+    return {
+      v: 1, palette: 'navy', accent: '', font: 'classic',
+      hero: { layout: 'centered', tagline: site.city ? 'Neighbor in ' + site.city + (site.state ? ', ' + site.state : '') : 'Neighbor on ' + BASE },
+      sections: [
+        sec('about', { title: 'About me', text: site.about || '' }),
+        sec('gallery', { title: 'Photos' }),
+        sec('links', { title: 'Links', items: [] }),
+        sec('weather', { title: 'Today in ' + (site.city || 'my town') }),
+        sec('contact', { title: 'Say hello', intro: 'Send ' + first + ' a message.' })
+      ]
+    };
+  }
+
+  // Fill in anything missing so older pages (and hand-made JSON) always render.
+  function normalize(design, site) {
+    var type = (site && site.page_type) || (site && site.is_agent ? 'agent' : 'personal');
+    var d = design && typeof design === 'object' && Array.isArray(design.sections) && design.sections.length ? design : template(type, site);
+    d = JSON.parse(JSON.stringify(d));
+    d.hero = d.hero || {};
+    if (!PALETTES.some(function (p) { return p.id === d.palette; })) d.palette = 'navy';
+    if (!FONTS.some(function (f) { return f.id === d.font; })) d.font = 'classic';
+    if (!LAYOUTS.some(function (l) { return l.id === d.hero.layout; })) d.hero.layout = 'band';
+    d.sections = d.sections.filter(function (s) { return s && SECTIONS[s.type] && (!SECTIONS[s.type].only || SECTIONS[s.type].only === type); });
+    return d;
+  }
+
+  // ---------- Rendering ----------
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function safeUrl(u) {
+    u = String(u || '').trim(); if (!u) return null;
+    if (!/^[a-z]+:/i.test(u)) u = 'https://' + u;
+    try { var x = new URL(u); return /^https?:$/.test(x.protocol) ? x.toString() : null; } catch (e) { return null; }
+  }
+  function hexOk(h) { return /^#[0-9a-f]{6}$/i.test(h || ''); }
+  function paras(text, cls) {
+    var wrap = el('div', cls || 'pg-text');
+    String(text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) wrap.appendChild(el('p', null, p.trim())); });
+    return wrap;
+  }
+  function telHref(p) { return 'tel:' + String(p).replace(/[^0-9+]/g, ''); }
+
+  // opts: { photoUrl(path), photos: [{path, caption}], onPhoto(i), sold: [...], extra: { market(sectionEl, site), weather(sectionEl, site) }, preview: bool, onLead(form, site) }
+  function render(rootEl, site, design, opts) {
+    opts = opts || {};
+    var d = normalize(design, site);
+    var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
+    var pal = PALETTES.filter(function (p) { return p.id === d.palette; })[0];
+    var font = FONTS.filter(function (f) { return f.id === d.font; })[0];
+    var accent = hexOk(d.accent) ? d.accent : pal.accent;
+    rootEl.innerHTML = '';
+    rootEl.className = 'pg pg-' + type + ' pg-layout-' + d.hero.layout + ' pg-pal-' + pal.id;
+    rootEl.style.setProperty('--pg-top', pal.top);
+    rootEl.style.setProperty('--pg-ink', pal.ink);
+    rootEl.style.setProperty('--pg-accent', accent);
+    rootEl.style.setProperty('--pg-bg', pal.bg);
+    rootEl.style.setProperty('--pg-head', font.head);
+    rootEl.style.setProperty('--pg-body', font.body);
+
+    // Hero
+    var hero = el('header', 'pg-hero');
+    if (d.hero.layout === 'cover' && d.hero.cover && opts.photoUrl) {
+      hero.style.backgroundImage = 'linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.65)), url("' + opts.photoUrl(d.hero.cover).replace(/"/g, '%22') + '")';
+      hero.classList.add('has-cover');
+    }
+    var bar = el('div', 'pg-bar');
+    var home = el('a', 'pg-brand'); home.href = 'https://' + BASE + '/';
+    var logo = el('img'); logo.src = '/assets/logo-192.png'; logo.alt = ''; logo.width = 32; logo.height = 32;
+    home.append(logo, el('span', null, BASE));
+    bar.appendChild(home);
+    hero.appendChild(bar);
+    var inner = el('div', 'pg-hero-in');
+    if (site.headshot && opts.photoUrl) {
+      var hs = el('img', 'pg-headshot'); hs.src = opts.photoUrl(site.headshot); hs.alt = site.title; hs.width = 140; hs.height = 140;
+      inner.appendChild(hs);
+    }
+    var txt = el('div', 'pg-hero-text');
+    txt.appendChild(el('p', 'pg-addr', site.slug + '.' + BASE));
+    txt.appendChild(el('h1', 'pg-title', site.title || 'Your name'));
+    if (d.hero.tagline) txt.appendChild(el('p', 'pg-tagline', d.hero.tagline));
+    if (type === 'agent') {
+      var lic = [site.brokerage, site.license_no ? 'License ' + String(site.license_no).replace(/^\s*(lic(ense)?\.?\s*(no\.?|#)?\s*)/i, '') : ''].filter(Boolean).join(' · ');
+      if (lic) txt.appendChild(el('p', 'pg-license', lic));
+    }
+    var cta = el('div', 'pg-cta');
+    if (site.phone) { var call = el('a', 'pg-btn', 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call); }
+    var hasContact = d.sections.some(function (s) { return s.type === 'contact' && s.on; });
+    if (hasContact) {
+      var msg = el('a', 'pg-btn pg-btn-ghost', type === 'pro' ? 'Request a quote' : 'Send a message'); msg.href = '#contact';
+      cta.appendChild(msg);
+    }
+    if (cta.children.length) txt.appendChild(cta);
+    inner.appendChild(txt);
+    hero.appendChild(inner);
+    rootEl.appendChild(hero);
+
+    // Sections
+    var main = el('main', 'pg-main'); main.id = 'main';
+    var shown = 0;
+    d.sections.forEach(function (s) {
+      if (!s.on) return;
+      var node = section(s, site, d, opts, type);
+      if (node) { node.dataset.sec = s.id; main.appendChild(node); shown++; }
+    });
+    if (!shown) main.appendChild(el('p', 'pg-emptynote', 'This page has no sections turned on yet.'));
+    rootEl.appendChild(main);
+
+    var foot = el('footer', 'pg-foot');
+    if (type === 'agent') foot.appendChild(el('p', null, 'Equal Housing Opportunity. Agent details are provided by the agent.'));
+    var fp = el('p'); fp.append('A member page on ');
+    var fa = el('a', null, BASE); fa.href = 'https://' + BASE + '/'; fp.appendChild(fa);
+    fp.append('. Content is written by the page owner.');
+    foot.appendChild(fp);
+    rootEl.appendChild(foot);
+    return d;
+  }
+
+  function box(s, extraCls) {
+    var w = el('section', 'pg-sec pg-sec-' + s.type + (extraCls ? ' ' + extraCls : ''));
+    if (s.title) w.appendChild(el('h2', 'pg-h2', s.title));
+    return w;
+  }
+  function placeholder(w, text, opts) { if (opts.preview) w.appendChild(el('p', 'pg-placeholder', text)); return opts.preview ? w : null; }
+
+  function section(s, site, d, opts, type) {
+    var w, list;
+    switch (s.type) {
+      case 'about':
+      case 'text':
+        w = box(s);
+        var t = s.text || (s.type === 'about' ? site.about : '');
+        if (!t) return placeholder(w, 'Write a few words in the editor.', opts);
+        w.appendChild(paras(t));
+        return w;
+      case 'services':
+        w = box(s);
+        var items = (s.items || []).filter(function (x) { return x && (x.name || x.detail); });
+        if (!items.length) return placeholder(w, 'Add services in the editor.', opts);
+        list = el('ul', 'pg-cards');
+        items.forEach(function (x) {
+          var li = el('li', 'pg-card');
+          var top = el('div', 'pg-card-top');
+          top.appendChild(el('h3', null, x.name || ''));
+          if (x.price) top.appendChild(el('span', 'pg-price', x.price));
+          li.appendChild(top);
+          if (x.detail) li.appendChild(el('p', null, x.detail));
+          list.appendChild(li);
+        });
+        w.appendChild(list);
+        return w;
+      case 'hours':
+        w = box(s);
+        var rows = (s.rows || []).filter(function (r) { return r && r.day; });
+        if (!rows.length) return placeholder(w, 'Add your hours in the editor.', opts);
+        var tbl = el('table', 'pg-hours'), today = DAYS[(new Date().getDay() + 6) % 7];
+        rows.forEach(function (r) {
+          var tr = el('tr'); if (r.day === today) tr.className = 'is-today';
+          tr.append(el('th', null, r.day), el('td', null, r.hours || 'Closed'));
+          tbl.appendChild(tr);
+        });
+        w.appendChild(tbl);
+        if (s.note) w.appendChild(el('p', 'pg-note', s.note));
+        return w;
+      case 'location':
+        w = box(s);
+        if (!s.address) return placeholder(w, 'Add your address in the editor.', opts);
+        w.appendChild(el('p', 'pg-address', s.address));
+        if (s.note) w.appendChild(paras(s.note));
+        var go = el('a', 'pg-btn', 'Get directions');
+        go.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address); go.target = '_blank'; go.rel = 'noopener';
+        w.appendChild(go);
+        return w;
+      case 'area':
+        w = box(s);
+        var towns = String(s.text || site.service_area || '').split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (!towns.length) return placeholder(w, 'List the towns you serve in the editor.', opts);
+        list = el('ul', 'pg-chips');
+        towns.forEach(function (x) { list.appendChild(el('li', null, x)); });
+        w.appendChild(list);
+        return w;
+      case 'gallery':
+        w = box(s);
+        var ph = opts.photos || [];
+        if (!ph.length) return placeholder(w, 'Add photos with “Photos & messages”.', opts);
+        list = el('ul', 'pg-photos');
+        ph.forEach(function (p, i) {
+          var li = el('li'), b = el('button', 'pg-photo'); b.type = 'button';
+          b.setAttribute('aria-label', 'Open photo ' + (i + 1) + ' of ' + ph.length);
+          var img = el('img'); img.src = opts.photoUrl(p.path); img.alt = p.caption || ''; img.loading = 'lazy';
+          b.appendChild(img); if (opts.onPhoto) b.addEventListener('click', function () { opts.onPhoto(i); });
+          li.appendChild(b); list.appendChild(li);
+        });
+        w.appendChild(list);
+        return w;
+      case 'reviews':
+        w = box(s);
+        var rv = (s.items || []).filter(function (x) { return x && x.quote; });
+        if (!rv.length) return placeholder(w, 'Add reviews from real clients in the editor.', opts);
+        list = el('ul', 'pg-reviews');
+        rv.forEach(function (x) {
+          var li = el('li', 'pg-review');
+          li.appendChild(el('blockquote', null, '“' + x.quote.replace(/^["“]|["”]$/g, '') + '”'));
+          if (x.name) li.appendChild(el('p', 'pg-review-by', '— ' + x.name));
+          list.appendChild(li);
+        });
+        w.appendChild(list);
+        return w;
+      case 'faq':
+        w = box(s);
+        var qa = (s.items || []).filter(function (x) { return x && x.q && x.a; });
+        if (!qa.length) return placeholder(w, 'Add questions with answers in the editor.', opts);
+        qa.forEach(function (x) {
+          var det = el('details', 'pg-faq');
+          det.append(el('summary', null, x.q), paras(x.a));
+          w.appendChild(det);
+        });
+        return w;
+      case 'links':
+        w = box(s);
+        var ln = (s.items || []).map(function (x) { return x && { label: x.label || x.url, url: safeUrl(x.url) }; }).filter(function (x) { return x && x.url; });
+        if (!ln.length) return placeholder(w, 'Add links in the editor.', opts);
+        list = el('ul', 'pg-links');
+        ln.forEach(function (x) {
+          var li = el('li'), a = el('a', 'pg-btn pg-btn-ghost', x.label); a.href = x.url; a.target = '_blank'; a.rel = 'noopener nofollow';
+          li.appendChild(a); list.appendChild(li);
+        });
+        w.appendChild(list);
+        return w;
+      case 'contact':
+        w = box(s, 'pg-contact'); w.id = 'contact';
+        if (s.intro) w.appendChild(el('p', 'pg-note', s.intro));
+        var f = el('form', 'pg-form'); f.noValidate = true;
+        f.innerHTML = '<label>Your name<input name="name" maxlength="80" autocomplete="name" required></label>' +
+          '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
+          '<label>Phone (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
+          '<label class="pg-wide">Message<textarea name="message" maxlength="2000" rows="4" required></textarea></label>' +
+          '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+          '<div class="pg-wide pg-form-row"><button class="pg-btn" type="submit">Send message</button><span class="pg-hint" aria-live="polite"></span></div>';
+        if (opts.onLead) f.addEventListener('submit', function (e) { e.preventDefault(); opts.onLead(f, site); });
+        else f.addEventListener('submit', function (e) { e.preventDefault(); });
+        w.appendChild(f);
+        return w;
+      case 'market':
+      case 'sold':
+      case 'weather':
+        w = box(s, 'pg-live');
+        if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
+        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : 'Shows on your published page.', opts);
+    }
+    return null;
+  }
+
+  root.PageKit = { BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS,
+    template: template, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+})(window);
