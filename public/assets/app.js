@@ -1418,6 +1418,16 @@
     openFx({ key: 'es', icon: '🛋️', title: 'Estate sales', sub: $('sales-note').textContent,
       before: [neighborSales('estate'), box] });
   }
+  // Show each list's count on its button ("Click to view · 11 nearby")
+  [['markets-count', 'mk-open'], ['events-count', 'ev-open']].forEach(function (pair) {
+    var src = $(pair[0]), l2 = $(pair[1]).querySelector('.hs-l2');
+    function sync() {
+      var n = src.textContent.trim();
+      l2.textContent = 'Click to view' + (n && !/…/.test(n) ? ' · ' + n : '');
+    }
+    sync();
+    if (window.MutationObserver) new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true });
+  });
   $('mk-open').addEventListener('click', function () {
     openFx({ key: 'mk', icon: '🥕', title: 'Farmers markets', sub: $('markets-count').textContent + ' · many are seasonal, so check hours before you go',
       move: [{ node: $('markets'), after: function () { return !$('markets-list').querySelector('.market'); } }] });

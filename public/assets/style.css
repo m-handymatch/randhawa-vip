@@ -1692,3 +1692,6 @@ form.doc-search.wdf-form { position: static; margin: 0; padding: 12px 14px 14px;
 .fx-nsales .nsales-head { border: 0; padding-top: 0; margin-top: 0; }
 @media (max-width: 600px) { .fx-dialog { max-height: calc(100vh - 16px); } }
 dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
+/* Markets & events panel: just the two buttons; the lists open in the big view */
+.panel-events .split-body > .markets, .panel-events .split-body > .evbox { display: none !important; }
+.fx-btns .hs-l2 .fx-n { font-weight: 800; }
