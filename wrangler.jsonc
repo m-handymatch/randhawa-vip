@@ -6,6 +6,9 @@
   // ALLOWED_IPS is set in the Cloudflare dashboard (not here, the repo is public);
   // keep_vars stops each deploy from wiping it.
   "keep_vars": true,
+  // Preview copies built from other branches (e.g. mandeep-preview). Previews don't get the
+  // production variables or secrets, so access logging is off there.
+  "previews": {},
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
