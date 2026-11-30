@@ -252,7 +252,22 @@
   });
 
   $('signout').addEventListener('click', function () {
-    withToken(function (token) { track('sign_out', {}, token); db.auth.signOut(); });
+    var btn = this; btn.disabled = true;
+    // Sign out everywhere if the server answers; if it doesn't (network, expired
+    // session, a slow lock), still sign out on this device so the button always works.
+    function local() {
+      return db.auth.signOut({ scope: 'local' }).catch(function () {}).then(function () {
+        try { Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) { /* storage off */ }
+        if (state.user) { lastUserId = null; render(null); }
+      });
+    }
+    var done = false;
+    var timer = setTimeout(function () { if (!done) { done = true; local().finally(function () { btn.disabled = false; }); } }, 4000);
+    withToken(function (token) {
+      track('sign_out', {}, token);
+      db.auth.signOut().then(function (r) { return r && r.error ? local() : null; }, local)
+        .finally(function () { if (!done) { done = true; clearTimeout(timer); btn.disabled = false; } });
+    });
   });
 
   // ---------- Forgot / change password ----------
