@@ -1858,3 +1858,4 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 /* Wellness heart icon: same size, place and look as the News / Open houses icons (on the title line) */
 .panels > .panel-health .panel-head h2 .panel-icon { grid-row: 1; align-self: center; width: 32px; height: 32px; border-radius: 10px; box-shadow: none; background: #BE185D; }
 .panels > .panel-health .panel-head h2 .panel-icon svg { width: 18px; height: 18px; }
+.forum-band[hidden] { display: none !important; }
