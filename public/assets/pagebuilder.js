@@ -33,10 +33,13 @@
   }
 
   // ---------- Load ----------
+  var isNew = false;      // true while showing a ready-made page that isn't saved yet
   function load() {
     if (!state.user) return Promise.resolve(null);
     return db.from('member_sites').select(FIELDS).eq('user_id', state.user.id).maybeSingle().then(function (r) {
       site = r.data || null;
+      isNew = false;
+      if (!site) return starterPage();
       if (site) {
         draft = {
           title: site.title, phone: site.phone || '', brokerage: site.brokerage || '', license_no: site.license_no || '',
@@ -55,7 +58,70 @@
     });
   }
 
+  // ---------- A ready-made page for members who don't have one yet ----------
+  // Built from their ZIP code (or, without one, the town their connection is in), their name and
+  // what's happening in their town. Nothing is saved until they press "Publish my page".
+  function whereAmI() {
+    var zip = state.profile && state.profile.zip;
+    var byZip = zip ? db.from('zip_zcta').select('city, state').eq('zip', zip).maybeSingle().then(function (r) {
+      return r.data ? { city: titleCase(r.data.city), state: r.data.state, zip: zip } : null;
+    }) : Promise.resolve(null);
+    return byZip.then(function (p) {
+      if (p) return p;
+      return fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; }).then(function (g) {
+        return g && g.city ? { city: g.city, state: g.region || null, zip: g.postal || null } : { city: null, state: null, zip: null };
+      }).catch(function () { return { city: null, state: null, zip: null }; });
+    });
+  }
+  function titleCase(t) { return String(t || '').toLowerCase().replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }); }
+  function freeSlug(cands) {
+    var i = 0;
+    function next() {
+      if (i >= cands.length) return Promise.resolve(cands[0] + '-' + Math.floor(100 + Math.random() * 900));
+      var c = cands[i++];
+      if (slugProblem(c)) return next();
+      return db.rpc('slug_status', { p: c }).then(function (r) { return !r.error && r.data === 'ok' ? c : next(); }, next);
+    }
+    return next();
+  }
+  function starterPage() {
+    var name = ((state.profile && state.profile.display_name) || (state.user.email || '').split('@')[0] || 'Neighbor').trim();
+    var parts = name.split(/\s+/), firstName = titleCase(parts[0]);
+    return whereAmI().then(function (where) {
+      var town = where.city ? cleanSlug(where.city.replace(/\s+/g, '-')) : '';
+      var cands = [cleanSlug(parts.join('-')), cleanSlug(parts[0]), parts.length > 1 ? cleanSlug(parts[0] + parts[parts.length - 1]) : '', town ? cleanSlug(parts[0] + '-' + town) : '']
+        .filter(function (c, k, a) { return c && a.indexOf(c) === k; });
+      return freeSlug(cands.length ? cands : ['neighbor']).then(function (slug) {
+        isNew = true;
+        site = { slug: slug, title: name, about: '', city: where.city, state: where.state, zip: where.zip, page_type: 'personal', is_agent: false,
+          created_at: new Date().toISOString(), headshot: null, phone: null };
+        var d = K.template('personal', site);
+        var placeTxt = where.city ? where.city + (where.state ? ', ' + where.state : '') : '';
+        d.sections.forEach(function (x) {
+          if (x.type === 'about') x.text = 'Hi, I’m ' + firstName + '! ' + (placeTxt ? 'I live in ' + placeTxt + ' and ' : 'I ') +
+            'love getting to know the people and places around me. This is my page on localconnect.site: say hello with the chat button.';
+          if (x.type === 'links' && where.city && where.state) x.items = [{ label: 'What’s happening in ' + where.city, url: 'https://' + BASE + '/town/' + cleanSlug(where.city.replace(/\s+/g, '-')) + '-' + where.state.toLowerCase() }];
+        });
+        // Around my town: local headlines and events, right after the weather.
+        var wi = d.sections.map(function (x) { return x.type; }).indexOf('weather');
+        if (where.city && where.state) d.sections.splice(wi + 1, 0, { id: 'town', type: 'town', on: true, title: 'Around ' + where.city });
+        draft = { title: name, phone: '', brokerage: '', license_no: '', service_area: '', market_zips: '', page_type: 'personal', design: d };
+        dirty = true;
+        return site;
+      });
+    });
+  }
+
   // ---------- Open / close ----------
+  // My Page opens on the page itself; "Edit" shows the settings next to it.
+  var editing = false;
+  function setEditing(on) {
+    editing = on;
+    $('pb').classList.toggle('pb-viewing', !on);
+    $('pb-mode').textContent = on ? '👁 Done editing' : '✏️ Edit';
+    $('pb-mode').setAttribute('aria-pressed', String(on));
+  }
+  $('pb-mode').addEventListener('click', function () { setEditing(!editing); });
   function show() {
     var d = $('pb');
     if (!state.user) return;
@@ -63,9 +129,11 @@
     open = true;
     document.body.classList.add('pb-open');
     hint('');
+    setEditing(false);
     (draft && site ? Promise.resolve(site) : load()).then(function () {
       if (!site) { showClaim(); return; }
       showEditor();
+      if (isNew) hint('Here’s a page we made for you from your town. Press ✏️ Edit to change anything, pick your address above, then Publish my page.', 'ok');
     });
   }
   function close() {
@@ -152,8 +220,10 @@
   // ---------- Editor ----------
   function showEditor() {
     $('pb-claim').hidden = true; $('pb-editor').hidden = false; $('pb-headbtns').hidden = false;
-    $('pb-title-text').textContent = 'My page';
-    var a = $('pb-url'); a.href = siteUrl(site.slug); a.textContent = site.slug + '.' + BASE; a.hidden = false;
+    $('pb-title-text').textContent = 'My Page';
+    var a = $('pb-url'); a.href = siteUrl(site.slug); a.textContent = site.slug + '.' + BASE; a.hidden = isNew;
+    $('pb-newaddr').hidden = !isNew; $('pb-discard').hidden = isNew; $('pb-photos').hidden = isNew;
+    if (isNew) { $('pb-newslug').value = site.slug; $('pb-newhint').textContent = ''; }
     if (site.is_hidden) hint('Your page is hidden by a moderator.', 'bad');
     showTab(tab);
     var f = $('pb-frame');
@@ -178,11 +248,30 @@
   }
   function changed(scrollTo) { markDirty(true); push(scrollTo ? { scrollTo: scrollTo } : null); }
   function markDirty(v) {
-    dirty = v;
-    $('pb-save').disabled = !v;
-    $('pb-save').textContent = v ? 'Publish changes' : 'Published';
-    $('pb-unsaved').hidden = !v;
+    dirty = v || isNew;
+    $('pb-save').disabled = !dirty;
+    $('pb-save').textContent = isNew ? 'Publish my page' : dirty ? 'Publish changes' : 'Published';
+    $('pb-unsaved').hidden = !dirty || isNew;
   }
+  // Address for a new page: checked as they type.
+  var newSlugTimer = null, newSlugOk = true;
+  $('pb-newslug').addEventListener('input', function (e) {
+    var v = cleanSlug(e.target.value); if (v !== e.target.value) e.target.value = v;
+    var h = $('pb-newhint'); clearTimeout(newSlugTimer);
+    var problem = slugProblem(v);
+    if (problem) { newSlugOk = false; h.textContent = problem; h.className = 'pb-newhint bad'; return; }
+    newSlugOk = false; h.textContent = 'Checking…'; h.className = 'pb-newhint';
+    newSlugTimer = setTimeout(function () {
+      db.rpc('slug_status', { p: v }).then(function (r) {
+        if (cleanSlug($('pb-newslug').value) !== v) return;
+        var st = r.error ? 'ok' : r.data;
+        newSlugOk = st === 'ok';
+        h.textContent = newSlugOk ? 'Available' : st === 'taken' ? 'Taken' : 'Not allowed';
+        h.className = 'pb-newhint ' + (newSlugOk ? 'ok' : 'bad');
+        if (newSlugOk) { site.slug = v; push(); }
+      });
+    }, 350);
+  });
 
   function showTab(name) {
     tab = name;
@@ -483,7 +572,8 @@
 
   // ---------- Publish ----------
   $('pb-save').addEventListener('click', function () {
-    if (!draft.title.trim()) { showTab('details'); return hint('Add the name to show on your page.', 'bad'); }
+    if (!draft.title.trim()) { setEditing(true); showTab('details'); return hint('Add the name to show on your page.', 'bad'); }
+    if (isNew) return publishNew(this);
     if (draft.page_type === 'agent' && (!draft.brokerage.trim() || !draft.license_no.trim())) {
       showTab('details'); return hint('Agent pages need your brokerage and license number.', 'bad');
     }
@@ -508,6 +598,26 @@
       hint(errText(err, 'Couldn’t publish. Try again.'), 'bad');
     });
   });
+  function publishNew(btn) {
+    var slug = cleanSlug($('pb-newslug').value);
+    if (slugProblem(slug) || !newSlugOk) { $('pb-newslug').focus(); return hint('Pick an address for your page that’s available.', 'bad'); }
+    var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
+    btn.disabled = true; hint('Publishing…');
+    db.from('member_sites').insert({ slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
+      page_type: draft.page_type, design: draft.design, phone: draft.phone.trim() || null,
+      brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null, market_zips: draft.market_zips || null })
+      .then(function (r) {
+        if (r.error) throw r.error;
+        var keepDesign = draft.design;
+        return load().then(function () { if (site && !isNew) { draft.design = keepDesign; } });
+      }).then(function () {
+        isNew = false; markDirty(false); announce(); showEditor();
+        hint('Your page is live at ' + site.slug + '.' + BASE + '. Share it with neighbors!', 'ok');
+      }).catch(function (err) {
+        btn.disabled = false;
+        hint(errText(err, 'Couldn’t publish your page. Try again.'), 'bad');
+      });
+  }
   $('pb-discard').addEventListener('click', function () {
     if (!window.confirm('Throw away your unpublished changes?')) return;
     load().then(function () { showEditor(); push({ now: true }); hint('Changes discarded.'); });

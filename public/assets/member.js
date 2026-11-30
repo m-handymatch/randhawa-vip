@@ -28,7 +28,7 @@
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: EDIT,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather }
+      extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather, town: drawTown }
     });
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
@@ -282,6 +282,40 @@
   }
 
   // ---------- Weather (personal pages) ----------
+  // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
+  function drawTown(w, s) {
+    if (!s.city || !s.state) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
+    var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
+    var line = el('p', 'pg-wx', 'Loading what’s happening…'); w.appendChild(line);
+    db.rpc('town_page', { p_city: s.city, p_state: s.state }).then(function (r) {
+      var d = r.data; line.remove();
+      var news = (d && d.news || []).filter(function (a) { return a.title && /^https?:\/\//.test(a.link || ''); }).slice(0, 4);
+      var events = (d && d.events || []).filter(function (e) { return e.title; }).slice(0, 3);
+      if (!news.length && !events.length) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
+      if (events.length) {
+        w.appendChild(el('h3', 'pg-town-h', 'Coming up'));
+        var ul = el('ul', 'pg-town-list');
+        events.forEach(function (e) {
+          var li = el('li'), a = e.link && /^https?:\/\//.test(e.link) ? el('a', null, e.title) : el('span', null, e.title);
+          if (a.tagName === 'A') { a.href = e.link; a.target = '_blank'; a.rel = 'noopener nofollow'; }
+          li.append(a, el('small', null, [e.when || e.start, e.venue].filter(Boolean).join(' · ')));
+          ul.appendChild(li);
+        });
+        w.appendChild(ul);
+      }
+      if (news.length) {
+        w.appendChild(el('h3', 'pg-town-h', 'In the news'));
+        var nl = el('ul', 'pg-town-list');
+        news.forEach(function (a) {
+          var li = el('li'), l = el('a', null, a.title); l.href = a.link; l.target = '_blank'; l.rel = 'noopener nofollow';
+          li.append(l, el('small', null, a.source || '')); nl.appendChild(li);
+        });
+        w.appendChild(nl);
+      }
+      var more = el('a', 'pg-btn pg-btn-ghost', 'More about ' + s.city + ' →'); more.href = townUrl; more.target = '_blank'; more.rel = 'noopener';
+      w.appendChild(more);
+    }, function () { line.textContent = 'Couldn’t load town news right now.'; });
+  }
   function drawWeather(w, s) {
     if (!s.zip) { if (!EDIT) w.remove(); return; }
     var line = el('p', 'pg-wx', 'Checking the forecast…'); w.appendChild(line);

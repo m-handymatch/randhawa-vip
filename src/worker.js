@@ -224,6 +224,12 @@ export default {
       const town = await handleTown(request, env, ctx, url);
       if (town) return town;
       if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
+      // Rough location from the visitor's connection (Cloudflare), for pages made before a ZIP is set.
+      if (url.pathname === '/api/whereami') {
+        const cf = request.cf || {};
+        return new Response(JSON.stringify({ city: cf.city || null, region: cf.country === 'US' ? (cf.regionCode || null) : null, postal: cf.country === 'US' ? (cf.postalCode || null) : null }),
+          { headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
+      }
     }
     if (url.pathname === '/api/access') return accessEndpoint(request, env, ctx, SITE_EVENTS);
     if (isPageLoad(request, url)) logAccess(env, ctx, request, 'page_view', 'ok');
