@@ -51,12 +51,13 @@ export async function topStories(request, ctx, url) {
   const key = new Request(url.origin + '/api/top-stories?edition=' + edition, { method: 'GET' });
   const hit = await cache.match(key);
   if (hit) return hit;
-  let stories = [];
+  let stories = [], note = null;
   try {
-    const r = await fetch(FEEDS[edition], { headers: { 'User-Agent': 'localconnect.site top stories' }, cf: { cacheTtl: 600 } });
-    if (r.ok) stories = parseTopStories(await r.text());
-  } catch { /* fall through with none */ }
-  const res = new Response(JSON.stringify({ edition, stories, fetched_at: new Date().toISOString() }), {
+    const r = await fetch(FEEDS[edition], { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; localconnect.site top stories)', Accept: 'application/rss+xml, application/xml, text/xml' } });
+    if (r.ok) { const xml = await r.text(); stories = parseTopStories(xml); if (!stories.length) note = 'empty ' + xml.length; }
+    else note = 'status ' + r.status;
+  } catch (e) { note = 'error ' + (e && e.message); }
+  const res = new Response(JSON.stringify({ edition, stories, note, fetched_at: new Date().toISOString() }), {
     status: 200,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': `public, max-age=${stories.length ? CACHE_SECONDS : 60}` },
   });
