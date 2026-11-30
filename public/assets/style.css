@@ -1957,3 +1957,45 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .panel-stack-homes .panel-homes { flex: 1 1 auto; }
 .health-band { padding: 24px 0 40px; }
 @media (max-width: 760px) { .panel-stack .panel-top { flex: none; height: 60vh; min-height: 360px; } }
+
+/* ---------- Wellness: beating heart and bigger picture cards ---------- */
+.panel-health .panel-icon.wd-heart { background: none !important; box-shadow: none !important; width: 48px; height: 46px; border-radius: 0; overflow: visible; }
+.wd-heart svg { width: 46px !important; height: 44px !important; filter: drop-shadow(0 3px 4px rgba(142, 10, 31, .35)); transform-origin: 50% 55%; animation: wd-beat 1.15s ease-in-out infinite; }
+@keyframes wd-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.98); } 36% { transform: scale(1.1); } 52% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .wd-heart svg { animation: none; } }
+
+.health-band .wd-sections { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 18px; }
+@media (max-width: 1000px) { .health-band .wd-sections { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 620px) { .health-band .wd-sections { grid-template-columns: minmax(0, 1fr) !important; } }
+.health-band .wd-card { padding: 0; overflow: hidden; border-radius: 18px; border: 0; border-top: 0;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 10px 24px rgba(15, 23, 42, .08); min-height: 330px; gap: 0; }
+.health-band .wd-card:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(15, 23, 42, .08), 0 18px 36px rgba(15, 23, 42, .14); }
+.wd-pic { position: relative; display: block; height: 170px; background: linear-gradient(135deg, color-mix(in srgb, var(--wd, #BE185D) 70%, #fff), var(--wd, #BE185D)); overflow: hidden; }
+.wd-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.wd-card:hover .wd-pic img { transform: scale(1.05); }
+.wd-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.35)); pointer-events: none; }
+.wd-pic-emoji { position: absolute; left: 12px; bottom: 12px; z-index: 1; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+  font-size: 24px; background: #fff; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
+.wd-pic-none .wd-pic-emoji { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: 76px; height: 76px; font-size: 42px; border-radius: 22px; }
+.wd-pic-none::after { display: none; }
+.wd-body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 14px; flex: 1; border-top: 4px solid var(--wd, #BE185D); }
+.health-band .wd-card h4 { font-size: 19px; line-height: 1.25; color: var(--wd, #BE185D); }
+.health-band .wd-card h4 .wd-ico { display: none; }
+.health-band .wd-snip { font-size: 14.5px; line-height: 1.5; -webkit-line-clamp: 4; }
+.wd-foot { margin-top: auto; padding-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wd-thumbs { display: flex; }
+.wd-thumbs img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(15,23,42,.2); margin-left: -8px; }
+.wd-thumbs img:first-child { margin-left: 0; }
+.health-band .wd-cta { font-size: 13px; }
+/* Find a doctor: same size as the topic cards */
+.health-band .wd-find-btn { min-height: 330px; height: 100%; border-radius: 18px; flex-direction: column; justify-content: center; gap: 14px; text-align: center;
+  background: radial-gradient(120% 90% at 20% 10%, #60A5FA 0%, #2563EB 45%, #1E3A8A 100%); }
+.health-band .wd-find-btn .hs-ico { font-size: 54px; width: 96px; height: 96px; border-radius: 28px; background: rgba(255,255,255,.18); display: grid; place-items: center; }
+.health-band .wd-find-btn .hs-lines { align-items: center; }
+.health-band .wd-find-btn .hs-l1 { font-size: 24px; }
+/* story pictures in the topic window */
+.wd-stories a { flex-direction: row; align-items: center; gap: 12px; }
+.wd-stx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wd-sti { width: 92px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
+
+.health-band .panel-health .panel-body { max-height: none; overflow: visible; }

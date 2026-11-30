@@ -21,7 +21,7 @@ export const FEEDS = [
   { key: "kff", name: "KFF Health News", url: "https://kffhealthnews.org/feed/" },
 ];
 
-type Item = { title: string; link: string; at: string | null };
+type Item = { title: string; link: string; at: string | null; image?: string | null };
 
 // Branch preview copies of the site (e.g. https://mandeep-preview-randhawa-vip.man-592.workers.dev).
 const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+-randhawa-vip\.man-592\.workers\.dev$/;
@@ -55,6 +55,28 @@ function tag(block: string, name: string): string | null {
   return m ? decode(m[1]) : null;
 }
 
+// The story's picture, when the feed gives one (media:content / media:thumbnail / enclosure / an <img> in the text).
+export function imageOf(block: string): string | null {
+  const unq = (u: string) => u.replace(/&amp;/g, "&").replace(/&#38;/g, "&");
+  const cands: { u: string; w: number }[] = [];
+  for (const m of block.matchAll(/<media:(?:content|thumbnail)\b([^>]*)>/gi)) {
+    const a = m[1];
+    const u = a.match(/\burl=["']([^"']+)["']/i)?.[1];
+    if (!u) continue;
+    if (/medium=["'](video|audio)["']/i.test(a) || /type=["'](video|audio)/i.test(a)) continue;
+    cands.push({ u: unq(u), w: Number(a.match(/\bwidth=["'](\d+)/i)?.[1] ?? 0) });
+  }
+  for (const m of block.matchAll(/<enclosure\b([^>]*)>/gi)) {
+    const u = m[1].match(/\burl=["']([^"']+)["']/i)?.[1];
+    if (u && /type=["']image\//i.test(m[1])) cands.push({ u: unq(u), w: 0 });
+  }
+  const img = block.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').match(/<img\b[^>]*\bsrc=["']([^"']+)["']/i);
+  if (img) cands.push({ u: unq(img[1]), w: 0 });
+  const ok = cands.filter((c) => /^https:\/\//.test(c.u) && !/\.(mp4|mp3|m3u8)(\?|$)/i.test(c.u) && !/pixel|tracking|feedburner|1x1/i.test(c.u));
+  ok.sort((a, b) => b.w - a.w);
+  return ok[0]?.u ?? null;
+}
+
 export function parseFeed(xml: string, now = Date.now()): Item[] {
   const out: Item[] = [];
   const seen = new Set<string>();
@@ -72,7 +94,7 @@ export function parseFeed(xml: string, now = Date.now()): Item[] {
       ({ EST: "-0500", EDT: "-0400", CST: "-0600", CDT: "-0500", MST: "-0700", MDT: "-0600", PST: "-0800", PDT: "-0700" } as Record<string, string>)[z])) : NaN;
     if (!isNaN(t) && now - t > MAX_AGE_DAYS * 864e5) continue;
     seen.add(link);
-    out.push({ title: title.slice(0, 200), link, at: isNaN(t) ? null : new Date(t).toISOString() });
+    out.push({ title: title.slice(0, 200), link, at: isNaN(t) ? null : new Date(t).toISOString(), image: imageOf(block) });
   }
   out.sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
   return out.slice(0, PER_SOURCE);

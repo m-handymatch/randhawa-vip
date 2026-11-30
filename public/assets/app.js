@@ -1057,7 +1057,14 @@
       stories.forEach(function (r) {
         var li = document.createElement('li');
         var a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener';
-        a.append(Object.assign(document.createElement('span'), { className: 'wd-src', textContent: r.source }), Object.assign(document.createElement('span'), { className: 'wd-st', textContent: r.title }));
+        var txt = document.createElement('span'); txt.className = 'wd-stx';
+        txt.append(Object.assign(document.createElement('span'), { className: 'wd-src', textContent: r.source }), Object.assign(document.createElement('span'), { className: 'wd-st', textContent: r.title }));
+        if (r.image && /^https:\/\//.test(r.image)) {
+          var im = document.createElement('img'); im.className = 'wd-sti'; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.src = r.image;
+          im.addEventListener('error', function () { im.remove(); });
+          a.appendChild(im);
+        }
+        a.appendChild(txt);
         li.appendChild(a); ul.appendChild(li);
       });
       wrap.appendChild(ul);
@@ -1090,10 +1097,31 @@
       var h = document.createElement('h4');
       h.append(Object.assign(document.createElement('span'), { className: 'wd-ico', textContent: t.icon }), t.heading);
       h.firstChild.setAttribute('aria-hidden', 'true');
-      var n = (sec.refs || []).filter(function (x) { return refs[x]; }).length;
-      card.append(h,
+      var stories = (sec.refs || []).map(function (x) { return refs[x]; }).filter(Boolean);
+      var n = stories.length;
+      var pics = stories.filter(function (r) { return r.image && /^https:\/\//.test(r.image); });
+      // Picture from the topic's first story (the outlet's own photo), with the topic name over it.
+      var pic = document.createElement('span'); pic.className = 'wd-pic' + (pics.length ? '' : ' wd-pic-none');
+      pic.setAttribute('aria-hidden', 'true');
+      if (pics.length) {
+        var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer'; im.src = pics[0].image;
+        im.addEventListener('error', function () { im.remove(); pic.classList.add('wd-pic-none'); });
+        pic.appendChild(im);
+      }
+      pic.appendChild(Object.assign(document.createElement('span'), { className: 'wd-pic-emoji', textContent: t.icon }));
+      var body = document.createElement('span'); body.className = 'wd-body';
+      var thumbs = document.createElement('span'); thumbs.className = 'wd-thumbs'; thumbs.setAttribute('aria-hidden', 'true');
+      pics.slice(1, 4).forEach(function (r) {
+        var ti = document.createElement('img'); ti.alt = ''; ti.loading = 'lazy'; ti.referrerPolicy = 'no-referrer'; ti.src = r.image;
+        ti.addEventListener('error', function () { ti.remove(); });
+        thumbs.appendChild(ti);
+      });
+      var foot = document.createElement('span'); foot.className = 'wd-foot';
+      foot.append(thumbs, Object.assign(document.createElement('span'), { className: 'wd-cta', textContent: (n ? n + (n === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →' }));
+      body.append(h,
         Object.assign(document.createElement('span'), { className: 'wd-snip' + (sec.text ? '' : ' wd-none'), textContent: sec.text || 'No news on this topic today.' }),
-        Object.assign(document.createElement('span'), { className: 'wd-cta', textContent: (n ? n + (n === 1 ? ' story' : ' stories') + ' · ' : '') + 'Click to view' }));
+        foot);
+      card.append(pic, body);
       card.addEventListener('click', function () { openWellnessTopic(t, i, sec, refs, day); });
       box.appendChild(card);
     });

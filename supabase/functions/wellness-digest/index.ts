@@ -43,7 +43,7 @@ function todayPT(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-type Ref = { n: number; title: string; source: string; link: string };
+type Ref = { n: number; title: string; source: string; link: string; image?: string | null };
 type Digest = { intro: string; sections: { topic: string; heading: string; text: string; refs: number[] }[]; refs: Ref[] };
 
 const SYSTEM = `You write a short daily wellness digest for a neighborhood community website.
@@ -67,13 +67,13 @@ async function write(db: SupabaseClient, day: string, apiKey: string): Promise<D
   const { data: rows } = await db.from("health_news_cache").select("source, items");
   const all: Ref[] = [];
   for (const r of rows ?? []) {
-    for (const it of (r.items as { title: string; link: string; at: string | null }[]) ?? []) {
-      all.push({ n: 0, title: it.title, link: it.link, source: NAMES[r.source as string] ?? String(r.source), at: it.at } as Ref & { at: string | null });
+    for (const it of (r.items as { title: string; link: string; at: string | null; image?: string | null }[]) ?? []) {
+      all.push({ n: 0, title: it.title, link: it.link, source: NAMES[r.source as string] ?? String(r.source), at: it.at, image: it.image ?? null } as Ref & { at: string | null });
     }
   }
   const list = (all as (Ref & { at: string | null })[])
     .sort((a, b) => (b.at ?? "").localeCompare(a.at ?? "")).slice(0, MAX_HEADLINES)
-    .map((r, i) => ({ n: i + 1, title: r.title, source: r.source, link: r.link }));
+    .map((r, i) => ({ n: i + 1, title: r.title, source: r.source, link: r.link, image: r.image ?? null }));
   if (list.length < 4) { console.log(`wellness-digest: only ${list.length} headlines saved`); return null; }
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
