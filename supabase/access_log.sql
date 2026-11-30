@@ -220,3 +220,14 @@ grant execute on function public.admin_access_summary(), public.admin_people(),
 -- Migration `admin_clear_access_log_choices`: admin_clear_access_log(p_groups text[], p_older_days int) and
 -- admin_access_log_counts(p_older_days) let the admin pick groups (visits, admin_visits, blocked, sign_ins,
 -- failed, accounts; see private.access_log_group) and an age before clearing.
+
+-- ---------- Owner's own addresses left out of the activity log ----------
+-- private.app_settings 'activity_exclude_ips': comma-separated IPs or ranges (CIDR), e.g. a home IPv6 /56.
+-- log_access() returns early for these addresses (see migration access_log_exclude_owner_ips).
+-- Past entries from them were moved to private.access_log_owner (kept, not shown on the admin page).
+create or replace function private.ip_excluded(p_ip inet) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select p_ip is not null and exists (
+    select 1 from unnest(string_to_array(coalesce((select value from private.app_settings where key = 'activity_exclude_ips'), ''), ',')) r
+    where trim(r) <> '' and family(trim(r)::inet) = family(p_ip) and p_ip <<= trim(r)::inet);
+$$;
