@@ -32,8 +32,11 @@ const STATE_NAMES: Record<string, string> = {
   PR: "puerto rico",
 };
 
+// Branch preview copies of the site (e.g. https://mandeep-preview-randhawa-vip.man-592.workers.dev).
+const PREVIEW_ORIGIN = /^https:\/\/[a-z0-9-]+-randhawa-vip\.man-592\.workers\.dev$/;
+
 function cors(origin: string | null): Record<string, string> {
-  const ok = origin && (ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
+  const ok = origin && (ALLOWED_ORIGINS.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin) || PREVIEW_ORIGIN.test(origin));
   return {
     "Access-Control-Allow-Origin": ok ? origin! : "https://localconnect.site",
     "Access-Control-Allow-Methods": "GET, OPTIONS",

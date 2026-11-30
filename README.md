@@ -207,3 +207,14 @@ Members' "Find a doctor" section (`public/assets/doctors.js`), searching around 
 - A GitHub ruleset ("Live site: only Mandeep updates main") lets only the repository admin (m-handymatch)
   push to, delete or force-push `main`. Everyone else works in their own branch and opens a pull request;
   it goes live only when Mandeep merges it.
+
+## Preview copies (one per person)
+
+- Every branch other than `main` is built by Cloudflare into its own preview site:
+  `https://<branch>-randhawa-vip.man-592.workers.dev` (e.g. Mandeep's `mandeep-preview` →
+  https://mandeep-preview-randhawa-vip.man-592.workers.dev). Needs the `"previews": {}` block in `wrangler.jsonc`.
+- Previews use the same real database and accounts as the live site, so anything posted there is real.
+  Previews get no production variables or secrets, so visits there aren't logged.
+- The edge functions with an origin allowlist (local-news, local-events, wellness-digest, health-news,
+  garage-search) also accept `https://*-randhawa-vip.man-592.workers.dev`.
+- To go live: open a pull request from your branch into `main`; only Mandeep can merge it (or push to `main`).
