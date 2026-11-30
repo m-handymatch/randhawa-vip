@@ -6,3 +6,11 @@
 -- public.digest_targets / digest_target_self / digest_mark / digest_unsubscribe / digest_key_ok: service role only,
 --   used by the weekly-digest edge function. pg_cron job 'weekly-digest' runs Saturdays 16:07 UTC
 --   (private.kick_weekly_digest, authenticated with private.app_settings 'digest_key').
+
+-- Page chat (migration page_chat, 2026-11-30): contact-form messages become conversations.
+--   agent_leads + visitor_token, last_at, visitor_unread; public.lead_replies (owner/visitor back-and-forth, owner-readable via RLS).
+--   chat_start / chat_thread / chat_send: visitors (anon), authorized by the conversation's random token.
+--   chat_reply: the signed-in owner. Each new visitor message (at most one email per 10 minutes per conversation) and each
+--   owner reply calls private.chat_notify -> edge function chat-notify (x-chat-key = app_settings 'chat_notify_key'),
+--   which emails through Resend when RESEND_API_KEY is set. chat_mail_info is service-role only.
+--   Tokens use extensions.gen_random_bytes (pgcrypto lives in the extensions schema).
