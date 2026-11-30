@@ -277,7 +277,8 @@
   }
   function badge() {
     var n = leads.filter(function (l) { return !l.is_read; }).length;
-    ['lead-badge', 'lead-badge-2'].forEach(function (id) { $(id).hidden = !n; $(id).textContent = n; });
+    ['lead-badge', 'lead-badge-2', 'lead-badge-3'].forEach(function (id) { if ($(id)) { $(id).hidden = !n; $(id).textContent = n; } });
+    if ($('msgs-open')) $('msgs-open').setAttribute('aria-label', n ? 'Messages, ' + n + ' new' : 'Messages');
   }
   function drawLeads() {
     badge();
@@ -375,15 +376,21 @@
   [].forEach.call(document.querySelectorAll('.studio-tab'), function (b) {
     b.addEventListener('click', function () { showTab(b.dataset.tab); });
   });
-  $('open-studio').addEventListener('click', function () {
+  function openStudio(tab) {
     if (!site) return;
     var d = $('studio');
     $('studio-view').href = 'https://' + site.slug + '.localconnect.site/';
     showHeadshot();
-    showTab(leads.some(function (l) { return !l.is_read; }) ? 'leads' : 'stats');
+    showTab(tab || (leads.some(function (l) { return !l.is_read; }) ? 'leads' : 'stats'));
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     loadStats(); loadPhotos(); loadSales(); loadLeads();
-  });
+  }
+  $('open-studio').addEventListener('click', function () { openStudio(); });
+  // Header button: straight to the messages.
+  if ($('msgs-open')) $('msgs-open').addEventListener('click', function () { openStudio('leads'); });
+  // Keep the unread count current while the page is open.
+  setInterval(function () { if (site && !document.hidden) loadLeads(); }, 120000);
+  document.addEventListener('visibilitychange', function () { if (site && !document.hidden) loadLeads(); });
   $('studio-close').addEventListener('click', function () { $('studio').close(); });
   $('studio').addEventListener('click', function (e) { if (e.target === $('studio')) $('studio').close(); });
   $('studio').addEventListener('close', function () {
@@ -396,10 +403,12 @@
     var soldTab = document.querySelector('.studio-tab[data-tab="sold"]');
     if (soldTab) soldTab.hidden = !(site && site.is_agent);
     if ($('studio-title')) $('studio-title').textContent = site && site.is_agent ? 'Your agent page' : 'Your page: photos & messages';
+    if ($('top-msgs')) $('top-msgs').hidden = !site;
     if (site) loadLeads(); // for the unread count on the button
   });
   document.addEventListener('rv:signed-out', function () {
     site = null; photos = []; sales = []; leads = [];
+    if ($('top-msgs')) $('top-msgs').hidden = true;
     if ($('studio').open) $('studio').close();
   });
 })();

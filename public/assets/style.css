@@ -1999,3 +1999,4 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .wd-sti { width: 92px; height: 64px; border-radius: 10px; object-fit: cover; flex: none; }
 
 .health-band .panel-health .panel-body { max-height: none; overflow: visible; }
+#lead-badge-3 { background: #E2557A; color: #fff; }
