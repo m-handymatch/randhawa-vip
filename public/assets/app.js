@@ -989,15 +989,36 @@
     });
     return c;
   }
+  // The five set health topics, in order, each with trusted places to read more (government health sites).
+  var WD_TOPICS = [
+    { id: 'symptoms', icon: '🤒', heading: 'Symptoms & illness', about: 'Fatigue, headaches, stomach issues, flu and COVID-19.',
+      more: [['Flu', 'https://medlineplus.gov/flu.html'], ['COVID-19', 'https://medlineplus.gov/covid19coronavirusdisease2019.html'], ['Headache', 'https://medlineplus.gov/headache.html']] },
+    { id: 'mental', icon: '🧠', heading: 'Mental health', about: 'Anxiety, depression, ADHD, stress and sleep.',
+      more: [['Mental health', 'https://medlineplus.gov/mentalhealth.html'], ['Sleep', 'https://medlineplus.gov/sleepdisorders.html'], ['988 Lifeline', 'https://988lifeline.org/']] },
+    { id: 'weight', icon: '⚖️', heading: 'Weight loss & medications', about: 'Diet, exercise and GLP-1 drugs: eligibility, side effects, costs and coverage.',
+      more: [['Weight control', 'https://medlineplus.gov/weightcontrol.html'], ['Exercise', 'https://medlineplus.gov/exerciseandphysicalfitness.html']] },
+    { id: 'prevent', icon: '🛡️', heading: 'Prevention & wellness', about: 'Screenings, vaccines, hydration, nutrition and daily habits.',
+      more: [['MyHealthfinder', 'https://odphp.health.gov/myhealthfinder'], ['Vaccines', 'https://medlineplus.gov/immunization.html'], ['Nutrition', 'https://medlineplus.gov/nutrition.html']] },
+    { id: 'chronic', icon: '❤️', heading: 'Managing chronic conditions', about: 'High blood pressure, cholesterol, diabetes and A1C.',
+      more: [['Blood pressure', 'https://medlineplus.gov/highbloodpressure.html'], ['Cholesterol', 'https://medlineplus.gov/cholesterol.html'], ['Diabetes', 'https://medlineplus.gov/diabetes.html']] }
+  ];
   function drawWellness(dg, day) {
     var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
+    var byTopic = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) byTopic[sec.topic] = sec; });
     if (dg.intro) $('wd-lead').textContent = dg.intro;
     $('wd-date').textContent = day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
     var box = $('wd-sections'); box.innerHTML = '';
-    (dg.sections || []).forEach(function (sec, i) {
-      var div = document.createElement('section'); div.className = 'wd-sec wd-c' + (i % 6);
-      var h = document.createElement('h4'); h.textContent = sec.heading;
-      var p = document.createElement('p'); p.textContent = sec.text;
+    box.appendChild(findDoctorCard());
+    WD_TOPICS.forEach(function (t, i) {
+      var sec = byTopic[t.id] || {};
+      var div = document.createElement('section'); div.className = 'wd-sec wd-c' + (i % 6) + ' wd-t-' + t.id;
+      var h = document.createElement('h4');
+      h.append(Object.assign(document.createElement('span'), { className: 'wd-ico', textContent: t.icon }), t.heading);
+      h.firstChild.setAttribute('aria-hidden', 'true');
+      div.appendChild(h);
+      div.appendChild(Object.assign(document.createElement('p'), { className: 'wd-about', textContent: t.about }));
+      if (sec.text) div.appendChild(Object.assign(document.createElement('p'), { textContent: sec.text }));
+      else div.appendChild(Object.assign(document.createElement('p'), { className: 'wd-none', textContent: 'No news on this topic today.' }));
       var links = document.createElement('p'); links.className = 'wd-links';
       (sec.refs || []).forEach(function (n) {
         var ref = refs[n]; if (!ref) return;
@@ -1005,17 +1026,18 @@
         a.textContent = ref.source; a.title = ref.title;
         links.appendChild(a);
       });
-      div.append(h, p);
       if (links.childNodes.length) div.appendChild(links);
+      var more = document.createElement('p'); more.className = 'wd-more';
+      more.appendChild(document.createTextNode('Learn more: '));
+      t.more.forEach(function (m, j) {
+        if (j) more.appendChild(document.createTextNode(' · '));
+        var a = document.createElement('a'); a.href = m[1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m[0];
+        more.appendChild(a);
+      });
+      div.appendChild(more);
       box.appendChild(div);
     });
-    // Five topics: two wide cards on top, three below, with the lead topic at the bottom right,
-    // so the grid never leaves an empty corner. (Four topics: two even rows.)
-    // The lead topic moves to the end, and the "Find a doctor" card always comes first.
-    var n = box.children.length;
-    if (n > 1) box.appendChild(box.firstElementChild);
-    box.insertBefore(findDoctorCard(), box.firstElementChild);
-    box.setAttribute('data-count', String(n + 1));
+    box.setAttribute('data-count', String(WD_TOPICS.length + 1));
     $('wd').hidden = false; $('wd-wait').hidden = true;
   }
   document.addEventListener('rv:area-changed', function () { findFilters = null; loadWellness(false); });
