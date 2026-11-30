@@ -200,3 +200,10 @@ Members' "Find a doctor" section (`public/assets/doctors.js`), searching around 
 
 ## Homes for sale (Nov 29)
 "Homes for sale near you" button in the Open houses box. Edge function `home-listings` (`supabase/functions/home-listings`) calls RentCast `/v1/listings/sale` (10 miles around the member's ZIP, active listings, up to 200) and caches each area for 3 days in `private.home_listings_cache`. A monthly budget (`private.take_rentcast_request`, setting `rentcast_monthly_limit`, default 45 to stay inside the free plan's 50) stops calls when used up; old results keep showing. Needs the edge function secret `RENTCAST_API_KEY`. Migration `home_listings_rentcast`.
+
+## Who can update the live site
+
+- `main` is the live site: every commit on `main` is built by Cloudflare and goes to localconnect.site.
+- A GitHub ruleset ("Live site: only Mandeep updates main") lets only the repository admin (m-handymatch)
+  push to, delete or force-push `main`. Everyone else works in their own branch and opens a pull request;
+  it goes live only when Mandeep merges it.
