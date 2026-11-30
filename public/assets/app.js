@@ -864,24 +864,43 @@
       if (d.writing && !retry) setTimeout(function () { loadWellness(true); }, 20000);
     }).catch(function () { $('wd-wait').textContent = 'Couldn\u2019t load today\u2019s digest. Try again later.'; });
   }
-  // Small search card inside the wellness box; runs the search in the Find a doctor section below
+  // "Find a doctor" card at the start of the wellness box. Looks like the Find a doctor panel;
+  // Search opens the results on /doctors.html in a new tab.
+  var findFilters = null;
   function findDoctorCard() {
     var c = document.createElement('section'); c.className = 'wd-sec wd-find';
-    var h = document.createElement('h4'); h.textContent = 'Find a doctor';
-    var p = document.createElement('p'); p.textContent = 'Search doctors near you by name, specialty or medical group.';
-    var f = document.createElement('form'); f.className = 'wd-find-form'; f.setAttribute('role', 'search');
-    var i = document.createElement('input'); i.type = 'search'; i.placeholder = 'e.g. Cardiology or Sutter'; i.setAttribute('aria-label', 'Search doctors');
-    var b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn-small'; b.textContent = 'Search';
-    f.append(i, b);
-    function go(q) { if (window.RV && RV.findDoctor) RV.findDoctor(q); else { var d = $('doctors'); if (d) d.scrollIntoView({ behavior: 'smooth' }); } }
-    f.addEventListener('submit', function (e) { e.preventDefault(); go(i.value.trim()); });
-    var chips = document.createElement('p'); chips.className = 'wd-links wd-find-chips';
-    ['Family Practice', 'Internal Medicine', 'Cardiology', 'Dermatology', 'Pediatric Medicine'].forEach(function (t) {
-      var a = document.createElement('button'); a.type = 'button'; a.textContent = t.replace(' Medicine', '').replace('Family Practice', 'Family doctor');
-      a.addEventListener('click', function () { go(t); });
-      chips.appendChild(a);
+    c.innerHTML =
+      '<header class="wdf-head"><h2><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg></span>Find a doctor</h2>' +
+      '<p class="note">Doctors near you, with their medical groups, hospitals and insurance networks.</p></header>' +
+      '<form class="doc-search wdf-form" role="search">' +
+        '<div class="doc-qwrap"><select name="field" aria-label="Search by"><option value="any">Any</option><option value="name">Name</option><option value="specialty">Specialty</option><option value="group">Medical group</option></select>' +
+        '<input type="search" name="q" placeholder="Name, specialty or group" aria-label="Search doctors" autocomplete="off"></div>' +
+        '<select name="spec" aria-label="Specialty"><option value="">All specialties</option></select>' +
+        '<select name="hosp" aria-label="Hospital"><option value="">Any hospital</option></select>' +
+        '<select name="miles" aria-label="Distance"><option value="5">Within 5 mi</option><option value="10" selected>Within 10 mi</option><option value="25">Within 25 mi</option><option value="50">Within 50 mi</option></select>' +
+        '<label class="doc-check"><input type="checkbox" name="medicare"> Takes Medicare rate</label>' +
+        '<button class="btn btn-small" type="submit">Search</button>' +
+      '</form>';
+    var f = c.querySelector('form');
+    var HINT = { any: 'Name, specialty or group', name: 'e.g. Agarwal', specialty: 'e.g. Cardiology', group: 'e.g. Sutter or Kaiser' };
+    f.field.addEventListener('change', function () { f.q.placeholder = HINT[f.field.value] || HINT.any; });
+    function fill(data) {
+      (data.specialties || []).forEach(function (x) { f.spec.add(new Option(x.name + ' (' + x.count + ')', x.name)); });
+      (data.facilities || []).forEach(function (x) { f.hosp.add(new Option(x.name + (x.city ? ' · ' + x.city : ''), x.ccn)); });
+    }
+    if (findFilters) fill(findFilters);
+    else if (state.user) db.rpc('doctor_filters', { p_zip: (state.profile && state.profile.zip) || null, p_miles: 10 }).then(function (r) { if (r.data) { findFilters = r.data; fill(r.data); } });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = new URLSearchParams();
+      if (f.q.value.trim()) { p.set('q', f.q.value.trim()); p.set('field', f.field.value); }
+      if (f.spec.value) p.set('spec', f.spec.value);
+      if (f.hosp.value) { p.set('hosp', f.hosp.value); p.set('hname', f.hosp.options[f.hosp.selectedIndex].text); }
+      if (f.miles.value !== '10') p.set('miles', f.miles.value);
+      if (f.medicare.checked) p.set('medicare', '1');
+      var q = p.toString();
+      window.open('/doctors.html' + (q ? '?' + q : ''), '_blank', 'noopener');
     });
-    c.append(h, p, f, chips);
     return c;
   }
   function drawWellness(dg, day) {
@@ -906,18 +925,14 @@
     });
     // Five topics: two wide cards on top, three below, with the lead topic at the bottom right,
     // so the grid never leaves an empty corner. (Four topics: two even rows.)
+    // The lead topic moves to the end, and the "Find a doctor" card always comes first.
     var n = box.children.length;
-    if (n === 5) {
-      // Five topics: the lead topic moves to the bottom right and a "Find a doctor" card
-      // takes its place, making an even grid of six.
-      box.appendChild(box.firstElementChild);
-      box.insertBefore(findDoctorCard(), box.firstElementChild);
-      n = 6;
-    }
-    box.setAttribute('data-count', String(n));
+    if (n > 1) box.appendChild(box.firstElementChild);
+    box.insertBefore(findDoctorCard(), box.firstElementChild);
+    box.setAttribute('data-count', String(n + 1));
     $('wd').hidden = false; $('wd-wait').hidden = true;
   }
-  document.addEventListener('rv:area-changed', function () { loadWellness(false); });
+  document.addEventListener('rv:area-changed', function () { findFilters = null; loadWellness(false); });
 
   // ---------- Close buttons at the end of each list ----------
   // Like the Garage sales results, Close puts the box back the way it first looked: scrolled to the top.

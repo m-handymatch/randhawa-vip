@@ -1566,17 +1566,25 @@ span.gg-author { color: var(--ink); }
 .mq-title { color: #334155; }
 /* Wellness topics: no empty corner when there are 4 or 5 */
 @media (min-width: 900px) {
-  .wd-sections[data-count="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wd-sections { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wd-sections[data-count="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Four topics + the doctor card: the card runs down the left, topics in a 2 x 2 block */
+  .wd-sections[data-count="5"] > .wd-find, .wd-sections[data-count="7"] > .wd-find { grid-row: span 2; }
 }
-/* Find a doctor card inside the wellness box */
-.wd-sec.wd-find { border-top-color: #2563EB; background: linear-gradient(160deg, #EFF6FF 0%, #ECFEFF 70%, #fff 100%); display: flex; flex-direction: column; gap: 8px; }
-.wd-sec.wd-find h4 { color: #1E3A8A; font-size: 17px; }
-.wd-sec.wd-find h4::before { content: "🩺 "; }
-.wd-find-form { flex-direction: row; gap: 6px; margin: 0; }
-.wd-find-form input[type=search] { flex: 1; min-width: 0; min-height: 40px; height: 40px; padding: 0 14px; border: 2px solid #BFDBFE; border-radius: 999px; font-size: 15px; background: #fff; }
-.wd-find-form input[type=search]:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
-.wd-find-form .btn { background: #2563EB; border-color: #2563EB; color: #fff; flex: none; }
-.wd-find-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.wd-find-chips button { padding: 3px 10px; border: 1px solid #BFDBFE; border-radius: 999px; background: #fff; color: #1E40AF; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
-.wd-find-chips button:hover { background: #DBEAFE; }
+/* Find a doctor card inside the wellness box (same look as the Find a doctor panel) */
+.wd-sec.wd-find { padding: 0; overflow: hidden; border: 1px solid #DBEAFE; border-top: 4px solid #2563EB; background: #fff; display: flex; flex-direction: column; }
+.wdf-head { padding: 14px 16px 12px; background: linear-gradient(100deg, #EFF6FF 0%, #ECFEFF 60%, #F0FDF4 100%); border-bottom: 1px solid #E2E8F0; }
+.wdf-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; color: #1E3A8A; }
+.wdf-head .panel-icon { background: linear-gradient(135deg, #2563EB, #0E7490); }
+.wdf-head .panel-icon svg { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wdf-head .note { margin: 6px 0 0; font-size: 13.5px; }
+form.doc-search.wdf-form { position: static; margin: 0; padding: 12px 14px 14px; border-bottom: 0; background: #fff; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.wdf-form .doc-qwrap { flex: 1 1 100%; }
+.wdf-form > select { flex: 1 1 45%; max-width: none; }
+
+/* Find a doctor results page */
+.doctors-page .dp-band { padding: 22px 0 40px; }
+.doctors-page .doc-body { max-height: none; overflow: visible; }
+.doctors-page .doc-search { position: static; }
+.dp-signin { margin: 24px auto; padding: 16px 20px; background: #fff; border-radius: 14px; font-weight: 600; }
+.wdf-form .doc-qwrap select { max-width: 96px; padding: 0 4px 0 12px; }
