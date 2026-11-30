@@ -1808,3 +1808,13 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .panel-health .wd-art, .panel-health .wd-badge, .panel-health .wd-hero { display: none !important; }
 .panel-health .panel-head::before { content: none !important; }
 .panels > .panel-health .panel-head { background: linear-gradient(100deg, #FDF2F8, #fff); }
+/* Wellness title: icon on the left, title with the date right under it (same layout as the other panels) */
+.panels > .panel-health .panel-head h2 { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 12px; row-gap: 4px; align-items: center; }
+.panels > .panel-health .panel-head h2 .panel-icon { grid-row: 1 / span 2; align-self: center; }
+.panels > .panel-health .panel-head h2 .wd-date { grid-column: 2; grid-row: 2; justify-self: start; margin: 0 !important; }
+/* Same frame as the other two panels: colored top edge, white header with a line under it */
+.panels > .panel-health { border-top: 5px solid #BE185D; }
+.panels > .panel-health .panel-head { padding: 16px 20px 12px; border-bottom: 1px solid var(--line); background: linear-gradient(#fff, #FBFCFB); }
+.panels > .panel-health .panel-head h2 { font-size: 22px; }
+.panels > .panel-health .panel-icon { width: 32px; height: 32px; border-radius: 9px; }
+.panels > .panel-health .panel-icon svg { width: 18px; height: 18px; }
