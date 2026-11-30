@@ -31,18 +31,29 @@ function trim(x: any) {
 async function fetchArea(lat: number, lon: number) {
   const u = new URL('https://api.rentcast.io/v1/listings/sale');
   u.searchParams.set('latitude', String(lat)); u.searchParams.set('longitude', String(lon));
-  u.searchParams.set('radius', String(MILES)); u.searchParams.set('status', 'Active'); u.searchParams.set('limit', '500');
-  const r = await fetch(u, { headers: { 'X-Api-Key': KEY, accept: 'application/json' }, signal: AbortSignal.timeout(30_000) });
+  u.searchParams.set('radius', String(MILES)); u.searchParams.set('status', 'Active'); u.searchParams.set('limit', '200');
+  const t0 = Date.now();
+  const r = await fetch(u, { headers: { 'X-Api-Key': KEY, accept: 'application/json' }, signal: AbortSignal.timeout(50_000) });
+  console.log('home-listings rentcast status', r.status, Date.now() - t0, 'ms');
   if (!r.ok) throw new Error(`RentCast ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const rows = await r.json();
+  console.log('home-listings rows', Array.isArray(rows) ? rows.length : typeof rows, Date.now() - t0, 'ms');
   return (Array.isArray(rows) ? rows : []).map(trim)
     .sort((a, b) => String(b.listed || '').localeCompare(String(a.listed || '')));
 }
 
 async function refresh(key: string, lat: number, lon: number) {
   const [{ ok }] = await sql`select private.take_rentcast_request() ok`;
+  console.log('home-listings budget ok', ok);
   if (!ok) return { error: 'budget' };
-  const listings = await fetchArea(lat, lon);
+  let listings;
+  try { listings = await fetchArea(lat, lon); }
+  catch (e) {
+    console.error('home-listings', String(e));
+    // A failed call shouldn't use up the month's budget
+    await sql`update private.rentcast_usage set requests = greatest(requests - 1, 0) where month = to_char(now() at time zone 'America/Los_Angeles', 'YYYY-MM')`;
+    throw e;
+  }
   await sql`insert into private.home_listings_cache (area_key, listings, total, fetched_at, updated_at)
     values (${key}, ${sql.json(listings)}, ${listings.length}, now(), now())
     on conflict (area_key) do update set listings = excluded.listings, total = excluded.total, fetched_at = now(), updated_at = now()`;
@@ -54,16 +65,25 @@ Deno.serve(async (req) => {
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, 'content-type': 'application/json' } });
   if (!KEY) return json({ configured: false, listings: [] });
 
-  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-  const { data: u } = await auth.auth.getUser(token);
-  if (!u?.user) return json({ error: 'sign in required' }, 401);
-
-  const [p] = await sql`select zip from public.profiles where id = ${u.user.id}`;
-  const zip = p?.zip;
+  // Signed-in members use their profile ZIP; the server itself (loader key) can test or pre-warm any ZIP.
+  let zip: string | null = null;
+  const svcKey = req.headers.get('x-load-key');
+  if (svcKey) {
+    const [k] = await sql`select value from private.app_settings where key = 'doctor_load_key'`;
+    if (!k || k.value !== svcKey) return json({ error: 'forbidden' }, 403);
+    zip = String((await req.json().catch(() => ({}))).zip || '');
+  } else {
+    const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    const { data: u } = await auth.auth.getUser(token);
+    if (!u?.user) return json({ error: 'sign in required' }, 401);
+    const [p] = await sql`select zip from public.profiles where id = ${u.user.id}`;
+    zip = p?.zip || null;
+  }
   if (!zip || !/^\d{5}$/.test(zip)) return json({ configured: true, listings: [], error: 'zip' });
   const [c] = await sql`select c.lat, c.lon from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta where z.zip = ${zip} limit 1`;
   if (!c) return json({ configured: true, listings: [], error: 'zip' });
   const key = `${zip}|${MILES}`;
+  console.log('home-listings start', key);
 
   try {
     const [row] = await sql`select listings, fetched_at, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh, updated_at > now() - interval '5 minutes' busy
