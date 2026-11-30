@@ -87,86 +87,151 @@
   // ---------- Contact form ----------
   function hintOn(f, text, bad) { var h = f.querySelector('.pg-hint'); h.textContent = text; h.className = 'pg-hint' + (bad ? ' bad' : ' ok'); }
 
-  // ---------- Chat: the first message starts a conversation the owner can answer ----------
-  // The visitor's conversation key lives in this browser (and in the link emailed with each reply).
-  var CHAT_KEY = 'lc-chat:' + slug, chat = null, chatTimer = null, chatSeen = 0;
+  // ---------- Chat window in the corner: talk with the page owner ----------
+  // A round button at the bottom right opens a small chat. The first message starts the conversation;
+  // the owner answers from Messages and replies appear here within seconds. The conversation key stays in
+  // this browser (and in the link we email, if the visitor leaves an email), so it picks up where it left off.
+  var CHAT_KEY = 'lc-chat:' + slug, chat = null, chatTimer = null, chatSeen = -1, owner = '', w = null;
   function saveChat(c) { try { if (c) localStorage.setItem(CHAT_KEY, JSON.stringify(c)); else localStorage.removeItem(CHAT_KEY); } catch (e) { /* storage off */ } }
   function savedChat() {
-    var c = null;
+    var c = null, fromLink = false;
     if (params.get('chat') && params.get('t')) {
-      c = { chat: params.get('chat'), token: params.get('t') }; saveChat(c);
-      try { history.replaceState(null, '', location.pathname + '#contact'); } catch (e) { /* ignore */ }
+      c = { chat: params.get('chat'), token: params.get('t') }; saveChat(c); fromLink = true;
+      try { history.replaceState(null, '', location.pathname); } catch (e) { /* ignore */ }
     } else { try { c = JSON.parse(localStorage.getItem(CHAT_KEY) || 'null'); } catch (e) { c = null; } }
-    return c && /^[0-9a-f-]{36}$/.test(c.chat) && /^[0-9a-f]{32,}$/.test(c.token) ? c : null;
+    if (!(c && /^[0-9a-f-]{36}$/.test(c.chat) && /^[0-9a-f]{32,}$/.test(c.token))) return null;
+    c.fromLink = fromLink; return c;
   }
-  function resumeChat() {
-    var c = savedChat();
-    if (c && document.getElementById('contact')) openChat(c, false);
+  function first() { return site.title.split(/\s+/)[0]; }
+  function chatWidget() {
+    if (w) return w;
+    w = el('div', 'lc-chat');
+    w.innerHTML =
+      '<button type="button" class="lc-chat-fab" aria-expanded="false" aria-controls="lc-chat-panel"><span class="lc-chat-ico" aria-hidden="true">💬</span><span class="lc-chat-lbl"></span><span class="lc-chat-dot" hidden></span></button>' +
+      '<section class="lc-chat-panel" id="lc-chat-panel" hidden aria-label="Chat">' +
+        '<header class="lc-chat-top"><span class="lc-chat-av" aria-hidden="true"></span><span class="lc-chat-who"><b></b><small>Usually replies by message here</small></span>' +
+        '<button type="button" class="lc-chat-x" aria-label="Close chat">×</button></header>' +
+        '<form class="lc-chat-start" novalidate>' +
+          '<p class="lc-chat-hi"></p>' +
+          '<label>Your name<input name="name" maxlength="80" autocomplete="name"></label>' +
+          '<label>Email <span>(optional, to get replies if you leave)</span><input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
+          '<label>Message<textarea name="message" rows="3" maxlength="2000"></textarea></label>' +
+          '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+          '<button class="lc-chat-go" type="submit">Start chat</button><p class="lc-chat-note" aria-live="polite"></p>' +
+        '</form>' +
+        '<div class="lc-chat-thread" hidden><ol class="lc-chat-log" aria-live="polite"></ol>' +
+          '<form class="lc-chat-send" novalidate><label class="sr-only" for="lc-chat-text">Your message</label>' +
+          '<textarea id="lc-chat-text" name="body" rows="1" maxlength="2000" placeholder="Type a message…"></textarea>' +
+          '<button type="submit" aria-label="Send">➤</button></form>' +
+          '<p class="lc-chat-foot"><span class="lc-chat-note" aria-live="polite"></span><button type="button" class="lc-chat-new">New chat</button></p></div>' +
+      '</section>';
+    document.body.appendChild(w);
+    // Use the page's own colors and font (they're set on the page wrapper, not the body).
+    var pgEl = document.querySelector('.pg');
+    if (pgEl) { var cs = getComputedStyle(pgEl); ['--pg-accent', '--pg-body'].forEach(function (v) { var x = cs.getPropertyValue(v); if (x) w.style.setProperty(v, x.trim()); }); }
+    owner = site.title;
+    w.querySelector('.lc-chat-lbl').textContent = 'Chat with ' + first();
+    w.querySelector('.lc-chat-who b').textContent = owner;
+    var av = w.querySelector('.lc-chat-av');
+    if (site.headshot) { var im = el('img'); im.alt = ''; im.src = photoUrl(site.headshot); av.appendChild(im); } else av.textContent = owner.charAt(0);
+    w.querySelector('.lc-chat-hi').textContent = 'Hi! Send ' + first() + ' a message and keep chatting right here.';
+    w.querySelector('.lc-chat-fab').addEventListener('click', function () { setOpen(w.querySelector('.lc-chat-panel').hidden); });
+    w.querySelector('.lc-chat-x').addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !w.querySelector('.lc-chat-panel').hidden) setOpen(false); });
+    w.querySelector('.lc-chat-new').addEventListener('click', function () {
+      saveChat(null); chat = null; chatSeen = -1; showStart();
+    });
+    var st = w.querySelector('.lc-chat-start');
+    st.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = st.name.value.trim(), email = st.email.value.trim(), msg = st.message.value.trim(), note = st.querySelector('.lc-chat-note');
+      if (!name) { st.name.focus(); note.textContent = 'Add your name.'; return; }
+      if (!msg) { st.message.focus(); note.textContent = 'Add a message.'; return; }
+      var btn = st.querySelector('.lc-chat-go'); btn.disabled = true; note.textContent = '';
+      db.rpc('chat_start', { p_slug: slug, p_name: name, p_email: email, p_phone: '', p_message: msg, p_trap: st.website.value })
+        .then(function (r) {
+          var d = r.error ? null : r.data, code = d ? d.status : 'error';
+          if (code === 'ok' && d.chat) { st.reset(); startThread({ chat: d.chat, token: d.token }, email); return; }
+          note.textContent = { bad_email: 'Check your email address.', busy: 'Lots of messages right now. Try again in a little while.', too_long: 'Your message is too long.', missing: 'Add your name and a message.' }[code] || 'Couldn’t send. Try again.';
+        }).finally(function () { btn.disabled = false; });
+    });
+    var sf = w.querySelector('.lc-chat-send');
+    sf.body.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sf.requestSubmit ? sf.requestSubmit() : sf.dispatchEvent(new Event('submit')); } });
+    sf.body.addEventListener('input', function () { sf.body.style.height = 'auto'; sf.body.style.height = Math.min(sf.body.scrollHeight, 120) + 'px'; });
+    sf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = sf.body.value.trim(); if (!text || !chat) return;
+      var btn = sf.querySelector('button'); btn.disabled = true;
+      db.rpc('chat_send', { p_chat: chat.chat, p_token: chat.token, p_body: text }).then(function (r) {
+        var code = r.error ? 'error' : r.data;
+        if (code === 'ok') { sf.body.value = ''; sf.body.style.height = ''; pollChat(); return; }
+        threadNote(code === 'busy' ? 'Lots of messages. Try again in a little while.' : code === 'too_long' ? 'That message is too long.' : 'Couldn’t send. Try again.');
+      }).finally(function () { btn.disabled = false; sf.body.focus(); });
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && chat) pollChat(); });
+    return w;
   }
-  function openChat(c, justSent) {
-    chat = c;
-    var sec = document.getElementById('contact'); if (!sec) return;
-    var form = sec.querySelector('.pg-form'); if (form) form.hidden = true;
-    var box = sec.querySelector('.pg-chat');
-    if (!box) {
-      box = el('div', 'pg-chat');
-      box.innerHTML = '<div class="pg-chat-head"><b class="pg-chat-title"></b><button type="button" class="pg-chat-new">Start a new message</button></div>' +
-        '<ol class="pg-chat-log" aria-live="polite"></ol>' +
-        '<form class="pg-chat-send" novalidate><label class="sr-only" for="pg-chat-text">Your message</label>' +
-        '<textarea id="pg-chat-text" name="body" rows="2" maxlength="2000" placeholder="Write a message…"></textarea>' +
-        '<button class="pg-btn" type="submit">Send</button></form><p class="pg-chat-note"></p>';
-      sec.appendChild(box);
-      box.querySelector('.pg-chat-new').addEventListener('click', function () {
-        stopChat(); saveChat(null); chat = null; box.remove(); if (form) { form.hidden = false; form.reset(); }
-      });
-      var sf = box.querySelector('.pg-chat-send');
-      sf.body.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sf.requestSubmit ? sf.requestSubmit() : sf.dispatchEvent(new Event('submit')); } });
-      sf.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var text = sf.body.value.trim(); if (!text || !chat) return;
-        var btn = sf.querySelector('button'); btn.disabled = true;
-        db.rpc('chat_send', { p_chat: chat.chat, p_token: chat.token, p_body: text }).then(function (r) {
-          var st = r.error ? 'error' : r.data;
-          if (st === 'ok') { sf.body.value = ''; pollChat(); return; }
-          note(st === 'busy' ? 'Lots of messages. Try again in a little while.' : st === 'too_long' ? 'That message is too long.' : 'Couldn’t send. Try again.', true);
-        }).finally(function () { btn.disabled = false; sf.body.focus(); });
-      });
+  function isOpen() { return w && !w.querySelector('.lc-chat-panel').hidden; }
+  function setOpen(on) {
+    var p = w.querySelector('.lc-chat-panel'), fab = w.querySelector('.lc-chat-fab');
+    p.hidden = !on; fab.setAttribute('aria-expanded', String(on)); w.classList.toggle('is-open', on);
+    if (on) {
+      w.querySelector('.lc-chat-dot').hidden = true;
+      if (chat) { pollChat(); setTimeout(function () { w.querySelector('.lc-chat-send textarea').focus(); }, 50); }
+      else setTimeout(function () { w.querySelector('.lc-chat-start [name=name]').focus(); }, 50);
     }
-    function note(t, bad) { var n = box.querySelector('.pg-chat-note'); n.textContent = t; n.className = 'pg-chat-note' + (bad ? ' bad' : ''); }
-    box.note = note;
-    if (justSent) note('Sent. You can keep this page open to see ' + site.title.split(/\s+/)[0] + '’s reply here' + (justSent.email ? ', and we’ll email you when they answer.' : '.'));
-    pollChat();
-    stopChat();
-    chatTimer = setInterval(function () { if (!document.hidden) pollChat(); }, 5000);
+    restartTimer();
   }
-  function stopChat() { if (chatTimer) clearInterval(chatTimer); chatTimer = null; }
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && chat) pollChat(); });
-  function pollChat() {
+  function showStart() {
+    w.querySelector('.lc-chat-start').hidden = false; w.querySelector('.lc-chat-thread').hidden = true; restartTimer();
+  }
+  function threadNote(t) { w.querySelector('.lc-chat-thread .lc-chat-note').textContent = t || ''; }
+  function startThread(c, email) {
+    chat = c; chatSeen = -1;
+    if (email !== undefined) saveChat(c);
+    w.querySelector('.lc-chat-start').hidden = true; w.querySelector('.lc-chat-thread').hidden = false;
+    threadNote(email === undefined ? '' : email ? 'We’ll also email you when ' + first() + ' replies.' : 'Keep this page open to see ' + first() + '’s reply.');
+    pollChat(); restartTimer();
+  }
+  // Every 4 seconds while the chat is open; every 30 seconds in the background (for the unread dot).
+  function restartTimer() {
+    if (chatTimer) clearInterval(chatTimer); chatTimer = null;
     if (!chat) return;
-    var box = document.querySelector('#contact .pg-chat'); if (!box) return;
+    chatTimer = setInterval(function () { if (!document.hidden) pollChat(); }, isOpen() ? 4000 : 30000);
+  }
+  function pollChat() {
+    if (!chat || !w) return;
     db.rpc('chat_thread', { p_chat: chat.chat, p_token: chat.token }).then(function (r) {
       var d = r.data;
       if (!d || d.status !== 'ok') {
-        if (d && d.status === 'not_found') { stopChat(); saveChat(null); box.querySelector('.pg-chat-new').click(); }
+        if (d && d.status === 'not_found') { saveChat(null); chat = null; showStart(); }
         return;
       }
-      box.querySelector('.pg-chat-title').textContent = 'Your conversation with ' + (d.owner || site.title);
       var msgs = d.messages || [];
       if (msgs.length === chatSeen) return;
+      var newFromOwner = chatSeen >= 0 && msgs.slice(chatSeen).some(function (m) { return m.who === 'owner'; });
       chatSeen = msgs.length;
-      var log = box.querySelector('.pg-chat-log'); log.innerHTML = '';
+      if (newFromOwner && !isOpen()) w.querySelector('.lc-chat-dot').hidden = false;
+      var log = w.querySelector('.lc-chat-log'); log.innerHTML = '';
       msgs.forEach(function (m) {
-        var li = el('li', 'pg-msg ' + (m.who === 'owner' ? 'from-owner' : 'from-me'));
-        li.appendChild(el('span', 'pg-msg-who', m.who === 'owner' ? (d.owner || site.title) : 'You'));
-        li.appendChild(el('span', 'pg-msg-body', m.body));
-        var t = new Date(m.at);
-        li.appendChild(el('span', 'pg-msg-at', t.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+        var li = el('li', 'lc-msg ' + (m.who === 'owner' ? 'from-owner' : 'from-me'));
+        li.appendChild(el('span', 'lc-msg-body', m.body));
+        li.appendChild(el('span', 'lc-msg-at', new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
         log.appendChild(li);
       });
-      if (!msgs.some(function (m) { return m.who === 'owner'; })) {
-        log.appendChild(el('li', 'pg-msg-wait', site.title.split(/\s+/)[0] + ' hasn’t replied yet. Replies show up here.'));
-      }
+      if (!msgs.some(function (m) { return m.who === 'owner'; })) log.appendChild(el('li', 'lc-msg-wait', first() + ' hasn’t replied yet. Replies appear here.'));
       log.scrollTop = log.scrollHeight;
+    });
+  }
+  function resumeChat() {
+    var hasContact = (design && design.sections ? design.sections : []).some(function (x) { return x.type === 'contact' && x.on !== false; }) || !!document.getElementById('contact');
+    if (!hasContact) return;
+    chatWidget();
+    var c = savedChat();
+    if (c) { startThread(c); if (c.fromLink) setOpen(true); }
+    // "Send a message" buttons on the page open the chat instead of scrolling to the form.
+    [].forEach.call(document.querySelectorAll('a[href="#contact"]'), function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); setOpen(true); });
     });
   }
   function sendLead(f, s) {
@@ -179,7 +244,7 @@
     db.rpc('chat_start', { p_slug: s.slug, p_name: name, p_email: email, p_phone: phone, p_message: msg, p_trap: f.website.value })
       .then(function (r) {
         var d = r.error ? null : r.data, st = d ? d.status : 'error';
-        if (st === 'ok' && d.chat) { var c = { chat: d.chat, token: d.token }; saveChat(c); chatSeen = 0; f.reset(); openChat(c, { email: !!email }); return; }
+        if (st === 'ok' && d.chat) { f.reset(); hintOn(f, 'Sent. Your chat with ' + first + ' is open in the corner.'); chatWidget(); startThread({ chat: d.chat, token: d.token }, email); setOpen(true); return; }
         if (st === 'ok') { f.reset(); hintOn(f, 'Sent. ' + first + ' will get back to you.'); return; }
         hintOn(f, { bad_email: 'Check your email address.', missing_contact: 'Add an email or phone.', busy: 'Lots of messages right now. Try again in a little while.',
           too_long: 'Your message is too long.', missing: 'Add your name and a message.' }[st] || 'Couldn’t send. Try again.', true);
