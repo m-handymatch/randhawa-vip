@@ -1698,3 +1698,34 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 /* Garage & estate buttons live in the Markets panel; the old sales box is kept only as the data source */
 .panel-sales[hidden] { display: none !important; }
 .panel-events .fx-sale-btns { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+
+/* ---------- Homes for sale: Listings / Market stats tabs ---------- */
+.hs-tabs { display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 12px; border-radius: 999px; background: #E2E8F0; }
+.hs-tab { border: 0; border-radius: 999px; padding: 7px 18px; background: none; font: inherit; font-weight: 700; font-size: 14.5px; color: #334155; cursor: pointer; }
+.hs-tab.is-on { background: #fff; color: #1D4ED8; box-shadow: 0 1px 3px rgba(15,23,42,.15); }
+.hs-tab:focus-visible { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.hs-dialog .hs-tabs + .hs-chips { margin-top: 0; }
+.st-sec { margin: 0 0 22px; }
+.st-sec h3 { font-family: var(--display); font-size: 19px; margin: 0 0 2px; color: var(--ink); }
+.st-note { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; }
+.st-wrap { overflow-x: auto; border-radius: 12px; box-shadow: 0 1px 3px rgba(15,23,42,.1); background: #fff; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.st-table th, .st-table td { padding: 10px 12px; text-align: right; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+.st-table thead th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: #64748B; background: #F1F5F9; white-space: normal; vertical-align: bottom; }
+.st-table th:first-child { text-align: left; }
+.st-table tbody tr:last-child td, .st-table tbody tr:last-child th { border-bottom: 0; }
+.st-table td:nth-child(3) { font-weight: 800; color: #0F172A; }
+.st-all, .st-all th { background: #F8FAFC; font-weight: 700; }
+.st-legend { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #334155; }
+.st-legend li::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+.st-bars { display: grid; gap: 8px; }
+.st-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: center; }
+.st-name { font-size: 14px; min-width: 0; }
+.st-bar { display: flex; height: 26px; border-radius: 7px; overflow: hidden; background: #E2E8F0; gap: 2px; }
+.st-bar span { flex: 1 1 0; min-width: 3px; display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; color: #fff; background: var(--c); }
+/* sequential (light to dark) for price and bedrooms; categories for home type */
+.st-seq [data-i="0"] { --c: #BFDBFE; color: #1E3A8A; } .st-seq [data-i="1"] { --c: #60A5FA; } .st-seq [data-i="2"] { --c: #2563EB; } .st-seq [data-i="3"] { --c: #1D4ED8; } .st-seq [data-i="4"] { --c: #1E3A8A; }
+.st-seq6 [data-i="0"] { --c: #CCFBF1; color: #134E4A; } .st-seq6 [data-i="1"] { --c: #99F6E4; color: #134E4A; } .st-seq6 [data-i="2"] { --c: #2DD4BF; color: #134E4A; } .st-seq6 [data-i="3"] { --c: #0D9488; } .st-seq6 [data-i="4"] { --c: #0F766E; } .st-seq6 [data-i="5"] { --c: #134E4A; }
+.st-cat [data-i="0"] { --c: #2563EB; } .st-cat [data-i="1"] { --c: #D97706; } .st-cat [data-i="2"] { --c: #059669; } .st-cat [data-i="3"] { --c: #9333EA; } .st-cat [data-i="4"] { --c: #DB2777; } .st-cat [data-i="5"] { --c: #64748B; }
+.st-legend [data-i] { color: #334155; }
+@media (max-width: 600px) { .st-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .st-table { font-size: 13.5px; } .st-table th, .st-table td { padding: 8px; } }

@@ -1217,7 +1217,7 @@
   });
 
   // ---------- Homes for sale (RentCast), shown inside the Open houses box ----------
-  var homesData = null, homesTown = null, homesShown = 30;
+  var homesData = null, homesTown = null, homesShown = 30, homesView = 'list';
   function myTowns() {
     return Array.prototype.map.call(document.querySelectorAll('#oh-list .oh-city'), function (e) { return (e.dataset.city || e.textContent).trim(); });
   }
@@ -1261,6 +1261,8 @@
       return;
     }
     $('hs-sub').textContent = all.length + ' homes within ' + (d.miles || 10) + ' miles' + (d.fetched_at ? ' · updated ' + agoText(d.fetched_at) : '');
+    box.appendChild(homesTabs());
+    if (homesView === 'stats') { drawHomeStats(box, all, d); return; }
     var towns = myTowns(), lower = towns.map(function (t) { return t.toLowerCase(); });
     var inMine = all.filter(function (h) { return lower.indexOf(String(h.city || '').toLowerCase()) >= 0; });
     var rows = homesTown === 'all' ? all : homesTown === 'mine' ? inMine
@@ -1311,6 +1313,126 @@
     }
     var note = document.createElement('p'); note.className = 'hs-note';
     note.textContent = 'Listings from RentCast' + (d.fetched_at ? ', updated ' + agoText(d.fetched_at) : '') + '. Tap a home for photos on Zillow. May differ from the MLS; check with the listing agent.';
+    box.appendChild(note);
+    box.appendChild(homesFoot());
+  }
+  // ---------- Market stats for homes for sale (worked out from the saved listings, no new searches) ----------
+  function homesTabs() {
+    var bar = document.createElement('div'); bar.className = 'hs-tabs'; bar.setAttribute('role', 'tablist');
+    [['list', 'Listings'], ['stats', 'Market stats']].forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'hs-tab' + (homesView === t[0] ? ' is-on' : '');
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(homesView === t[0])); b.textContent = t[1];
+      b.addEventListener('click', function () { homesView = t[0]; drawHomes(); $('hs-results').scrollTop = 0; });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
+  function median(a) {
+    a = a.filter(function (x) { return x != null && !isNaN(x); }).sort(function (x, y) { return x - y; });
+    if (!a.length) return null;
+    var m = Math.floor(a.length / 2);
+    return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+  function shortMoney(n) {
+    if (n == null) return '–';
+    return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K';
+  }
+  var BANDS = [['Under $750K', 0, 750e3], ['$750K–$1M', 750e3, 1e6], ['$1M–$1.5M', 1e6, 1.5e6], ['$1.5M–$2M', 1.5e6, 2e6], ['Over $2M', 2e6, Infinity]];
+  var BEDS = [['Studio', 0, 0], ['1 bed', 1, 1], ['2 beds', 2, 2], ['3 beds', 3, 3], ['4 beds', 4, 4], ['5+ beds', 5, 99]];
+  function homeType(t) {
+    t = String(t || '').toLowerCase();
+    return /single/.test(t) ? 'House' : /condo|apartment/.test(t) ? 'Condo' : /town/.test(t) ? 'Townhouse' : /multi/.test(t) ? 'Multi-family' : /manufact|mobile/.test(t) ? 'Mobile home' : t ? 'Other' : 'Not listed';
+  }
+  var TYPES = ['House', 'Condo', 'Townhouse', 'Multi-family', 'Mobile home', 'Other'];
+  function townStats(rows) {
+    var prices = rows.map(function (h) { return h.price; }).filter(function (x) { return x > 0; });
+    var ppsf = rows.filter(function (h) { return h.price > 0 && h.sqft > 0; }).map(function (h) { return h.price / h.sqft; });
+    var days = rows.map(function (h) { return h.days; }).filter(function (x) { return x != null; });
+    return {
+      n: rows.length,
+      med: median(prices), lo: prices.length ? Math.min.apply(null, prices) : null, hi: prices.length ? Math.max.apply(null, prices) : null,
+      ppsf: median(ppsf), days: median(days),
+      fresh: days.filter(function (x) { return x <= 7; }).length,
+      stale: days.length ? Math.round(100 * days.filter(function (x) { return x >= 60; }).length / days.length) : null,
+      bands: BANDS.map(function (b) { return rows.filter(function (h) { return h.price >= b[1] && h.price < b[2]; }).length; }),
+      beds: BEDS.map(function (b) { return rows.filter(function (h) { return h.beds != null && h.beds >= b[1] && h.beds <= b[2]; }).length; }),
+      types: TYPES.map(function (t) { return rows.filter(function (h) { return homeType(h.type) === t; }).length; })
+    };
+  }
+  function drawHomeStats(box, all, d) {
+    var groups = [];
+    myTowns().forEach(function (t) {
+      var rows = all.filter(function (h) { return String(h.city || '').toLowerCase() === t.toLowerCase(); });
+      if (rows.length) groups.push({ name: t, rows: rows, town: true });
+    });
+    groups.push({ name: 'All within ' + (d.miles || 10) + ' mi', rows: all });
+    groups.forEach(function (g) { g.s = townStats(g.rows); });
+
+    function nameCell(g) {
+      var th = document.createElement('th'); th.scope = 'row';
+      if (g.town) th.appendChild(townTag(g.name)); else th.textContent = g.name;
+      return th;
+    }
+    function section(title, note) {
+      var sec = document.createElement('section'); sec.className = 'st-sec';
+      sec.appendChild(Object.assign(document.createElement('h3'), { textContent: title }));
+      if (note) sec.appendChild(Object.assign(document.createElement('p'), { className: 'st-note', textContent: note }));
+      box.appendChild(sec); return sec;
+    }
+
+    // 1. Price and speed table
+    var sec = section('Price and speed', 'Asking prices of homes for sale now. Days on market counts from when each home was listed.');
+    var wrap = document.createElement('div'); wrap.className = 'st-wrap';
+    var tb = document.createElement('table'); tb.className = 'st-table';
+    var cols = ['Town', 'Homes', 'Median price', 'Price range', 'Median $/sq ft', 'Median days on market', 'New this week', 'Listed 60+ days'];
+    var thead = tb.createTHead().insertRow();
+    cols.forEach(function (c) { var th = document.createElement('th'); th.scope = 'col'; th.textContent = c; thead.appendChild(th); });
+    var tbody = tb.createTBody();
+    groups.forEach(function (g) {
+      var s = g.s, tr = tbody.insertRow(); if (!g.town) tr.className = 'st-all';
+      tr.appendChild(nameCell(g));
+      [String(s.n), shortMoney(s.med), s.lo == null ? '–' : s.lo === s.hi ? shortMoney(s.lo) : shortMoney(s.lo) + '–' + shortMoney(s.hi),
+        s.ppsf != null ? '$' + Math.round(s.ppsf).toLocaleString('en-US') : '–',
+        s.days != null ? Math.round(s.days) + (Math.round(s.days) === 1 ? ' day' : ' days') : '–',
+        String(s.fresh), s.stale != null ? s.stale + '%' : '–'].forEach(function (v) { tr.insertCell().textContent = v; });
+    });
+    wrap.appendChild(tb); sec.appendChild(wrap);
+
+    // 2-4. Stacked bars: price bands, beds, home type
+    function bars(title, note, labels, key, cls) {
+      var sec = section(title, note);
+      var legend = document.createElement('ul'); legend.className = 'st-legend ' + cls;
+      labels.forEach(function (l, i) {
+        if (!groups.some(function (g) { return g.s[key][i]; })) return;
+        var li = document.createElement('li'); li.dataset.i = i; li.textContent = l; legend.appendChild(li);
+      });
+      sec.appendChild(legend);
+      var list = document.createElement('div'); list.className = 'st-bars ' + cls;
+      groups.forEach(function (g) {
+        var row = document.createElement('div'); row.className = 'st-row' + (g.town ? '' : ' st-all');
+        var nm = document.createElement('div'); nm.className = 'st-name';
+        if (g.town) nm.appendChild(townTag(g.name)); else nm.textContent = g.name;
+        var bar = document.createElement('div'); bar.className = 'st-bar';
+        var total = g.s[key].reduce(function (a, b) { return a + b; }, 0) || 1;
+        var desc = [];
+        g.s[key].forEach(function (n, i) {
+          if (!n) return;
+          var seg = document.createElement('span'); seg.dataset.i = i;
+          seg.style.flexGrow = n; seg.title = labels[i] + ': ' + n + (n === 1 ? ' home' : ' homes');
+          if (n / total >= 0.08) seg.textContent = n;
+          bar.appendChild(seg); desc.push(labels[i] + ' ' + n);
+        });
+        bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', g.name + ': ' + desc.join(', '));
+        row.append(nm, bar); list.appendChild(row);
+      });
+      sec.appendChild(list);
+    }
+    bars('Price bands', 'How many homes are asking each price.', BANDS.map(function (b) { return b[0]; }), 'bands', 'st-seq');
+    bars('Bedrooms', null, BEDS.map(function (b) { return b[0]; }), 'beds', 'st-seq6');
+    bars('Home type', null, TYPES, 'types', 'st-cat');
+
+    var note = document.createElement('p'); note.className = 'hs-note';
+    note.textContent = 'Worked out from ' + all.length + ' RentCast listings' + (d.fetched_at ? ', updated ' + agoText(d.fetched_at) : '') + '. Asking prices, not sale prices.';
     box.appendChild(note);
     box.appendChild(homesFoot());
   }
