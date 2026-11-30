@@ -1823,3 +1823,14 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .oh-hv { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: #ECFDF5; vertical-align: 1px; font-style: normal; }
 .oh-hv.down { background: #FEF2F2; }
 .oh-stats.is-empty .oh-hv { margin-left: 6px; }
+/* Find a doctor: button in the wellness column, form in the big window */
+.fx-doc, .fx-dialog.fx-doc .fx-head { --fx-grad: linear-gradient(100deg, #1D4ED8, #0E7490); --fx-shadow: rgba(29,78,216,.28); }
+.wd-find-btn { margin: 0; justify-content: flex-start; padding: 0 16px; min-height: 56px; }
+.fx-dialog.fx-doc { width: min(720px, calc(100vw - 24px)); }
+.fx-body .wd-find-full { border: 0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.1); }
+.fx-body .wd-find-full .wdf-form { padding: 18px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fx-body .wd-find-full .doc-qwrap { grid-column: 1 / -1; }
+.fx-body .wd-find-full .doc-check { align-self: center; }
+.fx-body .wd-find-full button[type=submit] { justify-self: end; min-width: 140px; }
+@media (max-width: 600px) { .fx-body .wd-find-full .wdf-form { grid-template-columns: minmax(0, 1fr); } .fx-body .wd-find-full button[type=submit] { justify-self: stretch; } }
+.fx-body .wd-find-full .wdf-form button[type=submit] { grid-column: 1 / -1; justify-self: end !important; margin: 0 !important; }

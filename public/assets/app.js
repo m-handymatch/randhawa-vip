@@ -953,8 +953,8 @@
   // "Find a doctor" card at the start of the wellness box. Looks like the Find a doctor panel;
   // Search opens the results on /doctors.html in a new tab.
   var findFilters = null;
-  function findDoctorCard() {
-    var c = document.createElement('section'); c.className = 'wd-sec wd-find';
+  function findDoctorForm() {
+    var c = document.createElement('section'); c.className = 'wd-sec wd-find wd-find-full';
     c.innerHTML =
       '<header class="wdf-head"><h2><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg></span>Find a doctor</h2>' +
       '<p class="note">Doctors near you, with their medical groups, hospitals and insurance networks.</p></header>' +
@@ -986,8 +986,23 @@
       if (f.medicare.checked) p.set('medicare', '1');
       var q = p.toString();
       window.open('/doctors.html' + (q ? '?' + q : ''), '_blank', 'noopener');
+      closeFx();
     });
     return c;
+  }
+  // The wellness column shows a button; the search form opens in the big focused window.
+  function findDoctorCard() {
+    var b = document.createElement('button'); b.type = 'button';
+    b.className = 'hs-toggle fx-toggle fx-doc wd-find-btn';
+    b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-controls', 'fx-dialog');
+    b.innerHTML = '<span class="hs-ico" aria-hidden="true">\uD83E\uDE7A</span><span class="hs-lines"><span class="hs-l1">Find a doctor</span><span class="hs-l2">Click to search</span></span>';
+    b.addEventListener('click', function () {
+      var form = findDoctorForm();
+      form.querySelector('.wdf-head').remove();
+      openFx({ key: 'doc', icon: '\uD83E\uDE7A', title: 'Find a doctor', sub: 'Doctors near you, with their medical groups, hospitals and insurance networks. Results open in a new tab.', before: [form] });
+      setTimeout(function () { form.querySelector('input[name=q]').focus(); }, 50);
+    });
+    return b;
   }
   // The five set health topics, in order, each with trusted places to read more (government health sites).
   var WD_TOPICS = [
