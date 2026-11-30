@@ -191,6 +191,8 @@ Sitemap: ${ORIGIN}/sitemap.xml
 export async function handleTown(request, env, ctx, url) {
   const p = url.pathname;
   let kind = null;
+  // Preview copies (*.workers.dev) stay out of search engines.
+  if (p === '/robots.txt' && url.hostname.endsWith('.workers.dev')) return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
   if (p === '/robots.txt') return new Response(ROBOTS, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400' } });
   if (p === '/sitemap.xml') kind = 'sitemap';
   else if (p === '/towns' || p === '/towns/') kind = 'index';
