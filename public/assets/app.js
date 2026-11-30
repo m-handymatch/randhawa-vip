@@ -864,6 +864,26 @@
       if (d.writing && !retry) setTimeout(function () { loadWellness(true); }, 20000);
     }).catch(function () { $('wd-wait').textContent = 'Couldn\u2019t load today\u2019s digest. Try again later.'; });
   }
+  // Small search card inside the wellness box; runs the search in the Find a doctor section below
+  function findDoctorCard() {
+    var c = document.createElement('section'); c.className = 'wd-sec wd-find';
+    var h = document.createElement('h4'); h.textContent = 'Find a doctor';
+    var p = document.createElement('p'); p.textContent = 'Search doctors near you by name, specialty or medical group.';
+    var f = document.createElement('form'); f.className = 'wd-find-form'; f.setAttribute('role', 'search');
+    var i = document.createElement('input'); i.type = 'search'; i.placeholder = 'e.g. Cardiology or Sutter'; i.setAttribute('aria-label', 'Search doctors');
+    var b = document.createElement('button'); b.type = 'submit'; b.className = 'btn btn-small'; b.textContent = 'Search';
+    f.append(i, b);
+    function go(q) { if (window.RV && RV.findDoctor) RV.findDoctor(q); else { var d = $('doctors'); if (d) d.scrollIntoView({ behavior: 'smooth' }); } }
+    f.addEventListener('submit', function (e) { e.preventDefault(); go(i.value.trim()); });
+    var chips = document.createElement('p'); chips.className = 'wd-links wd-find-chips';
+    ['Family Practice', 'Internal Medicine', 'Cardiology', 'Dermatology', 'Pediatric Medicine'].forEach(function (t) {
+      var a = document.createElement('button'); a.type = 'button'; a.textContent = t.replace(' Medicine', '').replace('Family Practice', 'Family doctor');
+      a.addEventListener('click', function () { go(t); });
+      chips.appendChild(a);
+    });
+    c.append(h, p, f, chips);
+    return c;
+  }
   function drawWellness(dg, day) {
     var refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
     if (dg.intro) $('wd-lead').textContent = dg.intro;
@@ -887,8 +907,14 @@
     // Five topics: two wide cards on top, three below, with the lead topic at the bottom right,
     // so the grid never leaves an empty corner. (Four topics: two even rows.)
     var n = box.children.length;
+    if (n === 5) {
+      // Five topics: the lead topic moves to the bottom right and a "Find a doctor" card
+      // takes its place, making an even grid of six.
+      box.appendChild(box.firstElementChild);
+      box.insertBefore(findDoctorCard(), box.firstElementChild);
+      n = 6;
+    }
     box.setAttribute('data-count', String(n));
-    if (n === 5) box.appendChild(box.firstElementChild);
     $('wd').hidden = false; $('wd-wait').hidden = true;
   }
   document.addEventListener('rv:area-changed', function () { loadWellness(false); });

@@ -531,6 +531,14 @@
   $('doc-view').addEventListener('click', function (e) { if (e.target === this) closeDialog(this); });
 
   function start() { filtersFor = null; search(true); }
+  // Used by the "Find a doctor" card in the wellness box
+  RV.findDoctor = function (text) {
+    $('doc-field').value = 'any'; setField();
+    $('doc-q').value = text || '';
+    $('doc-spec').value = '';
+    search(true);
+    $('doctors').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   document.addEventListener('rv:area-changed', start);
   document.addEventListener('rv:signed-out', function () { $('doc-list').innerHTML = ''; $('doc-count').textContent = ''; filtersFor = null; });
   if (state.user && state.profile) start(); // otherwise rv:area-changed fires once the profile loads
