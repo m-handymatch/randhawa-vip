@@ -77,7 +77,7 @@ async function write(db: SupabaseClient, day: string, apiKey: string): Promise<D
     method: "POST",
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, max_tokens: 3000, system: SYSTEM,
+      model: MODEL, max_tokens: 8000, system: SYSTEM,
       messages: [{ role: "user", content: "Today's headlines:\n" + list.map((r) => `${r.n}. ${r.title} (${r.source})`).join("\n") }],
     }),
     signal: AbortSignal.timeout(60000),
