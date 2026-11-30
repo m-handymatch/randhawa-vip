@@ -7,6 +7,14 @@
   var $ = function (id) { return document.getElementById(id); };
   var state = { user: null, profile: null, places: [] };
 
+  // A refresh opens the page the way it looks right after signing in: at the top.
+  // Plain section links (#forum, #doctors) are dropped; shared sale links (#sale-…)
+  // and sign-in links (#access_token=…) are kept for the code that reads them.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  if (/^#[A-Za-z][\w-]*$/.test(location.hash) && !/^#sale-/i.test(location.hash)) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
   // Report sign-in events to the access log (the Worker adds IP address and location).
   function track(event, fields, token) {
     try {
@@ -1480,7 +1488,9 @@
     // Supabase can report the same session twice on load (SIGNED_IN, then
     // INITIAL_SESSION); only redraw when the signed-in person actually changes.
     if (id === lastUserId) return;
+    var first = lastUserId === undefined;
     lastUserId = id;
     render(session);
+    if (first && !/^#sale-/i.test(location.hash)) window.scrollTo(0, 0);
   });
 })();
