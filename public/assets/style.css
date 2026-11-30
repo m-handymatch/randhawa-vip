@@ -663,11 +663,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 
 .auth-card { padding: 0; overflow: hidden; border-radius: 20px; }
 @media (min-width: 861px) {
-  /* Side by side: the sign-in box starts level with the first feature card (Local news). */
-  .welcome-grid { grid-template-rows: auto auto auto 1fr; row-gap: 0; }
+    /* Side by side: the box's top lines up with "Hello, neighbor." and its bottom
+     with the last feature card; the feature cards spread out to fill the height. */
+  .welcome-grid { grid-template-rows: auto auto auto 1fr; row-gap: 0; align-items: stretch; }
   .welcome-copy { display: contents; }
-  .welcome-copy > * { grid-column: 1; }
-  .welcome-grid > .auth-card { grid-column: 2; grid-row: 4; margin-top: 28px; }
+  .welcome-copy > * { grid-column: 1; align-self: start; }
+  .welcome-copy > .feats { grid-row: 4; align-self: stretch; align-content: space-between; }
+  .welcome-grid > .auth-card { grid-column: 2; grid-row: 1 / 5; margin-top: 0; display: flex; flex-direction: column; }
 }
 .auth-card > div[id$="-panel"] { padding: 22px 26px 24px; }
 .auth-card h2 { font-size: 26px; }
@@ -1910,13 +1912,12 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 
 /* Sign-in / join card: colored top that changes with the tab */
 .auth-card { border: 0; box-shadow: 0 18px 40px rgba(20,40,75,.14), 0 2px 0 rgba(20,40,75,.05); }
-.auth-tabs { padding: 14px 18px 14px; gap: 6px; background: linear-gradient(120deg, #1E6B47, #1F8A84); transition: background .3s ease; }
-.auth-card:has(#signup-panel:not([hidden])) .auth-tabs { background: linear-gradient(120deg, #E0892B, #E2557A); }
+.auth-tabs { padding: 14px 18px 14px; gap: 6px; background: linear-gradient(120deg, #E0892B, #E2557A); }
 .auth-tab { border: 0; border-radius: 999px; color: rgba(255,255,255,.88); padding: 10px; }
 .auth-tab:hover { color: #fff; background: rgba(255,255,255,.12); }
 .auth-tab.is-on { background: #fff; color: var(--ink); box-shadow: 0 3px 10px rgba(0,0,0,.15); }
 .auth-tab:focus-visible { outline-color: #fff; outline-offset: 2px; }
-.auth-eyebrow { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: var(--teal); letter-spacing: .01em; }
+.auth-eyebrow { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #C2571F; letter-spacing: .01em; }
 #signup-panel .auth-eyebrow { color: #C2571F; }
 .join-perks { list-style: none; margin: 12px 0 4px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .join-perks li { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; padding: 8px 10px; border-radius: 12px; }
@@ -1925,6 +1926,9 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .join-perks li:nth-child(2) { background: #FFEFF3; }
 .join-perks li:nth-child(3) { background: #FFF3DE; }
 .join-perks li:nth-child(4) { background: #F1ECFA; }
-.btn-join { background: linear-gradient(120deg, #E0892B, #E2557A); border-color: transparent; box-shadow: 0 3px 0 #B23E5E; }
-.btn-join:hover { background: linear-gradient(120deg, #CF7A1E, #CF4469); }
+#signin-form .btn, #forgot-form .btn, .btn-join { background: linear-gradient(120deg, #E0892B, #E2557A); border-color: transparent; box-shadow: 0 3px 0 #B23E5E; }
+#signin-form .btn:hover, #forgot-form .btn:hover, .btn-join:hover { background: linear-gradient(120deg, #CF7A1E, #CF4469); }
 @media (prefers-reduced-motion: reduce) { .feats li, .auth-tabs { transition: none; } .feats li:hover { transform: none; } }
+
+/* An empty hint under a field shouldn't leave a gap. */
+#signup-form .hint:empty { display: none; }
