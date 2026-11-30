@@ -401,9 +401,9 @@
         li.appendChild(el('p', 'admin-body', (it.body || '').slice(0, 240)));
         if (it.reason) li.appendChild(el('p', 'muted small', 'Reason: ' + it.reason));
         var row = el('div', 'post-actions');
-        var table = it.kind === 'post' ? 'posts' : it.kind === 'reply' ? 'replies' : 'member_sites';
+        var table = it.kind === 'post' ? 'posts' : it.kind === 'reply' ? 'replies' : it.kind === 'review' ? 'doctor_reviews' : 'member_sites';
         var key = it.kind === 'page' ? 'slug' : 'id';
-        var col = it.kind === 'post' ? 'post_id' : it.kind === 'reply' ? 'reply_id' : 'site_slug';
+        var col = it.kind === 'post' ? 'post_id' : it.kind === 'reply' ? 'reply_id' : it.kind === 'review' ? 'review_id' : 'site_slug';
         function resolve() { return db.from('reports').update({ resolved: true }).eq(col, it.target_id).then(loadReports); }
         var keep = el('button', 'act', 'Keep it'); keep.type = 'button';
         keep.addEventListener('click', function () {

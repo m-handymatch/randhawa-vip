@@ -95,6 +95,140 @@
     }
   }
 
+  // ---------- Member ratings ----------
+  var RATING = { average: 'Average', good: 'Good', excellent: 'Excellent' };
+  var SCORE = { average: 1, good: 2, excellent: 3 };
+  function overall(r) {
+    if (!r || !r.count) return null;
+    var avg = (r.average * 1 + r.good * 2 + r.excellent * 3) / r.count;
+    return avg >= 2.5 ? 'excellent' : avg >= 1.5 ? 'good' : 'average';
+  }
+  function ratingChip(r) {
+    var o = overall(r); if (!o) return null;
+    var c = el('span', 'doc-chip rate-' + o, '★ ' + RATING[o] + ' · ' + r.count + (r.count === 1 ? ' review' : ' reviews'));
+    c.title = 'Members rated: ' + ['excellent', 'good', 'average'].map(function (k) { return RATING[k] + ' ' + r[k]; }).join(', ');
+    return c;
+  }
+  function when(iso) { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+  function drawReviews(box, npi, onChange) {
+    box.innerHTML = '';
+    box.appendChild(el('p', 'dv-small', 'Loading reviews…'));
+    db.from('doctor_reviews').select('id, author_id, author_name, rating, body, created_at, edited_at, is_hidden').eq('npi', npi).order('created_at', { ascending: false }).then(function (r) {
+      box.innerHTML = '';
+      var rows = (r.data || []).filter(function (x) { return !x.is_hidden || x.author_id === state.user.id; });
+      var mine = rows.filter(function (x) { return x.author_id === state.user.id; })[0];
+      var others = rows.filter(function (x) { return x !== mine; });
+
+      // Summary bars
+      var counts = { excellent: 0, good: 0, average: 0 };
+      rows.forEach(function (x) { if (!x.is_hidden) counts[x.rating]++; });
+      var total = counts.excellent + counts.good + counts.average;
+      if (total) {
+        var sum = el('div', 'rv-sum');
+        var o = overall({ count: total, excellent: counts.excellent, good: counts.good, average: counts.average });
+        sum.appendChild(el('p', 'rv-overall rate-' + o, '★ ' + RATING[o] + ' overall · ' + total + (total === 1 ? ' review' : ' reviews')));
+        ['excellent', 'good', 'average'].forEach(function (k) {
+          var row = el('div', 'rv-bar');
+          row.appendChild(el('span', 'rv-bar-k', RATING[k]));
+          var track = el('span', 'rv-track'); var fill = el('span', 'rv-fill rate-' + k); fill.style.width = (100 * counts[k] / total) + '%'; track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el('span', 'rv-bar-n', String(counts[k])));
+          sum.appendChild(row);
+        });
+        box.appendChild(sum);
+      } else {
+        box.appendChild(el('p', 'dv-small', 'No reviews yet. Have you seen this doctor? Be the first to rate them.'));
+      }
+
+      // Your review: form, or your posted review with Edit / Delete
+      if (mine) box.appendChild(reviewItem(mine, true, function () { box.replaceChild(reviewForm(npi, mine, done), box.querySelector('.rv-item.mine')); }));
+      else box.appendChild(reviewForm(npi, null, done));
+      function done() { drawReviews(box, npi, onChange); if (onChange) onChange(); }
+
+      if (others.length) {
+        var list = el('ul', 'rv-list');
+        others.forEach(function (x) { list.appendChild(reviewItem(x, false)); });
+        box.appendChild(list);
+      }
+    });
+  }
+
+  function reviewItem(x, own, onEdit) {
+    var li = el(own ? 'div' : 'li', 'rv-item' + (own ? ' mine' : ''));
+    var head = el('div', 'rv-head');
+    head.appendChild(el('span', 'rv-pill rate-' + x.rating, RATING[x.rating]));
+    head.appendChild(el('strong', null, own ? 'Your review' : x.author_name || 'Neighbor'));
+    head.appendChild(el('span', 'rv-date', when(x.created_at) + (x.edited_at ? ' · edited' : '')));
+    li.appendChild(head);
+    if (x.body) li.appendChild(el('p', 'rv-body', x.body));
+    if (own && x.is_hidden) li.appendChild(el('p', 'dv-small', 'Hidden by a moderator, so only you can see it.'));
+    var acts = el('div', 'rv-acts');
+    if (own) {
+      var ed = el('button', 'act', 'Edit'); ed.type = 'button'; ed.addEventListener('click', onEdit); acts.appendChild(ed);
+      var del = el('button', 'act', 'Delete'); del.type = 'button';
+      del.addEventListener('click', function () {
+        if (!confirm('Delete your review?')) return;
+        db.from('doctor_reviews').delete().eq('id', x.id).then(function (r) { if (!r.error) { var box = li.closest('.rv-box'); drawReviews(box, box.dataset.npi, box._onChange); } });
+      });
+      acts.appendChild(del);
+    } else {
+      var rep = el('button', 'act', 'Report'); rep.type = 'button';
+      rep.addEventListener('click', function () {
+        var reason = prompt('What’s wrong with this review? (optional)') ;
+        if (reason === null) return;
+        db.from('reports').insert({ review_id: x.id, reason: (reason || '').slice(0, 500) }).then(function (r) {
+          rep.textContent = r.error && !/duplicate/i.test(r.error.message || '') ? 'Couldn’t report' : 'Reported'; rep.disabled = true;
+        });
+      });
+      acts.appendChild(rep);
+    }
+    li.appendChild(acts);
+    return li;
+  }
+
+  function reviewForm(npi, existing, done) {
+    var f = el('form', 'rv-form');
+    f.appendChild(el('p', 'rv-form-title', existing ? 'Edit your review' : 'Rate this doctor'));
+    var picks = el('div', 'rv-picks'); picks.setAttribute('role', 'radiogroup'); picks.setAttribute('aria-label', 'Your rating');
+    var chosen = existing ? existing.rating : null;
+    ['average', 'good', 'excellent'].forEach(function (k) {
+      var b = el('button', 'rv-pick rate-' + k, RATING[k]); b.type = 'button'; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', String(chosen === k));
+      b.addEventListener('click', function () {
+        chosen = k;
+        Array.prototype.forEach.call(picks.children, function (c) { c.setAttribute('aria-checked', String(c === b)); });
+      });
+      picks.appendChild(b);
+    });
+    f.appendChild(picks);
+    var ta = el('textarea'); ta.maxLength = 1000; ta.rows = 3; ta.placeholder = 'What was your visit like? (optional)';
+    ta.setAttribute('aria-label', 'Your review'); ta.value = existing && existing.body || '';
+    f.appendChild(ta);
+    f.appendChild(el('p', 'dv-small', 'Share your experience with the doctor and office. Please leave out health details and anyone’s private information. Your display name is shown with your review.'));
+    var row = el('div', 'rv-form-row');
+    var save = el('button', 'btn btn-small', existing ? 'Save changes' : 'Post review'); save.type = 'submit';
+    row.appendChild(save);
+    if (existing) { var cancel = el('button', 'btn btn-small btn-quiet', 'Cancel'); cancel.type = 'button'; cancel.addEventListener('click', done); row.appendChild(cancel); }
+    var msg = el('span', 'hint'); msg.setAttribute('aria-live', 'polite'); row.appendChild(msg);
+    f.appendChild(row);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!chosen) { msg.textContent = 'Pick Average, Good or Excellent.'; msg.className = 'hint bad'; return; }
+      save.disabled = true; msg.textContent = 'Saving…'; msg.className = 'hint';
+      var body = ta.value.trim() || null;
+      var op = existing
+        ? db.from('doctor_reviews').update({ rating: chosen, body: body }).eq('id', existing.id)
+        : db.from('doctor_reviews').insert({ npi: npi, rating: chosen, body: body });
+      op.then(function (r) {
+        save.disabled = false;
+        if (r.error) { msg.textContent = /duplicate/i.test(r.error.message || '') ? 'You’ve already reviewed this doctor.' : 'Couldn’t save. Please try again.'; msg.className = 'hint bad'; return; }
+        done();
+      });
+    });
+    return f;
+  }
+
   // ---------- Results ----------
   function card(d) {
     var li = el('li');
@@ -118,6 +252,7 @@
     if (l.medicare) chips.appendChild(el('span', 'doc-chip mc', 'Takes Medicare rate'));
     if (d.telehealth) chips.appendChild(el('span', 'doc-chip tele', 'Telehealth'));
     var npc = npChip(d.networks); if (npc) chips.insertBefore(npc, chips.firstChild);
+    var rc = ratingChip(d.rating); if (rc) chips.insertBefore(rc, chips.firstChild);
     (d.networks || []).filter(function (n) { return n.in_network; }).forEach(function (n) { chips.appendChild(el('span', 'doc-chip net', n.payer)); });
     if (chips.childNodes.length) main.appendChild(chips);
     b.appendChild(av); b.appendChild(main);
@@ -259,6 +394,19 @@
         drawNP(res.data.networks, false);
         if (cards[npi]) { var dd = Object.assign({}, d, { networks: res.data.networks }); var fresh = card(dd); cards[npi].parentNode && cards[npi].parentNode.replaceChild(fresh, cards[npi]); }
       });
+
+      // Member reviews
+      var s5 = section('Member reviews');
+      var rbox = el('div', 'rv-box'); rbox.dataset.npi = npi;
+      rbox._onChange = function () {
+        // refresh this doctor's card so its rating badge updates
+        db.rpc('doctor_detail', { p_npi: npi, p_zip: zip() }).then(function (rr) {
+          if (rr.data && cards[npi] && cards[npi].parentNode) { var fresh = card(rr.data); cards[npi].parentNode.replaceChild(fresh, cards[npi]); }
+        });
+      };
+      s5.appendChild(rbox);
+      body.appendChild(s5);
+      drawReviews(rbox, npi, rbox._onChange);
 
       // Background
       var s4 = section('Background');
