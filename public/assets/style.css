@@ -661,12 +661,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .feats li:nth-child(3) .feat-icon { background: #6B4FA0; }
 .feat-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-.auth-card { padding: 0; overflow: hidden; border-radius: 20px; border-top: 5px solid var(--leaf); }
+.auth-card { padding: 0; overflow: hidden; border-radius: 20px; }
 .auth-card > div[id$="-panel"] { padding: 22px 26px 24px; }
 .auth-card h2 { font-size: 26px; }
-.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #F3F7F4; border-bottom: 1px solid var(--line); }
-.auth-tab { border: 0; background: transparent; padding: 14px 10px; font: 700 16px var(--body); color: var(--ink-soft); cursor: pointer; border-bottom: 3px solid transparent; }
-.auth-tab.is-on { background: #fff; color: var(--ink); border-bottom-color: var(--forest); }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 12px 26px 0; background: #fff; }
+.auth-tab { border: 0; background: transparent; padding: 12px 10px 10px; font: 700 16px var(--body); color: var(--ink-soft); cursor: pointer; border-bottom: 3px solid var(--line); text-align: center; }
+.auth-tab:hover { color: var(--ink); }
+.auth-tab.is-on { color: var(--ink); border-bottom-color: var(--forest); }
 .auth-tab:focus-visible { outline: 3px solid var(--marigold); outline-offset: -3px; }
 @media (max-width: 860px) {
   .welcome-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
