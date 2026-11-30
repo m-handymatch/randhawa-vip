@@ -1834,3 +1834,15 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .fx-body .wd-find-full button[type=submit] { justify-self: end; min-width: 140px; }
 @media (max-width: 600px) { .fx-body .wd-find-full .wdf-form { grid-template-columns: minmax(0, 1fr); } .fx-body .wd-find-full button[type=submit] { justify-self: stretch; } }
 .fx-body .wd-find-full .wdf-form button[type=submit] { grid-column: 1 / -1; justify-self: end !important; margin: 0 !important; }
+/* Wellness column: no inner pink box, same spacing as Open houses */
+.panels > .panel-health .wd { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
+.panels > .panel-health .panel-body { background: #fff; }
+.panels .wd-find-btn { width: 100%; }
+/* Homes for sale button: gentle pulsing glow to draw the eye */
+@keyframes hs-blink { 0%, 100% { box-shadow: 0 4px 12px rgba(29,78,216,.25); filter: brightness(1); } 50% { box-shadow: 0 0 0 4px rgba(56,189,248,.45), 0 6px 20px rgba(29,78,216,.45); filter: brightness(1.15); } }
+#hs-toggle { animation: hs-blink 1.6s ease-in-out infinite; }
+#hs-toggle:hover, #hs-toggle:focus-visible { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { #hs-toggle { animation: none; } }
+.panels .panel-head { min-height: 86px; box-sizing: border-box; }
+.panels > .panel-health .panel-body { padding: 4px 16px 16px 20px; }
+.panels .wd-sections { margin-top: 0; }
