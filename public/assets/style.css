@@ -1853,3 +1853,5 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 }
 #hs-toggle { animation: hs-blink2 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #hs-toggle { animation: none; } }
+/* room for the glow so it isn't cut off at the top of the box (same spacing on both columns) */
+.panels .panel-homes .panel-body, .panels > .panel-health .panel-body { padding-top: 14px; }
