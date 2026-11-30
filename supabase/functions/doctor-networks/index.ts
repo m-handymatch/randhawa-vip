@@ -25,17 +25,21 @@ async function fhir(u: string, ms = 25_000) {
 
 const tidy = (s: string) => s.replace(/_/g, ' ').replace(/\s+/g, ' ').replace(/\bCN\b$/, '').trim();
 
+// Plan-Net "newpatients" extension: newpt (taking new patients), existptonly / existptfam
+// (existing patients or their families only), nopt (not taking patients).
+// If any listing says new patients are welcome, the doctor is taking new patients.
 function accepting(roles: any[]): string | null {
-  let yes = false, no = false;
+  let yes = false, existing = false, no = false;
   for (const r of roles) for (const e of r.extension || []) {
     if (!String(e.url).endsWith('/newpatients')) continue;
     for (const x of e.extension || []) {
       const code = x.valueCodeableConcept?.coding?.[0]?.code;
-      if (code === 'newpt' || code === 'existptonly' || code === 'existptfam') yes = yes || code === 'newpt';
-      if (code === 'nopt') no = true;
+      if (code === 'newpt') yes = true;
+      else if (code === 'existptonly' || code === 'existptfam') existing = true;
+      else if (code === 'nopt') no = true;
     }
   }
-  return yes ? 'Accepting new patients' : no ? 'Not accepting new patients' : null;
+  return yes ? 'Taking new patients' : existing ? 'Existing patients only' : no ? 'Not taking new patients' : null;
 }
 
 async function kaiser(npi: string): Promise<Result> {

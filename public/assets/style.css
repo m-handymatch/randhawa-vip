@@ -1483,3 +1483,12 @@ form.doc-search { flex-direction: row; margin-top: -16px; gap: 8px; }
 .doc-search .doc-qwrap input[type=search] { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; height: 36px; min-height: 36px; }
 .doc-search .doc-qwrap input[type=search]:focus { box-shadow: none; }
 @media (max-width: 700px) { .doc-qwrap { flex-basis: 100%; } .doc-search .doc-qwrap select { max-width: none; width: auto; padding: 0 6px 0 12px; } }
+/* New-patient status */
+.doc-chip.np-yes { background: #DCFCE7; color: #14532D; font-weight: 700; }
+.doc-chip.np-existing { background: #FEF3C7; color: #92400E; }
+.doc-chip.np-no { background: #F1F5F9; color: #475569; }
+.dv-np { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+.dv-np.np-yes { background: #DCFCE7; color: #14532D; }
+.dv-np.np-existing { background: #FEF3C7; color: #92400E; }
+.dv-np.np-no { background: #F1F5F9; color: #334155; }
+.dv-np.np-unknown { background: #F8FAFC; color: #475569; font-weight: 600; font-size: 14px; border: 1px dashed #CBD5E1; }

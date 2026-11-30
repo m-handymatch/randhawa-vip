@@ -59,6 +59,42 @@
     if (f.list) input.setAttribute('list', f.list); else input.removeAttribute('list');
   }
 
+  // New-patient status, from whichever insurer directory lists it (Medicare's data doesn't say)
+  function newPatients(nets) {
+    var best = null, rank = { yes: 3, existing: 2, no: 1 };
+    (nets || []).forEach(function (n) {
+      var a = n.accepting || '', st = /^(Taking|Accepting) new/i.test(a) ? 'yes' : /existing/i.test(a) ? 'existing' : /^Not/i.test(a) ? 'no' : null;
+      if (st && (!best || rank[st] > rank[best.state])) best = { state: st, payer: n.payer };
+    });
+    return best;
+  }
+  var NP_TEXT = { yes: '✓ Taking new patients', existing: 'Existing patients only', no: 'Not taking new patients' };
+  function npChip(nets) { var np = newPatients(nets); if (!np) return null; var c = el('span', 'doc-chip np-' + np.state, NP_TEXT[np.state]); c.title = 'Per ' + np.payer + '’s provider directory'; return c; }
+
+  // Look up insurer networks for the doctors on screen in the background (two at a time),
+  // so cards can show networks and new-patient status without opening each doctor.
+  var lookQueue = [], looking = 0, cards = {};
+  function queueLookups(rows) {
+    rows.forEach(function (d) { if (!(d.networks || []).length) lookQueue.push(d); });
+    pump();
+  }
+  function pump() {
+    while (looking < 2 && lookQueue.length) {
+      var d = lookQueue.shift(); looking++;
+      (function (d, tok) {
+        db.functions.invoke('doctor-networks', { body: { npi: d.npi } }).then(function (res) {
+          looking--;
+          if (tok === q.token && res.data && res.data.networks && cards[d.npi]) {
+            d.networks = res.data.networks;
+            var old = cards[d.npi], fresh = card(d);
+            if (old.parentNode) old.parentNode.replaceChild(fresh, old);
+          }
+          pump();
+        }, function () { looking--; pump(); });
+      })(d, q.token);
+    }
+  }
+
   // ---------- Results ----------
   function card(d) {
     var li = el('li');
@@ -81,10 +117,12 @@
     if (hs.length > 2) chips.appendChild(el('span', 'doc-chip more', '+' + (hs.length - 2) + ' more'));
     if (l.medicare) chips.appendChild(el('span', 'doc-chip mc', 'Takes Medicare rate'));
     if (d.telehealth) chips.appendChild(el('span', 'doc-chip tele', 'Telehealth'));
+    var npc = npChip(d.networks); if (npc) chips.insertBefore(npc, chips.firstChild);
     (d.networks || []).filter(function (n) { return n.in_network; }).forEach(function (n) { chips.appendChild(el('span', 'doc-chip net', n.payer)); });
     if (chips.childNodes.length) main.appendChild(chips);
     b.appendChild(av); b.appendChild(main);
     li.appendChild(b);
+    cards[d.npi] = li;
     return li;
   }
 
@@ -107,8 +145,9 @@
       q.busy = false; $('doc-more').disabled = false;
       if (r.error) { $('doc-count').textContent = 'Couldn’t search right now. Please try again.'; return; }
       var res = r.data || {}, rows = res.results || [], ul = $('doc-list');
-      if (reset) { ul.innerHTML = ''; $('doc-body').scrollTop = 0; }
+      if (reset) { ul.innerHTML = ''; $('doc-body').scrollTop = 0; lookQueue = []; cards = {}; }
       rows.forEach(function (d) { ul.appendChild(card(d)); });
+      queueLookups(rows);
       q.total = res.total || 0; q.offset += rows.length;
       $('doc-count').textContent = q.total
         ? q.total.toLocaleString() + (q.total === 1 ? ' doctor' : ' doctors') + ' within ' + res.miles + ' miles of ' + res.zip + (q.offset < q.total ? ' · showing ' + q.offset : '')
@@ -131,7 +170,8 @@
       if (!n) row.appendChild(el('span', 'dv-net-state', loading ? 'Checking…' : 'Couldn’t check right now'));
       else if (!n.in_network) row.appendChild(el('span', 'dv-net-state', 'Not listed in this plan’s directory'));
       else {
-        row.appendChild(el('span', 'dv-net-state', 'In network' + (n.accepting ? ' · ' + n.accepting : '')));
+        var npx = newPatients([n]);
+        row.appendChild(el('span', 'dv-net-state', 'In network' + (npx ? ' · ' + NP_TEXT[npx.state].replace('✓ ', '') : '')));
         if (n.networks && n.networks.length) {
           var tags = el('span', 'dv-net-tags');
           n.networks.forEach(function (x) { tags.appendChild(el('span', 'dv-tag', x)); });
@@ -155,6 +195,16 @@
       $('dv-title').textContent = nameLine(d);
       $('dv-spec').textContent = [d.specialty].concat(d.other_specialties || []).filter(Boolean).join(' · ');
 
+      var np = el('p', 'dv-np');
+      function drawNP(nets, loading) {
+        var x = newPatients(nets);
+        np.className = 'dv-np ' + (x ? 'np-' + x.state : 'np-unknown');
+        np.textContent = x ? NP_TEXT[x.state] + ' · per ' + x.payer + '’s directory'
+          : loading ? 'Checking whether they’re taking new patients…'
+          : 'New patients: not listed in the insurer directories we check. Call the office to ask.';
+      }
+      drawNP(d.networks, true);
+      body.appendChild(np);
       var badges = el('div', 'dv-badges');
       if (d.location && d.location.medicare) badges.appendChild(el('span', 'doc-chip mc', 'Takes Medicare rate'));
       if (d.telehealth) badges.appendChild(el('span', 'doc-chip tele', 'Offers telehealth'));
@@ -204,8 +254,10 @@
       body.appendChild(s3);
       drawNetworks(nets, d.networks, [], true);
       db.functions.invoke('doctor-networks', { body: { npi: npi } }).then(function (res) {
-        if (res.error || !res.data) { drawNetworks(nets, d.networks, [], false); return; }
+        if (res.error || !res.data) { drawNetworks(nets, d.networks, [], false); drawNP(d.networks, false); return; }
         drawNetworks(nets, res.data.networks, res.data.errors, false);
+        drawNP(res.data.networks, false);
+        if (cards[npi]) { var dd = Object.assign({}, d, { networks: res.data.networks }); var fresh = card(dd); cards[npi].parentNode && cards[npi].parentNode.replaceChild(fresh, cards[npi]); }
       });
 
       // Background
