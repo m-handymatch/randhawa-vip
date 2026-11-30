@@ -1695,3 +1695,6 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 /* Markets & events panel: just the two buttons; the lists open in the big view */
 .panel-events .split-body > .markets, .panel-events .split-body > .evbox { display: none !important; }
 .fx-btns .hs-l2 .fx-n { font-weight: 800; }
+/* Garage & estate buttons live in the Markets panel; the old sales box is kept only as the data source */
+.panel-sales[hidden] { display: none !important; }
+.panel-events .fx-sale-btns { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
