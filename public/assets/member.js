@@ -109,7 +109,7 @@
     w.innerHTML =
       '<button type="button" class="lc-chat-fab" aria-expanded="false" aria-controls="lc-chat-panel"><span class="lc-chat-ico" aria-hidden="true">💬</span><span class="lc-chat-lbl"></span><span class="lc-chat-dot" hidden></span></button>' +
       '<section class="lc-chat-panel" id="lc-chat-panel" hidden aria-label="Chat">' +
-        '<header class="lc-chat-top"><span class="lc-chat-av" aria-hidden="true"></span><span class="lc-chat-who"><b></b><small>Usually replies by message here</small></span>' +
+        '<header class="lc-chat-top"><span class="lc-chat-av" aria-hidden="true"></span><span class="lc-chat-who"><b></b><small>Replies show up right here</small></span>' +
         '<button type="button" class="lc-chat-x" aria-label="Close chat">×</button></header>' +
         '<form class="lc-chat-start" novalidate>' +
           '<p class="lc-chat-hi"></p>' +
