@@ -174,3 +174,5 @@
 @media print { .lc-chat { display: none; } }
 .lc-chat .hp { position: absolute; left: -9999px; }
 .lc-chat-send textarea { width: auto; min-width: 0; }
+.lc-chat .lc-chat-send { flex-direction: row; margin: 0; }
+.lc-chat .lc-chat-start { margin: 0; }
