@@ -664,10 +664,10 @@ textarea:focus, select:focus { outline: none; border-color: var(--forest); box-s
 .auth-card { padding: 0; overflow: hidden; border-radius: 20px; }
 @media (min-width: 861px) {
   /* Side by side: the sign-in box starts level with the first feature card (Local news). */
-  .welcome-grid { grid-template-rows: auto auto 1fr; row-gap: 0; }
+  .welcome-grid { grid-template-rows: auto auto auto 1fr; row-gap: 0; }
   .welcome-copy { display: contents; }
   .welcome-copy > * { grid-column: 1; }
-  .welcome-grid > .auth-card { grid-column: 2; grid-row: 3; margin-top: 28px; }
+  .welcome-grid > .auth-card { grid-column: 2; grid-row: 4; margin-top: 28px; }
 }
 .auth-card > div[id$="-panel"] { padding: 22px 26px 24px; }
 .auth-card h2 { font-size: 26px; }
