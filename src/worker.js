@@ -9,6 +9,7 @@
 // Member pages: any <name>.localconnect.site shows member.html, which loads that member's page.
 // Needs a proxied DNS record for * and a Worker route for *.localconnect.site/* (see README).
 import { handleTown } from './town.js';
+import { topStories } from './topstories.js';
 const PRIMARY = 'localconnect.site';
 // Set to true to open the site to everyone.
 const SITE_IS_PUBLIC = true;
@@ -222,6 +223,7 @@ export default {
     if (!/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
       const town = await handleTown(request, env, ctx, url);
       if (town) return town;
+      if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
     }
     if (url.pathname === '/api/access') return accessEndpoint(request, env, ctx, SITE_EVENTS);
     if (isPageLoad(request, url)) logAccess(env, ctx, request, 'page_view', 'ok');

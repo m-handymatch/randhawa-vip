@@ -1941,3 +1941,19 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .signin-more .join-perks { margin: 0 0 12px; }
 .signin-more .join-perks li { background: rgba(255,255,255,.75); }
 .signin-more .btn { width: 100%; }
+
+/* ---------- Layout: News | Top stories + Markets | Open houses; wellness below ---------- */
+.panel-top { border-top-color: #3E7BC4; }
+.panel-top .panel-icon { background: linear-gradient(135deg, #5B8FD6, #2B4C86); }
+.panel-stack .panel-top { flex: 1 1 0; min-height: 260px; }
+.panel-top .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.top-seg .seg-btn { padding: 5px 12px; font-size: 13px; }
+.top-stories .story { padding: 10px 0; }
+.top-stories .story h3 { font-size: 15.5px; line-height: 1.32; }
+.top-stories .story .from { font-size: 12.5px; }
+.top-stories .story .also { font-size: 12px; margin-top: 3px; color: var(--ink-soft); }
+.top-stories .story .also a { color: var(--ink-soft); }
+.panel-top .about-credit { margin-top: 10px; }
+.panel-stack-homes .panel-homes { flex: 1 1 auto; }
+.health-band { padding: 24px 0 40px; }
+@media (max-width: 760px) { .panel-stack .panel-top { flex: none; height: 60vh; min-height: 360px; } }
