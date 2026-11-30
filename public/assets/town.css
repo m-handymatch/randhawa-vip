@@ -47,3 +47,4 @@ h1, h2 { font-family: "Newsreader", Georgia, serif; line-height: 1.15; }
   .tw-cta { flex-direction: column; align-items: flex-start; }
   .tw-top nav a:not(.tw-join) { display: none; }
 }
+.tw-pop { display: block; margin-top: 4px; font-size: 15px; color: #64748B; }

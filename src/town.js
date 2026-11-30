@@ -56,7 +56,7 @@ function shell({ title, description, canonical, body, jsonld }) {
 <meta property="og:image" content="${ORIGIN}/assets/logo-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/town.css?v=20261130a">
+<link rel="stylesheet" href="/assets/town.css?v=20261130b">
 <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head><body>
@@ -85,7 +85,7 @@ async function townPage(env, slug) {
   const state = m[2].toUpperCase();
   const cityGuess = m[1].replace(/-/g, ' ');
   const [d, list] = await Promise.all([rpc('town_page', { p_city: cityGuess, p_state: state }), rpc('town_list').catch(() => [])]);
-  const known = list.some((t) => t.city.toLowerCase() === cityGuess && t.state === state);
+  const known = d && (d.known || list.some((t) => townSlug(t.city, t.state) === slug));
   if (!d || (!known && !d.zips.length)) return null;
   const city = d.city, place = `${city}, ${state}`;
   const canonical = `${ORIGIN}/town/${townSlug(city, state)}`;
@@ -94,7 +94,13 @@ async function townPage(env, slug) {
   let values = [];
   try {
     const hv = await env.ASSETS.fetch(new Request(ORIGIN + '/data/home-values/' + state + '.json')).then((r) => (r.ok ? r.json() : null));
-    if (hv && hv.zips) values = d.zips.filter((z) => hv.zips[z]).map((z) => ({ zip: z, v: hv.zips[z][0], c: hv.zips[z][1], month: hv.month }));
+    if (hv) {
+      // The city-wide figure first, then up to six ZIPs (big cities have dozens).
+      const lc = city.toLowerCase();
+      const cv = hv.cities && (hv.cities[lc] || hv.cities[lc.replace(/^saint /, 'st. ')] || hv.cities[lc.replace(/^saint /, 'st ')]);
+      if (cv) values.push({ label: 'typical home value, ' + city, v: cv[0], c: cv[1] });
+      if (hv.zips) d.zips.filter((z) => hv.zips[z]).slice(0, cv ? 5 : 6).forEach((z) => values.push({ label: 'typical home value, ZIP ' + z, v: hv.zips[z][0], c: hv.zips[z][1] }));
+    }
   } catch { /* skip */ }
 
   const events = (d.events || []).filter((e) => e.title).slice(0, 10);
@@ -123,7 +129,7 @@ async function townPage(env, slug) {
       if (homes.days != null) h += `<div><b>${Math.round(homes.days)} days</b><span>median time on market</span></div>`;
     }
     values.forEach((v) => {
-      h += `<div><b>${money(v.v)}${typeof v.c === 'number' ? ` <em class="${v.c >= 0 ? 'up' : 'down'}">${v.c >= 0 ? '▲' : '▼'}${Math.abs(v.c).toFixed(1)}%</em>` : ''}</b><span>typical home value, ZIP ${esc(v.zip)}</span></div>`;
+      h += `<div><b>${money(v.v)}${typeof v.c === 'number' ? ` <em class="${v.c >= 0 ? 'up' : 'down'}">${v.c >= 0 ? '▲' : '▼'}${Math.abs(v.c).toFixed(1)}%</em>` : ''}</b><span>${esc(v.label)}</span></div>`;
     });
     h += `</div><p class="tw-muted">${homes ? 'For-sale figures from current listings (RentCast). ' : ''}${values.length ? 'Typical home value: Zillow Home Value Index, 12-month change.' : ''}</p></section>`;
     parts.push(h);
@@ -147,7 +153,7 @@ async function townPage(env, slug) {
   const body = `<main class="tw-wrap tw-main">
 <p class="tw-crumbs"><a href="/towns">Towns</a> › ${esc(STATES[state])}</p>
 <h1>${esc(city)}, ${esc(state)}</h1>
-<p class="tw-lead">What's happening in ${esc(city)} this week: ${esc(bits.length ? bits.join(', ') : 'news and events')}.</p>
+<p class="tw-lead">What's happening in ${esc(city)} this week: ${esc(bits.length ? bits.join(', ') : 'news and events')}.${d.population ? ` <span class="tw-pop">Population ${Number(d.population).toLocaleString('en-US')} (U.S. Census Bureau estimate, 2024).</span>` : ''}</p>
 ${parts.join('\n') || `<section class="tw-card"><p>Nothing posted for ${esc(city)} yet. Join to get local news and events as they come in.</p></section>`}
 ${cta(city)}
 ${more}
@@ -162,8 +168,11 @@ async function townsIndex() {
   const list = await rpc('town_list');
   const byState = {};
   list.forEach((t) => { (byState[t.state] = byState[t.state] || []).push(t); });
+  const biggest = list.filter((t) => t.population).slice(0, 50);
   const body = `<main class="tw-wrap tw-main"><h1>Towns on localconnect.site</h1>
-<p class="tw-lead">Local news, events, homes for sale and garage sales for each town our neighbors follow.</p>
+<p class="tw-lead">Local news, home values, events and garage sales for ${list.length.toLocaleString('en-US')} U.S. cities and towns, largest first in each state.</p>
+${biggest.length ? `<section class="tw-card tw-more"><h2>Largest cities</h2><p>${biggest.map((t) =>
+    `<a href="/town/${townSlug(t.city, t.state)}">${esc(t.city)}, ${esc(t.state)}</a>`).join(' ')}</p></section>` : ''}
 ${Object.keys(byState).sort().map((st) => `<section class="tw-card tw-more"><h2>${esc(STATES[st] || st)}</h2><p>${byState[st].map((t) =>
     `<a href="/town/${townSlug(t.city, t.state)}">${esc(t.city)}</a>`).join(' ')}</p></section>`).join('\n')}
 ${cta('your town')}</main>`;
