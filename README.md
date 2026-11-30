@@ -185,3 +185,12 @@ The **Health news** box (below the four main boxes) shows health headlines from 
 ## Wellness digest (Nov 29)
 
 The Health news box is now **Wellness**. At the top, a daily digest written by Claude (edge function `wellness-digest`, model `WELLNESS_MODEL`, default `claude-haiku-5-5`) groups the saved health headlines into 3–5 themes, credits the outlets and links every point to its stories. It only restates the headlines (titles and outlets are all it receives), gives no medical advice, and is labelled as AI-written. One digest per Pacific day, saved in `wellness_digest`; the first visitor of the day triggers it. Needs the Supabase secret `ANTHROPIC_API_KEY`; without it the digest is simply hidden.
+
+## Find a doctor (Nov 29)
+Members' "Find a doctor" section (`public/assets/doctors.js`), searching around the member's ZIP.
+- **Data:** Medicare's Doctors and Clinicians data (CMS Provider Data Catalog): California clinicians (`mj5m-pzi6`), facility affiliations for California facilities (`27ea-46a8`, CCNs starting `05`), and facility names (hospitals, nursing homes, home health, hospice, dialysis, rehab, long-term care hospitals).
+- **Loader:** edge function `doctor-load` (`supabase/functions/doctor-load`). pg_cron job `doctor-load-runner` wakes it every minute only while work remains (`private.kick_doctor_load`); progress is in `private.doctor_load`. `doctor-load-monthly` starts a fresh load on the 22nd (CMS updates mid-month); rows from the previous load are removed when the new one finishes.
+- **Tables:** `doctors`, `doctor_locations` (lat/lon filled from ZIP centers by a trigger), `facilities`, `doctor_facilities`, `doctor_networks`.
+- **Search:** RPCs `doctors_search`, `doctor_filters`, `doctor_detail` (signed-in members only).
+- **Insurance networks:** edge function `doctor-networks` looks a doctor up by NPI in Kaiser Permanente's and Humana's public provider directories (CMS-required Plan-Net FHIR APIs) when a member opens the doctor, and caches the answer for 30 days. Aetna, Anthem and UnitedHealthcare require a registered developer key even for their directories, so they aren't connected yet.
+- **Migrations:** `doctors_directory`, `doctors_loader_jobs`, `doctors_loader_schedule`, `doctors_search_functions`, `doctor_locations_geo_trigger`.

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261129ze">
+  <link rel="stylesheet" href="assets/style.css?v=20261129zf">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -317,6 +317,34 @@
       </div>
     </div>
 
+    <div class="doctor-band" id="doctors">
+      <div class="wrap">
+        <section class="panel panel-doctors" aria-labelledby="doc-title">
+          <header class="panel-head">
+            <h2 id="doc-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/></svg></span>Find a doctor</h2>
+            <p class="note">Doctors near you, with their medical groups, hospitals and insurance networks.</p>
+          </header>
+          <div class="panel-body doc-body" id="doc-body">
+            <form class="doc-search" id="doc-form" role="search">
+              <input type="search" id="doc-q" placeholder="Name, specialty or medical group" aria-label="Search doctors by name, specialty or medical group" autocomplete="off">
+              <select id="doc-spec" aria-label="Specialty"><option value="">All specialties</option></select>
+              <select id="doc-hosp" aria-label="Hospital"><option value="">Any hospital</option></select>
+              <select id="doc-miles" aria-label="Distance"><option value="5">Within 5 mi</option><option value="10" selected>Within 10 mi</option><option value="25">Within 25 mi</option><option value="50">Within 50 mi</option></select>
+              <label class="doc-check"><input type="checkbox" id="doc-medicare"> Takes Medicare rate</label>
+              <button class="btn btn-small" type="submit">Search</button>
+            </form>
+            <p class="doc-count" id="doc-count" role="status" aria-live="polite"></p>
+            <ul class="doc-list" id="doc-list"></ul>
+            <div class="doc-foot">
+              <button class="btn btn-small btn-quiet" type="button" id="doc-more" hidden>Show more doctors</button>
+              <button class="gr-close fold-close" type="button" id="doc-close" aria-label="Close the doctor list and go back to the top" hidden>Close</button>
+            </div>
+            <p class="doc-source">From Medicare’s Doctors and Clinicians data (CMS), updated monthly; currently California. “Takes Medicare rate” means the doctor accepts Medicare’s approved amount as full payment. Tap a doctor to check Kaiser Permanente and Humana networks.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+
     <div class="forum-band" id="forum">
       <div class="wrap">
         <div class="forum-head">
@@ -599,10 +627,19 @@
   </div>
 </dialog>
 
+<dialog class="studio doc-view" id="doc-view" aria-labelledby="dv-title">
+  <div class="studio-head">
+    <div class="dv-head-txt"><h2 id="dv-title"></h2><p class="dv-spec" id="dv-spec"></p></div>
+    <button class="studio-close" type="button" id="dv-close" aria-label="Close">×</button>
+  </div>
+  <div class="dv-body" id="dv-body"></div>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/app.js?v=20261129s"></script>
 <script src="assets/forum.js?v=20261128i"></script>
 <script src="assets/agent.js?v=20261128b"></script>
 <script src="assets/sales.js?v=20261129a"></script>
+<script src="assets/doctors.js?v=20261129a"></script>
 </body>
 </html>
