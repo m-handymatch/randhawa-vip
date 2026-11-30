@@ -1820,3 +1820,6 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .panels > .panel-health .panel-icon svg { width: 18px; height: 18px; }
 .panels > .panel-health .panel-head h2 { justify-content: start; grid-template-columns: auto max-content; }
 .panels > .panel-health .panel-head h2 .wd-date { justify-self: center; }
+.oh-hv { margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: #ECFDF5; vertical-align: 1px; font-style: normal; }
+.oh-hv.down { background: #FEF2F2; }
+.oh-stats.is-empty .oh-hv { margin-left: 6px; }

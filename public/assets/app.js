@@ -1480,6 +1480,17 @@
       types: TYPES.map(function (t) { return rows.filter(function (h) { return homeType(h.type) === t; }).length; })
     };
   }
+  // 12-month home value change (Zillow) shown as a ▲/▼ chip inside the town's stats
+  function addHvChange(slot) {
+    if (slot.dataset.chg == null || slot.dataset.chg === '') return;
+    var host = slot.querySelector('.oh-st-l1') || slot;
+    if (host.querySelector('.hv-chg')) return;
+    var v = Number(slot.dataset.chg);
+    var chg = document.createElement('span'); chg.className = 'hv-chg oh-hv ' + (v >= 0 ? 'up' : 'down');
+    chg.textContent = (v >= 0 ? '\u25B2' : '\u25BC') + Math.abs(v).toFixed(1) + '%';
+    chg.title = 'Typical home value change over the last 12 months (Zillow)';
+    host.appendChild(chg);
+  }
   // Market stats for each town in the Open houses list (in place of the Zillow/Redfin/Realtor links)
   function fillTownStats() {
     var slots = document.querySelectorAll('#oh-list .oh-stats');
@@ -1492,6 +1503,7 @@
         if (!rows.length) {
           slot.className = 'oh-stats is-empty';
           slot.textContent = d.configured === false || !all.length ? 'Market stats not available yet.' : 'No homes for sale within ' + (d.miles || 10) + ' mi of your ZIP.';
+          addHvChange(slot);
           return;
         }
         var st = townStats(rows);
@@ -1520,6 +1532,7 @@
           drawHomes(); $('hs-results').scrollTop = 0;
         });
         slot.appendChild(btn);
+        addHvChange(slot);
       });
     }).catch(function () {
       [].forEach.call(slots, function (slot) { slot.className = 'oh-stats is-empty'; slot.textContent = 'Market stats unavailable right now.'; });
@@ -1686,7 +1699,10 @@
         cities.forEach(function (c, i) {
           var pair = (hv.cities && hv.cities[c.city.toLowerCase()]) || (i === 0 && hv.zips && hv.zips[c.zip]);
           if (c.st !== cities[0].st) return;
-          if (pair) { c.nameEl.appendChild(hvBadge(pair)); any = true; }
+          if (pair && typeof pair[1] === 'number') {
+            var slot = c.nameEl.parentNode.querySelector('.oh-stats');
+            if (slot) { slot.dataset.chg = pair[1]; addHvChange(slot); any = true; }
+          }
         });
         if (any && hv.month) {
           var mm = /^(\d{4})-(\d\d)$/.exec(hv.month);
