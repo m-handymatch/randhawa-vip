@@ -259,6 +259,7 @@
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after);
+    if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
     if (e.data.type === 'pb-files' && draft) addPhotosFromDevice(e.data.files);
     // Pencil on a section in the page: open that section in the editor.
     if (e.data.type === 'pb-edit' && draft && typeof e.data.id === 'string') {
@@ -459,6 +460,15 @@
     var t = secs.findIndex(function (x) { return x.id === targetId; });
     secs.splice(t < 0 ? secs.length : t + (after ? 1 : 0), 0, moved);
     changed(moved.id);
+    if (editing) showTab('sections');
+  }
+  function stepSection(id, dir) {
+    var secs = draft.design.sections, i = secs.findIndex(function (x) { return x.id === id; });
+    if (i < 0) return;
+    var to = dir === 'top' ? 0 : dir === 'bottom' ? secs.length - 1 : dir === 'up' ? Math.max(0, i - 1) : Math.min(secs.length - 1, i + 1);
+    if (to === i) return;
+    secs.splice(to, 0, secs.splice(i, 1)[0]);
+    changed(id); push({ scrollTo: id, now: true });
     if (editing) showTab('sections');
   }
   // Photos from this device (drop on the page, or the buttons in Photos and Details).

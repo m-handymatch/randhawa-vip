@@ -301,3 +301,9 @@
 .pg-drop-line { position: absolute; z-index: 99; height: 4px; border-radius: 4px; background: #7C3AED; pointer-events: none; box-shadow: 0 0 0 3px rgba(124,58,237,.25); }
 body.pg-file-over::after { content: "Drop photos to add them to your page"; position: fixed; inset: 10px; z-index: 120; display: grid; place-items: center;
   border: 4px dashed #7C3AED; border-radius: 20px; background: rgba(124,58,237,.12); color: #4C1D95; font: 800 22px var(--pg-body, system-ui, sans-serif); pointer-events: none; }
+.pg-move-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; min-width: 200px; display: grid; padding: 6px; border-radius: 14px; background: #fff;
+  box-shadow: 0 12px 30px rgba(15,23,42,.25); border: 1px solid #E2E8F0; font-family: var(--pg-body, system-ui, sans-serif); }
+.pg-move-menu button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 10px; font: 600 14px inherit; font-family: inherit; color: #14213D; cursor: pointer; }
+.pg-move-menu button:hover, .pg-move-menu button:focus-visible { background: #F5F3FF; color: #4C1D95; outline: none; }
+.pg-move-menu p { margin: 4px 8px 4px; font-size: 12px; color: #64748B; }
+.pg-sec:has(.pg-move-menu) .pg-edit-tools { opacity: 1; }

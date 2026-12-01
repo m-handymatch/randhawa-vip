@@ -64,6 +64,7 @@
       var tools = el('div', 'pg-edit-tools');
       var mv = el('button', 'pg-move-sec', '⠿ Drag'); mv.type = 'button'; mv.title = 'Drag to move this section';
       mv.addEventListener('pointerdown', function (e) { dragSection(e, sec); });
+      mv.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moveMenu(mv, sec); } });
       var b = el('button', 'pg-edit-sec', '✏️ Edit'); b.type = 'button';
       b.addEventListener('click', function (e) { e.preventDefault(); window.parent.postMessage({ type: 'pb-edit', id: sec.dataset.sec }, location.origin); });
       tools.append(mv, b);
@@ -79,7 +80,8 @@
     var line = el('div', 'pg-drop-line');
     document.body.append(ghost, line);
     sec.classList.add('pg-dragging');
-    var target = null, after = false;
+    var target = null, after = false, x0 = e.clientX, y0 = e.clientY, moved = false;
+    ghost.hidden = true; line.hidden = true;
     try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
     function at(x, y) {
       ghost.style.left = (x + 12) + 'px'; ghost.style.top = (y + 12) + 'px';
@@ -98,14 +100,34 @@
       line.style.top = ((after ? r.bottom + 8 : r.top - 10) + window.scrollY) + 'px';
       if (y < 60) window.scrollBy(0, -14); else if (y > window.innerHeight - 60) window.scrollBy(0, 14);
     }
-    function move(ev) { at(ev.clientX, ev.clientY); }
-    function up() {
+    function move(ev) {
+      if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+      moved = true; ghost.hidden = false;
+      at(ev.clientX, ev.clientY);
+    }
+    function up(ev) {
       handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
       ghost.remove(); line.remove(); sec.classList.remove('pg-dragging');
+      if (!moved) { if (ev.type === 'pointerup') moveMenu(handle, sec); return; }
       if (target) window.parent.postMessage({ type: 'pb-move', id: sec.dataset.sec, target: target.dataset.sec, after: after }, location.origin);
     }
     handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
-    at(e.clientX, e.clientY);
+  }
+  // A plain click on ⠿ Drag: a small menu to move the section without dragging.
+  function moveMenu(handle, sec) {
+    var old = document.querySelector('.pg-move-menu'); if (old) { old.remove(); if (old.dataset.for === sec.dataset.sec) return; }
+    var m = el('div', 'pg-move-menu'); m.dataset.for = sec.dataset.sec; m.setAttribute('role', 'menu');
+    [['top', '⤒ Move to top'], ['up', '↑ Move up'], ['down', '↓ Move down'], ['bottom', '⤓ Move to bottom']].forEach(function (o) {
+      var b = el('button', null, o[1]); b.type = 'button'; b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', function () { m.remove(); window.parent.postMessage({ type: 'pb-step', id: sec.dataset.sec, dir: o[0] }, location.origin); });
+      m.appendChild(b);
+    });
+    m.appendChild(el('p', null, 'Tip: you can also hold ⠿ Drag and move the section.'));
+    handle.parentNode.appendChild(m);
+    var first = m.querySelector('button'); if (first) first.focus();
+    setTimeout(function () {
+      document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } });
+    }, 0);
   }
   // In My Page, photos dragged from the computer onto the page go to the page's gallery.
   if (EDIT) {
