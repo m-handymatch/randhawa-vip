@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261130v">
+  <link rel="stylesheet" href="assets/style.css?v=20261130w">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261130d">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -146,79 +146,93 @@
           <div id="signup-panel" hidden>
             <p class="auth-eyebrow">🏡 Free, takes a minute</p>
             <h2>Join your neighborhood</h2>
-            <ul class="join-perks" aria-label="What you get">
+            <ul class="join-perks tf-intro" aria-label="What you get">
               <li><span>📰</span>Local news</li>
               <li><span>🎉</span>Events &amp; markets</li>
               <li><span>🏠</span>Homes &amp; sales</li>
               <li><span>🌐</span>Free web page</li>
             </ul>
-            <p class="sub">Your ZIP code finds what's local to you. Hobbies, age group and line of work are optional and help us show you things you'll like; they're never shown on your page.</p>
-            <form id="signup-form" novalidate>
-              <div class="name-row">
-                <label>First name
-                  <input name="first_name" autocomplete="given-name" required maxlength="60">
-                </label>
-                <label><span>Last name <span class="optional">(optional)</span></span>
-                  <input name="last_name" autocomplete="family-name" maxlength="60">
-                </label>
-              </div>
-              <label>ZIP code
-                <input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required aria-describedby="signup-zip-hint">
-                <span class="hint" id="signup-zip-hint" aria-live="polite"></span>
-              </label>
-              <label>Email
-                <input name="email" type="email" autocomplete="email" required>
-              </label>
-              <label>Password
-                <input name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="pw-hint">
-                <span class="hint" id="pw-hint">At least 8 characters.</span>
-              </label>
-              <div class="pick-field">
-                <span class="pick-label">Hobbies <span class="optional">(pick any)</span></span>
-                <details class="pick" id="hobby-pick">
-                  <summary><span id="hobby-sum">Choose your hobbies</span></summary>
-                  <div class="pick-pop" role="group" aria-label="Hobbies">
-                    <label><input type="checkbox" name="hobbies" value="cooking"> 🍳 Cooking and baking</label>
-                    <label><input type="checkbox" name="hobbies" value="reading"> 📚 Reading</label>
-                    <label><input type="checkbox" name="hobbies" value="music"> 🎵 Listening to and playing music</label>
-                    <label><input type="checkbox" name="hobbies" value="travel"> ✈️ Traveling</label>
-                    <label><input type="checkbox" name="hobbies" value="hiking"> 🥾 Walking and hiking</label>
-                    <label><input type="checkbox" name="hobbies" value="gaming"> 🎮 Video gaming</label>
-                    <label><input type="checkbox" name="hobbies" value="gardening"> 🌱 Gardening</label>
-                    <label><input type="checkbox" name="hobbies" value="crafts"> 🎨 Arts, crafts, and DIY</label>
-                    <label><input type="checkbox" name="hobbies" value="fitness"> 🏃 Fitness and sports</label>
-                    <button type="button" class="btn btn-small pick-done">Done</button>
-                  </div>
-                </details>
-              </div>
-              <div class="name-row">
-                <label>Age group
-                  <select name="age_group">
-                    <option value="">Choose…</option>
-                    
-                    <option value="18-30">18 – 30</option>
-                    <option value="31-50">31 – 50</option>
-                    <option value="51-60">51 – 60</option>
-                    <option value="60+">60+</option>
-                  </select>
-                </label>
-                <label>Line of work
-                  <select name="job_field">
-                    <option value="">Choose…</option>
-                    <option value="health">Healthcare &amp; Medical</option>
-                    <option value="tech">Information Technology &amp; Engineering</option>
-                    <option value="business">Business, Finance &amp; Sales</option>
-                    <option value="education">Education &amp; Social Services</option>
-                    <option value="trades">Construction, Trades &amp; Manufacturing</option>
-                    <option value="creative">Creative, Media &amp; Design</option>
-                    <option value="hospitality">Hospitality, Retail &amp; Transportation</option>
-                    <option value="science_law">Science, Law &amp; Public Service</option>
-                  </select>
-                </label>
-              </div>
-              <label class="check-row"><input type="checkbox" name="rules" required> <span>I agree to the <a href="rules.html" target="_blank" rel="noopener">house rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>
-              <button class="btn btn-join" type="submit">Join free</button>
-              <div class="message" id="signup-message" role="status" hidden></div>
+            <p class="sub tf-intro">A few quick questions, one at a time. Only your first name, ZIP, email and a password are needed.</p>
+            <form id="signup-form" class="tf" novalidate>
+              <div class="tf-progress" aria-hidden="true"><span id="tf-bar"></span></div>
+              <section class="tf-step" data-step="1">
+                <p class="tf-q"><span class="tf-num">1 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your first name? <span class="tf-req">*</span></span></p>
+                <input class="tf-input" name="first_name" autocomplete="given-name" maxlength="60" placeholder="Type your answer here…">
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="2">
+                <p class="tf-q"><span class="tf-num">2 <span aria-hidden="true">→</span></span><span class="tf-qt">And your last name, <span class="tf-first">neighbor</span>?</span></p>
+                <p class="tf-help">Optional. You can skip this.</p>
+                <input class="tf-input" name="last_name" autocomplete="family-name" maxlength="60" placeholder="Type your answer here…">
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="3">
+                <p class="tf-q"><span class="tf-num">3 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your ZIP code? <span class="tf-req">*</span></span></p>
+                <p class="tf-help">We use it to find news, events and homes near you.</p>
+                <input class="tf-input" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="94947" aria-describedby="signup-zip-hint">
+                <span class="hint tf-ziphint" id="signup-zip-hint" aria-live="polite"></span>
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="4">
+                <p class="tf-q"><span class="tf-num">4 <span aria-hidden="true">→</span></span><span class="tf-qt">What do you enjoy doing?</span></p>
+                <p class="tf-help">Choose as many as you like, or none.</p>
+                <div class="tf-choices tf-multi" role="group" aria-label="Hobbies">
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="cooking"><span class="tf-key">A</span><span class="tf-ctext">🍳 Cooking and baking</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="reading"><span class="tf-key">B</span><span class="tf-ctext">📚 Reading</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="music"><span class="tf-key">C</span><span class="tf-ctext">🎵 Listening to and playing music</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="travel"><span class="tf-key">D</span><span class="tf-ctext">✈️ Traveling</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="hiking"><span class="tf-key">E</span><span class="tf-ctext">🥾 Walking and hiking</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="gaming"><span class="tf-key">F</span><span class="tf-ctext">🎮 Video gaming</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="gardening"><span class="tf-key">G</span><span class="tf-ctext">🌱 Gardening</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="crafts"><span class="tf-key">H</span><span class="tf-ctext">🎨 Arts, crafts, and DIY</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="fitness"><span class="tf-key">I</span><span class="tf-ctext">🏃 Fitness and sports</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                </div>
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="5">
+                <p class="tf-q"><span class="tf-num">5 <span aria-hidden="true">→</span></span><span class="tf-qt">Which age group are you in?</span></p>
+                <p class="tf-help">Optional. Only you see this.</p>
+                <div class="tf-choices" role="radiogroup" aria-label="Age group">
+                  <label class="tf-choice"><input type="radio" name="age_group" value="18-30"><span class="tf-key">A</span><span class="tf-ctext">18 – 30</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="age_group" value="31-50"><span class="tf-key">B</span><span class="tf-ctext">31 – 50</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="age_group" value="51-60"><span class="tf-key">C</span><span class="tf-ctext">51 – 60</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="age_group" value="60+"><span class="tf-key">D</span><span class="tf-ctext">60+</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                </div>
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="6">
+                <p class="tf-q"><span class="tf-num">6 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your line of work?</span></p>
+                <p class="tf-help">Optional. Only you see this.</p>
+                <div class="tf-choices" role="radiogroup" aria-label="Line of work">
+                  <label class="tf-choice"><input type="radio" name="job_field" value="health"><span class="tf-key">A</span><span class="tf-ctext">Healthcare &amp; Medical</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="tech"><span class="tf-key">B</span><span class="tf-ctext">Information Technology &amp; Engineering</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="business"><span class="tf-key">C</span><span class="tf-ctext">Business, Finance &amp; Sales</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="education"><span class="tf-key">D</span><span class="tf-ctext">Education &amp; Social Services</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="trades"><span class="tf-key">E</span><span class="tf-ctext">Construction, Trades &amp; Manufacturing</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="creative"><span class="tf-key">F</span><span class="tf-ctext">Creative, Media &amp; Design</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="hospitality"><span class="tf-key">G</span><span class="tf-ctext">Hospitality, Retail &amp; Transportation</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                  <label class="tf-choice"><input type="radio" name="job_field" value="science_law"><span class="tf-key">H</span><span class="tf-ctext">Science, Law &amp; Public Service</span><span class="tf-tick" aria-hidden="true">✓</span></label>
+                </div>
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="7">
+                <p class="tf-q"><span class="tf-num">7 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your email? <span class="tf-req">*</span></span></p>
+                <p class="tf-help">We’ll send a link to confirm it.</p>
+                <input class="tf-input" name="email" type="email" autocomplete="email" placeholder="name@example.com">
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="8">
+                <p class="tf-q"><span class="tf-num">8 <span aria-hidden="true">→</span></span><span class="tf-qt">Choose a password <span class="tf-req">*</span></span></p>
+                <input class="tf-input" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+              </section>
+              <section class="tf-step" data-step="9">
+                <p class="tf-q"><span class="tf-num">9 <span aria-hidden="true">→</span></span><span class="tf-qt">Last step: you’re almost a neighbor!</span></p>
+                <label class="tf-choice tf-agree"><input type="checkbox" name="rules"><span class="tf-key">✓</span><span class="tf-ctext">I agree to the <a href="rules.html" target="_blank" rel="noopener">house rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>
+                <div class="tf-nav"><button class="btn btn-join tf-submit" type="submit">Join free</button></div>
+                <div class="message" id="signup-message" role="status" hidden></div>
+              </section>
+              <div class="tf-arrows"><button type="button" class="tf-up" aria-label="Previous question">↑</button><button type="button" class="tf-down" aria-label="Next question">↓</button></div>
             </form>
             <p class="switch">Already joined? <button class="linkish" type="button" data-show="signin">Sign in</button></p>
           </div>
@@ -810,7 +824,7 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261130g"></script>
+<script src="assets/app.js?v=20261130h"></script>
 <script src="assets/forum.js?v=20261130c"></script>
 <script src="assets/agent.js?v=20261130c"></script>
 <script src="assets/pagekit.js?v=20261130b"></script>

@@ -169,14 +169,14 @@
 
   $('signup-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var f = e.target, msg = $('signup-message'), btn = f.querySelector('button');
+    var f = e.target, msg = $('signup-message'), btn = f.querySelector('[type=submit]');
     var first = f.first_name.value.trim(), last = f.last_name.value.trim(), zip = f.zip.value.trim(), email = f.email.value.trim(), pw = f.password.value;
     var name = first;
     var hobbies = [].slice.call(f.querySelectorAll('input[name=hobbies]:checked')).map(function (x) { return x.value; });
-    if (!first) { f.first_name.focus(); return message(msg, 'Add your first name.', 'bad'); }
-    if (!validZip(zip)) return message(msg, 'Enter your 5-digit ZIP code.', 'bad');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return message(msg, 'Enter a valid email address.', 'bad');
-    if (pw.length < 8) return message(msg, 'Use a password with at least 8 characters.', 'bad');
+    if (!first) { if (window.tfGoTo) window.tfGoTo(1); return; }
+    if (!validZip(zip)) { if (window.tfGoTo) window.tfGoTo(3); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { if (window.tfGoTo) window.tfGoTo(7); return; }
+    if (pw.length < 8) { if (window.tfGoTo) window.tfGoTo(8); return; }
     if (f.rules && !f.rules.checked) return message(msg, 'Please agree to the house rules to join.', 'bad');
     btn.disabled = true; message(msg, '');
     lookupZip(zip).then(function (p) {
@@ -192,7 +192,7 @@
       track('sign_up', { email: email, detail: name + ' · ZIP ' + zip }, r.data.session && r.data.session.access_token);
       if (!r.data.session) {
         message(msg, 'Almost there. We sent a link to ' + email + '. Open it to confirm your email, then sign in.', 'ok');
-        f.reset(); $('signup-zip-hint').textContent = ''; hobbySummary();
+        $('signup-zip-hint').textContent = '';
       }
     }).catch(function (err) {
       track('sign_up_failed', { email: email, detail: (err && err.message) || 'unknown error' });
@@ -200,20 +200,70 @@
     }).finally(function () { btn.disabled = false; });
   });
 
-  // ---------- Hobbies picker (sign-up) ----------
-  var HOBBY_NAMES = { cooking: 'Cooking', reading: 'Reading', music: 'Music', travel: 'Traveling', hiking: 'Walking & hiking',
-    gaming: 'Video gaming', gardening: 'Gardening', crafts: 'Arts & crafts', fitness: 'Fitness & sports' };
-  function hobbySummary() {
-    var picked = [].slice.call(document.querySelectorAll('#hobby-pick input:checked')).map(function (x) { return HOBBY_NAMES[x.value]; });
-    $('hobby-sum').textContent = picked.length ? picked.join(', ') : 'Choose your hobbies';
-    $('hobby-pick').classList.toggle('has-picks', picked.length > 0);
-  }
-  if ($('hobby-pick')) {
-    $('hobby-pick').addEventListener('change', hobbySummary);
-    $('hobby-pick').querySelector('.pick-done').addEventListener('click', function () { $('hobby-pick').open = false; $('hobby-pick').querySelector('summary').focus(); });
-    document.addEventListener('click', function (e) { var d = $('hobby-pick'); if (d.open && !d.contains(e.target)) d.open = false; });
-    document.addEventListener('keydown', function (e) { var d = $('hobby-pick'); if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
-  }
+  // ---------- Join form, one question at a time ----------
+  (function () {
+    var f = $('signup-form'); if (!f || !f.classList.contains('tf')) return;
+    var steps = [].slice.call(f.querySelectorAll('.tf-step')), at = 0;
+    var panel = $('signup-panel');
+    function valid(i) {
+      var st = steps[i], n = +st.dataset.step, h;
+      function bad(t, input) { h = st.querySelector('.tf-err') || st.appendChild(Object.assign(document.createElement('p'), { className: 'tf-err' })); h.textContent = t; if (input) input.focus(); return false; }
+      var old = st.querySelector('.tf-err'); if (old) old.remove();
+      if (n === 1 && !f.first_name.value.trim()) return bad('Please fill this in.', f.first_name);
+      if (n === 3 && !validZip(f.zip.value.trim())) return bad('Enter your 5-digit ZIP code.', f.zip);
+      if (n === 7 && !/^\S+@\S+\.\S+$/.test(f.email.value.trim())) return bad('Hmm… that email doesn’t look right.', f.email);
+      if (n === 8 && f.password.value.length < 8) return bad('Use at least 8 characters.', f.password);
+      return true;
+    }
+    function go(i, dir) {
+      if (i < 0 || i >= steps.length) return;
+      if (dir > 0 && !valid(at)) return;
+      steps.forEach(function (st, k) {
+        st.classList.toggle('is-on', k === i);
+        st.classList.toggle('is-before', k < i);
+        st.hidden = k !== i;
+      });
+      at = i;
+      panel.classList.toggle('tf-started', i > 0);
+      $('tf-bar').style.width = Math.round(i / (steps.length - 1) * 100) + '%';
+      f.querySelector('.tf-up').disabled = i === 0;
+      f.querySelector('.tf-down').disabled = i === steps.length - 1;
+      var first = f.first_name.value.trim();
+      [].forEach.call(f.querySelectorAll('.tf-first'), function (x) { x.textContent = first || 'neighbor'; });
+      var focusEl = steps[i].querySelector('.tf-input, .tf-choice input');
+      if (focusEl && window.matchMedia('(pointer: fine)').matches) setTimeout(function () { focusEl.focus({ preventScroll: true }); }, 60);
+    }
+    function next() { go(at + 1, 1); }
+    f.addEventListener('click', function (e) {
+      if (e.target.closest('.tf-ok')) { e.preventDefault(); next(); }
+      if (e.target.closest('.tf-up')) go(at - 1, -1);
+      if (e.target.closest('.tf-down')) next();
+    });
+    // Single choices move on by themselves, like Typeform.
+    f.addEventListener('change', function (e) {
+      var c = e.target.closest('.tf-choice'); if (!c) return;
+      [].forEach.call(c.parentNode.querySelectorAll('.tf-choice'), function (x) { x.classList.toggle('is-picked', x.querySelector('input').checked); });
+      if (e.target.type === 'radio') setTimeout(next, 350);
+    });
+    f.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
+        e.preventDefault();
+        if (at === steps.length - 1) { if (f.requestSubmit) f.requestSubmit(); else f.querySelector('[type=submit]').click(); }
+        else next();
+        return;
+      }
+      // Letter keys pick choices (A, B, C…) when not typing in a box.
+      if (/^[a-i]$/i.test(e.key) && !/INPUT|TEXTAREA/.test(e.target.tagName) || (/^[a-i]$/i.test(e.key) && e.target.type && /checkbox|radio/.test(e.target.type))) {
+        var box = steps[at].querySelectorAll('.tf-choices .tf-choice');
+        var k = e.key.toUpperCase().charCodeAt(0) - 65;
+        if (box[k]) { e.preventDefault(); box[k].querySelector('input').click(); }
+      }
+    });
+    // After a failed join, go back to the question that needs fixing.
+    window.tfGoTo = function (n) { var i = steps.findIndex(function (st) { return +st.dataset.step === n; }); if (i >= 0) go(i, -1); };
+    window.tfReset = function () { [].forEach.call(f.querySelectorAll('.tf-choice'), function (x) { x.classList.remove('is-picked'); }); go(0, -1); };
+    go(0, -1);
+  })();
 
   $('signin-form').addEventListener('submit', function (e) {
     e.preventDefault();

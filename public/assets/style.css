@@ -2045,3 +2045,48 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .md-note { margin: 0; font-size: 14px; color: var(--ink-soft); }
 .md-actions { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 520px) { .md-row, .md-hobbies { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Join: one question at a time (Typeform style) ---------- */
+#signup-panel.tf-started .tf-intro { display: none; }
+.tf { position: relative; gap: 0; margin-top: 10px; }
+.tf-progress { height: 4px; border-radius: 4px; background: #F3E3DA; overflow: hidden; margin-bottom: 18px; }
+.tf-progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #E0892B, #E2557A); transition: width .35s ease; }
+.tf-step { display: flex; flex-direction: column; gap: 12px; min-height: 230px; animation: tf-in .35s ease both; }
+.tf-step[hidden] { display: none; }
+@keyframes tf-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tf-step { animation: none; } }
+.tf-q { margin: 0; display: flex; gap: 10px; align-items: baseline; font-family: var(--display); font-size: 24px; line-height: 1.25; color: var(--ink); }
+.tf-num { flex: none; font-family: var(--body); font-size: 14px; font-weight: 800; color: #E0892B; }
+.tf-req { color: #E2557A; }
+.tf-help { margin: -4px 0 0 34px; font-size: 15px; color: var(--ink-soft); }
+.tf .tf-input { margin-left: 34px; width: calc(100% - 34px); border: 0; border-bottom: 2px solid #F0C9B5; border-radius: 0; background: transparent; padding: 8px 2px; font-size: 22px; color: var(--ink); box-shadow: none; min-height: 0; }
+.tf .tf-input:focus { outline: none; border-bottom-color: #E2557A; box-shadow: none; }
+.tf .tf-input::placeholder { color: #D6B4A4; }
+.tf-ziphint { margin-left: 34px; }
+.tf-choices { margin-left: 34px; display: grid; gap: 8px; max-height: 330px; overflow-y: auto; padding: 2px; }
+.tf .tf-choice { position: relative; flex-direction: row; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid #F0C9B5; border-radius: 10px;
+  background: #FFF8F3; font-weight: 500; font-size: 16px; cursor: pointer; transition: background .12s, border-color .12s; }
+.tf .tf-choice:hover { background: #FFEDE3; }
+.tf .tf-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.tf .tf-choice:focus-within { outline: 3px solid #F9C9A8; outline-offset: 1px; }
+.tf-key { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; border: 1px solid #E8A787; background: #fff; font-size: 13px; font-weight: 800; color: #C2571F; }
+.tf-ctext { flex: 1; }
+.tf-tick { opacity: 0; color: #C2571F; font-weight: 800; }
+.tf .tf-choice.is-picked { background: #FFE3D3; border-color: #E2557A; }
+.tf .tf-choice.is-picked .tf-key { background: #E2557A; border-color: #E2557A; color: #fff; }
+.tf .tf-choice.is-picked .tf-tick { opacity: 1; }
+.tf-agree { margin-left: 34px; }
+.tf-agree a { color: #C2571F; }
+.tf-nav { margin: 6px 0 0 34px; display: flex; align-items: center; gap: 12px; }
+.tf-ok { border: 0; border-radius: 8px; padding: 10px 18px; font: inherit; font-weight: 800; font-size: 16px; color: #fff; cursor: pointer;
+  background: linear-gradient(120deg, #E0892B, #E2557A); box-shadow: 0 3px 10px rgba(226, 85, 122, .3); }
+.tf-ok:hover { filter: brightness(1.05); }
+.tf-enter { font-size: 12.5px; color: var(--ink-soft); }
+.tf-err { margin: 0 0 0 34px; display: inline-block; align-self: flex-start; padding: 6px 10px; border-radius: 6px; background: #FEE2E2; color: #B91C1C; font-size: 14px; font-weight: 600; }
+.tf .tf-submit { min-width: 160px; }
+.tf-arrows { position: absolute; right: 0; bottom: 0; display: flex; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(226, 85, 122, .25); }
+.tf-arrows button { width: 38px; height: 34px; border: 0; background: linear-gradient(120deg, #E0892B, #E2557A); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+.tf-arrows button + button { border-left: 1px solid rgba(255,255,255,.4); }
+.tf-arrows button:disabled { opacity: .45; cursor: default; }
+.tf #signup-message { margin-left: 34px; }
+@media (max-width: 480px) { .tf-q { font-size: 20px; } .tf-help, .tf .tf-input, .tf-choices, .tf-nav, .tf-agree, .tf-err, .tf-ziphint, .tf #signup-message { margin-left: 0; } .tf .tf-input { width: 100%; } .tf-arrows { position: static; align-self: flex-end; margin-top: 12px; } }
