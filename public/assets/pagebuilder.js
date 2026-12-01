@@ -370,7 +370,7 @@
 
   // ----- Sections tab -----
   function paneSections(pane) {
-    pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, and click one to edit it.'));
+    pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
     var ul = el('ul', 'pb-secs');
     var secs = draft.design.sections;
     secs.forEach(function (s, i) {
