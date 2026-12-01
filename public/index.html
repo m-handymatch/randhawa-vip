@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261130w">
+  <link rel="stylesheet" href="assets/style.css?v=20261130x">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261130d">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -786,12 +786,42 @@
 
 <dialog class="studio dg-dialog md-dialog" id="md-dialog" aria-labelledby="md-title">
   <div class="studio-head"><h2 id="md-title">👤 My details</h2><button class="studio-close" type="button" id="md-close" aria-label="Close">×</button></div>
+  <div class="md-tabs" role="tablist" aria-label="My details">
+    <button type="button" role="tab" class="md-tab is-on" data-md="about" aria-selected="true">About me</button>
+    <button type="button" role="tab" class="md-tab" data-md="interests" aria-selected="false">Interests</button>
+    <button type="button" role="tab" class="md-tab" data-md="page" aria-selected="false">On my page</button>
+    <button type="button" role="tab" class="md-tab" data-md="account" aria-selected="false">Account</button>
+  </div>
   <form class="md-body" id="md-form" novalidate>
+   <div class="md-pane" data-md="about">
     <div class="md-row">
       <label>First name<input name="first_name" maxlength="60" autocomplete="given-name" required></label>
       <label><span>Last name <span class="optional">(optional)</span></span><input name="last_name" maxlength="60" autocomplete="family-name"></label>
     </div>
-    <fieldset class="md-hobbies"><legend>Hobbies</legend>
+    <label><span>Short bio <span class="optional">(up to 280 characters)</span></span><textarea name="bio" maxlength="280" rows="3" placeholder="A line or two about you"></textarea></label>
+    <div class="md-row">
+      <label><span>Phone <span class="optional">(never shown publicly)</span></span><input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+      <label>In the neighborhood<select name="years_here"><option value="">Prefer not to say</option><option value="new">New here (under a year)</option><option value="1-5">1 – 5 years</option><option value="5-10">5 – 10 years</option><option value="10+">10+ years</option></select></label>
+    </div>
+    <label>Pets<select name="pets"><option value="">Prefer not to say</option><option value="none">No pets</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="dogcat">Dog and cat</option><option value="other">Other pets</option></select></label>
+    <fieldset class="md-checks md-langs"><legend>Languages I speak</legend>
+      <label><input type="checkbox" name="languages" value="en"> English</label>
+      <label><input type="checkbox" name="languages" value="es"> Spanish</label>
+      <label><input type="checkbox" name="languages" value="zh"> Chinese</label>
+      <label><input type="checkbox" name="languages" value="tl"> Tagalog</label>
+      <label><input type="checkbox" name="languages" value="vi"> Vietnamese</label>
+      <label><input type="checkbox" name="languages" value="hi"> Hindi</label>
+      <label><input type="checkbox" name="languages" value="pa"> Punjabi</label>
+      <label><input type="checkbox" name="languages" value="ar"> Arabic</label>
+      <label><input type="checkbox" name="languages" value="fr"> French</label>
+      <label><input type="checkbox" name="languages" value="ko"> Korean</label>
+      <label><input type="checkbox" name="languages" value="ru"> Russian</label>
+      <label><input type="checkbox" name="languages" value="pt"> Portuguese</label>
+      <label><input type="checkbox" name="languages" value="other"> Other</label>
+    </fieldset>
+   </div>
+   <div class="md-pane" data-md="interests" hidden>
+    <fieldset class="md-checks md-hobbies"><legend>Hobbies</legend>
       <label><input type="checkbox" name="hobbies" value="cooking"> 🍳 Cooking and baking</label>
       <label><input type="checkbox" name="hobbies" value="reading"> 📚 Reading</label>
       <label><input type="checkbox" name="hobbies" value="music"> 🎵 Listening to and playing music</label>
@@ -801,13 +831,51 @@
       <label><input type="checkbox" name="hobbies" value="gardening"> 🌱 Gardening</label>
       <label><input type="checkbox" name="hobbies" value="crafts"> 🎨 Arts, crafts, and DIY</label>
       <label><input type="checkbox" name="hobbies" value="fitness"> 🏃 Fitness and sports</label>
+      <label><input type="checkbox" name="hobbies" value="photography"> 📷 Photography</label>
+      <label><input type="checkbox" name="hobbies" value="movies"> 🎬 Movies and TV</label>
+      <label><input type="checkbox" name="hobbies" value="pets"> 🐾 Pets and animals</label>
+      <label><input type="checkbox" name="hobbies" value="volunteering"> 🤝 Volunteering</label>
+      <label><input type="checkbox" name="hobbies" value="cycling"> 🚲 Cycling</label>
+      <label><input type="checkbox" name="hobbies" value="yoga"> 🧘 Yoga and meditation</label>
+      <label><input type="checkbox" name="hobbies" value="boardgames"> 🧩 Board games and puzzles</label>
+      <label><input type="checkbox" name="hobbies" value="fishing"> 🎣 Fishing and the outdoors</label>
+      <label><input type="checkbox" name="hobbies" value="sportsfan"> 🏟️ Watching sports</label>
+      <label><input type="checkbox" name="hobbies" value="dancing"> 💃 Dancing</label>
+      <label><input type="checkbox" name="hobbies" value="writing"> ✍️ Writing</label>
+      <label><input type="checkbox" name="hobbies" value="tech"> 💻 Technology and gadgets</label>
     </fieldset>
+    <label><span>Other hobbies <span class="optional">(type your own)</span></span><input name="hobbies_other" maxlength="80" placeholder="e.g. birdwatching, chess"></label>
     <div class="md-row">
       <label>Age group<select name="age_group"><option value="">Prefer not to say</option><option value="18-30">18 – 30</option><option value="31-50">31 – 50</option><option value="51-60">51 – 60</option><option value="60+">60+</option></select></label>
       <label>Line of work<select name="job_field"><option value="">Prefer not to say</option><option value="health">Healthcare &amp; Medical</option><option value="tech">Information Technology &amp; Engineering</option><option value="business">Business, Finance &amp; Sales</option><option value="education">Education &amp; Social Services</option><option value="trades">Construction, Trades &amp; Manufacturing</option><option value="creative">Creative, Media &amp; Design</option><option value="hospitality">Hospitality, Retail &amp; Transportation</option><option value="science_law">Science, Law &amp; Public Service</option></select></label>
     </div>
-    <p class="md-note">Only you see these. They help us show you things you’ll like.</p>
-    <div class="md-actions"><button type="submit" class="btn">Save</button><span class="hint" id="md-hint" aria-live="polite"></span></div>
+   </div>
+   <div class="md-pane" data-md="page" hidden>
+    <p class="md-note">Everything here is private unless you turn it on. What you turn on shows on your page (yourname.localconnect.site) for anyone to see. Your phone number and email are never shown.</p>
+    <div class="md-toggles">
+      <label class="md-toggle"><input type="checkbox" name="show" value="bio"><span>Short bio</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="hobbies"><span>Hobbies</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="languages"><span>Languages</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="years"><span>Years in the neighborhood</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="pets"><span>Pets</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="work"><span>Line of work</span></label>
+      <label class="md-toggle"><input type="checkbox" name="show" value="age"><span>Age group</span></label>
+    </div>
+   </div>
+   <div class="md-pane md-account" data-md="account" hidden>
+    <div class="md-acc"><div><b>Email</b><span id="md-email"></span></div>
+      <div class="md-inline"><input name="new_email" type="email" placeholder="New email address" autocomplete="email"><button type="button" class="btn btn-small btn-quiet" id="md-email-go">Change email</button></div></div>
+    <div class="md-acc"><div><b>ZIP code</b><span id="md-zip"></span></div>
+      <div class="md-inline"><input name="new_zip" inputmode="numeric" maxlength="5" placeholder="New ZIP"><button type="button" class="btn btn-small btn-quiet" id="md-zip-go">Change ZIP</button></div></div>
+    <div class="md-acc"><div><b>Weekly email</b><span>Saturday mornings: events, sales, homes and health news.</span></div>
+      <label class="md-toggle md-toggle-inline"><input type="checkbox" id="md-digest"><span id="md-digest-lbl">Off</span></label></div>
+    <div class="md-acc"><div><b>Password</b><span>Change the password you sign in with.</span></div>
+      <button type="button" class="btn btn-small btn-quiet" id="md-pw">Change password</button></div>
+    <div class="md-acc md-danger"><div><b>Delete my account</b><span>Removes your profile, your page and your messages. This can’t be undone.</span></div>
+      <button type="button" class="btn btn-small md-del" id="md-del">Delete account…</button></div>
+    <p class="hint" id="md-acc-hint" aria-live="polite"></p>
+   </div>
+    <div class="md-actions" id="md-actions"><button type="submit" class="btn">Save</button><span class="hint" id="md-hint" aria-live="polite"></span></div>
   </form>
 </dialog>
 
@@ -824,11 +892,11 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261130h"></script>
+<script src="assets/app.js?v=20261130i"></script>
 <script src="assets/forum.js?v=20261130c"></script>
 <script src="assets/agent.js?v=20261130c"></script>
-<script src="assets/pagekit.js?v=20261130f"></script>
-<script src="assets/pagebuilder.js?v=20261130g"></script>
+<script src="assets/pagekit.js?v=20261130g"></script>
+<script src="assets/pagebuilder.js?v=20261130h"></script>
 <script src="assets/topstories.js?v=20261130a"></script>
 <script src="assets/digest.js?v=20261130a"></script>
 <script src="assets/sales.js?v=20261129a"></script>

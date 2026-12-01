@@ -13,7 +13,7 @@
   var draft = null;       // { title, phone, brokerage, license_no, service_area, market_zips, page_type, design }
   var dirty = false, open = false, frameReady = false, tab = 'sections', expanded = null, photos = [];
 
-  var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips';
+  var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile, created_at';
   function hint(text, kind) { var h = $('pb-status'); h.textContent = text || ''; h.className = 'pb-status' + (kind ? ' ' + kind : ''); }
   function siteUrl(slug) { return 'https://' + slug + '.' + BASE + '/'; }
   function cleanSlug(v) { return String(v || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, ''); }

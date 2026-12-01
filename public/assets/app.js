@@ -323,14 +323,31 @@
   }
   $('change-pw').addEventListener('click', function () { openPw('Change your password'); });
 
-  // ---------- My details: name, hobbies, age group, line of work ----------
+  // ---------- My details: about me, interests, what shows on my page, account ----------
+  function mdTab(name) {
+    [].forEach.call(document.querySelectorAll('.md-tab'), function (t) { var on = t.dataset.md === name; t.classList.toggle('is-on', on); t.setAttribute('aria-selected', String(on)); });
+    [].forEach.call(document.querySelectorAll('.md-pane'), function (p) { p.hidden = p.dataset.md !== name; });
+    $('md-actions').hidden = name === 'account';
+  }
+  [].forEach.call(document.querySelectorAll('.md-tab'), function (t) { t.addEventListener('click', function () { mdTab(t.dataset.md); }); });
+  function checkAll(f, name, list) { [].forEach.call(f.querySelectorAll('input[name=' + name + ']'), function (c) { c.checked = (list || []).indexOf(c.value) >= 0; }); }
+  function checked(f, name) { return [].slice.call(f.querySelectorAll('input[name=' + name + ']:checked')).map(function (c) { return c.value; }); }
   $('my-details').addEventListener('click', function () {
     var p = state.profile || {}, f = $('md-form');
     f.first_name.value = p.first_name || p.display_name || '';
     f.last_name.value = p.last_name || '';
-    [].forEach.call(f.querySelectorAll('input[name=hobbies]'), function (c) { c.checked = (p.hobbies || []).indexOf(c.value) >= 0; });
+    f.bio.value = p.bio || ''; f.phone.value = p.phone || '';
+    f.years_here.value = p.years_here || ''; f.pets.value = p.pets || '';
+    checkAll(f, 'languages', p.languages); checkAll(f, 'hobbies', p.hobbies); checkAll(f, 'show', p.show_on_page);
+    f.hobbies_other.value = p.hobbies_other || '';
     f.age_group.value = p.age_group || ''; f.job_field.value = p.job_field || '';
-    $('md-hint').textContent = ''; $('md-hint').className = 'hint';
+    f.new_email.value = ''; f.new_zip.value = '';
+    $('md-email').textContent = (state.user && state.user.email) || '';
+    $('md-zip').textContent = p.zip || '';
+    $('md-hint').textContent = ''; $('md-hint').className = 'hint'; $('md-acc-hint').textContent = '';
+    $('md-digest').disabled = true;
+    db.rpc('my_digest').then(function (r) { $('md-digest').checked = !!r.data; $('md-digest').disabled = false; $('md-digest-lbl').textContent = r.data ? 'On' : 'Off'; });
+    mdTab('about');
     var d = $('md-dialog'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     setTimeout(function () { f.first_name.focus(); }, 30);
   });
@@ -339,18 +356,56 @@
   $('md-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, h = $('md-hint'), first = f.first_name.value.trim();
-    if (!first) { f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return; }
+    if (!first) { mdTab('about'); f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return; }
     var change = { first_name: first, last_name: f.last_name.value.trim() || null, display_name: first,
-      hobbies: [].slice.call(f.querySelectorAll('input[name=hobbies]:checked')).map(function (c) { return c.value; }),
-      age_group: f.age_group.value || null, job_field: f.job_field.value || null };
+      bio: f.bio.value.trim() || null, phone: f.phone.value.trim() || null, years_here: f.years_here.value || null, pets: f.pets.value || null,
+      languages: checked(f, 'languages'), hobbies: checked(f, 'hobbies'), hobbies_other: f.hobbies_other.value.trim() || null,
+      age_group: f.age_group.value || null, job_field: f.job_field.value || null, show_on_page: checked(f, 'show') };
     var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
     db.from('profiles').update(change).eq('id', state.user.id).then(function (r) {
       if (r.error) { h.textContent = 'Couldn’t save. Try again.'; h.className = 'hint bad'; return; }
       Object.assign(state.profile, change);
       if ($('greeting')) $('greeting').textContent = 'Hi, ' + first;
-      h.textContent = 'Saved.'; h.className = 'hint ok';
-      setTimeout(function () { if ($('md-dialog').open) $('md-dialog').close(); }, 700);
+      h.textContent = change.show_on_page.length ? 'Saved. Your page shows what you turned on.' : 'Saved.'; h.className = 'hint ok';
     }).finally(function () { btn.disabled = false; });
+  });
+  // Account
+  function accHint(t, kind) { var h = $('md-acc-hint'); h.textContent = t; h.className = 'hint' + (kind ? ' ' + kind : ''); }
+  $('md-email-go').addEventListener('click', function () {
+    var f = $('md-form'), v = f.new_email.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(v)) return accHint('Enter the new email address.', 'bad');
+    db.auth.updateUser({ email: v }).then(function (r) {
+      if (r.error) return accHint(r.error.message || 'Couldn’t change your email.', 'bad');
+      accHint('Check ' + v + ' (and your current inbox) for a link to confirm the change.', 'ok'); f.new_email.value = '';
+    });
+  });
+  $('md-zip-go').addEventListener('click', function () {
+    var f = $('md-form'), v = f.new_zip.value.trim();
+    if (!validZip(v)) return accHint('Enter a 5-digit ZIP code.', 'bad');
+    var zf = $('zip-form'); zf.zip.value = v;
+    if (zf.requestSubmit) zf.requestSubmit(); else zf.dispatchEvent(new Event('submit', { cancelable: true }));
+    accHint('Updating your neighborhood to ' + v + '…');
+    var once = function () { document.removeEventListener('rv:area-changed', once); $('md-zip').textContent = (state.profile && state.profile.zip) || v; accHint('Your ZIP is now ' + ((state.profile && state.profile.zip) || v) + '.', 'ok'); f.new_zip.value = ''; };
+    document.addEventListener('rv:area-changed', once);
+  });
+  $('md-digest').addEventListener('change', function (e) {
+    var on = e.target.checked; e.target.disabled = true;
+    db.rpc('set_digest', { p_on: on }).then(function (r) {
+      if (r.error) { e.target.checked = !on; accHint('Couldn’t change the weekly email.', 'bad'); }
+      $('md-digest-lbl').textContent = e.target.checked ? 'On' : 'Off';
+    }).finally(function () { e.target.disabled = false; });
+  });
+  $('md-pw').addEventListener('click', function () { $('md-dialog').close(); openPw('Change your password'); });
+  $('md-del').addEventListener('click', function () {
+    var typed = window.prompt('This deletes your account, your page and your messages for good.\n\nType DELETE to confirm.');
+    if (typed === null) return;
+    if (typed.trim() !== 'DELETE') return accHint('Nothing was deleted. Type DELETE (in capitals) to confirm.', 'bad');
+    accHint('Deleting your account…');
+    db.rpc('delete_my_account', { p_confirm: 'DELETE' }).then(function (r) {
+      if (r.error || r.data !== 'ok') return accHint('Couldn’t delete your account. Please try again or contact us.', 'bad');
+      $('md-dialog').close();
+      db.auth.signOut({ scope: 'local' }).finally(function () { location.reload(); });
+    });
   });
   $('pw-cancel').addEventListener('click', function () { $('pw-dialog').close(); });
   $('pw-form').addEventListener('submit', function (e) {
@@ -1933,7 +1988,7 @@
   }
 
   function loadProfile() {
-    return db.from('profiles').select('display_name, first_name, last_name, hobbies, age_group, job_field, zip, nearby_places').eq('id', state.user.id).maybeSingle()
+    return db.from('profiles').select('display_name, first_name, last_name, hobbies, hobbies_other, age_group, job_field, bio, phone, languages, years_here, pets, show_on_page, zip, nearby_places').eq('id', state.user.id).maybeSingle()
       .then(function (r) {
         state.profile = r.data || { display_name: null, zip: null, nearby_places: [] };
         state.profile.nearby_places = state.profile.nearby_places || [];

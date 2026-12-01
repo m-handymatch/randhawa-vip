@@ -288,3 +288,5 @@
   opacity: .85; transition: opacity .15s, transform .15s; }
 .pg-edit-sec:hover, .pg-edit-sec:focus-visible { opacity: 1; transform: translateY(-1px); }
 @media (hover: hover) { .pg-sec .pg-edit-sec { opacity: 0; } .pg-sec:hover .pg-edit-sec, .pg-edit-sec:focus-visible { opacity: 1; } }
+.pg-bio { margin: 12px 0 0; font-family: var(--pg-head); font-size: 19px; font-style: italic; line-height: 1.45; opacity: .95; max-width: 640px; }
+.pg-layout-centered .pg-bio { margin-left: auto; margin-right: auto; }

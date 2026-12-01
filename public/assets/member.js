@@ -119,7 +119,7 @@
   }
 
   if (!/^[a-z0-9-]{3,30}$/.test(slug)) { missing(); return; }
-  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips')
+  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile')
     .eq('slug', slug).maybeSingle().then(function (r) {
       site = r.data;
       if (!site) { missing(); return; }

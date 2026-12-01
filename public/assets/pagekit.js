@@ -59,6 +59,19 @@
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  // Labels for what members choose to show from My details.
+  var PP = {
+    hobbies: { cooking: '🍳 Cooking & baking', reading: '📚 Reading', music: '🎵 Music', travel: '✈️ Traveling', hiking: '🥾 Walking & hiking', gaming: '🎮 Video gaming',
+      gardening: '🌱 Gardening', crafts: '🎨 Arts, crafts & DIY', fitness: '🏃 Fitness & sports', photography: '📷 Photography', movies: '🎬 Movies & TV',
+      pets: '🐾 Pets & animals', volunteering: '🤝 Volunteering', cycling: '🚲 Cycling', yoga: '🧘 Yoga & meditation', boardgames: '🧩 Board games & puzzles',
+      fishing: '🎣 Fishing & outdoors', sportsfan: '🏟️ Watching sports', dancing: '💃 Dancing', writing: '✍️ Writing', tech: '💻 Tech & gadgets' },
+    langs: { en: 'English', es: 'Spanish', zh: 'Chinese', tl: 'Tagalog', vi: 'Vietnamese', hi: 'Hindi', pa: 'Punjabi', ar: 'Arabic', fr: 'French', ko: 'Korean', ru: 'Russian', pt: 'Portuguese', other: 'other languages' },
+    years: { 'new': 'New to the neighborhood', '1-5': 'In the neighborhood 1–5 years', '5-10': 'In the neighborhood 5–10 years', '10+': 'In the neighborhood 10+ years' },
+    pets: { dog: '🐕 Dog person', cat: '🐈 Cat person', dogcat: '🐕🐈 Dogs and cats', other: '🐾 Has pets' },
+    work: { health: 'Healthcare & Medical', tech: 'IT & Engineering', business: 'Business, Finance & Sales', education: 'Education & Social Services',
+      trades: 'Construction & Trades', creative: 'Creative, Media & Design', hospitality: 'Hospitality, Retail & Transportation', science_law: 'Science, Law & Public Service' }
+  };
+
   function sec(type, extra) { return Object.assign({ id: type, type: type, on: true }, extra || {}); }
   // Starting point for each page type. Members can change all of it.
   function template(type, site) {
@@ -210,6 +223,13 @@
     var chips = el('ul', 'pg-facts');
     if (site.city) chips.appendChild(el('li', null, '📍 ' + site.city + (site.state ? ', ' + site.state : '')));
     if (site.created_at) { var since = new Date(site.created_at); if (!isNaN(since)) chips.appendChild(el('li', null, '🏡 Neighbor since ' + since.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))); }
+    var pp = site.public_profile || {};
+    if (pp.years) chips.appendChild(el('li', null, '🏘️ ' + PP.years[pp.years]));
+    if (pp.languages && pp.languages.length) chips.appendChild(el('li', null, '🗣️ Speaks ' + pp.languages.map(function (l) { return PP.langs[l] || l; }).join(', ')));
+    if (pp.work && PP.work[pp.work]) chips.appendChild(el('li', null, '💼 ' + PP.work[pp.work]));
+    if (pp.age) chips.appendChild(el('li', null, 'Age ' + pp.age.replace('-', '–')));
+    if (pp.pets && PP.pets[pp.pets]) chips.appendChild(el('li', null, PP.pets[pp.pets]));
+    if (pp.bio) txt.insertBefore(el('p', 'pg-bio', '“' + pp.bio + '”'), txt.querySelector('.pg-tagline') ? txt.querySelector('.pg-tagline').nextSibling : null);
     if (chips.children.length) txt.appendChild(chips);
     if (type === 'agent') {
       var lic = [site.brokerage, site.license_no ? 'License ' + String(site.license_no).replace(/^\s*(lic(ense)?\.?\s*(no\.?|#)?\s*)/i, '') : ''].filter(Boolean).join(' · ');
@@ -239,6 +259,17 @@
       var node = section(s, site, d, opts, type);
       if (node) { node.dataset.sec = s.id; (SIDE[s.type] ? colSide : colMain).appendChild(node); shown++; }
     });
+    // Interests the member chose to show (from My details), at the top of the story column.
+    var ppi = site.public_profile || {};
+    if ((ppi.hobbies && ppi.hobbies.length) || ppi.hobbies_other) {
+      var iw = el('section', 'pg-sec pg-sec-interests'); iw.appendChild(el('h2', 'pg-h2', 'My interests'));
+      var il = el('ul', 'pg-chips');
+      (ppi.hobbies || []).forEach(function (h) { if (PP.hobbies[h]) il.appendChild(el('li', null, PP.hobbies[h])); });
+      String(ppi.hobbies_other || '').split(/[,;]/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (x) { il.appendChild(el('li', null, x)); });
+      iw.appendChild(il);
+      colMain.insertBefore(iw, colMain.children[1] || null);
+      shown++;
+    }
     if (!shown) colMain.appendChild(el('p', 'pg-emptynote', 'This page has no sections turned on yet.'));
     main.appendChild(colMain);
     if (colSide.children.length) main.appendChild(colSide); else main.classList.add('pg-one');
