@@ -48,3 +48,8 @@ h1, h2 { font-family: "Newsreader", Georgia, serif; line-height: 1.15; }
   .tw-top nav a:not(.tw-join) { display: none; }
 }
 .tw-pop { display: block; margin-top: 4px; font-size: 15px; color: #64748B; }
+.tw-about { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start; }
+.tw-about-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; }
+.tw-about h2 { margin-top: 0; }
+.tw-about p { line-height: 1.6; }
+@media (max-width: 640px) { .tw-about { grid-template-columns: minmax(0, 1fr); } }

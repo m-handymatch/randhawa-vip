@@ -56,7 +56,7 @@ function shell({ title, description, canonical, body, jsonld }) {
 <meta property="og:image" content="${ORIGIN}/assets/logo-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/town.css?v=20261130b">
+<link rel="stylesheet" href="/assets/town.css?v=20261130c">
 <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 ${jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, '\\u003c')}</script>` : ''}
 </head><body>
@@ -103,10 +103,29 @@ async function townPage(env, slug) {
     }
   } catch { /* skip */ }
 
+  // About the town: Wikipedia's summary and photo (the same source as "About your city" on the main page).
+  let about = null;
+  try {
+    const wt = `${city}, ${STATES[state]}`.replace(/ /g, '_');
+    const wr = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(wt), {
+      headers: { 'User-Agent': 'localconnect.site town pages (https://localconnect.site)', Accept: 'application/json' }, cf: { cacheTtl: 86400 },
+    });
+    if (wr.ok) {
+      const w = await wr.json();
+      if (w && w.type !== 'disambiguation' && w.extract) {
+        about = { text: w.extract, img: (w.thumbnail && w.thumbnail.source) || null, url: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || null };
+      }
+    }
+  } catch { /* no about box */ }
+
   const events = (d.events || []).filter((e) => e.title).slice(0, 10);
   const news = (d.news || []).filter((a) => a.title && !OBITUARY.test(a.title + ' ' + (a.source || ''))).slice(0, 8);
   const sales = d.sales || [], pages = d.pages || [], homes = d.homes;
   const parts = [];
+  if (about) {
+    const u = safeUrl(about.url), im = safeUrl(about.img);
+    parts.push(`<section class="tw-card tw-about">${im ? `<img class="tw-about-img" src="${esc(im)}" alt="${esc(city)}, ${esc(state)}" loading="lazy">` : ''}<div><h2>About ${esc(city)}</h2><p>${esc(about.text)}</p>${u ? `<p class="tw-muted">From <a href="${esc(u)}" rel="noopener" target="_blank">Wikipedia</a> (CC BY-SA).</p>` : ''}</div></section>`);
+  }
 
   if (events.length) parts.push(`<section class="tw-card"><h2>Upcoming events in ${esc(city)}</h2><ul class="tw-events">${events.map((e) => {
     const u = safeUrl(e.link);
