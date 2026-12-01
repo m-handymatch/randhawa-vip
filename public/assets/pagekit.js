@@ -54,6 +54,7 @@
     market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Details.' },
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading']] },
+    happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
     town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -136,6 +137,16 @@
         d.sections.splice(at < 0 ? d.sections.length : at, 0, { id: 'town', type: 'town', on: true, title: 'Around ' + site.city });
       }
       d.v = 2;
+    }
+    // v3: "Markets, events & sales" once, right after Around my town (owners can remove it).
+    if (d.v < 3) {
+      if (site && site.city && !d.sections.some(function (s) { return s.type === 'happenings'; })) {
+        var ti = d.sections.map(function (s) { return s.type; }).indexOf('town');
+        var ci = d.sections.map(function (s) { return s.type; }).indexOf('contact');
+        var pos = ti >= 0 ? ti + 1 : (ci < 0 ? d.sections.length : ci);
+        d.sections.splice(pos, 0, { id: 'happenings', type: 'happenings', on: true, title: 'Markets, events & sales' });
+      }
+      d.v = 3;
     }
     return d;
   }
@@ -378,10 +389,11 @@
       case 'market':
       case 'sold':
       case 'weather':
+      case 'happenings':
       case 'town':
         w = box(s, 'pg-live');
         if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
-        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : 'Shows on your published page.', opts);
+        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : 'Shows on your published page.', opts);
     }
     return null;
   }

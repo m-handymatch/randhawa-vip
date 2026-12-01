@@ -29,7 +29,7 @@
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather, town: drawTown }
+      extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather, town: drawTown, happenings: drawHappenings }
     });
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
@@ -327,13 +327,115 @@
   }
 
   // ---------- Weather (personal pages) ----------
+  // ---------- Markets, events & sales: four buttons, each opens a list ----------
+  var townData = {};
+  function getTown(s) {
+    var k = s.city + '|' + s.state;
+    if (!townData[k]) townData[k] = db.rpc('town_page', { p_city: s.city, p_state: s.state }).then(function (r) { return r.data || {}; }, function () { return {}; });
+    return townData[k];
+  }
+  function milesBetween(aLat, aLon, bLat, bLon) {
+    var R = 3958.8, t = Math.PI / 180, dLat = (bLat - aLat) * t, dLon = (bLon - aLon) * t;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(aLat * t) * Math.cos(bLat * t) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  function nearbyMarkets(s) {
+    if (!s.zip) return Promise.resolve([]);
+    return db.from('zip_zcta').select('zcta').eq('zip', s.zip).maybeSingle().then(function (r) {
+      return r.data ? db.from('zcta_centroids').select('lat, lon').eq('zcta', r.data.zcta).maybeSingle() : null;
+    }).then(function (r) {
+      if (!r || !r.data) return [];
+      var lat = Number(r.data.lat), lon = Number(r.data.lon), keys = {};
+      [-0.15, 0.15].forEach(function (dy) { [-0.2, 0.2].forEach(function (dx) { keys[Math.floor(lat + dy) + '_' + Math.floor(lon + dx)] = 1; }); });
+      return Promise.all(Object.keys(keys).map(function (k) {
+        return fetch('/data/farmers-markets/' + k + '.json').then(function (x) { return x.ok ? x.json() : { markets: [] }; }).then(function (j) { return j.markets || []; }, function () { return []; });
+      })).then(function (tiles) {
+        var seen = {}, out = [];
+        [].concat.apply([], tiles).forEach(function (m) {
+          if (seen[m.id]) return; seen[m.id] = 1;
+          var d = milesBetween(lat, lon, m.lat, m.lon);
+          if (d <= 10) out.push(Object.assign({ miles: d }, m));
+        });
+        return out.sort(function (a, b) { return a.miles - b.miles; });
+      });
+    }, function () { return []; });
+  }
+  function popup(title, cls, items, empty, foot) {
+    var d = document.getElementById('pg-pop');
+    if (!d) {
+      d = el('dialog', 'pg-pop'); d.id = 'pg-pop';
+      d.innerHTML = '<div class="pg-pop-head"><h2></h2><button type="button" class="pg-pop-x" aria-label="Close">×</button></div><div class="pg-pop-body"></div>';
+      document.body.appendChild(d);
+      d.querySelector('.pg-pop-x').addEventListener('click', function () { d.close(); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+    }
+    d.className = 'pg-pop ' + cls;
+    var pgEl = document.querySelector('.pg'); if (pgEl) d.style.setProperty('--pg-body', getComputedStyle(pgEl).getPropertyValue('--pg-body'));
+    d.querySelector('h2').textContent = title;
+    var body = d.querySelector('.pg-pop-body'); body.innerHTML = '';
+    if (!items.length) body.appendChild(el('p', 'pg-pop-empty', empty));
+    else { var ul = el('ul', 'pg-pop-list'); items.forEach(function (li) { ul.appendChild(li); }); body.appendChild(ul); }
+    if (foot) body.appendChild(foot);
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  function item(title, sub, href) {
+    var li = el('li'), t = href ? el('a', null, title) : el('b', null, title);
+    if (href) { t.href = href; t.target = '_blank'; t.rel = 'noopener nofollow'; }
+    li.append(t); if (sub) li.appendChild(el('small', null, sub));
+    return li;
+  }
+  function fmtDay(d) { var t = Date.parse(d && d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function drawHappenings(w, s) {
+    if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show markets, events and sales here.')); return; }
+    var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
+    var grid = el('div', 'pg-hap'); w.appendChild(grid);
+    var defs = [
+      { key: 'mk', ico: '🥕', name: 'Farmers markets' },
+      { key: 'ev', ico: '🎉', name: 'Local events' },
+      { key: 'gs', ico: '🏷️', name: 'Garage sales' },
+      { key: 'es', ico: '🛋️', name: 'Estate sales' }
+    ];
+    var btns = {};
+    defs.forEach(function (x) {
+      var b = el('button', 'pg-hap-btn pg-hap-' + x.key); b.type = 'button';
+      b.innerHTML = '<span class="pg-hap-ico" aria-hidden="true"></span><span class="pg-hap-txt"><b></b><small>Loading…</small></span>';
+      b.querySelector('.pg-hap-ico').textContent = x.ico; b.querySelector('b').textContent = x.name;
+      grid.appendChild(b); btns[x.key] = b;
+    });
+    Promise.all([getTown(s), nearbyMarkets(s)]).then(function (res) {
+      var d = res[0] || {}, markets = res[1] || [];
+      var events = (d.events || []).filter(function (e) { return e.title; });
+      var sales = d.sales || [], garage = sales.filter(function (x) { return x.kind !== 'estate'; }), estate = sales.filter(function (x) { return x.kind === 'estate'; });
+      function label(b, n, word) { b.querySelector('small').textContent = 'Click to view' + (n ? ' · ' + n + ' ' + word : ''); }
+      label(btns.mk, markets.length, 'nearby'); label(btns.ev, events.length, 'upcoming'); label(btns.gs, garage.length, 'this week'); label(btns.es, estate.length, 'this week');
+      var join = function (t) { var p = el('p', 'pg-pop-foot'); var a = el('a', null, t); a.href = 'https://' + BASE + '/?join=1'; p.appendChild(a); return p; };
+      btns.mk.addEventListener('click', function () {
+        popup('🥕 Farmers markets near ' + s.city, 'pg-hap-mk', markets.slice(0, 30).map(function (m) {
+          return item(m.name, [m.addr, m.miles.toFixed(1) + ' mi', m.ebt ? 'Takes SNAP/EBT' : ''].filter(Boolean).join(' · '), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ' ' + (m.addr || '')));
+        }), 'No farmers markets listed within 10 miles.', (function () { var p = el('p', 'pg-pop-foot', 'From the USDA National Farmers Market Directory.'); return p; })());
+      });
+      btns.ev.addEventListener('click', function () {
+        popup('🎉 Local events in ' + s.city, 'pg-hap-ev', events.slice(0, 20).map(function (e) {
+          return item(e.title, [e.when || fmtDay(e.start), e.venue].filter(Boolean).join(' · '), /^https?:\/\//.test(e.link || '') ? e.link : null);
+        }), 'No upcoming events listed for ' + s.city + ' yet.', (function () { var p = el('p', 'pg-pop-foot'); var a = el('a', null, 'More about ' + s.city + ' →'); a.href = townUrl; a.target = '_blank'; p.appendChild(a); return p; })());
+      });
+      function salesPop(list, ttl, cls) {
+        popup(ttl, cls, list.map(function (x) {
+          return item(x.title, [x.starts_on === x.ends_on ? fmtDay(x.starts_on) : fmtDay(x.starts_on) + ' – ' + fmtDay(x.ends_on), 'posted by a neighbor'].join(' · '), null);
+        }), 'No sales posted near ' + s.city + ' this week.', join('Join free to see addresses and post your own sale →'));
+      }
+      btns.gs.addEventListener('click', function () { salesPop(garage, '🏷️ Garage sales near ' + s.city, 'pg-hap-gs'); });
+      btns.es.addEventListener('click', function () { salesPop(estate, '🛋️ Estate sales near ' + s.city, 'pg-hap-es'); });
+    });
+  }
+
   // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
   function drawTown(w, s) {
     if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
     var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var line = el('p', 'pg-wx', 'Loading what’s happening…'); w.appendChild(line);
-    db.rpc('town_page', { p_city: s.city, p_state: s.state }).then(function (r) {
-      var d = r.data; line.remove();
+    getTown(s).then(function (d) {
+      line.remove();
       var news = (d && d.news || []).filter(function (a) { return a.title && /^https?:\/\//.test(a.link || ''); }).slice(0, 4);
       var events = (d && d.events || []).filter(function (e) { return e.title; }).slice(0, 3);
       if (!news.length && !events.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
