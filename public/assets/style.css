@@ -2032,3 +2032,16 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .pick-pop input { width: 20px; height: 20px; min-height: 0; accent-color: var(--forest); }
 .pick-done { justify-self: end; margin-top: 4px; }
 @media (max-width: 420px) { #signup-form .name-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- My details ---------- */
+.md-dialog { width: min(620px, calc(100vw - 24px)); }
+.md-body { display: grid; gap: 14px; padding: 18px 22px 22px; margin: 0; }
+.md-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.md-body select { font: inherit; font-weight: 400; font-size: 16px; min-height: 46px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.md-hobbies { border: 2px solid var(--line); border-radius: 14px; padding: 8px 12px 10px; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+.md-hobbies legend { font-weight: 700; padding: 0 6px; }
+.md-hobbies label { flex-direction: row; align-items: center; gap: 8px; font-weight: 500; font-size: 15px; padding: 6px 0; }
+.md-hobbies input { width: 20px; height: 20px; min-height: 0; accent-color: var(--forest); }
+.md-note { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.md-actions { display: flex; align-items: center; gap: 12px; }
+@media (max-width: 520px) { .md-row, .md-hobbies { grid-template-columns: minmax(0, 1fr); } }

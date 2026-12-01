@@ -174,7 +174,6 @@
     var name = first;
     var hobbies = [].slice.call(f.querySelectorAll('input[name=hobbies]:checked')).map(function (x) { return x.value; });
     if (!first) { f.first_name.focus(); return message(msg, 'Add your first name.', 'bad'); }
-    if (!last) { f.last_name.focus(); return message(msg, 'Add your last name.', 'bad'); }
     if (!validZip(zip)) return message(msg, 'Enter your 5-digit ZIP code.', 'bad');
     if (!/^\S+@\S+\.\S+$/.test(email)) return message(msg, 'Enter a valid email address.', 'bad');
     if (pw.length < 8) return message(msg, 'Use a password with at least 8 characters.', 'bad');
@@ -273,6 +272,36 @@
     d.querySelector('input').focus();
   }
   $('change-pw').addEventListener('click', function () { openPw('Change your password'); });
+
+  // ---------- My details: name, hobbies, age group, line of work ----------
+  $('my-details').addEventListener('click', function () {
+    var p = state.profile || {}, f = $('md-form');
+    f.first_name.value = p.first_name || p.display_name || '';
+    f.last_name.value = p.last_name || '';
+    [].forEach.call(f.querySelectorAll('input[name=hobbies]'), function (c) { c.checked = (p.hobbies || []).indexOf(c.value) >= 0; });
+    f.age_group.value = p.age_group || ''; f.job_field.value = p.job_field || '';
+    $('md-hint').textContent = ''; $('md-hint').className = 'hint';
+    var d = $('md-dialog'); if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    setTimeout(function () { f.first_name.focus(); }, 30);
+  });
+  $('md-close').addEventListener('click', function () { $('md-dialog').close(); });
+  $('md-dialog').addEventListener('click', function (e) { if (e.target === $('md-dialog')) $('md-dialog').close(); });
+  $('md-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, h = $('md-hint'), first = f.first_name.value.trim();
+    if (!first) { f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return; }
+    var change = { first_name: first, last_name: f.last_name.value.trim() || null, display_name: first,
+      hobbies: [].slice.call(f.querySelectorAll('input[name=hobbies]:checked')).map(function (c) { return c.value; }),
+      age_group: f.age_group.value || null, job_field: f.job_field.value || null };
+    var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+    db.from('profiles').update(change).eq('id', state.user.id).then(function (r) {
+      if (r.error) { h.textContent = 'Couldn’t save. Try again.'; h.className = 'hint bad'; return; }
+      Object.assign(state.profile, change);
+      if ($('greeting')) $('greeting').textContent = 'Hi, ' + first;
+      h.textContent = 'Saved.'; h.className = 'hint ok';
+      setTimeout(function () { if ($('md-dialog').open) $('md-dialog').close(); }, 700);
+    }).finally(function () { btn.disabled = false; });
+  });
   $('pw-cancel').addEventListener('click', function () { $('pw-dialog').close(); });
   $('pw-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1854,7 +1883,7 @@
   }
 
   function loadProfile() {
-    return db.from('profiles').select('display_name, first_name, last_name, zip, nearby_places').eq('id', state.user.id).maybeSingle()
+    return db.from('profiles').select('display_name, first_name, last_name, hobbies, age_group, job_field, zip, nearby_places').eq('id', state.user.id).maybeSingle()
       .then(function (r) {
         state.profile = r.data || { display_name: null, zip: null, nearby_places: [] };
         state.profile.nearby_places = state.profile.nearby_places || [];
@@ -2010,6 +2039,7 @@
     show($('who'), !!state.user);
     show($('signout'), !!state.user);
     show($('change-pw'), !!state.user);
+    show($('my-details'), !!state.user);
     show($('top-greeting'), !!state.user);
     show($('top-settings'), !!state.user);
     document.body.classList.toggle('signed-in', !!state.user);
