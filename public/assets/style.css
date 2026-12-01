@@ -2011,3 +2011,24 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .lead-reply { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: end; margin-top: 4px; }
 .lead-reply textarea { font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; min-height: 42px; }
 .lead-reply-hint { grid-column: 1 / -1; }
+
+/* ---------- Join form: two-part name, hobbies picker, age and work ---------- */
+#signup-form .name-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+#signup-form select { font: inherit; font-weight: 400; font-size: 16px; min-height: 48px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+#signup-form select:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px #BFE3C9; }
+.pick-field { display: flex; flex-direction: column; gap: 6px; }
+.pick-label { font-weight: 700; font-size: 16px; }
+.pick { position: relative; }
+.pick summary { list-style: none; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-size: 16px; color: var(--ink-soft); }
+.pick summary::-webkit-details-marker { display: none; }
+.pick summary::after { content: "▾"; color: var(--ink-soft); }
+.pick[open] summary { border-color: var(--forest); box-shadow: 0 0 0 3px #BFE3C9; }
+.pick.has-picks summary { color: var(--ink); font-weight: 600; }
+.pick-pop { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; gap: 2px; padding: 8px; background: #fff;
+  border-radius: 14px; box-shadow: 0 14px 36px rgba(20, 40, 75, .22); border: 1px solid var(--line); max-height: 340px; overflow-y: auto; }
+.pick-pop label { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-weight: 500; font-size: 15px; cursor: pointer; }
+.pick-pop label:hover { background: var(--lime); }
+.pick-pop input { width: 20px; height: 20px; min-height: 0; accent-color: var(--forest); }
+.pick-done { justify-self: end; margin-top: 4px; }
+@media (max-width: 420px) { #signup-form .name-row { grid-template-columns: minmax(0, 1fr); } }

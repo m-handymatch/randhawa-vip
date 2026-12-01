@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261130t">
+  <link rel="stylesheet" href="assets/style.css?v=20261130u">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261130d">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -151,11 +151,16 @@
               <li><span>🏠</span>Homes &amp; sales</li>
               <li><span>🌐</span>Free web page</li>
             </ul>
-            <p class="sub">We only use your ZIP code to find what's local to you.</p>
+            <p class="sub">Your ZIP code finds what's local to you. Hobbies, age group and line of work are optional and help us show you things you'll like; they're never shown on your page.</p>
             <form id="signup-form" novalidate>
-              <label>Your first name
-                <input name="name" autocomplete="given-name" required maxlength="60">
-              </label>
+              <div class="name-row">
+                <label>First name
+                  <input name="first_name" autocomplete="given-name" required maxlength="60">
+                </label>
+                <label>Last name
+                  <input name="last_name" autocomplete="family-name" required maxlength="60">
+                </label>
+              </div>
               <label>ZIP code
                 <input name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" required aria-describedby="signup-zip-hint">
                 <span class="hint" id="signup-zip-hint" aria-live="polite"></span>
@@ -167,9 +172,49 @@
                 <input name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="pw-hint">
                 <span class="hint" id="pw-hint">At least 8 characters.</span>
               </label>
-              <label for="signup-slug">Your web address <span class="optional">(optional)</span></label>
-              <div class="slug-row signup-slug"><input id="signup-slug" name="page_slug" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="singh" aria-describedby="signup-slug-hint"><span class="slug-suffix">.localconnect.site</span></div>
-              <span class="hint" id="signup-slug-hint" aria-live="polite">Your own free page for an intro and posts. You can also pick it later.</span>
+              <div class="pick-field">
+                <span class="pick-label">Hobbies <span class="optional">(pick any)</span></span>
+                <details class="pick" id="hobby-pick">
+                  <summary><span id="hobby-sum">Choose your hobbies</span></summary>
+                  <div class="pick-pop" role="group" aria-label="Hobbies">
+                    <label><input type="checkbox" name="hobbies" value="cooking"> 🍳 Cooking and baking</label>
+                    <label><input type="checkbox" name="hobbies" value="reading"> 📚 Reading</label>
+                    <label><input type="checkbox" name="hobbies" value="music"> 🎵 Listening to and playing music</label>
+                    <label><input type="checkbox" name="hobbies" value="travel"> ✈️ Traveling</label>
+                    <label><input type="checkbox" name="hobbies" value="hiking"> 🥾 Walking and hiking</label>
+                    <label><input type="checkbox" name="hobbies" value="gaming"> 🎮 Video gaming</label>
+                    <label><input type="checkbox" name="hobbies" value="gardening"> 🌱 Gardening</label>
+                    <label><input type="checkbox" name="hobbies" value="crafts"> 🎨 Arts, crafts, and DIY</label>
+                    <label><input type="checkbox" name="hobbies" value="fitness"> 🏃 Fitness and sports</label>
+                    <button type="button" class="btn btn-small pick-done">Done</button>
+                  </div>
+                </details>
+              </div>
+              <div class="name-row">
+                <label>Age group
+                  <select name="age_group">
+                    <option value="">Choose…</option>
+                    <option value="teen">Teen</option>
+                    <option value="19-30">19 – 30</option>
+                    <option value="31-50">31 – 50</option>
+                    <option value="51-60">51 – 60</option>
+                    <option value="60+">60+</option>
+                  </select>
+                </label>
+                <label>Line of work
+                  <select name="job_field">
+                    <option value="">Choose…</option>
+                    <option value="health">Healthcare &amp; Medical</option>
+                    <option value="tech">Information Technology &amp; Engineering</option>
+                    <option value="business">Business, Finance &amp; Sales</option>
+                    <option value="education">Education &amp; Social Services</option>
+                    <option value="trades">Construction, Trades &amp; Manufacturing</option>
+                    <option value="creative">Creative, Media &amp; Design</option>
+                    <option value="hospitality">Hospitality, Retail &amp; Transportation</option>
+                    <option value="science_law">Science, Law &amp; Public Service</option>
+                  </select>
+                </label>
+              </div>
               <label class="check-row"><input type="checkbox" name="rules" required> <span>I agree to the <a href="rules.html" target="_blank" rel="noopener">house rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>
               <button class="btn btn-join" type="submit">Join free</button>
               <div class="message" id="signup-message" role="status" hidden></div>
@@ -737,7 +782,7 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261130d"></script>
+<script src="assets/app.js?v=20261130e"></script>
 <script src="assets/forum.js?v=20261130c"></script>
 <script src="assets/agent.js?v=20261130c"></script>
 <script src="assets/pagekit.js?v=20261130b"></script>
