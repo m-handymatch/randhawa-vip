@@ -231,3 +231,7 @@ language sql stable security definer set search_path = '' as $$
     select 1 from unnest(string_to_array(coalesce((select value from private.app_settings where key = 'activity_exclude_ips'), ''), ',')) r
     where trim(r) <> '' and family(trim(r)::inet) = family(p_ip) and p_ip <<= trim(r)::inet);
 $$;
+
+-- 2026-11-30: log_access now stamps private.app_settings 'log_last_seen' on every valid call (before the owner-IP
+-- check), and admin_access_summary.last_logged uses it too. Without this, the admin page warned "LOG_KEY isn't set"
+-- whenever the only recent visits came from the owner's excluded addresses.
