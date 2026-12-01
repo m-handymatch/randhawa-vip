@@ -34,6 +34,18 @@
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
     townPhoto();
+    if (!EDIT) ownerBar();
+  }
+
+  // The page's owner (signed in on localconnect.site in this browser) gets an Edit button at the top.
+  function ownerBar() {
+    var m = document.cookie.match(/(?:^|;\s*)lc_page=([a-z0-9-]+)/);
+    if (!m || m[1] !== slug || document.querySelector('.lc-owner')) return;
+    var bar = el('div', 'lc-owner');
+    bar.appendChild(el('span', null, 'This is your page'));
+    var edit = el('a', 'lc-owner-edit', '✏️ Edit my page'); edit.href = 'https://' + BASE + '/?mypage=edit';
+    bar.appendChild(edit);
+    document.body.appendChild(bar);
   }
 
   // Behind the name: a photo of the member's town (Wikipedia), unless they picked their own cover photo.

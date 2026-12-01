@@ -153,14 +153,30 @@
     var hiddenUntil = 0; try { hiddenUntil = +localStorage.getItem('rv-getpage-hide') || 0; } catch (e) { /* storage off */ }
     card.hidden = !(state.user && !siteNow && Date.now() > hiddenUntil);
   }
-  document.addEventListener('rv:my-site', function (e) { promo(e.detail); });
+  document.addEventListener('rv:my-site', function (e) { promo(e.detail); ownerCookie(e.detail); openFromLink(e.detail); });
+  // Lets the member's own page (<slug>.localconnect.site) show them an "Edit my page" button.
+  // It only names the page; editing still needs them signed in here.
+  function ownerCookie(siteNow) {
+    var dom = /(^|\.)localconnect\.site$/.test(location.hostname) ? '; domain=.localconnect.site' : '';
+    document.cookie = 'lc_page=' + (siteNow && siteNow.slug ? siteNow.slug : '') + dom + '; path=/; secure; samesite=lax; max-age=' + (siteNow && siteNow.slug ? 31536000 : 0);
+  }
+  // From that button: localconnect.site/?mypage=edit opens My Page ready to edit.
+  var linkOpened = false;
+  function openFromLink(siteNow) {
+    var m = location.search.match(/[?&]mypage=(edit|view)/);
+    if (!m || linkOpened || !state.user) return;
+    linkOpened = true;
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) { /* ignore */ }
+    show();
+    if (m[1] === 'edit') setTimeout(function () { setEditing(true); }, 400);
+  }
   document.addEventListener('rv:signed-out', function () { promo(null); var c = $('getpage'); if (c) c.hidden = true; });
   if ($('getpage-go')) $('getpage-go').addEventListener('click', show);
   if ($('getpage-x')) $('getpage-x').addEventListener('click', function () {
     try { localStorage.setItem('rv-getpage-hide', String(Date.now() + 30 * 864e5)); } catch (e) { /* storage off */ }
     $('getpage').hidden = true;
   });
-  document.addEventListener('rv:signed-out', function () { site = null; draft = null; close(); });
+  document.addEventListener('rv:signed-out', function () { site = null; draft = null; close(); ownerCookie(null); });
 
   // ---------- Claim a page (first time) ----------
   var claimType = 'personal';
