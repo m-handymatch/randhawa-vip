@@ -113,7 +113,7 @@ async function townPage(env, slug) {
     if (wr.ok) {
       const w = await wr.json();
       if (w && w.type !== 'disambiguation' && w.extract) {
-        about = { text: w.extract, img: (w.thumbnail && w.thumbnail.source) || null, url: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || null };
+        about = { text: w.extract, img: (w.thumbnail && w.thumbnail.source ? w.thumbnail.source.replace(/\/\d+px-/, '/640px-') : null), url: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || null };
       }
     }
   } catch { /* no about box */ }
