@@ -61,9 +61,64 @@
   function editPencils() {
     [].forEach.call(document.querySelectorAll('[data-sec]'), function (sec) {
       if (sec.querySelector(':scope > .pg-edit-sec')) return;
+      var tools = el('div', 'pg-edit-tools');
+      var mv = el('button', 'pg-move-sec', '⠿ Drag'); mv.type = 'button'; mv.title = 'Drag to move this section';
+      mv.addEventListener('pointerdown', function (e) { dragSection(e, sec); });
       var b = el('button', 'pg-edit-sec', '✏️ Edit'); b.type = 'button';
       b.addEventListener('click', function (e) { e.preventDefault(); window.parent.postMessage({ type: 'pb-edit', id: sec.dataset.sec }, location.origin); });
-      sec.appendChild(b);
+      tools.append(mv, b);
+      sec.appendChild(tools);
+    });
+  }
+  // Drag a section by its handle and drop it above or below another one.
+  function dragSection(e, sec) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    var handle = e.currentTarget, others = [].slice.call(document.querySelectorAll('[data-sec]')).filter(function (x) { return x !== sec; });
+    var ghost = el('div', 'pg-drag-ghost', (sec.querySelector('.pg-h2') || {}).textContent || 'Section');
+    var line = el('div', 'pg-drop-line');
+    document.body.append(ghost, line);
+    sec.classList.add('pg-dragging');
+    var target = null, after = false;
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    function at(x, y) {
+      ghost.style.left = (x + 12) + 'px'; ghost.style.top = (y + 12) + 'px';
+      var best = null, dist = Infinity;
+      others.forEach(function (o) {
+        var r = o.getBoundingClientRect();
+        if (x < r.left - 40 || x > r.right + 40) return;
+        var cy = Math.max(r.top, Math.min(y, r.bottom)), d = Math.abs(cy - y);
+        if (d < dist) { dist = d; best = o; }
+      });
+      target = best;
+      if (!best) { line.hidden = true; return; }
+      var r = best.getBoundingClientRect(); after = y > r.top + r.height / 2;
+      line.hidden = false;
+      line.style.left = (r.left + window.scrollX) + 'px'; line.style.width = r.width + 'px';
+      line.style.top = ((after ? r.bottom + 8 : r.top - 10) + window.scrollY) + 'px';
+      if (y < 60) window.scrollBy(0, -14); else if (y > window.innerHeight - 60) window.scrollBy(0, 14);
+    }
+    function move(ev) { at(ev.clientX, ev.clientY); }
+    function up() {
+      handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
+      ghost.remove(); line.remove(); sec.classList.remove('pg-dragging');
+      if (target) window.parent.postMessage({ type: 'pb-move', id: sec.dataset.sec, target: target.dataset.sec, after: after }, location.origin);
+    }
+    handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    at(e.clientX, e.clientY);
+  }
+  // In My Page, photos dragged from the computer onto the page go to the page's gallery.
+  if (EDIT) {
+    document.addEventListener('dragover', function (e) {
+      if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); document.body.classList.add('pg-file-over'); }
+    });
+    document.addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.body.classList.remove('pg-file-over'); });
+    document.addEventListener('drop', function (e) {
+      document.body.classList.remove('pg-file-over');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || !files.length) return;
+      e.preventDefault();
+      window.parent.postMessage({ type: 'pb-files', files: [].slice.call(files) }, location.origin);
     });
   }
 

@@ -122,7 +122,9 @@
   });
 
   // ---------- Gallery ----------
+  var photosLoaded = false;
   function loadPhotos() {
+    photosLoaded = true;
     return db.from('site_photos').select('id, path, caption, sort, created_at').eq('site_slug', site.slug)
       .order('sort').order('created_at').then(function (r) { photos = r.data || []; drawPhotos(); });
   }
@@ -161,9 +163,11 @@
       drawPhotos();
     });
   }
-  dropZone('photo-drop', function (files) {
+  dropZone('photo-drop', function (files) { addGallery(files); });
+  // Adds photos to the page's gallery; also used by My Page (drop photos on the page, or "Add photos from this device").
+  function addGallery(files) {
     var room = MAX_PHOTOS - photos.length;
-    if (room <= 0) return hint('photo-hint', 'You have 24 photos. Remove one to add another.', 'bad');
+    if (room <= 0) { hint('photo-hint', 'You have 24 photos. Remove one to add another.', 'bad'); return Promise.resolve('You have 24 photos. Remove one to add another.'); }
     var extra = files.length - room;
     files = files.slice(0, room);
     var done = 0, failed = [];
@@ -171,7 +175,7 @@
     hint('photo-hint', 'Adding ' + files.length + (files.length === 1 ? ' photo…' : ' photos…'));
     var next = photos.length;
     // One at a time keeps phones responsive and the order the same as chosen.
-    files.reduce(function (chain, f) {
+    return files.reduce(function (chain, f) {
       return chain.then(function () {
         return upload(f, 1800).then(function (path) {
           return db.from('site_photos').insert({ site_slug: site.slug, path: path, sort: next++ })
@@ -188,8 +192,30 @@
       if (extra > 0) msg += ' ' + extra + ' not added: the limit is 24.';
       if (failed.length) msg += ' ' + failed[0];
       hint('photo-hint', msg.trim(), failed.length || extra > 0 ? 'bad' : 'ok');
+      return msg.trim();
     });
-  });
+  }
+  function setHeadshot(file) {
+    var old = site.headshot;
+    return upload(file, 700).then(function (path) {
+      return db.from('member_sites').update({ headshot: path }).eq('slug', site.slug).then(function (r) {
+        if (r.error) { removeFile(path); throw r.error; }
+        site.headshot = path; removeFile(old); showHeadshot();
+        return path;
+      });
+    });
+  }
+  // For My Page: photos from this device.
+  window.RVPhotos = {
+    add: function (files) {
+      if (!site) return Promise.resolve('Publish your page first, then add photos.');
+      return (photosLoaded ? Promise.resolve() : loadPhotos()).then(function () { return addGallery([].slice.call(files)); });
+    },
+    headshot: function (file) {
+      if (!site) return Promise.reject(new Error('Publish your page first, then add a photo.'));
+      return setHeadshot(file);
+    }
+  };
 
   // ---------- Homes sold ----------
   function loadSales() {
@@ -457,7 +483,7 @@
     }
   });
   document.addEventListener('rv:signed-out', function () {
-    site = null; photos = []; sales = []; leads = [];
+    site = null; photos = []; sales = []; leads = []; photosLoaded = false;
     if ($('top-msgs')) $('top-msgs').hidden = true;
     if ($('studio').open) $('studio').close();
   });

@@ -157,3 +157,18 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 /* The editor never scrolls as a whole: only its columns do, so the top bar (with Close) always stays in view. */
 .pb[open] { overflow: hidden; }
 .pb-head { position: relative; z-index: 5; }
+/* Drag to reorder sections */
+.pb-secs { position: relative; }
+.pb-grip { flex: none; width: 22px; display: grid; place-items: center; color: #94A3B8; font-size: 18px; cursor: grab; touch-action: none; user-select: none; }
+.pb-grip:hover { color: #6D28D9; }
+.pb-sec.is-dragging { opacity: .5; }
+.pb-drop-mark { position: absolute; left: 0; right: 0; height: 4px; border-radius: 4px; background: #7C3AED; pointer-events: none; box-shadow: 0 0 0 3px rgba(124,58,237,.2); }
+/* Photos from this device */
+.pb-device-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 12px; cursor: pointer;
+  border: 2px dashed #A78BFA; background: #F5F3FF; color: #4C1D95; font-weight: 700; }
+.pb-device-btn:hover { background: #EDE9FE; }
+.pb-device-btn:focus-within { outline: 3px solid #C4B5FD; }
+.pb-device-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pb-headshot-row { margin: 4px 0 14px; }
+.pb.pb-dropping::after { content: "Drop photos to add them to your page"; position: fixed; inset: 12px; z-index: 50; display: grid; place-items: center;
+  border: 4px dashed #7C3AED; border-radius: 20px; background: rgba(124,58,237,.12); color: #4C1D95; font-size: 22px; font-weight: 800; pointer-events: none; }

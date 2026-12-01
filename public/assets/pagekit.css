@@ -283,10 +283,21 @@
 @media (max-width: 520px) { .pg-hap { grid-template-columns: minmax(0, 1fr); } }
 /* My Page: pencil on each section */
 .pg-sec { position: relative; }
-.pg-edit-sec { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+.pg-edit-tools { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; gap: 6px; }
+.pg-move-sec { padding: 6px 10px; border: 0; border-radius: 999px; cursor: grab; touch-action: none; background: #fff; color: #4C1D95;
+  font: 700 13px var(--pg-body, system-ui, sans-serif); box-shadow: 0 2px 8px rgba(15,23,42,.18); }
+.pg-move-sec:active { cursor: grabbing; }
+.pg-edit-sec { position: static; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
   background: linear-gradient(100deg, #6D28D9, #DB2777); color: #fff; font: 700 13px var(--pg-body, system-ui, sans-serif); box-shadow: 0 3px 10px rgba(109,40,217,.3);
   opacity: .85; transition: opacity .15s, transform .15s; }
 .pg-edit-sec:hover, .pg-edit-sec:focus-visible { opacity: 1; transform: translateY(-1px); }
-@media (hover: hover) { .pg-sec .pg-edit-sec { opacity: 0; } .pg-sec:hover .pg-edit-sec, .pg-edit-sec:focus-visible { opacity: 1; } }
+@media (hover: hover) { .pg-sec .pg-edit-tools { opacity: 0; transition: opacity .15s; } .pg-sec:hover .pg-edit-tools, .pg-edit-tools:focus-within { opacity: 1; } }
 .pg-bio { margin: 12px 0 0; font-family: var(--pg-head); font-size: 19px; font-style: italic; line-height: 1.45; opacity: .95; max-width: 640px; }
 .pg-layout-centered .pg-bio { margin-left: auto; margin-right: auto; }
+
+.pg-dragging { opacity: .45; outline: 2px dashed #7C3AED; outline-offset: 4px; }
+.pg-drag-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 8px 14px; border-radius: 12px; background: #4C1D95; color: #fff;
+  font: 700 14px var(--pg-body, system-ui, sans-serif); box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+.pg-drop-line { position: absolute; z-index: 99; height: 4px; border-radius: 4px; background: #7C3AED; pointer-events: none; box-shadow: 0 0 0 3px rgba(124,58,237,.25); }
+body.pg-file-over::after { content: "Drop photos to add them to your page"; position: fixed; inset: 10px; z-index: 120; display: grid; place-items: center;
+  border: 4px dashed #7C3AED; border-radius: 20px; background: rgba(124,58,237,.12); color: #4C1D95; font: 800 22px var(--pg-body, system-ui, sans-serif); pointer-events: none; }

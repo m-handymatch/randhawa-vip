@@ -258,6 +258,8 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
+    if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after);
+    if (e.data.type === 'pb-files' && draft) addPhotosFromDevice(e.data.files);
     // Pencil on a section in the page: open that section in the editor.
     if (e.data.type === 'pb-edit' && draft && typeof e.data.id === 'string') {
       expanded = e.data.id; if (!editing) setEditing(true); showTab('sections');
@@ -388,7 +390,9 @@
       var down = el('button', 'pb-icon', '↓'); down.type = 'button'; down.disabled = i === secs.length - 1; down.setAttribute('aria-label', 'Move down');
       up.addEventListener('click', function () { secs.splice(i - 1, 0, secs.splice(i, 1)[0]); changed(s.id); showTab('sections'); });
       down.addEventListener('click', function () { secs.splice(i + 1, 0, secs.splice(i, 1)[0]); changed(s.id); showTab('sections'); });
-      row.append(toggle, name, up, down);
+      var grip = el('span', 'pb-grip', '⠿'); grip.title = 'Drag to move'; grip.setAttribute('aria-hidden', 'true');
+      grip.addEventListener('pointerdown', function (e) { startListDrag(e, li, i); });
+      row.append(grip, toggle, name, up, down);
       li.appendChild(row);
       if (expanded === s.id) li.appendChild(sectionEditor(s, i));
       ul.appendChild(li);
@@ -416,10 +420,89 @@
     pane.appendChild(add);
   }
 
+  // Drag a section by its ⠿ handle to a new place in the list.
+  function startListDrag(e, li, from) {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    var ul = li.parentNode, items = [].slice.call(ul.children), to = from;
+    var mark = el('div', 'pb-drop-mark'); ul.appendChild(mark);
+    li.classList.add('is-dragging');
+    try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    function place(y) {
+      to = items.length;
+      for (var k = 0; k < items.length; k++) { var r = items[k].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = k; break; } }
+      var ref = items[to] || null, top = ref ? ref.offsetTop - 4 : (items[items.length - 1].offsetTop + items[items.length - 1].offsetHeight + 2);
+      mark.style.top = top + 'px';
+      // Scroll the list while dragging near its edges.
+      var pane = $('pb-pane'), pr = pane.getBoundingClientRect();
+      if (y < pr.top + 40) pane.scrollTop -= 12; else if (y > pr.bottom - 40) pane.scrollTop += 12;
+    }
+    function move(ev) { place(ev.clientY); }
+    function up() {
+      e.target.removeEventListener('pointermove', move); e.target.removeEventListener('pointerup', up); e.target.removeEventListener('pointercancel', up);
+      mark.remove(); li.classList.remove('is-dragging');
+      var dest = to > from ? to - 1 : to;
+      if (dest === from) return;
+      var secs = draft.design.sections, moved = secs.splice(from, 1)[0];
+      secs.splice(dest, 0, moved);
+      changed(moved.id); showTab('sections');
+    }
+    e.target.addEventListener('pointermove', move); e.target.addEventListener('pointerup', up); e.target.addEventListener('pointercancel', up);
+    place(e.clientY);
+  }
+  // Move a section next to another one (from dragging on the page itself).
+  function moveSection(id, targetId, after) {
+    var secs = draft.design.sections;
+    var from = secs.findIndex(function (x) { return x.id === id; });
+    if (from < 0 || id === targetId) return;
+    var moved = secs.splice(from, 1)[0];
+    var t = secs.findIndex(function (x) { return x.id === targetId; });
+    secs.splice(t < 0 ? secs.length : t + (after ? 1 : 0), 0, moved);
+    changed(moved.id);
+    if (editing) showTab('sections');
+  }
+  // Photos from this device (drop on the page, or the buttons in Photos and Details).
+  function addPhotosFromDevice(files) {
+    files = [].slice.call(files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f.name); });
+    if (!files.length) return hint('Those aren’t photos. Use JPG, PNG or HEIC pictures.', 'bad');
+    if (isNew) return hint('Publish your page first, then add photos.', 'bad');
+    if (!window.RVPhotos) return hint('Couldn’t add photos right now. Try again.', 'bad');
+    hint('Adding ' + files.length + (files.length === 1 ? ' photo…' : ' photos…'));
+    window.RVPhotos.add(files).then(function (msg) {
+      hint(msg || 'Photos added.', /not added|limit|Couldn|isn’t/.test(msg || '') ? 'bad' : 'ok');
+      var g = draft.design.sections.filter(function (x) { return x.type === 'gallery'; })[0];
+      if (g && !g.on) { g.on = true; changed(g.id); }
+      push({ reloadPhotos: true, now: true });
+    });
+  }
+  function deviceButton(label, multiple, onFiles) {
+    var wrap = el('label', 'pb-device-btn');
+    var input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = !!multiple;
+    input.addEventListener('change', function () { var f = [].slice.call(input.files || []); input.value = ''; if (f.length) onFiles(f); });
+    wrap.append(el('span', null, label), input);
+    return wrap;
+  }
+  // Dropping photos anywhere in My Page adds them to the gallery.
+  (function () {
+    var pb = $('pb');
+    pb.addEventListener('dragover', function (e) { if (e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) { e.preventDefault(); pb.classList.add('pb-dropping'); } });
+    pb.addEventListener('dragleave', function (e) { if (e.target === pb || !pb.contains(e.relatedTarget)) pb.classList.remove('pb-dropping'); });
+    pb.addEventListener('drop', function (e) {
+      pb.classList.remove('pb-dropping');
+      var files = e.dataTransfer && e.dataTransfer.files;
+      if (!files || !files.length || e.target.closest('input[type=file]')) return;
+      e.preventDefault(); addPhotosFromDevice(files);
+    });
+  })();
+
   function sectionEditor(s, idx) {
     var def = K.SECTIONS[s.type];
     var box = el('div', 'pb-sec-edit');
     if (def.note) box.appendChild(el('p', 'pb-help', def.note));
+    if (s.type === 'gallery') {
+      box.appendChild(deviceButton('📷 Add photos from this device', true, addPhotosFromDevice));
+      box.appendChild(el('p', 'pb-help', 'Or drag photos from your computer onto your page.'));
+    }
     def.fields.forEach(function (f) {
       var key = f[0], kind = f[1], label = f[2];
       if (kind === 'text' || kind === 'long') {
@@ -559,6 +642,17 @@
   // ----- Details tab -----
   function paneDetails(pane) {
     pane.appendChild(head('Details', 'Shown in the header and used by some sections.'));
+    // Profile photo from this device.
+    var hs = el('div', 'pb-headshot-row');
+    hs.appendChild(deviceButton(site && site.headshot ? '📷 Change profile photo' : '📷 Add a profile photo from this device', false, function (files) {
+      if (isNew) return hint('Publish your page first, then add a photo.', 'bad');
+      if (!window.RVPhotos) return;
+      hint('Adding your photo…');
+      window.RVPhotos.headshot(files[0]).then(function (path) {
+        site.headshot = path; hint('Profile photo added.', 'ok'); push({ now: true }); showTab('details');
+      }, function (err) { hint(errText(err, 'Couldn’t add your photo.'), 'bad'); });
+    }));
+    pane.appendChild(hs);
     pane.appendChild(field('Name on your page', textInput(draft.title, function (v) { draft.title = v; changed(); }, { max: 60 })));
     pane.appendChild(field('Phone (optional)', textInput(draft.phone, function (v) { draft.phone = v; changed(); }, { type: 'tel', max: 30, placeholder: '(510) 555-0123' }),
       'Adds a Call button to your header.'));
