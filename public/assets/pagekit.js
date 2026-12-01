@@ -53,9 +53,9 @@
     contact: { name: 'Contact form', icon: '✉️', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the form']], note: 'Messages arrive in “Photos & messages”.' },
     market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Details.' },
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
-    weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading']] },
-    happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
-    town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
+    weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
+    happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
+    town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 

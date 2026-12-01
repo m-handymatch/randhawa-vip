@@ -281,3 +281,10 @@
 .pg-pop-foot { margin: 14px 0 0; font-size: 13.5px; color: #64748B; }
 .pg-pop-foot a { color: var(--pg-accent, #1E6B47); font-weight: 700; }
 @media (max-width: 520px) { .pg-hap { grid-template-columns: minmax(0, 1fr); } }
+/* My Page: pencil on each section */
+.pg-sec { position: relative; }
+.pg-edit-sec { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(100deg, #6D28D9, #DB2777); color: #fff; font: 700 13px var(--pg-body, system-ui, sans-serif); box-shadow: 0 3px 10px rgba(109,40,217,.3);
+  opacity: .85; transition: opacity .15s, transform .15s; }
+.pg-edit-sec:hover, .pg-edit-sec:focus-visible { opacity: 1; transform: translateY(-1px); }
+@media (hover: hover) { .pg-sec .pg-edit-sec { opacity: 0; } .pg-sec:hover .pg-edit-sec, .pg-edit-sec:focus-visible { opacity: 1; } }

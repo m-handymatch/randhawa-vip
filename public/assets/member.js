@@ -24,17 +24,47 @@
   }
 
   var site = null, design = null, photos = [], sold = null;
+  // Caches (declared up here: in the editor preview the code below the EDIT branch never runs).
+  var townData = {}, zipPlaces = {}, townPic = {};
+  var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
+    DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
+    KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
+    MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
+    NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
   function draw() {
     if (!site) return;
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather, town: drawTown, happenings: drawHappenings }
+      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings) }
     });
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
     townPhoto();
     if (!EDIT) ownerBar();
+    if (EDIT) editPencils();
+  }
+
+  // Weather, town and markets sections can show another ZIP code than the member's own.
+  function placed(fn) {
+    return function (w, st, sec) {
+      var z = sec && /^\d{5}$/.test(String(sec.zip || '').trim()) ? String(sec.zip).trim() : null;
+      if (!z || z === st.zip) return fn(w, st);
+      if (!zipPlaces[z]) zipPlaces[z] = db.from('zip_zcta').select('city, state').eq('zip', z).maybeSingle().then(function (r) { return r.data; }, function () { return null; });
+      zipPlaces[z].then(function (p) {
+        fn(w, p ? Object.assign({}, st, { zip: z, city: String(p.city).toLowerCase().replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }), state: p.state }) : st);
+      });
+    };
+  }
+  // In My Page: a pencil on each section opens that section in the editor.
+  function editPencils() {
+    [].forEach.call(document.querySelectorAll('[data-sec]'), function (sec) {
+      if (sec.querySelector(':scope > .pg-edit-sec')) return;
+      var b = el('button', 'pg-edit-sec', '✏️ Edit'); b.type = 'button';
+      b.addEventListener('click', function (e) { e.preventDefault(); window.parent.postMessage({ type: 'pb-edit', id: sec.dataset.sec }, location.origin); });
+      sec.appendChild(b);
+    });
   }
 
   // The page's owner (signed in on localconnect.site in this browser) gets an Edit button at the top.
@@ -49,13 +79,6 @@
   }
 
   // Behind the name: a photo of the member's town (Wikipedia), unless they picked their own cover photo.
-  var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
-    DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
-    KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
-    MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
-    NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
-    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
-  var townPic = {};
   function townPhoto() {
     var hero = document.querySelector('.pg-hero');
     if (!hero || hero.classList.contains('has-cover') || !site.city || !STATE_NAMES[site.state]) return;
@@ -328,7 +351,6 @@
 
   // ---------- Weather (personal pages) ----------
   // ---------- Markets, events & sales: four buttons, each opens a list ----------
-  var townData = {};
   function getTown(s) {
     var k = s.city + '|' + s.state;
     if (!townData[k]) townData[k] = db.rpc('town_page', { p_city: s.city, p_state: s.state }).then(function (r) { return r.data || {}; }, function () { return {}; });

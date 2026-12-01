@@ -258,6 +258,11 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
+    // Pencil on a section in the page: open that section in the editor.
+    if (e.data.type === 'pb-edit' && draft && typeof e.data.id === 'string') {
+      expanded = e.data.id; if (!editing) setEditing(true); showTab('sections');
+      setTimeout(function () { var open = document.querySelector('#pb-pane .pb-sec-edit'); if (open) { open.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var f = open.querySelector('input, textarea'); if (f) f.focus(); } }, 60);
+    }
   });
   var pushTimer = null;
   function push(extra) {
