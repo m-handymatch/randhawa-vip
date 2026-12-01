@@ -261,7 +261,13 @@
     // Pencil on a section in the page: open that section in the editor.
     if (e.data.type === 'pb-edit' && draft && typeof e.data.id === 'string') {
       expanded = e.data.id; if (!editing) setEditing(true); showTab('sections');
-      setTimeout(function () { var open = document.querySelector('#pb-pane .pb-sec-edit'); if (open) { open.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); var f = open.querySelector('input, textarea'); if (f) f.focus(); } }, 60);
+      setTimeout(function () {
+        var open = document.querySelector('#pb-pane .pb-sec-edit'); if (!open) return;
+        // Scroll only the settings column (scrollIntoView would also scroll the whole window and hide the top bar).
+        var pane = $('pb-pane'), card = open.closest('li') || open;
+        pane.scrollTop += card.getBoundingClientRect().top - pane.getBoundingClientRect().top - 8;
+        var f = open.querySelector('input, textarea'); if (f) f.focus({ preventScroll: true });
+      }, 60);
     }
   });
   var pushTimer = null;
