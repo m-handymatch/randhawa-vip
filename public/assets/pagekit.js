@@ -207,8 +207,9 @@
     var cta = el('div', 'pg-cta');
     if (site.phone) { var call = el('a', 'pg-btn', 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call); }
     var hasContact = d.sections.some(function (s) { return s.type === 'contact' && s.on; });
-    if (hasContact) {
-      var msg = el('a', 'pg-btn pg-btn-ghost', type === 'pro' ? '💬 Request a quote' : '💬 Chat with ' + String(site.title || '').split(/\s+/)[0]); msg.href = '#contact';
+    // The chat button in the corner is the one way to start a conversation (no second chat button up here).
+    if (hasContact && type === 'pro') {
+      var msg = el('a', 'pg-btn pg-btn-ghost', 'Request a quote'); msg.href = '#contact';
       cta.appendChild(msg);
     }
     if (cta.children.length) txt.appendChild(cta);
@@ -360,10 +361,9 @@
       case 'contact':
         w = box(s, 'pg-contact'); w.id = 'contact';
         if (s.intro) w.appendChild(el('p', 'pg-note', s.intro));
-        var chatBtn = el('a', 'pg-btn pg-chat-btn', '💬 Chat with ' + String(site.title || '').split(/\s+/)[0]); chatBtn.href = '#contact';
-        w.appendChild(chatBtn);
-        var more = el('details', 'pg-formwrap'); more.appendChild(el('summary', null, 'Or send a message with your details'));
+        var more = el('div', 'pg-formwrap');
         w.appendChild(more);
+        w.appendChild(el('p', 'pg-chat-tip', 'Or chat live with the 💬 button in the corner.'));
         var f = el('form', 'pg-form'); f.noValidate = true;
         f.innerHTML = '<label>Your name<input name="name" maxlength="80" autocomplete="name" required></label>' +
           '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
