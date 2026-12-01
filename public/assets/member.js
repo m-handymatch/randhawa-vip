@@ -33,6 +33,38 @@
     });
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
+    townPhoto();
+  }
+
+  // Behind the name: a photo of the member's town (Wikipedia), unless they picked their own cover photo.
+  var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
+    DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
+    KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
+    MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York',
+    NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina',
+    SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+  var townPic = {};
+  function townPhoto() {
+    var hero = document.querySelector('.pg-hero');
+    if (!hero || hero.classList.contains('has-cover') || !site.city || !STATE_NAMES[site.state]) return;
+    var title = String(site.city).replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }) + ', ' + STATE_NAMES[site.state];
+    var go = townPic[title] ? Promise.resolve(townPic[title]) : getData('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')))
+      .then(function (d) { townPic[title] = d && (d.originalimage || d.thumbnail) ? { src: (d.thumbnail && d.thumbnail.source || '').replace(/\/\d+px-/, '/1600px-') || d.originalimage.source, orig: d.originalimage && d.originalimage.source, page: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page } : null; return townPic[title]; });
+    go.then(function (pic) {
+      var h = document.querySelector('.pg-hero');
+      if (!pic || !h || h.classList.contains('has-cover')) return;
+      var im = new Image();
+      im.onload = function () {
+        h.classList.add('has-town');
+        h.style.backgroundImage = 'linear-gradient(180deg, rgba(10,20,40,.35), rgba(10,20,40,.78)), url("' + pic.src.replace(/"/g, '%22') + '")';
+        if (!h.querySelector('.pg-photo-credit')) {
+          var c = el('a', 'pg-photo-credit', 'Photo: ' + site.city + ', Wikipedia'); c.href = pic.page || 'https://en.wikipedia.org/'; c.target = '_blank'; c.rel = 'noopener';
+          h.appendChild(c);
+        }
+      };
+      im.onerror = function () { if (pic.orig && pic.src !== pic.orig) { pic.src = pic.orig; im.src = pic.orig; } };
+      im.src = pic.src;
+    });
   }
 
   if (EDIT) {
@@ -329,7 +361,13 @@
     }).then(function (p) { return p ? getJSON(p.properties.forecast) : null; }).then(function (f) {
       var ps = f && f.properties && f.properties.periods;
       if (!ps || !ps.length) { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; return; }
-      line.textContent = ps[0].temperature + '° ' + ps[0].shortForecast + (ps[1] ? ' · ' + ps[1].name + ' ' + ps[1].temperature + '°' : '');
+      var sky = ps[0].shortForecast || '', ico = /thunder/i.test(sky) ? '⛈️' : /snow|flurr/i.test(sky) ? '🌨️' : /rain|shower|drizzle/i.test(sky) ? '🌧️'
+        : /fog|haze|smoke/i.test(sky) ? '🌫️' : /partly|mostly sunny|mostly clear/i.test(sky) ? '⛅' : /cloud|overcast/i.test(sky) ? '☁️' : ps[0].isDaytime === false ? '🌙' : '☀️';
+      line.remove();
+      var box = el('div', 'pg-wx2');
+      box.append(el('span', 'pg-wx-ico', ico), el('span', 'pg-wx-temp', ps[0].temperature + '°'));
+      var info = el('div', 'pg-wx-info'); info.append(el('b', null, sky), el('span', null, ps[1] ? ps[1].name + ' ' + ps[1].temperature + '°' : ''));
+      box.appendChild(info); w.appendChild(box);
       w.appendChild(el('p', 'pg-muted', 'National Weather Service'));
     }).catch(function () { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
   }

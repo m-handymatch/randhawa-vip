@@ -129,6 +129,14 @@
     if (!FONTS.some(function (f) { return f.id === d.font; })) d.font = 'classic';
     if (!LAYOUTS.some(function (l) { return l.id === d.hero.layout; })) d.hero.layout = 'band';
     d.sections = d.sections.filter(function (s) { return s && SECTIONS[s.type] && (!SECTIONS[s.type].only || SECTIONS[s.type].only === type); });
+    // Pages made before "Around my town" existed get it once (owners can turn it off; v2 remembers that).
+    if (!(d.v >= 2)) {
+      if (site && site.city && !d.sections.some(function (s) { return s.type === 'town'; })) {
+        var at = d.sections.map(function (s) { return s.type; }).indexOf('contact');
+        d.sections.splice(at < 0 ? d.sections.length : at, 0, { id: 'town', type: 'town', on: true, title: 'Around ' + site.city });
+      }
+      d.v = 2;
+    }
     return d;
   }
 
@@ -180,11 +188,18 @@
     if (site.headshot && opts.photoUrl) {
       var hs = el('img', 'pg-headshot'); hs.src = opts.photoUrl(site.headshot); hs.alt = site.title; hs.width = 140; hs.height = 140;
       inner.appendChild(hs);
+    } else {
+      var ini = String(site.title || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+      inner.appendChild(el('span', 'pg-headshot pg-initials', ini || '?')).setAttribute('aria-hidden', 'true');
     }
     var txt = el('div', 'pg-hero-text');
     txt.appendChild(el('p', 'pg-addr', site.slug + '.' + BASE));
     txt.appendChild(el('h1', 'pg-title', site.title || 'Your name'));
     if (d.hero.tagline) txt.appendChild(el('p', 'pg-tagline', d.hero.tagline));
+    var chips = el('ul', 'pg-facts');
+    if (site.city) chips.appendChild(el('li', null, '📍 ' + site.city + (site.state ? ', ' + site.state : '')));
+    if (site.created_at) { var since = new Date(site.created_at); if (!isNaN(since)) chips.appendChild(el('li', null, '🏡 Neighbor since ' + since.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))); }
+    if (chips.children.length) txt.appendChild(chips);
     if (type === 'agent') {
       var lic = [site.brokerage, site.license_no ? 'License ' + String(site.license_no).replace(/^\s*(lic(ense)?\.?\s*(no\.?|#)?\s*)/i, '') : ''].filter(Boolean).join(' · ');
       if (lic) txt.appendChild(el('p', 'pg-license', lic));
@@ -193,7 +208,7 @@
     if (site.phone) { var call = el('a', 'pg-btn', 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call); }
     var hasContact = d.sections.some(function (s) { return s.type === 'contact' && s.on; });
     if (hasContact) {
-      var msg = el('a', 'pg-btn pg-btn-ghost', type === 'pro' ? 'Request a quote' : 'Send a message'); msg.href = '#contact';
+      var msg = el('a', 'pg-btn pg-btn-ghost', type === 'pro' ? '💬 Request a quote' : '💬 Chat with ' + String(site.title || '').split(/\s+/)[0]); msg.href = '#contact';
       cta.appendChild(msg);
     }
     if (cta.children.length) txt.appendChild(cta);
@@ -202,18 +217,27 @@
     rootEl.appendChild(hero);
 
     // Sections
+    // Two columns on wide screens: the story on the left, quick facts (weather, contact, links, hours) on the right.
     var main = el('main', 'pg-main'); main.id = 'main';
+    var colMain = el('div', 'pg-col pg-col-main'), colSide = el('aside', 'pg-col pg-col-side');
+    var SIDE = { weather: 1, contact: 1, links: 1, hours: 1, location: 1, area: 1 };
     var shown = 0;
     d.sections.forEach(function (s) {
       if (!s.on) return;
       var node = section(s, site, d, opts, type);
-      if (node) { node.dataset.sec = s.id; main.appendChild(node); shown++; }
+      if (node) { node.dataset.sec = s.id; (SIDE[s.type] ? colSide : colMain).appendChild(node); shown++; }
     });
-    if (!shown) main.appendChild(el('p', 'pg-emptynote', 'This page has no sections turned on yet.'));
+    if (!shown) colMain.appendChild(el('p', 'pg-emptynote', 'This page has no sections turned on yet.'));
+    main.appendChild(colMain);
+    if (colSide.children.length) main.appendChild(colSide); else main.classList.add('pg-one');
+    // If the story side ends up empty (sections that only show with content), use one column.
+    if (!colMain.children.length) { main.classList.add('pg-one'); colMain.remove(); }
     rootEl.appendChild(main);
 
     var foot = el('footer', 'pg-foot');
     if (type === 'agent') foot.appendChild(el('p', null, 'Equal Housing Opportunity. Agent details are provided by the agent.'));
+    var mk = el('a', 'pg-foot-cta', '✨ Make your own free page on ' + BASE); mk.href = 'https://' + BASE + '/?join=1';
+    foot.appendChild(mk);
     var fp = el('p'); fp.append('A member page on ');
     var fa = el('a', null, BASE); fa.href = 'https://' + BASE + '/'; fp.appendChild(fa);
     fp.append('. Content is written by the page owner.');
@@ -336,6 +360,10 @@
       case 'contact':
         w = box(s, 'pg-contact'); w.id = 'contact';
         if (s.intro) w.appendChild(el('p', 'pg-note', s.intro));
+        var chatBtn = el('a', 'pg-btn pg-chat-btn', '💬 Chat with ' + String(site.title || '').split(/\s+/)[0]); chatBtn.href = '#contact';
+        w.appendChild(chatBtn);
+        var more = el('details', 'pg-formwrap'); more.appendChild(el('summary', null, 'Or send a message with your details'));
+        w.appendChild(more);
         var f = el('form', 'pg-form'); f.noValidate = true;
         f.innerHTML = '<label>Your name<input name="name" maxlength="80" autocomplete="name" required></label>' +
           '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
@@ -345,7 +373,7 @@
           '<div class="pg-wide pg-form-row"><button class="pg-btn" type="submit">Send message</button><span class="pg-hint" aria-live="polite"></span></div>';
         if (opts.onLead) f.addEventListener('submit', function (e) { e.preventDefault(); opts.onLead(f, site); });
         else f.addEventListener('submit', function (e) { e.preventDefault(); });
-        w.appendChild(f);
+        more.appendChild(f);
         return w;
       case 'market':
       case 'sold':
