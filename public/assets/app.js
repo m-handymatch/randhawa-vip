@@ -1854,7 +1854,7 @@
   }
 
   function loadProfile() {
-    return db.from('profiles').select('display_name, zip, nearby_places').eq('id', state.user.id).maybeSingle()
+    return db.from('profiles').select('display_name, first_name, last_name, zip, nearby_places').eq('id', state.user.id).maybeSingle()
       .then(function (r) {
         state.profile = r.data || { display_name: null, zip: null, nearby_places: [] };
         state.profile.nearby_places = state.profile.nearby_places || [];

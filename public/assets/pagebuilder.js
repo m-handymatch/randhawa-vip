@@ -85,7 +85,9 @@
     return next();
   }
   function starterPage() {
-    var name = ((state.profile && state.profile.display_name) || (state.user.email || '').split('@')[0] || 'Neighbor').trim();
+    var pr = state.profile || {};
+    var full = [pr.first_name, pr.last_name].filter(Boolean).join(' ');
+    var name = (full || pr.display_name || (state.user.email || '').split('@')[0] || 'Neighbor').trim();
     var parts = name.split(/\s+/), firstName = titleCase(parts[0]);
     return whereAmI().then(function (where) {
       var town = where.city ? cleanSlug(where.city.replace(/\s+/g, '-')) : '';
