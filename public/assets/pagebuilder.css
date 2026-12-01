@@ -146,3 +146,11 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-newslug-row span { padding: 0 10px 0 0; color: #475569; font-size: 14px; }
 .pb-newhint { font-weight: 700; font-size: 13px; }
 .pb-newhint.ok { color: #BBF7D0; } .pb-newhint.bad { color: #FECACA; }
+/* Viewing: just the page, full width, with a slim bar on top */
+.pb.pb-viewing .pb-devices { display: none; }
+.pb.pb-viewing .pb-stage { padding: 0; }
+.pb.pb-viewing .pb-frame-wrap iframe { border-radius: 0; box-shadow: none; width: 100% !important; }
+.pb.pb-viewing #pb-photos, .pb.pb-viewing #pb-discard, .pb.pb-viewing #pb-unsaved, .pb.pb-viewing #pb-newaddr { display: none !important; }
+.pb.pb-viewing.pb-saved #pb-save { display: none; }
+.pb.pb-viewing .pb-head { padding: 8px 16px; }
+.pb.pb-viewing .pb-status:empty { display: none; }

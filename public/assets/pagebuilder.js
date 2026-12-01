@@ -120,6 +120,9 @@
     $('pb').classList.toggle('pb-viewing', !on);
     $('pb-mode').textContent = on ? '👁 Done editing' : '✏️ Edit';
     $('pb-mode').setAttribute('aria-pressed', String(on));
+    if (isNew) hint(on ? 'Change anything you like, pick your address above, then Publish my page.' : 'This is your page. Only you can see it until you press Publish my page.', 'ok');
+    else if (!on) hint('');
+    push({ now: true });
   }
   $('pb-mode').addEventListener('click', function () { setEditing(!editing); });
   function show() {
@@ -133,7 +136,7 @@
     (draft && site ? Promise.resolve(site) : load()).then(function () {
       if (!site) { showClaim(); return; }
       showEditor();
-      if (isNew) hint('Here’s a page we made for you from your town. Press ✏️ Edit to change anything, pick your address above, then Publish my page.', 'ok');
+      if (isNew) hint('This is your page, made from your town. Only you can see it until you press Publish my page.', 'ok');
     });
   }
   function close() {
@@ -243,7 +246,7 @@
     if (!frameReady || !draft) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
-      $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: draft.design }, extra || {}), location.origin);
+      $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: draft.design, view: !editing }, extra || {}), location.origin);
     }, extra && extra.now ? 0 : 120);
   }
   function changed(scrollTo) { markDirty(true); push(scrollTo ? { scrollTo: scrollTo } : null); }
@@ -252,6 +255,7 @@
     $('pb-save').disabled = !dirty;
     $('pb-save').textContent = isNew ? 'Publish my page' : dirty ? 'Publish changes' : 'Published';
     $('pb-unsaved').hidden = !dirty || isNew;
+    $('pb').classList.toggle('pb-saved', !dirty);
   }
   // Address for a new page: checked as they type.
   var newSlugTimer = null, newSlugOk = true;

@@ -7,6 +7,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var EDIT = params.get('edit') === '1' && window.parent !== window;
+  var PH = EDIT;   // show placeholders for empty sections (editing), not when the owner is just viewing their page
 
   var host = location.hostname.toLowerCase();
   var m = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
@@ -26,7 +27,7 @@
   function draw() {
     if (!site) return;
     K.render($('pg-root'), site, design, {
-      photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: EDIT,
+      photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
       extra: { market: drawMarketSection, sold: drawSold, weather: drawWeather, town: drawTown }
     });
@@ -39,7 +40,7 @@
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'pb-draft') return;
       var first = !site;
-      site = e.data.site; design = e.data.design;
+      site = e.data.site; design = e.data.design; PH = !e.data.view;
       if (first || e.data.reloadPhotos) loadPhotos().then(draw); else draw();
       if (e.data.scrollTo) {
         var t = document.querySelector('[data-sec="' + e.data.scrollTo + '"]');
@@ -257,7 +258,7 @@
       .order('sold_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(100)
       .then(function (r) { sold = r.data || []; return sold; });
     go.then(function (rows) {
-      if (!rows.length) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Homes you add with “Photos & messages” show here.')); return; }
+      if (!rows.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Homes you add with “Photos & messages” show here.')); return; }
       w.querySelector('h2') && w.querySelector('h2').appendChild(el('span', 'pg-count', rows.length + (rows.length === 1 ? ' home' : ' homes')));
       var ul = el('ul', 'pg-homes');
       rows.forEach(function (h) {
@@ -284,14 +285,14 @@
   // ---------- Weather (personal pages) ----------
   // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
   function drawTown(w, s) {
-    if (!s.city || !s.state) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
+    if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
     var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var line = el('p', 'pg-wx', 'Loading what’s happening…'); w.appendChild(line);
     db.rpc('town_page', { p_city: s.city, p_state: s.state }).then(function (r) {
       var d = r.data; line.remove();
       var news = (d && d.news || []).filter(function (a) { return a.title && /^https?:\/\//.test(a.link || ''); }).slice(0, 4);
       var events = (d && d.events || []).filter(function (e) { return e.title; }).slice(0, 3);
-      if (!news.length && !events.length) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
+      if (!news.length && !events.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
       if (events.length) {
         w.appendChild(el('h3', 'pg-town-h', 'Coming up'));
         var ul = el('ul', 'pg-town-list');
@@ -317,7 +318,7 @@
     }, function () { line.textContent = 'Couldn’t load town news right now.'; });
   }
   function drawWeather(w, s) {
-    if (!s.zip) { if (!EDIT) w.remove(); return; }
+    if (!s.zip) { if (!PH) w.remove(); return; }
     var line = el('p', 'pg-wx', 'Checking the forecast…'); w.appendChild(line);
     db.from('zip_zcta').select('zcta').eq('zip', s.zip).maybeSingle().then(function (r) {
       if (!r.data) return null;
@@ -327,10 +328,10 @@
       return getJSON('https://api.weather.gov/points/' + Number(r.data.lat).toFixed(4) + ',' + Number(r.data.lon).toFixed(4));
     }).then(function (p) { return p ? getJSON(p.properties.forecast) : null; }).then(function (f) {
       var ps = f && f.properties && f.properties.periods;
-      if (!ps || !ps.length) { if (!EDIT) w.remove(); else line.textContent = 'Forecast unavailable right now.'; return; }
+      if (!ps || !ps.length) { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; return; }
       line.textContent = ps[0].temperature + '° ' + ps[0].shortForecast + (ps[1] ? ' · ' + ps[1].name + ' ' + ps[1].temperature + '°' : '');
       w.appendChild(el('p', 'pg-muted', 'National Weather Service'));
-    }).catch(function () { if (!EDIT) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
+    }).catch(function () { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
   }
 
   // ---------- Market snapshot (agents; Zillow Research, refreshed monthly into /data/market/) ----------
@@ -340,7 +341,7 @@
 
   function drawMarketSection(w, s) {
     var zips = (s.market_zips || s.zip || '').split(',').map(function (z) { return z.trim(); }).filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3);
-    if (!zips.length) { if (!EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add ZIP codes in Details to show a market snapshot.')); return; }
+    if (!zips.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add ZIP codes in Details to show a market snapshot.')); return; }
     db.from('zip_zcta').select('zip, city, state').in('zip', zips).then(function (r) {
       var where = {}; (r.data || []).forEach(function (x) { where[x.zip] = x; });
       var prefixes = zips.map(function (z) { return z.slice(0, 3); }).filter(function (p, i, a) { return a.indexOf(p) === i; });
@@ -362,7 +363,7 @@
           if (hv[z]) return { zip: z, city: wh.city, value: hv[z][0], chg: hv[z][1], month: hvMonth };
           return null;
         }).filter(Boolean);
-        if (!items.length) { if (!EDIT) w.remove(); return; }
+        if (!items.length) { if (!PH) w.remove(); return; }
         var tabs = el('div', 'mk-tabs'), body = el('div', 'mk-body'), credit = el('p', 'mk-credit');
         tabs.setAttribute('role', 'tablist');
         function show(i) {
