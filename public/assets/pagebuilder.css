@@ -49,6 +49,21 @@ body.pb-open { overflow: hidden; }
 .pb-panehead h3 { margin: 0; font-size: 18px; }
 .pb-panehead p { margin: 4px 0 0; font-size: 13.5px; color: #64748B; }
 .pb-pane .pb-types { grid-template-columns: minmax(0, 1fr); }
+/* Home services: trade cards (two to a row) and one-tap service suggestions */
+.pb-pane .pb-trades { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.pb-trade { padding: 10px 12px; gap: 2px; border-radius: 12px; }
+.pb-trade .pbc-ico { font-size: 22px; }
+.pb-trade b { font-size: 14.5px; line-height: 1.25; }
+.pb-trade .pbc-blurb { font-size: 12.5px; }
+.pb-trade-note.ok { color: #166534; font-weight: 600; }
+.pb-trades + .pb-btn2, .pb-trade-note + .pb-btn2 { display: block; width: 100%; margin: 0 0 14px; text-align: left; }
+.pb-btn2:disabled { border-style: solid; border-color: #E2E8F0; background: #F8FAFC; color: #64748B; cursor: default; }
+.pb-suggest { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 14px; }
+.pb-suggest .pb-help { margin: 0; }
+.pb-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.pb-chip { border: 1px solid #DDD6FE; background: #F5F3FF; color: #5B21B6; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pb-chip:hover { border-color: #A78BFA; }
+.pb-chip:focus-visible, .pb-trade:focus-visible { outline: 3px solid #DDD6FE; outline-offset: 1px; }
 .pb-field { display: flex; flex-direction: column; gap: 5px; margin: 0 0 12px; }
 .pb-label { font-weight: 700; font-size: 13.5px; color: #334155; }
 .pb-help { font-size: 12.5px; color: #64748B; margin: 0 0 10px; }
