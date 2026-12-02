@@ -46,6 +46,8 @@
           service_area: site.service_area || '', market_zips: site.market_zips || '', page_type: site.page_type || (site.is_agent ? 'agent' : 'personal'),
           design: K.normalize(site.design, site)
         };
+        // A hidden number isn't on the page itself; My Page shows the one saved privately.
+        if (!draft.phone && draft.design.hero.phoneHidden) draft.phone = (state.profile && state.profile.phone) || '';
         dirty = false;
       }
       return site;
@@ -261,6 +263,7 @@
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after, e.data.col);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
+    if (e.data.type === 'pb-phone' && draft) savePhoneShown(!!e.data.show);
     if (e.data.type === 'pb-bio' && draft) saveBio(String(e.data.text || '').slice(0, 280));
     if (e.data.type === 'pb-pic' && draft) openPicture();
     if (e.data.type === 'pb-pic-file' && draft && e.data.file) pictureFromDevice(e.data.file);
@@ -285,6 +288,30 @@
       $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: previewDesign(), view: !editing }, extra || {}), location.origin);
     }, extra && extra.now ? 0 : 120);
   }
+  // "Show public" next to Call: a hidden number is kept for the owner but never sent to the public page.
+  function savePhoneShown(show) {
+    draft.design.hero = draft.design.hero || {};
+    draft.design.hero.phoneHidden = !show;
+    push({ now: true });
+    if (isNew) return changed();
+    var phone = draft.phone.trim();
+    db.from('member_sites').select('design').eq('slug', site.slug).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      var saved = r.data && r.data.design && typeof r.data.design === 'object' ? r.data.design : JSON.parse(JSON.stringify(draft.design));
+      saved.hero = saved.hero || {}; saved.hero.phoneHidden = !show;
+      var jobs = [db.from('member_sites').update({ phone: show ? (phone || null) : null, design: saved }).eq('slug', site.slug)];
+      if (!show && phone && state.profile && !state.profile.phone) {
+        jobs.push(db.from('profiles').update({ phone: phone }).eq('id', state.user.id));
+        state.profile.phone = phone;
+      }
+      return Promise.all(jobs);
+    }).then(function (res) {
+      var err = res.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
+      site.phone = show ? (phone || null) : null;
+      hint(show ? 'Your phone number now shows on your public page.' : 'Your phone number is hidden. Only you see it here.', 'ok');
+    }).catch(function () { hint('Couldn’t change that. Try again.', 'bad'); });
+  }
+  function publicPhone() { return draft.design.hero && draft.design.hero.phoneHidden ? null : (draft.phone.trim() || null); }
   // About me edited on My Page: goes to the published page (About section) and to the Short bio in My details.
   function saveBio(text) {
     var done = function (ok) { var f = $('pb-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'pb-bio-done', ok: ok }, location.origin); };
@@ -825,7 +852,7 @@
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     var area = draft.design.sections.filter(function (s) { return s.type === 'area'; })[0];
     var change = {
-      title: draft.title.trim(), phone: draft.phone.trim() || null, page_type: draft.page_type, design: draft.design,
+      title: draft.title.trim(), phone: publicPhone(), page_type: draft.page_type, design: draft.design,
       brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null,
       market_zips: draft.market_zips || null,
       about: about && about.text != null ? about.text.slice(0, 1000) : site.about,
@@ -849,7 +876,7 @@
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     btn.disabled = true; hint('Publishing…');
     db.from('member_sites').insert({ slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
-      page_type: draft.page_type, design: draft.design, phone: draft.phone.trim() || null, avatar: draft.avatarPick || null,
+      page_type: draft.page_type, design: draft.design, phone: publicPhone(), avatar: draft.avatarPick || null,
       brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null, market_zips: draft.market_zips || null })
       .then(function (r) {
         if (r.error) throw r.error;

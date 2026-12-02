@@ -153,6 +153,11 @@
       document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } });
     }, 0);
   }
+  // In My Page: the "Show public" switch next to the Call button.
+  if (EDIT) document.addEventListener('change', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('pg-phone-pub-cb')) return;
+    window.parent.postMessage({ type: 'pb-phone', show: e.target.checked }, location.origin);
+  });
   // In My Page, the About me text is edited right on the page (type or 🎤 speak).
   // Saving updates the public page and the Short bio in My details.
   var bioDraft = null, bioMsg = null;

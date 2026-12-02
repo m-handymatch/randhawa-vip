@@ -258,7 +258,18 @@
       if (lic) txt.appendChild(el('p', 'pg-license', lic));
     }
     var cta = el('div', 'pg-cta');
-    if (site.phone) { var call = el('a', 'pg-btn', 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call); }
+    var phoneHidden = !!d.hero.phoneHidden;
+    if (site.phone && (!phoneHidden || opts.owner)) {
+      var call = el('a', 'pg-btn' + (phoneHidden ? ' pg-btn-off' : ''), 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call);
+      // My Page: the owner decides whether neighbors see the number.
+      if (opts.owner) {
+        var sw = el('label', 'pg-phone-pub' + (phoneHidden ? '' : ' is-on'));
+        sw.title = phoneHidden ? 'Only you see your number now' : 'Neighbors can see and call this number';
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !phoneHidden; cb.className = 'pg-phone-pub-cb';
+        sw.appendChild(cb); sw.appendChild(el('span', 'pg-phone-pub-knob')); sw.appendChild(el('span', 'pg-phone-pub-txt', phoneHidden ? 'Hidden' : 'Show public'));
+        cta.appendChild(sw);
+      }
+    }
     var hasContact = d.sections.some(function (s) { return s.type === 'contact' && s.on; });
     // The chat button in the corner is the one way to start a conversation (no second chat button up here).
     if (hasContact && type === 'pro') {
