@@ -42,10 +42,10 @@
     var trade = K.tradeOf(design, site);
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + (trade ? ' · ' + trade.label : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
-    townPhoto();
+    if (!tradePics()) townPhoto();
     alignSoon();
     if (!EDIT) ownerBar();
-    if (EDIT) { editPencils(); bioEditor(); }
+    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); }
   }
 
   // Weather, town and markets sections can show another ZIP code than the member's own.
@@ -159,6 +159,22 @@
     if (!e.target.classList || !e.target.classList.contains('pg-phone-pub-cb')) return;
     window.parent.postMessage({ type: 'pb-phone', show: e.target.checked }, location.origin);
   });
+  // In My Page: an "Add videos & pictures" button in each Videos & pictures section (files go to the editor to upload).
+  function mediaSpots() {
+    (design && design.sections || []).forEach(function (s) {
+      if (s.type !== 'media') return;
+      var sec = document.querySelector('[data-sec="' + s.id + '"]');
+      if (!sec || sec.querySelector('.pg-media-add')) return;
+      var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'video/*,image/*'; inp.hidden = true;
+      var b = el('button', 'pg-media-add', '🎬 Add videos & pictures'); b.type = 'button';
+      b.addEventListener('click', function () { inp.click(); });
+      inp.addEventListener('change', function () {
+        var files = [].slice.call(inp.files || []); inp.value = '';
+        if (files.length) { b.textContent = 'Uploading…'; window.parent.postMessage({ type: 'pb-media-files', id: s.id, files: files }, location.origin); }
+      });
+      sec.append(inp, b);
+    });
+  }
   // In My Page, the About me text is edited right on the page (type or 🎤 speak).
   // Saving updates the public page and the Short bio in My details.
   var bioDraft = null, bioMsg = null;
@@ -223,6 +239,50 @@
   }
 
   // Behind the name: a photo of the member's town (Wikipedia), unless they picked their own cover photo.
+  // Header backdrop for trade and business templates: a strip of pictures of the trade (free Wikipedia pictures).
+  var PIC_SETS = {
+    gardener: ['Gardening', 'Flower garden', 'Hedge', 'Lawn'],
+    plumber: ['Plumbing', 'Plumber', 'Water heating', 'Pipe (fluid conveyance)'],
+    electrician: ['Electrician', 'Electrical wiring', 'Light fixture', 'AC power plugs and sockets'],
+    house_cleaning: ['Cleaning', 'Housekeeping', 'Vacuum cleaner', 'Window cleaner'],
+    handyman: ['Handyman', 'Carpentry', 'Hand tool', 'Drywall'],
+    car_repair: ['Auto mechanic', 'Automobile repair shop', 'Tire', 'Car'],
+    garage_shutter_repair: ['Garage door', 'Garage door opener', 'Roller shutter', 'Garage (residential)'],
+    pro: ['Handyman', 'Carpentry', 'Hand tool', 'Plumbing'],
+    agent: ['House', 'Single-family detached home', 'Real estate agent', 'Townhouse'],
+    business: ['Coffeehouse', 'Bakery', 'Retail', 'Shopping']
+  };
+  var picCache = {};
+  function tradePics() {
+    var hero = document.querySelector('.pg-hero');
+    var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
+    var key = (design && design.trade && PIC_SETS[design.trade]) ? design.trade : type;
+    var titles = PIC_SETS[key];
+    if (!hero || !titles || hero.classList.contains('has-cover')) return false;
+    var go = picCache[key] || (picCache[key] = getData('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=900&redirects=1&titles=' + encodeURIComponent(titles.join('|')))
+      .then(function (d) {
+        var pages = d && d.query && d.query.pages ? Object.keys(d.query.pages).map(function (k) { return d.query.pages[k]; }) : [];
+        var byTitle = {}; pages.forEach(function (p) { if (p.thumbnail) byTitle[p.title] = p.thumbnail.source; });
+        var redirects = (d && d.query && d.query.redirects) || [];
+        return titles.map(function (t) { var r = redirects.filter(function (x) { return x.from === t; })[0]; return byTitle[r ? r.to : t]; }).filter(Boolean);
+      }));
+    go.then(function (srcs) {
+      var h = document.querySelector('.pg-hero');
+      if (!h || !srcs || !srcs.length) { townPhoto(); return; }
+      var strip = h.querySelector('.pg-hero-pics');
+      if (!strip) {
+        strip = el('div', 'pg-hero-pics'); strip.setAttribute('aria-hidden', 'true');
+        srcs.slice(0, 4).forEach(function (src) { var d = el('div'); d.style.backgroundImage = 'url("' + src.replace(/"/g, '%22') + '")'; strip.appendChild(d); });
+        h.insertBefore(strip, h.firstChild);
+      }
+      h.classList.add('has-town', 'has-pics');
+      if (!h.querySelector('.pg-photo-credit')) {
+        var c = el('a', 'pg-photo-credit', 'Photos: Wikipedia'); c.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(titles[0].replace(/ /g, '_')); c.target = '_blank'; c.rel = 'noopener';
+        h.appendChild(c);
+      }
+    });
+    return true;
+  }
   function townPhoto() {
     var hero = document.querySelector('.pg-hero');
     if (!hero || hero.classList.contains('has-cover') || !site.city || !STATE_NAMES[site.state]) return;
@@ -633,7 +693,7 @@
       .then(function (r) { return r.ok ? r.json() : { stories: [] }; }).catch(function () { return { stories: [] }; }));
     p.then(function (d) {
       line.remove();
-      var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, 5);
+      var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, 3);
       if (!list.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'No articles right now. Check back soon.')); return; }
       var ul = el('ul', 'pg-articles');
       list.forEach(function (a) {

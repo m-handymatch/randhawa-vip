@@ -223,3 +223,20 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-tpl[hidden] { display: none; }
 @media (min-width: 1100px) { .pb-head-r { flex-wrap: nowrap; flex: none; } .pb-head-r .btn, .pb-head-r .pb-link { white-space: nowrap; } }
 .pb-head-l { align-items: center; }
+/* Where I work: radius + town checklist */
+.pb-towns { display: grid; gap: 8px; }
+.pb-towns-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pb-towns-mi { width: auto; }
+.pb-towns-dd { border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; }
+.pb-towns-dd > summary { cursor: pointer; padding: 10px 12px; font-weight: 600; font-size: 14px; list-style: none; }
+.pb-towns-dd > summary::after { content: " ▾"; color: #7C3AED; }
+.pb-towns-dd[open] > summary::after { content: " ▴"; }
+.pb-towns-list { max-height: 260px; overflow: auto; padding: 4px 12px 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 12px; }
+.pb-town { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 3px 0; }
+.pb-town small { margin-left: auto; color: #64748B; font-size: 12px; }
+.pb-media-ed { display: grid; gap: 8px; }
+.pb-media-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pb-media-list li { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.pb-towns-list label.pb-town { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0; padding: 4px 0; text-align: left; font-weight: 500; }
+.pb-towns-list label.pb-town input { width: 16px; height: 16px; margin: 0; flex: none; }
+.pb-towns-list label.pb-town span { flex: 1; }

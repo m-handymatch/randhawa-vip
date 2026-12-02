@@ -263,6 +263,7 @@
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after, e.data.col);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
+    if (e.data.type === 'pb-media-files' && draft) addMedia(e.data.id, e.data.files);
     if (e.data.type === 'pb-phone' && draft) savePhoneShown(!!e.data.show);
     if (e.data.type === 'pb-bio' && draft) saveBio(String(e.data.text || '').slice(0, 280));
     if (e.data.type === 'pb-pic' && draft) openPicture();
@@ -761,6 +762,10 @@
         if (s.type === 'services' && trade) box.appendChild(suggestions(s, trade));
       } else if (kind === 'hours') {
         box.appendChild(hoursEditor(s));
+      } else if (kind === 'towns') {
+        box.appendChild(townsEditor(s, label));
+      } else if (kind === 'media') {
+        box.appendChild(mediaEditor(s));
       }
     });
     {
@@ -772,6 +777,128 @@
       box.appendChild(del);
     }
     return box;
+  }
+  // Where I work: towns within 20 miles of the page's ZIP (widen to 50 in 10-mile steps), ticked into the list.
+  function townsEditor(s, label) {
+    var wrap = el('div', 'pb-towns');
+    wrap.appendChild(el('span', 'pb-label', label));
+    var zip = site.zip || (state.profile && state.profile.zip) || '';
+    var row = el('div', 'pb-towns-row');
+    var sel = el('select', 'pb-input pb-towns-mi');
+    [20, 30, 40, 50].forEach(function (m) { sel.appendChild(new Option('Within ' + m + ' miles', String(m))); });
+    sel.value = String(s.miles || 20);
+    var all = el('button', 'pb-link', 'Tick all'), none = el('button', 'pb-link', 'Clear'); all.type = none.type = 'button';
+    row.append(sel, all, none);
+    wrap.appendChild(row);
+    var dd = el('details', 'pb-towns-dd'), sum = el('summary', null, 'Choose towns'), box = el('div', 'pb-towns-list');
+    dd.append(sum, box); wrap.appendChild(dd);
+    function chosen() { return String(s.text != null ? s.text : (draft.service_area || '')).split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    function save(list) { s.text = list.join(', '); sum.textContent = list.length ? list.length + ' town' + (list.length === 1 ? '' : 's') + ': ' + list.slice(0, 4).join(', ') + (list.length > 4 ? '…' : '') : 'Choose towns'; changed(s.id); }
+    function load() {
+      box.innerHTML = '';
+      if (!zip) { box.appendChild(el('p', 'pb-help', 'Add your ZIP code on localconnect.site to list nearby towns.')); return; }
+      box.appendChild(el('p', 'pb-help', 'Loading towns…'));
+      db.rpc('towns_within', { p_zip: zip, p_miles: Number(sel.value) }).then(function (r) {
+        box.innerHTML = '';
+        var have = chosen(), key = function (x) { return x.toLowerCase(); }, haveKeys = have.map(key);
+        var towns = (r.data || []).map(function (t) { return { name: t.city, miles: t.miles }; });
+        // Towns already listed that aren't in range stay (ticked) at the top.
+        have.forEach(function (h) { if (!towns.some(function (t) { return key(t.name) === key(h); })) towns.unshift({ name: h, miles: null }); });
+        if (!towns.length) { box.appendChild(el('p', 'pb-help', 'No towns found near ' + zip + '.')); return; }
+        towns.forEach(function (t) {
+          var l = el('label', 'pb-town'), cb = document.createElement('input'); cb.type = 'checkbox'; cb.value = t.name;
+          cb.checked = haveKeys.indexOf(key(t.name)) >= 0;
+          cb.addEventListener('change', function () { save([].slice.call(box.querySelectorAll('input:checked')).map(function (x) { return x.value; })); });
+          l.append(cb, el('span', null, t.name));
+          if (t.miles != null) l.appendChild(el('small', null, t.miles + ' mi'));
+          box.appendChild(l);
+        });
+      });
+    }
+    sel.addEventListener('change', function () { s.miles = Number(sel.value); load(); dd.open = true; });
+    all.addEventListener('click', function () { [].slice.call(box.querySelectorAll('input')).forEach(function (x) { x.checked = true; }); save([].slice.call(box.querySelectorAll('input')).map(function (x) { return x.value; })); dd.open = true; });
+    none.addEventListener('click', function () { [].slice.call(box.querySelectorAll('input')).forEach(function (x) { x.checked = false; }); save([]); });
+    var c0 = chosen(); sum.textContent = c0.length ? c0.length + ' town' + (c0.length === 1 ? '' : 's') + ': ' + c0.slice(0, 4).join(', ') + (c0.length > 4 ? '…' : '') : 'Choose towns';
+    load();
+    return wrap;
+  }
+
+  // Videos & pictures: files go to the member's folder; the section keeps the list.
+  var VIDEO_MAX = 50 * 1024 * 1024;
+  function shrinkPic(file) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        URL.revokeObjectURL(u);
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { b ? res(b) : rej(new Error('Couldn’t prepare ' + file.name)); }, 'image/jpeg', 0.84);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('Couldn’t open ' + file.name)); };
+      im.src = u;
+    });
+  }
+  function addMedia(sectionId, files) {
+    var s = draft.design.sections.filter(function (x) { return x.id === sectionId; })[0];
+    if (!s) return;
+    if (isNew) { hint('Publish your page first, then add videos and pictures.', 'bad'); return; }
+    s.items = s.items || [];
+    var list = [].slice.call(files || []);
+    var rid = function () { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); };
+    hint('Uploading ' + list.length + ' file' + (list.length === 1 ? '' : 's') + '…');
+    var errs = [];
+    Promise.all(list.map(function (f) {
+      var isVid = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
+      var isPic = /^image\//.test(f.type);
+      if (!isVid && !isPic) { errs.push(f.name + ' isn’t a video or picture'); return null; }
+      if (isVid && f.size > VIDEO_MAX) { errs.push(f.name + ' is over 50 MB'); return null; }
+      var ext = isVid ? (/webm/.test(f.type) ? 'webm' : /quicktime|\.mov$/i.test(f.type + f.name) ? 'mov' : 'mp4') : 'jpg';
+      var type = isVid ? (f.type || 'video/mp4') : 'image/jpeg';
+      var path = state.user.id + '/media-' + rid() + '.' + ext;
+      return (isVid ? Promise.resolve(f) : shrinkPic(f)).then(function (blob) {
+        return db.storage.from('member-photos').upload(path, blob, { contentType: type, cacheControl: '31536000', upsert: false });
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return { path: path, kind: isVid ? 'video' : 'image' };
+      }).catch(function (e) { errs.push(f.name + ': ' + (e && e.message || 'upload failed')); return null; });
+    })).then(function (got) {
+      got = got.filter(Boolean);
+      if (got.length) {
+        s.items = s.items.concat(got); s.on = true;
+        // Saved at once (like photos), so nothing is lost if the editor is closed.
+        db.from('member_sites').select('design').eq('slug', site.slug).maybeSingle().then(function (r) {
+          var d = r.data && r.data.design && Array.isArray(r.data.design.sections) ? r.data.design : null;
+          if (!d) return;
+          var t = d.sections.filter(function (x) { return x.id === sectionId; })[0];
+          if (!t) { t = JSON.parse(JSON.stringify(s)); t.items = []; d.sections.push(t); }
+          t.items = (t.items || []).concat(got); t.on = true;
+          return db.from('member_sites').update({ design: d }).eq('slug', site.slug);
+        });
+        changed(s.id);
+      }
+      hint(errs.length ? (got.length ? 'Added ' + got.length + '. ' : '') + errs.join('; ') + '.' : 'Added ' + got.length + ' to ' + (s.title || 'Videos & pictures') + '.', errs.length ? 'bad' : 'ok');
+    });
+  }
+  function mediaEditor(s) {
+    var wrap = el('div', 'pb-media-ed');
+    var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'video/*,image/*'; inp.hidden = true;
+    inp.addEventListener('change', function () { var f = inp.files; addMedia(s.id, f); inp.value = ''; });
+    var b = el('button', 'pb-btn2', '🎬 Add videos & pictures from this device'); b.type = 'button';
+    b.addEventListener('click', function () { inp.click(); });
+    wrap.append(inp, b);
+    var ul = el('ul', 'pb-media-list');
+    (s.items || []).forEach(function (m, i) {
+      var li = el('li'), lab = el('span', null, (m.kind === 'video' ? '🎬 Video ' : '🖼️ Picture ') + (i + 1));
+      var x = el('button', 'pb-link pb-danger', 'Remove'); x.type = 'button';
+      x.addEventListener('click', function () {
+        s.items.splice(i, 1); db.storage.from('member-photos').remove([m.path]).then(function () {}, function () {});
+        changed(s.id); showTab('sections');
+      });
+      li.append(lab, x); ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    return wrap;
   }
   function listEditor(s, key, label, sub) {
     s[key] = s[key] || [];

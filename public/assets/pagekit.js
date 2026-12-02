@@ -44,7 +44,8 @@
     services: { name: 'Services & prices', icon: '🧰', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Services', [['name', 'Service'], ['detail', 'Details'], ['price', 'Price (optional)']]]] },
     hours: { name: 'Opening hours', icon: '🕒', fields: [['title', 'text', 'Heading'], ['rows', 'hours', 'Hours'], ['note', 'text', 'Note (e.g. holiday hours)']] },
     location: { name: 'Location', icon: '📍', fields: [['title', 'text', 'Heading'], ['address', 'text', 'Street address'], ['note', 'long', 'Parking or directions (optional)']] },
-    area: { name: 'Service area', icon: '🗺️', fields: [['title', 'text', 'Heading'], ['text', 'text', 'Towns you serve, separated by commas']] },
+    area: { name: 'Service area', icon: '🗺️', fields: [['title', 'text', 'Heading'], ['text', 'towns', 'Towns you serve']] },
+    media: { name: 'Videos & pictures', icon: '🎬', many: true, fields: [['title', 'text', 'Heading'], ['items', 'media', 'Videos & pictures']], note: 'Short videos (up to 50 MB) and pictures from your phone or computer.' },
     gallery: { name: 'Photos', icon: '🖼️', fields: [['title', 'text', 'Heading']], note: 'Add photos with “Photos & messages”.' },
     reviews: { name: 'Reviews', icon: '⭐', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Reviews', [['quote', 'What they said'], ['name', 'Their name']]]], note: 'Only add real reviews from real clients.' },
     faq: { name: 'Questions & answers', icon: '❓', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Questions', [['q', 'Question'], ['a', 'Answer']]]] },
@@ -196,11 +197,13 @@
     var hasLocation = t.sections.some(function (x) { return x[0] === 'location'; });
     secs.splice(1, 0, sec('about', { title: 'About ' + first, text: site.about || LOOKS[id].about }));
     // A workshop shows where to find it instead of a list of towns (the member can turn the list on).
-    secs.push(sec('area', { title: 'Where I work', text: site.service_area || (site.city ? site.city + ' and nearby towns' : ''), on: !hasLocation }));
+    secs.push(sec('area', { title: 'Where I work', text: site.service_area || site.city || '', on: !hasLocation }));
     secs.push(sec('gallery', { title: 'Recent work' }));
     secs.push(sec('reviews', { title: 'What customers say', items: [] }));
     secs.push(sec('faq', { title: 'Questions & answers', items: t.faq.map(function (q) { return { q: q, a: '' }; }) }));
+    secs.push(sec('media', { title: 'Videos & pictures', items: [] }));
     secs.push(sec('articles', { title: TOPICS[LOOKS[id].topic] + ' articles', topic: LOOKS[id].topic }));
+    secs.push(sec('happenings', { title: 'Markets, events & sales', on: false }));
     secs.push(sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' }));
     return {
       v: 3, trade: id, mark: LOOKS[id].mark, palette: t.palette, accent: '', font: 'modern',
@@ -224,8 +227,10 @@
         sec('sold', { title: 'Homes I’ve sold' }),
         sec('reviews', { title: 'What clients say', items: [] }),
         sec('gallery', { title: 'Photos' }),
-        sec('area', { title: 'Areas I serve', text: site.service_area || (site.city ? site.city + ' and nearby towns' : '') }),
+        sec('area', { title: 'Areas I serve', text: site.service_area || site.city || '' }),
+        sec('media', { title: 'Videos & pictures', items: [] }),
         sec('articles', { title: 'Real estate articles', topic: 'realestate' }),
+        sec('happenings', { title: 'Markets, events & sales', on: false }),
         sec('contact', { title: 'Contact ' + first, intro: 'Thinking about buying or selling? Send me a message.' }),
         sec('faq', { title: 'Questions & answers', items: [], on: false })
       ]
@@ -238,11 +243,13 @@
           { name: 'Repairs & fixes', detail: 'Doors, drywall, fixtures and small jobs.', price: '' },
           { name: 'Installations', detail: 'Shelves, TVs, lights and more.', price: '' }] }),
         sec('about', { title: 'About ' + first, text: site.about || LOOKS.pro.about }),
-        sec('area', { title: 'Where I work', text: site.service_area || (site.city ? site.city + ' and nearby towns' : '') }),
+        sec('area', { title: 'Where I work', text: site.service_area || site.city || '' }),
         sec('gallery', { title: 'Recent work' }),
         sec('reviews', { title: 'What customers say', items: [] }),
         sec('faq', { title: 'Questions & answers', items: [{ q: 'Are you licensed and insured?', a: '' }, { q: 'How soon can you come out?', a: '' }] }),
+        sec('media', { title: 'Videos & pictures', items: [] }),
         sec('articles', { title: 'Home repair articles', topic: 'handyman' }),
+        sec('happenings', { title: 'Markets, events & sales', on: false }),
         sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' })
       ]
     };
@@ -257,7 +264,9 @@
         sec('gallery', { title: 'Photos' }),
         sec('reviews', { title: 'Reviews', items: [] }),
         sec('links', { title: 'Follow us', items: [] }),
+        sec('media', { title: 'Videos & pictures', items: [] }),
         sec('articles', { title: 'Small business articles', topic: 'business' }),
+        sec('happenings', { title: 'Markets, events & sales', on: false }),
         sec('contact', { title: 'Get in touch', intro: 'Questions, orders or bookings: send us a message.' })
       ]
     };
@@ -268,8 +277,9 @@
         sec('about', { title: 'About me', text: site.about || LOOKS.personal.about }),
         sec('gallery', { title: 'Photos' }),
         sec('links', { title: 'Links', items: [] }),
-        sec('happenings', { title: 'Markets, events & sales' }),
+        sec('media', { title: 'Videos & pictures', items: [] }),
         sec('articles', { title: 'Community articles', topic: 'community' }),
+        sec('happenings', { title: 'Markets, events & sales', on: false }),
         sec('weather', { title: 'Today in ' + (site.city || 'my town') }),
         sec('contact', { title: 'Say hello', intro: 'Send ' + first + ' a message.' })
       ]
@@ -515,6 +525,22 @@
         if (!towns.length) return placeholder(w, 'List the towns you serve in the editor.', opts);
         list = el('ul', 'pg-chips');
         towns.forEach(function (x) { list.appendChild(el('li', null, x)); });
+        w.appendChild(list);
+        return w;
+      case 'media':
+        w = box(s);
+        var media = (s.items || []).filter(function (m) { return m && m.path; });
+        if (!media.length) { w.classList.add('pg-media-empty'); return placeholder(w, 'Add short videos and pictures here.', { preview: opts.preview || opts.owner }); }
+        list = el('ul', 'pg-media');
+        media.forEach(function (m, i) {
+          var li = el('li'), src = opts.photoUrl(m.path);
+          if (m.kind === 'video') {
+            var v = el('video'); v.src = src; v.controls = true; v.preload = 'metadata'; v.playsInline = true; li.appendChild(v);
+          } else {
+            var im = el('img'); im.src = src; im.alt = m.caption || ''; im.loading = 'lazy'; li.appendChild(im);
+          }
+          list.appendChild(li);
+        });
         w.appendChild(list);
         return w;
       case 'gallery':
