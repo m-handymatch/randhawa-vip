@@ -294,7 +294,7 @@
     }
     if (!shown) colMain.appendChild(el('p', 'pg-emptynote', 'This page has no sections turned on yet.'));
     main.appendChild(colMain);
-    if (colSide.children.length) main.appendChild(colSide); else main.classList.add('pg-one');
+    if (colSide.children.length) { main.appendChild(colSide); rootEl.classList.add('pg-has-side'); } else { main.classList.add('pg-one'); rootEl.classList.remove('pg-has-side'); }
     // If the story side ends up empty (sections that only show with content), use one column.
     if (!colMain.children.length) { main.classList.add('pg-one'); colMain.remove(); }
     rootEl.appendChild(main);

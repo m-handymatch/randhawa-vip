@@ -42,6 +42,7 @@
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
     townPhoto();
+    alignSide();
     if (!EDIT) ownerBar();
     if (EDIT) editPencils();
   }
@@ -199,6 +200,19 @@
       im.src = pic.src;
     });
   }
+
+  // On wide screens the right-hand column (weather, contact…) starts at the top, level with the picture,
+  // mirroring the name block on the left.
+  function alignSide() {
+    var side = document.querySelector('.pg-col-side'), hin = document.querySelector('.pg-hero-in');
+    if (!side) return;
+    side.style.marginTop = '';
+    if (!hin || window.innerWidth <= 900) return;
+    var lift = side.getBoundingClientRect().top - hin.getBoundingClientRect().top;
+    if (lift > 0) side.style.marginTop = (-lift) + 'px';
+  }
+  var alignTimer = null;
+  window.addEventListener('resize', function () { clearTimeout(alignTimer); alignTimer = setTimeout(alignSide, 120); });
 
   // Photo viewer: wired before the editor-preview branch below, which stops early.
   function wireLightbox() {

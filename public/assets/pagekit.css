@@ -336,3 +336,11 @@ body.pg-file-over::after { content: "Drop photos to add them to your page"; posi
 @media (max-width: 420px) {
   .pg-layout-centered .pg-hero-in, .pg-hero-in { flex-direction: column; align-items: flex-start; gap: 10px; }
 }
+
+/* Wide screens: header lines up with the columns below, and the right-hand column rises to the top beside the name */
+@media (min-width: 901px) {
+  .pg-bar, .pg-hero-in { max-width: 1120px; }
+  .pg-has-side .pg-hero-in { padding-right: calc(340px + 22px + 20px); }
+  .pg-col-side { z-index: 3; }
+  .pg-has-side .pg-photo-credit { right: auto; left: 14px; }
+}
