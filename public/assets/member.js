@@ -44,6 +44,7 @@
     if (!EDIT) resumeChat();
     if (!tradePics()) townPhoto();
     collage();
+    areaMap();
     alignSoon();
     if (!EDIT) ownerBar();
     if (EDIT) { editPencils(); bioEditor(); mediaSpots(); }
@@ -269,6 +270,41 @@
     personal: ['Park', 'Community gardening', 'Farmers\' market', 'Playground', 'Picnic', 'Public library', 'Street festival', 'Neighbourhood']
   };
   var collageCache = {};
+  // Where I work: a round map with the home town and the towns listed (OpenStreetMap, via Leaflet).
+  var leafletLoad = null, pointsCache = {};
+  function loadLeaflet() {
+    if (window.L) return Promise.resolve(window.L);
+    return leafletLoad || (leafletLoad = new Promise(function (res, rej) {
+      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+      var js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      js.onload = function () { res(window.L); }; js.onerror = rej; document.head.appendChild(js);
+    }));
+  }
+  function areaMap() {
+    var sec = (design && design.sections || []).filter(function (s) { return s.type === 'area' && s.on !== false; })[0];
+    var box = sec && document.querySelector('[data-sec="' + sec.id + '"]');
+    var zip = site.zip;
+    if (!box || !zip || box.querySelector('.pg-area-map')) return;
+    var names = String(sec.text || site.service_area || '').split(/[,;\n]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var holder = el('div', 'pg-area-map'); holder.setAttribute('role', 'img'); holder.setAttribute('aria-label', 'Map of ' + (names.join(', ') || site.city));
+    var chips = box.querySelector('.pg-chips'); box.insertBefore(holder, chips || null);
+    var k = zip + '|' + names.join('|').toLowerCase();
+    var pts = pointsCache[k] || (pointsCache[k] = db.rpc('town_points', { p_zip: zip, p_names: names }).then(function (r) { return r.data || []; }, function () { return []; }));
+    Promise.all([pts, loadLeaflet()]).then(function (res) {
+      var list = res[0], L = res[1];
+      if (!list.length || !holder.isConnected) { holder.remove(); return; }
+      var map = L.map(holder, { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 15, attribution: '© OpenStreetMap' }).addTo(map);
+      var accent = getComputedStyle(document.getElementById('pg-root')).getPropertyValue('--pg-accent').trim() || '#2F8F4E';
+      var bounds = [];
+      list.forEach(function (p) {
+        var m = L.circleMarker([p.lat, p.lon], { radius: p.home ? 9 : 7, color: '#fff', weight: 2, fillColor: p.home ? '#E11D48' : accent, fillOpacity: 1 }).addTo(map);
+        m.bindTooltip((p.home ? '🏠 ' : '') + p.city, { permanent: true, direction: 'top', offset: [0, -8], className: 'pg-map-label' });
+        bounds.push([p.lat, p.lon]);
+      });
+      if (bounds.length === 1) map.setView(bounds[0], 11); else map.fitBounds(bounds, { padding: [34, 34] });
+    }).catch(function () { holder.remove(); });
+  }
   function collage() {
     var root = document.getElementById('pg-root');
     var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
