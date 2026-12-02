@@ -200,6 +200,19 @@
     });
   }
 
+  // Photo viewer: wired before the editor-preview branch below, which stops early.
+  function wireLightbox() {
+    $('lb-prev').addEventListener('click', function () { openShot(shotAt - 1); });
+    $('lb-next').addEventListener('click', function () { openShot(shotAt + 1); });
+    $('lb-close').addEventListener('click', function () { $('lightbox').close(); });
+    $('lightbox').addEventListener('click', function (e) { if (e.target === $('lightbox')) $('lightbox').close(); });
+    $('lightbox').addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') openShot(shotAt - 1);
+      if (e.key === 'ArrowRight') openShot(shotAt + 1);
+    });
+  }
+  wireLightbox();
+
   if (EDIT) {
     // Draft from the editor (same site only).
     window.addEventListener('message', function (e) {
@@ -241,14 +254,7 @@
     $('lb-prev').hidden = $('lb-next').hidden = photos.length < 2;
     var d = $('lightbox'); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
   }
-  $('lb-prev').addEventListener('click', function () { openShot(shotAt - 1); });
-  $('lb-next').addEventListener('click', function () { openShot(shotAt + 1); });
-  $('lb-close').addEventListener('click', function () { $('lightbox').close(); });
-  $('lightbox').addEventListener('click', function (e) { if (e.target === $('lightbox')) $('lightbox').close(); });
-  $('lightbox').addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft') openShot(shotAt - 1);
-    if (e.key === 'ArrowRight') openShot(shotAt + 1);
-  });
+  // (The photo viewer's buttons are wired up near the top, so they also work inside My Page.)
 
   // ---------- Contact form ----------
   function hintOn(f, text, bad) { var h = f.querySelector('.pg-hint'); h.textContent = text; h.className = 'pg-hint' + (bad ? ' bad' : ' ok'); }
