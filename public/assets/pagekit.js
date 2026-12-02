@@ -64,17 +64,17 @@
     car: 'Car care', garage: 'Garage doors', realestate: 'Real estate', business: 'Small business', community: 'Community & neighbors' };
   // Each template's look: a starting profile (about 100 characters, the member edits it), its articles and a backdrop.
   var LOOKS = {
-    personal: { topic: 'community', mark: '🏡', about: 'Friendly neighbor who loves our town, local events and meeting new people. Say hello anytime!' },
-    agent: { topic: 'realestate', mark: '🔑', about: 'Local real estate agent helping neighbors buy and sell homes with honest advice and care.' },
-    pro: { topic: 'handyman', mark: '🛠️', about: 'Reliable local help around the house. Fair prices, tidy work and on time. Ask for a quote!' },
-    business: { topic: 'business', mark: '🏪', about: 'Neighborhood shop serving our town with friendly service. Stop by and say hello!' },
-    handyman: { topic: 'handyman', mark: '🔨', about: 'Local handyman for repairs, installs and odd jobs. Fair prices, tidy work, on time.' },
-    car_repair: { topic: 'car', mark: '🔧', about: 'Local mechanic keeping neighbors’ cars safe and running. Honest estimates, quality work.' },
-    garage_shutter_repair: { topic: 'garage', mark: '🚪', about: 'Garage door and shutter repairs and installs. Quick response and fair, upfront prices.' },
-    plumber: { topic: 'plumbing', mark: '💧', about: 'Local plumber for leaks, drains, fixtures and water heaters. Honest quotes, clean work.' },
-    electrician: { topic: 'electrical', mark: '⚡', about: 'Local electrician for lighting, wiring and repairs. Safe, careful work you can trust.' },
-    house_cleaning: { topic: 'cleaning', mark: '✨', about: 'Home cleaning done right: regular, deep and move-out cleans. Reliable and detail-minded.' },
-    gardener: { topic: 'gardening', mark: '🌿', about: 'Local gardener caring for lawns, hedges and flower beds. Reliable, tidy and plant-loving.' }
+    personal: { topic: 'community', mark: '🏡', about: 'Friendly neighbor who loves our town, local events and meeting new people. You\'ll find me at the farmers market, walking the trails or cheering at school games. I\'m always happy to share a tip, lend a hand or recommend a favorite spot nearby. Say hello anytime!' },
+    agent: { topic: 'realestate', mark: '🔑', about: 'Local real estate agent helping neighbors buy and sell homes with honest advice and care. I know these streets, schools and parks well, and I\'ll guide you through every step, from the first showing to closing day. Thinking about a move? Let\'s talk. No pressure, ever.' },
+    pro: { topic: 'handyman', mark: '🛠️', about: 'Reliable local help around the house with fair prices, tidy work and on-time arrivals. From quick fixes to bigger projects, I treat your home like my own and always clean up after the job. Tell me what you need and I\'ll give you a clear, honest quote before I start.' },
+    business: { topic: 'business', mark: '🏪', about: 'Neighborhood shop serving our town with friendly service and quality you can count on. We\'re proud to be local, to know our customers by name and to support the community we love. Stop by, say hello and see what\'s new this week. We can\'t wait to see you!' },
+    handyman: { topic: 'handyman', mark: '🔨', about: 'Local handyman for repairs, installs and odd jobs around the house. Doors, drywall, shelves, fixtures, painting touch-ups and more. I show up on time, work tidy and clean up after myself. No job too small. Tell me what needs fixing and I\'ll give you a fair, upfront price.' },
+    car_repair: { topic: 'car', mark: '🔧', about: 'Local mechanic keeping neighbors\' cars safe and running smoothly. Oil changes, brakes, diagnostics, batteries and more, done right the first time. I explain what your car needs in plain words and give an honest estimate before any work starts. Your car is in good hands.' },
+    garage_shutter_repair: { topic: 'garage', mark: '🚪', about: 'Garage door and shutter repairs and installs for homes around town. Broken springs, noisy openers, doors off track and new installs. I respond quickly, bring the right parts and give fair, upfront prices. Safe, smooth and quiet doors are my specialty. Call or send a note.' },
+    plumber: { topic: 'plumbing', mark: '💧', about: 'Local plumber for leaks, clogged drains, fixtures and water heaters. I arrive on time, explain the problem clearly and give an honest quote before starting. Clean, careful work that lasts, and I always leave your kitchen or bathroom tidy. Send a message and I\'ll get back fast.' },
+    electrician: { topic: 'electrical', mark: '⚡', about: 'Local electrician for lighting, wiring, outlets, panels and repairs. Safety comes first in every job, big or small, and I follow code and pull permits when needed. Clear quotes, careful work and a clean site when I leave. Ask me about EV chargers and outdoor lights too.' },
+    house_cleaning: { topic: 'cleaning', mark: '✨', about: 'Home cleaning done right: regular, deep and move-out cleans. I bring my own supplies, pay attention to the details and treat your home with care and respect. Come home to fresh floors, sparkling kitchens and spotless bathrooms. Flexible schedules and friendly, reliable service.' },
+    gardener: { topic: 'gardening', mark: '🌿', about: 'Local gardener caring for lawns, hedges and flower beds all year round. From mowing and pruning to planting, mulching and seasonal cleanups, I keep your yard healthy and beautiful. Reliable, tidy and plant-loving. Tell me about your garden and I\'ll suggest a plan that fits.' }
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
