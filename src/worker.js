@@ -219,11 +219,13 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Headlines and topic articles: main site and member pages (member pages show Articles sections).
+    if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
+
     // Public town pages, sitemap and robots.txt (main site only, not member pages).
     if (!/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
       const town = await handleTown(request, env, ctx, url);
       if (town) return town;
-      if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
       // Rough location from the visitor's connection (Cloudflare), for pages made before a ZIP is set.
       if (url.pathname === '/api/whereami') {
         const cf = request.cf || {};

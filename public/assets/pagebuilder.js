@@ -725,6 +725,15 @@
     }
     def.fields.forEach(function (f) {
       var key = f[0], kind = f[1], label = f[2];
+      if (kind === 'topic') {
+        var sel = document.createElement('select');
+        Object.keys(K.TOPICS).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = K.TOPICS[k]; sel.appendChild(o); });
+        var lk = K.LOOKS[draft.design.trade] || K.LOOKS[draft.page_type] || {};
+        sel.value = s.topic || lk.topic || 'community';
+        sel.addEventListener('change', function () { s.topic = sel.value; changed(s.id); });
+        box.appendChild(field(label, sel));
+        return;
+      }
       if (kind === 'text' || kind === 'long') {
         var dflt = s[key] != null ? s[key] : (s.type === 'about' && key === 'text' ? site.about : s.type === 'area' && key === 'text' ? draft.service_area : '');
         box.appendChild(field(label, textInput(dflt, function (v) {

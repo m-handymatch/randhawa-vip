@@ -37,7 +37,7 @@
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH, owner: EDIT,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings) }
+      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles }
     });
     var trade = K.tradeOf(design, site);
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + (trade ? ' · ' + trade.label : '') + ' · ' + BASE;
@@ -249,11 +249,12 @@
   // On wide screens the right-hand column (weather, contact…) starts at the top, level with the picture,
   // mirroring the name block on the left.
   function alignSide() {
-    var side = document.querySelector('.pg-col-side'), hin = document.querySelector('.pg-hero-in');
+    // The right-hand column starts level with the name (Mike Smith), not above it.
+    var side = document.querySelector('.pg-col-side'), hin = document.querySelector('.pg-hero .pg-title') || document.querySelector('.pg-hero-in');
     if (!side) return;
     side.style.marginTop = '';
     if (!hin || window.innerWidth <= 900) return;
-    var lift = side.getBoundingClientRect().top - hin.getBoundingClientRect().top;
+    var lift = side.getBoundingClientRect().top - hin.getBoundingClientRect().top - 6;
     if (lift > 0) side.style.marginTop = (-lift) + 'px';
   }
   var alignTimer = null;
@@ -621,6 +622,29 @@
     });
   }
 
+  // Articles: recent pieces on the section's topic (gardening for a gardener, plumbing for a plumber…).
+  var articleCache; // set on first use (this part of the file isn't reached in My Page before drawing)
+  function drawArticles(w, s, sec) {
+    articleCache = articleCache || {};
+    var looks = K.LOOKS || {}, trade = design && design.trade, type = s.page_type || (s.is_agent ? 'agent' : 'personal');
+    var topic = sec.topic || (looks[trade] || looks[type] || looks.personal || {}).topic || 'community';
+    var line = el('p', 'pg-wx', 'Loading articles…'); w.appendChild(line);
+    var p = articleCache[topic] || (articleCache[topic] = fetch('/api/top-stories?edition=topic:' + encodeURIComponent(topic))
+      .then(function (r) { return r.ok ? r.json() : { stories: [] }; }).catch(function () { return { stories: [] }; }));
+    p.then(function (d) {
+      line.remove();
+      var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, 5);
+      if (!list.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'No articles right now. Check back soon.')); return; }
+      var ul = el('ul', 'pg-articles');
+      list.forEach(function (a) {
+        var li = el('li'), t = el('a', null, a.title);
+        t.href = a.link; t.target = '_blank'; t.rel = 'noopener nofollow';
+        li.append(t, el('small', null, [a.source, a.published ? fmtDay(a.published) : ''].filter(Boolean).join(' · ')));
+        ul.appendChild(li);
+      });
+      w.appendChild(ul);
+    });
+  }
   // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
   function drawTown(w, s) {
     if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }

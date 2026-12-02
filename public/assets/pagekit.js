@@ -55,7 +55,25 @@
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
     happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
+    articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: 'Recent articles on a topic, from around the web, updated automatically.' },
     town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
+  };
+  // Topics for the Articles section (the server keeps a matching list).
+  var TOPICS = { gardening: 'Gardening', handyman: 'Home repair & DIY', plumbing: 'Plumbing', electrical: 'Home electrical', cleaning: 'Cleaning tips',
+    car: 'Car care', garage: 'Garage doors', realestate: 'Real estate', business: 'Small business', community: 'Community & neighbors' };
+  // Each template's look: a starting profile (about 100 characters, the member edits it), its articles and a backdrop.
+  var LOOKS = {
+    personal: { topic: 'community', mark: '🏡', about: 'Friendly neighbor who loves our town, local events and meeting new people. Say hello anytime!' },
+    agent: { topic: 'realestate', mark: '🔑', about: 'Local real estate agent helping neighbors buy and sell homes with honest advice and care.' },
+    pro: { topic: 'handyman', mark: '🛠️', about: 'Reliable local help around the house. Fair prices, tidy work and on time. Ask for a quote!' },
+    business: { topic: 'business', mark: '🏪', about: 'Neighborhood shop serving our town with friendly service. Stop by and say hello!' },
+    handyman: { topic: 'handyman', mark: '🔨', about: 'Local handyman for repairs, installs and odd jobs. Fair prices, tidy work, on time.' },
+    car_repair: { topic: 'car', mark: '🔧', about: 'Local mechanic keeping neighbors’ cars safe and running. Honest estimates, quality work.' },
+    garage_shutter_repair: { topic: 'garage', mark: '🚪', about: 'Garage door and shutter repairs and installs. Quick response and fair, upfront prices.' },
+    plumber: { topic: 'plumbing', mark: '💧', about: 'Local plumber for leaks, drains, fixtures and water heaters. Honest quotes, clean work.' },
+    electrician: { topic: 'electrical', mark: '⚡', about: 'Local electrician for lighting, wiring and repairs. Safe, careful work you can trust.' },
+    house_cleaning: { topic: 'cleaning', mark: '✨', about: 'Home cleaning done right: regular, deep and move-out cleans. Reliable and detail-minded.' },
+    gardener: { topic: 'gardening', mark: '🌿', about: 'Local gardener caring for lawns, hedges and flower beds. Reliable, tidy and plant-loving.' }
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -176,15 +194,16 @@
       return s;
     });
     var hasLocation = t.sections.some(function (x) { return x[0] === 'location'; });
-    secs.splice(1, 0, sec('about', { title: 'About ' + first, text: site.about || '' }));
+    secs.splice(1, 0, sec('about', { title: 'About ' + first, text: site.about || LOOKS[id].about }));
     // A workshop shows where to find it instead of a list of towns (the member can turn the list on).
-    secs.push(sec('area', { title: 'Where I work', text: site.service_area || '', on: !hasLocation }));
+    secs.push(sec('area', { title: 'Where I work', text: site.service_area || (site.city ? site.city + ' and nearby towns' : ''), on: !hasLocation }));
     secs.push(sec('gallery', { title: 'Recent work' }));
     secs.push(sec('reviews', { title: 'What customers say', items: [] }));
     secs.push(sec('faq', { title: 'Questions & answers', items: t.faq.map(function (q) { return { q: q, a: '' }; }) }));
+    secs.push(sec('articles', { title: TOPICS[LOOKS[id].topic] + ' articles', topic: LOOKS[id].topic }));
     secs.push(sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' }));
     return {
-      v: 1, trade: id, palette: t.palette, accent: '', font: 'modern',
+      v: 3, trade: id, mark: LOOKS[id].mark, palette: t.palette, accent: '', font: 'modern',
       hero: { layout: 'band', tagline: t.tagline + (site.city ? ' in ' + site.city : '') + '.' },
       sections: secs
     };
@@ -197,55 +216,60 @@
     var first = String(site.title || 'me').split(/\s+/)[0];
     if (type === 'pro' && trade && TRADES.hasOwnProperty(trade)) return tradeTemplate(trade, site, first);
     if (type === 'agent') return {
-      v: 1, palette: 'navy', accent: '', font: 'classic',
+      v: 3, mark: LOOKS.agent.mark, palette: 'navy', accent: '', font: 'classic',
       hero: { layout: 'band', tagline: 'Helping neighbors buy and sell homes' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
-        sec('about', { title: 'About me', text: site.about || '' }),
+        sec('about', { title: 'About me', text: site.about || LOOKS.agent.about }),
         sec('market', { title: 'Market snapshot' }),
         sec('sold', { title: 'Homes I’ve sold' }),
         sec('reviews', { title: 'What clients say', items: [] }),
         sec('gallery', { title: 'Photos' }),
-        sec('area', { title: 'Areas I serve', text: site.service_area || '' }),
+        sec('area', { title: 'Areas I serve', text: site.service_area || (site.city ? site.city + ' and nearby towns' : '') }),
+        sec('articles', { title: 'Real estate articles', topic: 'realestate' }),
         sec('contact', { title: 'Contact ' + first, intro: 'Thinking about buying or selling? Send me a message.' }),
         sec('faq', { title: 'Questions & answers', items: [], on: false })
       ]
     };
     if (type === 'pro') return {
-      v: 1, palette: 'charcoal', accent: '', font: 'modern',
+      v: 3, mark: LOOKS.pro.mark, palette: 'charcoal', accent: '', font: 'modern',
       hero: { layout: 'band', tagline: 'Reliable help around the house' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
         sec('services', { title: 'What I do', items: [
           { name: 'Repairs & fixes', detail: 'Doors, drywall, fixtures and small jobs.', price: '' },
           { name: 'Installations', detail: 'Shelves, TVs, lights and more.', price: '' }] }),
-        sec('about', { title: 'About ' + first, text: site.about || '' }),
-        sec('area', { title: 'Where I work', text: site.service_area || '' }),
+        sec('about', { title: 'About ' + first, text: site.about || LOOKS.pro.about }),
+        sec('area', { title: 'Where I work', text: site.service_area || (site.city ? site.city + ' and nearby towns' : '') }),
         sec('gallery', { title: 'Recent work' }),
         sec('reviews', { title: 'What customers say', items: [] }),
         sec('faq', { title: 'Questions & answers', items: [{ q: 'Are you licensed and insured?', a: '' }, { q: 'How soon can you come out?', a: '' }] }),
+        sec('articles', { title: 'Home repair articles', topic: 'handyman' }),
         sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' })
       ]
     };
     if (type === 'business') return {
-      v: 1, palette: 'teal', accent: '', font: 'elegant',
+      v: 3, mark: LOOKS.business.mark, palette: 'teal', accent: '', font: 'elegant',
       hero: { layout: 'cover', tagline: 'A neighborhood favorite' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
-        sec('about', { title: 'About us', text: site.about || '' }),
+        sec('about', { title: 'About us', text: site.about || LOOKS.business.about }),
         sec('services', { title: 'Menu & services', items: [] }),
         sec('hours', { title: 'Opening hours', rows: DAYS.map(function (d) { return { day: d, hours: d === 'Sunday' ? 'Closed' : '9 am – 6 pm' }; }), note: '' }),
         sec('location', { title: 'Find us', address: '', note: '' }),
         sec('gallery', { title: 'Photos' }),
         sec('reviews', { title: 'Reviews', items: [] }),
         sec('links', { title: 'Follow us', items: [] }),
+        sec('articles', { title: 'Small business articles', topic: 'business' }),
         sec('contact', { title: 'Get in touch', intro: 'Questions, orders or bookings: send us a message.' })
       ]
     };
     return {
-      v: 1, palette: 'navy', accent: '', font: 'classic',
+      v: 3, mark: LOOKS.personal.mark, palette: 'navy', accent: '', font: 'classic',
       hero: { layout: 'centered', tagline: site.city ? 'Neighbor in ' + site.city + (site.state ? ', ' + site.state : '') : 'Neighbor on ' + BASE },
       sections: [
-        sec('about', { title: 'About me', text: site.about || '' }),
+        sec('about', { title: 'About me', text: site.about || LOOKS.personal.about }),
         sec('gallery', { title: 'Photos' }),
         sec('links', { title: 'Links', items: [] }),
+        sec('happenings', { title: 'Markets, events & sales' }),
+        sec('articles', { title: 'Community articles', topic: 'community' }),
         sec('weather', { title: 'Today in ' + (site.city || 'my town') }),
         sec('contact', { title: 'Say hello', intro: 'Send ' + first + ' a message.' })
       ]
@@ -312,6 +336,13 @@
     rootEl.style.setProperty('--pg-ink', pal.ink);
     rootEl.style.setProperty('--pg-accent', accent);
     rootEl.style.setProperty('--pg-bg', pal.bg);
+    // A light pattern of the template's mark (🌿 for a gardener, 💧 for a plumber…) behind the page.
+    var mark = d.mark || (d.trade && LOOKS[d.trade] && LOOKS[d.trade].mark) || '';
+    if (mark) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><text x="16" y="44" font-size="26" opacity=".13">' + mark + '</text><text x="76" y="104" font-size="26" opacity=".13">' + mark + '</text></svg>';
+      rootEl.style.setProperty('--pg-mark', 'url("data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) + '")');
+      rootEl.classList.add('pg-marked');
+    } else { rootEl.style.removeProperty('--pg-mark'); }
     rootEl.style.setProperty('--pg-head', font.head);
     rootEl.style.setProperty('--pg-body', font.body);
 
@@ -555,13 +586,14 @@
       case 'weather':
       case 'happenings':
       case 'town':
+      case 'articles':
         w = box(s, 'pg-live');
         if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
-        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : 'Shows on your published page.', opts);
+        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : s.type === 'articles' ? 'Recent articles on ' + (TOPICS[s.topic] || 'your topic').toLowerCase() + ' show here.' : 'Shows on your published page.', opts);
     }
     return null;
   }
 
-  root.PageKit = { AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
+  root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
     template: template, tradeOf: tradeOf, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);
