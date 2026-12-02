@@ -43,6 +43,7 @@
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + (trade ? ' · ' + trade.label : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
     if (!tradePics()) townPhoto();
+    collage();
     alignSoon();
     if (!EDIT) ownerBar();
     if (EDIT) { editPencils(); bioEditor(); mediaSpots(); }
@@ -253,6 +254,48 @@
     business: ['Coffeehouse', 'Bakery', 'Retail', 'Shopping']
   };
   var picCache = {};
+  // Page background: a bright collage of pictures that suit the template (free Wikipedia pictures).
+  var COLLAGE = {
+    gardener: ['Vegetable farming', 'Rose', 'Tulip', 'Raised-bed gardening', 'Garden', 'Compost', 'Lavandula', 'Sunflower'],
+    plumber: ['Toilet', 'Sink', 'Shower', 'Bathtub', 'Water tap', 'Pipe wrench', 'Kitchen', 'Water heating'],
+    electrician: ['Light-emitting diode', 'Electric light', 'Chandelier', 'Ceiling fan', 'Solar panel', 'Charging station', 'Smoke detector', 'Multimeter'],
+    house_cleaning: ['Mop', 'Broom', 'Laundry', 'Kitchen', 'Living room', 'Bedroom', 'Dishwashing', 'Bathroom'],
+    handyman: ['Hammer', 'Screwdriver', 'Paint', 'Ladder', 'Toolbox', 'Tile', 'Shelf (storage)', 'Carpentry'],
+    pro: ['Hammer', 'Screwdriver', 'Paint', 'Ladder', 'Toolbox', 'Tile', 'Kitchen', 'Carpentry'],
+    car_repair: ['Engine', 'Brake', 'Wrench', 'Car wash', 'Headlamp', 'Motor oil', 'Spark plug', 'Pickup truck'],
+    garage_shutter_repair: ['Garage door', 'Garage door opener', 'Roller shutter', 'Remote control', 'Driveway', 'Door', 'Garage (residential)', 'Window shutter'],
+    agent: ['House', 'Porch', 'Front yard', 'Kitchen', 'Living room', 'Swimming pool', 'Cottage', 'Single-family detached home'],
+    business: ['Coffeehouse', 'Bakery', 'Bread', 'Florist', 'Bookstore', 'Pastry', 'Market (place)', 'Café'],
+    personal: ['Park', 'Community gardening', 'Farmers\' market', 'Playground', 'Picnic', 'Public library', 'Street festival', 'Neighbourhood']
+  };
+  var collageCache = {};
+  function collage() {
+    var root = document.getElementById('pg-root');
+    var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
+    var key = (design && design.trade && COLLAGE[design.trade]) ? design.trade : type;
+    var titles = COLLAGE[key];
+    if (!root || !titles) return;
+    var bd = document.getElementById('pg-collage');
+    if (bd && bd.dataset.key === key) { root.classList.add('has-collage'); return; }
+    var go = collageCache[key] || (collageCache[key] = getData('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=640&redirects=1&titles=' + encodeURIComponent(titles.join('|')))
+      .then(function (d) {
+        var pages = d && d.query && d.query.pages ? Object.keys(d.query.pages).map(function (k) { return d.query.pages[k]; }) : [];
+        return pages.map(function (p) { return p.thumbnail && p.thumbnail.source; }).filter(function (u) { return u && !/\.svg/i.test(u); });
+      }));
+    go.then(function (srcs) {
+      if (!srcs || srcs.length < 3) return;
+      var old = document.getElementById('pg-collage'); if (old) old.remove();
+      var c = el('div', 'pg-collage'); c.id = 'pg-collage'; c.dataset.key = key; c.setAttribute('aria-hidden', 'true');
+      // Repeat the pictures to fill a 4 x 3 wall; every other tile is turned slightly, like photos pinned to a board.
+      for (var i = 0; i < 12; i++) {
+        var t = el('div', 'pg-collage-tile'); t.style.backgroundImage = 'url("' + srcs[(i * 5) % srcs.length].replace(/"/g, '%22') + '")';
+        t.style.transform = 'rotate(' + ([-3, 2, -1.5, 3, -2.5, 1.5][i % 6]) + 'deg)';
+        c.appendChild(t);
+      }
+      document.body.insertBefore(c, document.body.firstChild);
+      document.getElementById('pg-root').classList.add('has-collage');
+    });
+  }
   function tradePics() {
     var hero = document.querySelector('.pg-hero');
     var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
