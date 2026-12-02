@@ -44,7 +44,7 @@
     townPhoto();
     alignSoon();
     if (!EDIT) ownerBar();
-    if (EDIT) editPencils();
+    if (EDIT) { editPencils(); bioEditor(); }
   }
 
   // Weather, town and markets sections can show another ZIP code than the member's own.
@@ -153,6 +153,43 @@
       document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } });
     }, 0);
   }
+  // In My Page, the About me text is edited right on the page (type or 🎤 speak).
+  // Saving updates the public page and the Short bio in My details.
+  var bioDraft = null, bioMsg = null;
+  function bioEditor() {
+    var sec = document.querySelector('[data-sec="about"]');
+    if (!sec || sec.querySelector('.pg-bio-ed')) return;
+    [].slice.call(sec.querySelectorAll('p:not(.pg-private-note), .pg-placeholder')).forEach(function (p) { if (!p.closest('.pg-edit-sec')) p.remove(); });
+    var note = sec.querySelector('.pg-private-note'); if (note) note.remove();
+    sec.classList.remove('pg-private');
+    var saved = (design && design.sections || []).filter(function (s) { return s.type === 'about'; })[0];
+    var current = saved && saved.text != null && saved.text !== '' ? saved.text : (site.about || '');
+    var box = el('div', 'pg-bio-ed');
+    box.appendChild(el('p', 'pg-bio-warn', '⚠️ What you write here shows on your public page for neighbors, and in My details.'));
+    var ta = document.createElement('textarea');
+    ta.maxLength = 280; ta.rows = 4; ta.placeholder = 'A few words about you. Type, or tap 🎤 Speak and talk.';
+    ta.value = bioDraft != null ? bioDraft : current;
+    ta.addEventListener('input', function () { bioDraft = ta.value; btn.disabled = ta.value.trim() === current.trim(); });
+    var row = el('div', 'pg-bio-row'); row.id = 'pg-bio-row';
+    ta.dataset.voiceSlot = 'pg-bio-row';
+    var btn = el('button', 'pg-bio-save', 'Save'); btn.type = 'button'; btn.disabled = ta.value.trim() === current.trim();
+    var msg = el('span', 'pg-bio-msg', bioMsg || '');
+    btn.addEventListener('click', function () {
+      btn.disabled = true; msg.textContent = 'Saving…';
+      window.parent.postMessage({ type: 'pb-bio', text: ta.value.trim() }, location.origin);
+    });
+    row.appendChild(btn); row.appendChild(msg);
+    box.appendChild(ta); box.appendChild(row);
+    sec.appendChild(box);
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'pb-bio-done') return;
+    bioMsg = e.data.ok ? 'Saved. Your public page and My details are updated.' : 'Couldn’t save. Try again.';
+    if (e.data.ok) bioDraft = null;
+    var m = document.querySelector('.pg-bio-msg'); if (m) m.textContent = bioMsg;
+    var b = document.querySelector('.pg-bio-save'); if (b && !e.data.ok) b.disabled = false;
+    setTimeout(function () { bioMsg = null; }, 4000);
+  });
   // In My Page, photos dragged from the computer onto the page go to the page's gallery.
   if (EDIT) {
     document.addEventListener('dragover', function (e) {

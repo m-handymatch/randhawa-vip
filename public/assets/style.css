@@ -2157,3 +2157,5 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .md-bio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -6px; }
 .md-bio-actions .vt-btn { margin-top: 0; }
 .md-bio-actions .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
+.md-body textarea[readonly] { background: #F6F8FA; color: var(--ink); cursor: default; resize: none; }
+.md-bio-note { font-size: 13px; color: var(--ink-soft); }

@@ -261,6 +261,7 @@
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after, e.data.col);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
+    if (e.data.type === 'pb-bio' && draft) saveBio(String(e.data.text || '').slice(0, 280));
     if (e.data.type === 'pb-pic' && draft) openPicture();
     if (e.data.type === 'pb-pic-file' && draft && e.data.file) pictureFromDevice(e.data.file);
     if (e.data.type === 'pb-files' && draft) addPhotosFromDevice(e.data.files);
@@ -283,6 +284,29 @@
     pushTimer = setTimeout(function () {
       $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: previewDesign(), view: !editing }, extra || {}), location.origin);
     }, extra && extra.now ? 0 : 120);
+  }
+  // About me edited on My Page: goes to the published page (About section) and to the Short bio in My details.
+  function saveBio(text) {
+    var done = function (ok) { var f = $('pb-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'pb-bio-done', ok: ok }, location.origin); };
+    if (isNew) { hint('Publish your page first, then save your About text.', 'bad'); return done(false); }
+    db.from('member_sites').select('design').eq('slug', site.slug).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      var saved = r.data && r.data.design && Array.isArray(r.data.design.sections) ? r.data.design : JSON.parse(JSON.stringify(draft.design));
+      [saved, draft.design].forEach(function (d) {
+        var about = d.sections.filter(function (s) { return s.type === 'about'; });
+        if (!about.length) { about = [{ id: 'about', type: 'about', title: 'About me' }]; d.sections.unshift(about[0]); }
+        about.forEach(function (s) { s.text = text; s.on = true; delete s.private; });
+      });
+      return Promise.all([
+        db.from('member_sites').update({ about: text, design: saved }).eq('slug', site.slug),
+        db.from('profiles').update({ bio: text.slice(0, 280) || null }).eq('id', state.user.id)
+      ]);
+    }).then(function (res) {
+      if (res[0].error || res[1].error) throw (res[0].error || res[1].error);
+      site.about = text;
+      if (state.profile) state.profile.bio = text.slice(0, 280) || null;
+      push({ now: true }); done(true);
+    }).catch(function () { done(false); });
   }
   // A section kept "only me" has no text in the saved page; My Page shows the member's own bio in it.
   function previewDesign() {

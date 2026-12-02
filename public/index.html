@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261201j">
+  <link rel="stylesheet" href="assets/style.css?v=20261201k">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261201c">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -801,10 +801,10 @@
       <label>First name<input name="first_name" maxlength="60" autocomplete="given-name" required></label>
       <label><span>Last name <span class="optional">(optional)</span></span><input name="last_name" maxlength="60" autocomplete="family-name"></label>
     </div>
-    <label><span>Short bio <span class="optional">(up to 280 characters)</span></span><textarea name="bio" data-voice-slot="md-bio-actions" maxlength="280" rows="2" placeholder="A line or two about you"></textarea></label>
+    <label><span>Short bio <span class="optional">(edit it on My Page)</span></span><textarea name="bio" readonly rows="2" placeholder="Not written yet"></textarea></label>
     <div class="md-bio-actions" id="md-bio-actions">
-      <button type="button" class="btn btn-small btn-quiet" id="md-bio-page" title="Only you see it, in My Page">🔒 Save to my page</button>
-      <button type="button" class="btn btn-small btn-quiet" id="md-bio-public" title="Neighbors see it on your public page">🌐 Save to my public profile</button>
+      <button type="button" class="btn btn-small btn-quiet" id="md-bio-edit">✏️ Edit on My Page</button>
+      <span class="md-bio-note">Your bio is written on My Page (type or 🎤 speak). It shows on your public page too.</span>
     </div>
     <div class="md-row md-row3">
       <label><span>Phone <span class="optional" title="Never shown publicly">(private)</span></span><input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
@@ -882,7 +882,7 @@
       <button type="button" class="btn btn-small md-del" id="md-del">Delete account…</button></div>
     <p class="hint" id="md-acc-hint" aria-live="polite"></p>
    </div>
-    <div class="md-actions" id="md-actions"><button type="submit" class="btn">Save here only</button><span class="hint" id="md-hint" aria-live="polite"></span></div>
+    <div class="md-actions" id="md-actions"><button type="submit" class="btn">Save</button><span class="hint" id="md-hint" aria-live="polite"></span></div>
   </form>
 </dialog>
 
@@ -899,11 +899,11 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/app.js?v=20261201b"></script>
+<script src="assets/app.js?v=20261201c"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261201d"></script>
-<script src="assets/pagebuilder.js?v=20261201n"></script>
+<script src="assets/pagebuilder.js?v=20261201o"></script>
 <script src="assets/topstories.js?v=20261130a"></script>
 <script src="assets/digest.js?v=20261130a"></script>
 <script src="assets/sales.js?v=20261129a"></script>
