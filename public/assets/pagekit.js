@@ -279,7 +279,7 @@
     d.sections.forEach(function (s) {
       if (!s.on) return;
       var node = section(s, site, d, opts, type);
-      if (node) { node.dataset.sec = s.id; (SIDE[s.type] ? colSide : colMain).appendChild(node); shown++; }
+      if (node) { node.dataset.sec = s.id; ((s.col ? s.col === 'side' : SIDE[s.type]) ? colSide : colMain).appendChild(node); shown++; }
     });
     // Interests the member chose to show (from My details), at the top of the story column.
     var ppi = site.public_profile || {};

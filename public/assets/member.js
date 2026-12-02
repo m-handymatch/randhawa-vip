@@ -131,7 +131,7 @@
       handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up);
       ghost.remove(); line.remove(); sec.classList.remove('pg-dragging');
       if (!moved) { if (ev.type === 'pointerup') moveMenu(handle, sec); return; }
-      if (target) window.parent.postMessage({ type: 'pb-move', id: sec.dataset.sec, target: target.dataset.sec, after: after }, location.origin);
+      if (target) window.parent.postMessage({ type: 'pb-move', id: sec.dataset.sec, target: target.dataset.sec, after: after, col: target.closest('.pg-col-side') ? 'side' : 'main' }, location.origin);
     }
     handle.addEventListener('pointermove', move); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
   }
@@ -139,7 +139,9 @@
   function moveMenu(handle, sec) {
     var old = document.querySelector('.pg-move-menu'); if (old) { old.remove(); if (old.dataset.for === sec.dataset.sec) return; }
     var m = el('div', 'pg-move-menu'); m.dataset.for = sec.dataset.sec; m.setAttribute('role', 'menu');
-    [['top', '⤒ Move to top'], ['up', '↑ Move up'], ['down', '↓ Move down'], ['bottom', '⤓ Move to bottom']].forEach(function (o) {
+    var inSide = !!sec.closest('.pg-col-side');
+    [['top', '⤒ Move to top'], ['up', '↑ Move up'], ['down', '↓ Move down'], ['bottom', '⤓ Move to bottom'],
+     inSide ? ['main', '⇤ Move to the left column'] : ['side', '⇥ Move to the right column']].forEach(function (o) {
       var b = el('button', null, o[1]); b.type = 'button'; b.setAttribute('role', 'menuitem');
       b.addEventListener('click', function () { m.remove(); window.parent.postMessage({ type: 'pb-step', id: sec.dataset.sec, dir: o[0] }, location.origin); });
       m.appendChild(b);

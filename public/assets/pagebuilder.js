@@ -259,7 +259,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data) return;
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
-    if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after);
+    if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after, e.data.col);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
     if (e.data.type === 'pb-pic' && draft) openPicture();
     if (e.data.type === 'pb-pic-file' && draft && e.data.file) pictureFromDevice(e.data.file);
@@ -455,11 +455,12 @@
     place(e.clientY);
   }
   // Move a section next to another one (from dragging on the page itself).
-  function moveSection(id, targetId, after) {
+  function moveSection(id, targetId, after, col) {
     var secs = draft.design.sections;
     var from = secs.findIndex(function (x) { return x.id === id; });
     if (from < 0 || id === targetId) return;
     var moved = secs.splice(from, 1)[0];
+    if (col === 'side' || col === 'main') moved.col = col;
     var t = secs.findIndex(function (x) { return x.id === targetId; });
     secs.splice(t < 0 ? secs.length : t + (after ? 1 : 0), 0, moved);
     changed(moved.id);
@@ -533,6 +534,11 @@
   function stepSection(id, dir) {
     var secs = draft.design.sections, i = secs.findIndex(function (x) { return x.id === id; });
     if (i < 0) return;
+    if (dir === 'side' || dir === 'main') {
+      secs[i].col = dir; changed(id); push({ scrollTo: id, now: true });
+      if (editing) showTab('sections');
+      return;
+    }
     var to = dir === 'top' ? 0 : dir === 'bottom' ? secs.length - 1 : dir === 'up' ? Math.max(0, i - 1) : Math.min(secs.length - 1, i + 1);
     if (to === i) return;
     secs.splice(to, 0, secs.splice(i, 1)[0]);
