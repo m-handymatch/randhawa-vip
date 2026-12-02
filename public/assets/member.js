@@ -42,7 +42,7 @@
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + ' · ' + BASE;
     if (!EDIT) resumeChat();
     townPhoto();
-    alignSide();
+    alignSoon();
     if (!EDIT) ownerBar();
     if (EDIT) editPencils();
   }
@@ -212,7 +212,14 @@
     if (lift > 0) side.style.marginTop = (-lift) + 'px';
   }
   var alignTimer = null;
-  window.addEventListener('resize', function () { clearTimeout(alignTimer); alignTimer = setTimeout(alignSide, 120); });
+  function alignSoon() { clearTimeout(alignTimer); alignTimer = setTimeout(alignSide, 60); }
+  window.addEventListener('resize', alignSoon);
+  window.addEventListener('load', alignSoon);
+  // Re-check whenever the page is drawn again or the header changes size (photo, fonts loading).
+  if (window.ResizeObserver) new ResizeObserver(alignSoon).observe(document.body);
+  if (window.MutationObserver) new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) if (list[i].target === document.body || (list[i].target.id || '').indexOf('pg') === 0 || list[i].addedNodes.length) { alignSoon(); return; }
+  }).observe(document.body, { childList: true, subtree: true });
 
   // Photo viewer: wired before the editor-preview branch below, which stops early.
   function wireLightbox() {

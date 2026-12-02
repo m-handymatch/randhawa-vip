@@ -342,5 +342,5 @@ body.pg-file-over::after { content: "Drop photos to add them to your page"; posi
   .pg-bar, .pg-hero-in { max-width: 1120px; }
   .pg-has-side .pg-hero-in { padding-right: calc(340px + 22px + 20px); }
   .pg-col-side { z-index: 3; }
-  .pg-has-side .pg-photo-credit { right: auto; left: 14px; }
+  .pg-hero .pg-photo-credit { right: auto; left: 14px; }
 }
