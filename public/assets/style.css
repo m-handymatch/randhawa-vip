@@ -2159,3 +2159,14 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .md-bio-actions .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
 .md-body textarea[readonly] { background: #F6F8FA; color: var(--ink); cursor: default; resize: none; }
 .md-bio-note { font-size: 13px; color: var(--ink-soft); }
+
+/* Invite a neighbor */
+.greet-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.invite-btn { padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.6); background: rgba(255,255,255,.12); color: #fff; font: 600 13px/1.3 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.invite-btn:hover { background: rgba(255,255,255,.24); }
+.invite-card { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1180px; margin: 16px auto 0; padding: 16px 20px; border-radius: 18px; background: linear-gradient(100deg, #FFF4E0, #FDE7F1); border: 1px solid #F6C9A0; }
+.invite-card .invite-ico { font-size: 34px; margin: 0; }
+.invite-card > div:nth-child(2) { flex: 1 1 320px; }
+.invite-card h2 { margin: 0 0 4px; font-size: 20px; }
+.invite-card p { margin: 0; }
+.invite-acts { display: flex; gap: 8px; flex-wrap: wrap; }

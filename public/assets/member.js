@@ -46,6 +46,7 @@
     collage();
     areaMap();
     wireTaps();
+    shareButton();
     alignSoon();
     if (!EDIT) ownerBar();
     if (EDIT) { editPencils(); bioEditor(); mediaSpots(); activityPanel(); }
@@ -238,6 +239,9 @@
     bar.appendChild(el('span', null, 'This is your page'));
     var edit = el('a', 'lc-owner-edit', '✏️ Edit my page'); edit.href = 'https://' + BASE + '/?mypage=edit';
     bar.appendChild(edit);
+    var sh = el('button', 'lc-owner-edit lc-owner-share', '📤 Share my page'); sh.type = 'button';
+    sh.addEventListener('click', function () { if (window.LCShare) LCShare.open(shareData(true), sh); });
+    bar.appendChild(sh);
     document.body.appendChild(bar);
   }
 
@@ -271,6 +275,27 @@
     personal: ['Park', 'Community gardening', 'Farmers\' market', 'Playground', 'Picnic', 'Public library', 'Street festival', 'Neighbourhood']
   };
   var collageCache = {};
+  // Share: a button beside Call / Request a quote, for visitors and owners alike.
+  function shareData(mine) {
+    var trade = K.tradeOf ? K.tradeOf(design, site) : null;
+    var who = site.title + (trade ? ' · ' + trade.label : '');
+    return { title: who, heading: mine ? 'Share my page' : 'Share this page',
+      text: mine ? 'Here’s my page on LocalConnect:' : 'Check out ' + who + (site.city ? ' in ' + site.city : '') + ' on LocalConnect:',
+      url: 'https://' + site.slug + '.' + BASE + '/' };
+  }
+  function shareButton() {
+    var cta = document.querySelector('.pg-hero .pg-cta');
+    if (!cta) {
+      // Pages with no Call or quote button still get a Share button under the name.
+      var txt = document.querySelector('.pg-hero .pg-title'); txt = txt && txt.parentNode;
+      if (!txt) return;
+      cta = el('div', 'pg-cta'); txt.appendChild(cta);
+    }
+    if (cta.querySelector('.pg-share')) return;
+    var b = el('button', 'pg-btn pg-btn-ghost pg-share', '📤 Share'); b.type = 'button';
+    b.addEventListener('click', function () { if (window.LCShare) LCShare.open(shareData(EDIT), b); });
+    cta.appendChild(b);
+  }
   // Taps neighbors make on the page (Call, Request a quote, chat, articles, videos, map), for the owner's activity panel.
   var tapsWired = false;
   function wireTaps() {

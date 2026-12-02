@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=9">
+  <link rel="stylesheet" href="/admin/admin.css?v=10">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -98,7 +98,7 @@
       </div>
       <p class="muted">Every visit, blocked visit, sign-in attempt and new account, with IP address. Location is Cloudflare's estimate from the IP address (usually the internet provider's city and ZIP), not the member's home. Entries are kept for 180 days.</p>
       <p class="acc-warn" id="acc-off" hidden>Logging isn't switched on yet: add the secret <code>LOG_KEY</code> to the Worker in Cloudflare. Until then only new accounts are recorded.</p>
-      <div class="stats" id="acc-stats"></div>
+      <div class="stats keep" id="acc-stats"></div>
       <div class="acc-tabs" role="tablist" aria-label="Access views">
         <button type="button" role="tab" class="acc-tab" id="tab-members" aria-selected="true" aria-controls="acc-members">Members</button>
         <button type="button" role="tab" class="acc-tab" id="tab-log" aria-selected="false" aria-controls="acc-log">Activity</button>
@@ -166,6 +166,44 @@
       <p class="hint" id="acc-hint" role="status"></p>
     </section>
 
+    <section class="card market" aria-labelledby="mk-title">
+      <div class="card-head">
+        <h2 id="mk-title">Marketing kit</h2>
+        <span class="count">Flyer · Share · Invite</span>
+      </div>
+      <p class="muted keep">Tools to grow the site town by town.</p>
+      <details class="mk-item" open>
+        <summary><b>🖨️ Printable flyer</b> <span class="muted">for coffee shops, libraries, laundromats and farmers markets</span></summary>
+        <form class="mk-form" id="mk-form">
+          <label>Town <input name="town" id="mk-town" maxlength="40" placeholder="Afton, MN" value="Afton, MN"></label>
+          <label>Headline <input name="head" id="mk-head" maxlength="60" value="Meet your neighbors"></label>
+          <label>QR code goes to
+            <select id="mk-link">
+              <option value="join">Join free (localconnect.site/?join=1)</option>
+              <option value="town">The town page</option>
+              <option value="home">Home page</option>
+            </select>
+          </label>
+          <label>Copies per page
+            <select id="mk-copies"><option value="1">1 big flyer</option><option value="2">2 half-page flyers</option><option value="4">4 small cards</option></select>
+          </label>
+        </form>
+        <div class="mk-preview-wrap"><div class="mk-preview" id="mk-preview"></div></div>
+        <div class="mk-actions">
+          <button type="button" class="btn" id="mk-print">Print flyer</button>
+          <span class="muted" id="mk-url"></span>
+        </div>
+      </details>
+      <details class="mk-item">
+        <summary><b>📤 Share my page</b> <span class="muted">button on every member page</span></summary>
+        <p>Every member page now has a <b>Share</b> button next to Call / Request a quote. On phones it opens the phone's share menu (Messages, WhatsApp, Facebook…); on computers it offers <b>Text</b>, <b>Email</b>, <b>Facebook</b> and <b>Copy link</b>. Owners also get <b>Share my page</b> in the bar at the top of their page.</p>
+      </details>
+      <details class="mk-item">
+        <summary><b>💌 Invite a neighbor</b> <span class="muted">after sign-up and in the header</span></summary>
+        <p>Members see <b>Invite a neighbor</b> in the header (and a card right after they join). It shares a link to <code>localconnect.site/?join=1</code> by text, email or the share menu, with a friendly message naming their town.</p>
+      </details>
+    </section>
+
     <div class="cols">
       <section class="card ledger" aria-labelledby="ledger-title">
         <div class="card-head">
@@ -190,7 +228,7 @@
           <h2 id="money-title">Business money</h2>
           <span class="count" id="money-account">PayPal Business</span>
         </div>
-        <p class="money-balance"><span id="money-balance">$0</span> <span class="muted">on hand</span></p>
+        <p class="money-balance keep"><span id="money-balance">$0</span> <span class="muted">on hand</span></p>
         <p class="money-planned" id="money-planned" hidden></p>
         <ul class="money-list" id="money-list"></ul>
         <form class="money-form" id="money-form">
@@ -220,7 +258,7 @@
         <h2 id="inv-title">Invoices</h2>
         <a class="btn" href="https://www.paypal.com/invoice/create" target="_blank" rel="noopener">Create invoice in PayPal</a>
       </div>
-      <div class="inv-totals">
+      <div class="inv-totals keep">
         <p><span class="inv-num" id="inv-open">$0</span> <span class="muted">waiting to be paid</span></p>
         <p><span class="inv-num" id="inv-paid">$0</span> <span class="muted" id="inv-paid-label">paid this year</span></p>
         <p><span class="inv-num" id="inv-fees">$0</span> <span class="muted">PayPal fees this year</span></p>
@@ -281,6 +319,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=11"></script>
+<script src="/admin/qrcode.js?v=1.4.4"></script>
+<script src="/admin/admin.js?v=12"></script>
+<script src="/admin/kit.js?v=1"></script>
 </body>
 </html>

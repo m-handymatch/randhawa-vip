@@ -190,6 +190,7 @@
     }).then(function (r) {
       if (r.error) throw r.error;
       track('sign_up', { email: email, detail: name + ' · ZIP ' + zip }, r.data.session && r.data.session.access_token);
+      try { localStorage.setItem('lc-invite-prompt', '1'); } catch (e) { /* private mode */ }
       if (!r.data.session) {
         message(msg, 'Almost there. We sent a link to ' + email + '. Open it to confirm your email, then sign in.', 'ok');
         $('signup-zip-hint').textContent = '';
@@ -448,8 +449,32 @@
       var zipSpan = document.createElement('span'); zipSpan.className = 'place-zip';
       zipSpan.textContent = place ? '(' + p.zip + ')' : '';
       $('place').append('Your neighborhood: ', strong, ' ', zipSpan);
+      state.townName = place ? titleCase(place.city) : '';
+      invitePrompt();
       renderAbout(place);
     });
+  }
+
+  // ---------- Invite a neighbor: header button, plus a welcome card once after joining ----------
+  function inviteData() {
+    var town = state.townName || '';
+    return { title: 'Join me on LocalConnect', heading: 'Invite a neighbor',
+      text: 'I joined LocalConnect, a free site for neighbors' + (town ? ' in ' + town : '') + ': garage sales, local events and trusted local pros. Join me:',
+      url: 'https://localconnect.site/?join=1' };
+  }
+  $('invite-btn').addEventListener('click', function () { if (window.LCShare) LCShare.open(inviteData(), this); });
+  function invitePrompt() {
+    var on = false; try { on = localStorage.getItem('lc-invite-prompt') === '1'; } catch (e) { on = false; }
+    if (!on || $('invite-card')) return;
+    var c = document.createElement('div'); c.className = 'invite-card'; c.id = 'invite-card';
+    c.innerHTML = '<p class="invite-ico" aria-hidden="true">🎉</p><div><h2></h2><p>LocalConnect gets better with every neighbor who joins. Invite a few people on your street: they get garage sales, local events and trusted pros near them.</p></div>' +
+      '<div class="invite-acts"><button type="button" class="btn" id="invite-go">💌 Invite a neighbor</button><button type="button" class="btn btn-quiet" id="invite-later">Maybe later</button></div>';
+    c.querySelector('h2').textContent = 'Welcome' + (state.profile && state.profile.display_name ? ', ' + state.profile.display_name : '') + '!';
+    var main = document.querySelector('main') || document.body;
+    main.insertBefore(c, main.firstChild);
+    function done() { try { localStorage.removeItem('lc-invite-prompt'); } catch (e) { /* ignore */ } c.remove(); }
+    $('invite-go').addEventListener('click', function () { if (window.LCShare) LCShare.open(inviteData(), this); done(); });
+    $('invite-later').addEventListener('click', done);
   }
 
   // ---------- About your city (Wikipedia, Wikimedia Commons, Wikidata, OpenStreetMap) ----------
