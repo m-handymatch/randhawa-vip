@@ -174,7 +174,7 @@ export default {
       // "/marketing" is the marketing page (growth plan, flyer, share and invite tools).
       if (adminUrl.pathname === '/marketing/') return Response.redirect(new URL('/marketing', adminUrl).toString(), 301);
       const path = adminUrl.pathname === '/' ? '/admin/index.html'
-        : adminUrl.pathname === '/marketing' ? '/admin/marketing/index.html' : adminUrl.pathname;
+        : adminUrl.pathname === '/marketing' ? '/admin/marketing/' : adminUrl.pathname;
       const res = await env.ASSETS.fetch(new Request(new URL(path, adminUrl), request));
       const out = new Response(res.body, res);
       out.headers.set('cache-control', 'no-store');
