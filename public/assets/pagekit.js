@@ -206,7 +206,7 @@
     secs.push(sec('happenings', { title: 'Markets, events & sales', on: false }));
     secs.push(sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' }));
     return {
-      v: 3, trade: id, mark: LOOKS[id].mark, palette: t.palette, accent: '', font: 'modern',
+      v: 4, trade: id, mark: LOOKS[id].mark, palette: t.palette, accent: '', font: 'modern',
       hero: { layout: 'band', tagline: t.tagline + (site.city ? ' in ' + site.city : '') + '.' },
       sections: secs
     };
@@ -219,7 +219,7 @@
     var first = String(site.title || 'me').split(/\s+/)[0];
     if (type === 'pro' && trade && TRADES.hasOwnProperty(trade)) return tradeTemplate(trade, site, first);
     if (type === 'agent') return {
-      v: 3, mark: LOOKS.agent.mark, palette: 'navy', accent: '', font: 'classic',
+      v: 4, mark: LOOKS.agent.mark, palette: 'navy', accent: '', font: 'classic',
       hero: { layout: 'band', tagline: 'Helping neighbors buy and sell homes' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
         sec('about', { title: 'About me', text: site.about || LOOKS.agent.about }),
@@ -236,7 +236,7 @@
       ]
     };
     if (type === 'pro') return {
-      v: 3, mark: LOOKS.pro.mark, palette: 'charcoal', accent: '', font: 'modern',
+      v: 4, mark: LOOKS.pro.mark, palette: 'charcoal', accent: '', font: 'modern',
       hero: { layout: 'band', tagline: 'Reliable help around the house' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
         sec('services', { title: 'What I do', items: [
@@ -254,7 +254,7 @@
       ]
     };
     if (type === 'business') return {
-      v: 3, mark: LOOKS.business.mark, palette: 'teal', accent: '', font: 'elegant',
+      v: 4, mark: LOOKS.business.mark, palette: 'teal', accent: '', font: 'elegant',
       hero: { layout: 'cover', tagline: 'A neighborhood favorite' + (site.city ? ' in ' + site.city : '') + '.' },
       sections: [
         sec('about', { title: 'About us', text: site.about || LOOKS.business.about }),
@@ -271,7 +271,7 @@
       ]
     };
     return {
-      v: 3, mark: LOOKS.personal.mark, palette: 'navy', accent: '', font: 'classic',
+      v: 4, mark: LOOKS.personal.mark, palette: 'navy', accent: '', font: 'classic',
       hero: { layout: 'centered', tagline: site.city ? 'Neighbor in ' + site.city + (site.state ? ', ' + site.state : '') : 'Neighbor on ' + BASE },
       sections: [
         sec('about', { title: 'About me', text: site.about || LOOKS.personal.about }),
@@ -313,6 +313,14 @@
         d.sections.splice(pos, 0, { id: 'happenings', type: 'happenings', on: true, title: 'Markets, events & sales' });
       }
       d.v = 3;
+    }
+    // v4: pages with Articles get a Videos & pictures spot just above them (owners can remove it).
+    if (d.v < 4) {
+      var types = d.sections.map(function (s) { return s.type; });
+      if (types.indexOf('articles') >= 0 && types.indexOf('media') < 0) {
+        d.sections.splice(types.indexOf('articles'), 0, { id: 'media', type: 'media', on: true, title: 'Videos & pictures', items: [] });
+      }
+      d.v = 4;
     }
     return d;
   }
