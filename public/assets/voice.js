@@ -63,7 +63,8 @@
     btn.setAttribute('aria-pressed', 'false');
     btn.innerHTML = '<span class="vt-ico" aria-hidden="true">🎤</span><span class="vt-label">Speak</span>';
     btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); start(ta, btn); });
-    ta.insertAdjacentElement('afterend', btn);
+    var slot = ta.dataset.voiceSlot && document.getElementById(ta.dataset.voiceSlot);
+    if (slot) slot.prepend(btn); else ta.insertAdjacentElement('afterend', btn);
   }
 
   function scan(root) {

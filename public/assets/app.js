@@ -353,22 +353,56 @@
   });
   $('md-close').addEventListener('click', function () { $('md-dialog').close(); });
   $('md-dialog').addEventListener('click', function (e) { if (e.target === $('md-dialog')) $('md-dialog').close(); });
-  $('md-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var f = e.target, h = $('md-hint'), first = f.first_name.value.trim();
-    if (!first) { mdTab('about'); f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return; }
+  $('md-form').addEventListener('submit', function (e) { e.preventDefault(); saveDetails(); });
+  // Short bio: also put it in the About section of My Page, or show it on the public profile.
+  function bioHint(t, kind) { var h = $('md-hint'); h.textContent = t; h.className = 'hint' + (kind ? ' ' + kind : ''); }
+  $('md-bio-public').addEventListener('click', function () {
+    var f = $('md-form');
+    if (!f.bio.value.trim()) { f.bio.focus(); return bioHint('Write a short bio first.', 'bad'); }
+    var box = f.querySelector('input[name=show][value=bio]'); if (box) box.checked = true;
+    saveDetails('Saved. Your bio now shows on your public profile.');
+  });
+  $('md-bio-page').addEventListener('click', function () {
+    var f = $('md-form'), bio = f.bio.value.trim(), btn = $('md-bio-page');
+    if (!bio) { f.bio.focus(); return bioHint('Write a short bio first.', 'bad'); }
+    btn.disabled = true;
+    saveDetails(null).then(function (ok) {
+      if (!ok) return;
+      return db.from('member_sites').select('slug, design').eq('user_id', state.user.id).maybeSingle().then(function (r) {
+        if (r.error) throw r.error;
+        if (!r.data) return bioHint('Saved here. Make your page first (🏠 My Page), then save your bio to it.', 'bad');
+        var change = { about: bio }, d = r.data.design;
+        if (d && Array.isArray(d.sections)) {
+          d = JSON.parse(JSON.stringify(d));
+          var about = d.sections.filter(function (s) { return s && s.type === 'about'; });
+          if (about.length) about.forEach(function (s) { s.text = bio; s.on = true; });
+          else d.sections.unshift({ id: 'about', type: 'about', on: true, title: 'About me', text: bio });
+          change.design = d;
+        }
+        return db.from('member_sites').update(change).eq('slug', r.data.slug).then(function (u) {
+          if (u.error) throw u.error;
+          bioHint('Saved. Your bio is now in the About section of your page.', 'ok');
+        });
+      });
+    }).catch(function () { bioHint('Saved here, but couldn’t update your page. Try again.', 'bad'); })
+      .finally(function () { btn.disabled = false; });
+  });
+  function saveDetails(okText) {
+    var f = $('md-form'), h = $('md-hint'), first = f.first_name.value.trim();
+    if (!first) { mdTab('about'); f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return Promise.resolve(false); }
     var change = { first_name: first, last_name: f.last_name.value.trim() || null, display_name: first,
       bio: f.bio.value.trim() || null, phone: f.phone.value.trim() || null, years_here: f.years_here.value || null, pets: f.pets.value || null,
       languages: checked(f, 'languages'), hobbies: checked(f, 'hobbies'), hobbies_other: f.hobbies_other.value.trim() || null,
       age_group: f.age_group.value || null, job_field: f.job_field.value || null, show_on_page: checked(f, 'show') };
     var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
-    db.from('profiles').update(change).eq('id', state.user.id).then(function (r) {
-      if (r.error) { h.textContent = 'Couldn’t save. Try again.'; h.className = 'hint bad'; return; }
+    return db.from('profiles').update(change).eq('id', state.user.id).then(function (r) {
+      if (r.error) { h.textContent = 'Couldn’t save. Try again.'; h.className = 'hint bad'; return false; }
       Object.assign(state.profile, change);
       if ($('greeting')) $('greeting').textContent = 'Hi, ' + first;
-      h.textContent = change.show_on_page.length ? 'Saved. Your page shows what you turned on.' : 'Saved.'; h.className = 'hint ok';
+      if (okText !== null) { h.textContent = okText || (change.show_on_page.length ? 'Saved. Your page shows what you turned on.' : 'Saved.'); h.className = 'hint ok'; }
+      return true;
     }).finally(function () { btn.disabled = false; });
-  });
+  }
   // Account
   function accHint(t, kind) { var h = $('md-acc-hint'); h.textContent = t; h.className = 'hint' + (kind ? ' ' + kind : ''); }
   $('md-email-go').addEventListener('click', function () {

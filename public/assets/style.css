@@ -2154,3 +2154,6 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 @media (max-width: 520px) { .md-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .md-row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 520px) { .md-row3 { grid-template-columns: minmax(0, 1fr); } }
+.md-bio-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: -6px; }
+.md-bio-actions .vt-btn { margin-top: 0; }
+.md-bio-actions .btn { min-height: 32px; padding: 0 12px; font-size: 13px; }
