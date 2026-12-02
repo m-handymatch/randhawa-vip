@@ -426,7 +426,7 @@
       b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
       b.addEventListener('click', function () {
         if (on) return;
-        if (!window.confirm('Switch to the ' + t.name + ' template? Your sections will be replaced with its starting set (your name, details and photos stay).')) return;
+        if (!window.confirm('Switch to the ' + t.name + ' template? Your sections and About text will be replaced with its starting set and profile (your name, details and photos stay).')) return;
         switchType(k);
       });
       list.appendChild(b);
@@ -443,7 +443,7 @@
         var b = el('button', 'pbc-type pb-trade'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
         b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
         b.addEventListener('click', function () {
-          if (!window.confirm('Switch to the ' + t.name + ' template? Your sections will be replaced with its starting set (your name, details and photos stay).')) return;
+          if (!window.confirm('Switch to the ' + t.name + ' template? Your sections and About text will be replaced with its starting set and profile (your name, details and photos stay).')) return;
           switchType('pro', id);
         });
         tl.appendChild(b);
@@ -457,9 +457,9 @@
     pane.appendChild(reset);
   }
   function switchType(k, trade) {
-    var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
+    // A new template starts with its own short profile; the member edits it on My Page.
     draft.page_type = k;
-    draft.design = K.template(k, Object.assign(draftSite(), { about: about && about.text || site.about }), trade);
+    draft.design = K.template(k, Object.assign(draftSite(), { about: '' }), trade);
     changed(); showTab('template');
   }
 
@@ -478,6 +478,13 @@
       b.addEventListener('click', function () {
         if (on) return;
         if (k) draft.design.trade = k; else delete draft.design.trade;
+        // Swap in the trade's starter profile, unless the member has written their own.
+        var canned = Object.keys(K.LOOKS).map(function (x) { return K.LOOKS[x].about; });
+        var look = K.LOOKS[k || 'pro'];
+        draft.design.sections.forEach(function (s) {
+          if (s.type === 'about' && look && (!s.text || canned.indexOf(s.text) >= 0)) s.text = look.about;
+        });
+        if (look) draft.design.mark = look.mark;
         tradeNote = { text: k ? t.name + ' is now shown on your page. Your sections didn’t change.' : 'Your page no longer names a trade.', kind: 'ok' };
         changed(); showTab('template');
       });
