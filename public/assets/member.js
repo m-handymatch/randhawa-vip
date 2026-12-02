@@ -45,9 +45,10 @@
     if (!tradePics()) townPhoto();
     collage();
     areaMap();
+    wireTaps();
     alignSoon();
     if (!EDIT) ownerBar();
-    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); }
+    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); activityPanel(); }
   }
 
   // Weather, town and markets sections can show another ZIP code than the member's own.
@@ -270,6 +271,87 @@
     personal: ['Park', 'Community gardening', 'Farmers\' market', 'Playground', 'Picnic', 'Public library', 'Street festival', 'Neighbourhood']
   };
   var collageCache = {};
+  // Taps neighbors make on the page (Call, Request a quote, chat, articles, videos, map), for the owner's activity panel.
+  var tapsWired = false;
+  function wireTaps() {
+    if (tapsWired || EDIT) return; tapsWired = true;
+    function send(kind) { if (site && site.slug) db.rpc('page_event', { p_slug: site.slug, p_kind: kind }).then(function () {}, function () {}); }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a, button');
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (/^tel:/.test(href)) send('call');
+      else if (a.closest('.pg-cta') && /quote|contact/i.test(a.textContent + href)) send('quote');
+      else if (a.classList.contains('lc-chat-fab')) send('chat');
+      else if (a.closest('.pg-articles')) send('article');
+    }, true);
+    document.addEventListener('play', function (e) { if (e.target.closest && e.target.closest('.pg-media')) send('video'); }, true);
+    document.addEventListener('pointerdown', function (e) { if (e.target.closest && e.target.closest('.pg-area-map')) send('map'); }, true);
+  }
+  // My Page only: what happened on the page, worded for the template (quotes for a plumber, buyers for an agent…).
+  var statsDays = 7, statsCache = {};
+  function activityPanel() {
+    var root = document.getElementById('pg-root');
+    if (!root || root.querySelector('.pg-stats')) return;
+    var type = site.page_type || (site.is_agent ? 'agent' : 'personal');
+    var trade = K.tradeOf ? K.tradeOf(design, site) : null;
+    var box = el('section', 'pg-stats');
+    var head = el('div', 'pg-stats-head');
+    head.appendChild(el('h2', 'pg-h2', '📊 ' + (trade ? trade.name + ' page activity' : type === 'agent' ? 'Real estate page activity' : type === 'business' ? 'Business page activity' : type === 'pro' ? 'Home services page activity' : 'Your page activity')));
+    var pick = el('div', 'pg-stats-days');
+    [7, 30, 90].forEach(function (n) {
+      var b = el('button', 'pg-stats-day' + (n === statsDays ? ' is-on' : ''), n + ' days'); b.type = 'button';
+      b.addEventListener('click', function () { statsDays = n; box.remove(); activityPanel(); });
+      pick.appendChild(b);
+    });
+    head.appendChild(pick);
+    box.appendChild(head);
+    box.appendChild(el('p', 'pg-stats-note', 'Only you see this. Your own visits don’t count.'));
+    var grid = el('div', 'pg-stats-grid'); box.appendChild(grid);
+    var foot = root.querySelector('.pg-foot');
+    root.insertBefore(box, foot || null);
+    var go = statsCache[statsDays] || (statsCache[statsDays] = db.rpc('my_trade_stats', { p_days: statsDays }).then(function (r) { return r.data; }, function () { return null; }));
+    go.then(function (d) {
+      if (!d) { grid.appendChild(el('p', 'pg-placeholder', 'Publish your page to see its activity here.')); return; }
+      var t = d.taps || {}, pro = type === 'pro', agent = type === 'agent', biz = type === 'business';
+      var tiles = [
+        [d.views, 'Page visits', d.views_before != null ? (d.views >= d.views_before ? '▲ ' : '▼ ') + 'from ' + d.views_before + ' before' : ''],
+        [d.visitors, 'Different visitors', ''],
+        [d.forms, pro ? 'Quote requests' : agent ? 'Buyer & seller messages' : biz ? 'Orders & questions' : 'Messages', 'from your form'],
+        [d.chats, 'Chats started', d.unread ? d.unread + ' unread' : 'all read'],
+        [t.call || 0, 'Call taps', site.phone ? '' : 'phone hidden'],
+        pro ? [t.quote || 0, 'Request-a-quote taps', ''] : [d.replies || 0, 'Replies you sent', ''],
+        [t.article || 0, 'Article clicks', ''],
+        [(t.video || 0) + (t.map || 0), 'Video plays & map views', '']
+      ];
+      tiles.forEach(function (x) {
+        var c = el('div', 'pg-stat');
+        c.appendChild(el('b', null, Number(x[0] || 0).toLocaleString('en-US')));
+        c.appendChild(el('span', null, x[1]));
+        if (x[2]) c.appendChild(el('small', null, x[2]));
+        grid.appendChild(c);
+      });
+      var days = d.by_day || [];
+      if (days.length > 1) {
+        var max = Math.max.apply(null, days.map(function (x) { return x.n; }).concat([1]));
+        var bars = el('div', 'pg-stats-bars'); bars.setAttribute('aria-label', 'Visits by day');
+        days.forEach(function (x) { var b = el('i'); b.style.height = Math.max(3, Math.round(x.n / max * 100)) + '%'; b.title = x.d + ': ' + x.n + ' visit' + (x.n === 1 ? '' : 's'); bars.appendChild(b); });
+        box.appendChild(el('h3', 'pg-stats-h', 'Visits by day'));
+        box.appendChild(bars);
+      }
+      var src = (d.sources || []).slice(0, 4), pl = (d.places || []).slice(0, 4);
+      if (src.length || pl.length) {
+        var two = el('div', 'pg-stats-two');
+        [[src, 'Where visitors came from', 'src'], [pl, 'Where visitors are', 'place']].forEach(function (g) {
+          if (!g[0].length) return;
+          var c = el('div'); c.appendChild(el('h3', 'pg-stats-h', g[1]));
+          var ul = el('ul', 'pg-stats-list'); g[0].forEach(function (x) { var li = el('li'); li.append(el('span', null, x[g[2]]), el('b', null, String(x.n))); ul.appendChild(li); });
+          c.appendChild(ul); two.appendChild(c);
+        });
+        box.appendChild(two);
+      }
+    });
+  }
   // Where I work: a round map with the home town and the towns listed (OpenStreetMap, via Leaflet).
   var leafletLoad = null, pointsCache = {};
   function loadLeaflet() {

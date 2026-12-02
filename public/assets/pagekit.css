@@ -409,3 +409,23 @@ body.pg-file-over::after { content: "Drop photos to add them to your page"; posi
 .pg-area-map .leaflet-bottom.leaflet-right { right: 50%; transform: translateX(50%); }
 .pg-map-label { background: rgba(255,255,255,.92); border: 0; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font: 600 11px/1.2 var(--pg-body); padding: 2px 6px; color: #1F2937; }
 .pg-map-label::before { display: none; }
+/* My Page: activity panel at the bottom (owner only) */
+.pg-stats { max-width: 1120px; margin: 26px auto 0; padding: 22px 24px; background: #fff; border-radius: 20px; box-shadow: 0 6px 24px rgba(15,23,42,.10); position: relative; z-index: 1; }
+.pg-stats-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pg-stats-head .pg-h2 { margin: 0; }
+.pg-stats-days { display: flex; gap: 6px; }
+.pg-stats-day { padding: 6px 12px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff; font: 600 13px/1.2 var(--pg-body); cursor: pointer; color: #1F2937; }
+.pg-stats-day.is-on { background: var(--pg-top); border-color: var(--pg-top); color: #fff; }
+.pg-stats-note { margin: 6px 0 14px; font-size: 13px; color: #64748B; }
+.pg-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.pg-stat { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid #E2E8F0; border-radius: 14px; background: #FAFBFC; }
+.pg-stat b { font: 700 28px/1.1 var(--pg-head); color: var(--pg-top); }
+.pg-stat span { font-size: 14px; color: #334155; }
+.pg-stat small { font-size: 12px; color: #64748B; }
+.pg-stats-h { margin: 18px 0 8px; font-size: 14px; color: #334155; }
+.pg-stats-bars { display: flex; align-items: flex-end; gap: 3px; height: 70px; padding: 6px; background: #F8FAFC; border-radius: 12px; }
+.pg-stats-bars i { flex: 1; background: var(--pg-accent); border-radius: 3px 3px 0 0; min-width: 3px; }
+.pg-stats-two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.pg-stats-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pg-stats-list li { display: flex; justify-content: space-between; font-size: 14px; border-bottom: 1px dashed #E2E8F0; padding: 3px 0; }
+@media (max-width: 800px) { .pg-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pg-stats-two { grid-template-columns: 1fr; } .pg-stats { margin: 20px 12px 0; padding: 18px; } }
