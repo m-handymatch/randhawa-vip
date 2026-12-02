@@ -218,3 +218,8 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-pane .pb-types:not(.pb-trades) .pbc-ico { font-size: 22px; }
 .pb-pane .pb-types:not(.pb-trades) b { font-size: 14.5px; line-height: 1.25; }
 .pb-pane .pb-types .pbc-blurb { font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pb-tpl { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.55); background: rgba(255,255,255,.14); color: #fff; font: 600 13px/1.2 inherit; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.pb-tpl:hover { background: rgba(255,255,255,.26); }
+.pb-tpl[hidden] { display: none; }
+@media (min-width: 1100px) { .pb-head-r { flex-wrap: nowrap; flex: none; } .pb-head-r .btn, .pb-head-r .pb-link { white-space: nowrap; } }
+.pb-head-l { align-items: center; }

@@ -281,7 +281,18 @@
     }
   });
   var pushTimer = null;
+  // The template the page is using, shown in the top bar ("Template: Plumber").
+  function showTemplate() {
+    var b = $('pb-tpl'); if (!b) return;
+    if (!draft) { b.hidden = true; return; }
+    var t = K.TYPES[draft.page_type] || K.TYPES.personal;
+    var trade = draft.page_type === 'pro' && K.tradeOf ? K.tradeOf(draft.design, draftSite()) : null;
+    b.textContent = (trade ? trade.icon : t.icon) + ' Template: ' + (trade ? trade.name : t.name);
+    b.hidden = false;
+  }
+  $('pb-tpl').addEventListener('click', function () { if (!editing) setEditing(true); showTab('template'); });
   function push(extra) {
+    showTemplate();
     if (!frameReady || !draft) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
