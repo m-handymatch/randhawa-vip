@@ -316,3 +316,23 @@ body.pg-file-over::after { content: "Drop photos to add them to your page"; posi
 .pg-pic-btn { padding: 6px 14px; border: 0; border-radius: 999px; cursor: pointer; background: linear-gradient(100deg, #6D28D9, #DB2777); color: #fff;
   font: 700 13px var(--pg-body, system-ui, sans-serif); box-shadow: 0 4px 12px rgba(0,0,0,.25); }
 .pg-pic-btn:hover { filter: brightness(1.08); }
+
+/* Header: picture on the left, name and details beside it, less height (more room for the page) */
+.pg-layout-centered .pg-hero-in { flex-direction: row; text-align: left; align-items: center; gap: 28px; }
+.pg-layout-centered .pg-tagline, .pg-layout-centered .pg-bio { margin-left: 0; margin-right: 0; }
+.pg-layout-centered .pg-cta, .pg-layout-centered .pg-facts { justify-content: flex-start; }
+.pg-hero.has-town .pg-hero-in, .pg-hero .pg-hero-in { padding-top: 14px; }
+.pg-hero { padding-bottom: 64px; }
+.pg-hero .pg-headshot { width: 132px; height: 132px; flex: none; }
+.pg-hero .pg-facts { margin-top: 10px; }
+.pg-hero .pg-cta { margin-top: 14px; }
+@media (max-width: 700px) {
+  .pg-layout-centered .pg-hero-in, .pg-hero-in { flex-direction: row; align-items: center; gap: 16px; }
+  .pg-hero .pg-headshot { width: 84px; height: 84px; }
+  .pg-hero .pg-avatar { font-size: 42px; }
+  .pg-hero .pg-initials { font-size: 30px; }
+  .pg-hero { padding-bottom: 52px; }
+}
+@media (max-width: 420px) {
+  .pg-layout-centered .pg-hero-in, .pg-hero-in { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
