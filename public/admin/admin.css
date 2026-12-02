@@ -234,3 +234,17 @@ td input[type="date"] { width: 140px; text-align: left; }
 .mk-preview .fl-url, .mk-preview .fl-free { margin: 2px 0 0; font-size: 9.5px; color: #475569; }
 .mk-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 @media (max-width: 800px) { .mk-form { grid-template-columns: 1fr 1fr; } }
+
+/* Admin / Marketing tabs in the top bar */
+.bar-nav { display: flex; gap: 4px; margin-left: auto; margin-right: 16px; }
+.bar-nav a { padding: 7px 14px; border-radius: 999px; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; border: 1px solid rgba(255,255,255,.3); }
+.bar-nav a:hover { background: rgba(255,255,255,.12); }
+.bar-nav a[aria-current="page"] { background: #fff; color: var(--ink); }
+/* Marketing page */
+.mk-page { padding-top: 22px; padding-bottom: 40px; display: grid; gap: 18px; }
+.mk-hero h1 { font: 700 30px/1.15 var(--display); margin: 0 0 6px; }
+.mk-hero p { margin: 0; color: var(--ink-soft); }
+.mk-page .market { margin-top: 0; }
+.plan-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 6px; }
+.plan-list label { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
+.plan-list input { width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: #2F8F4E; }

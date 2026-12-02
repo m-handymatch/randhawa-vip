@@ -171,7 +171,10 @@ export default {
       if (adminUrl.pathname === '/api/access') return accessEndpoint(request, env, ctx, ADMIN_EVENTS);
       if (adminUrl.pathname === '/' && isPageLoad(request, adminUrl)) logAccess(env, ctx, request, 'admin_page_view', 'ok');
       // "/" is the admin page; shared styles/scripts/fonts come from the site's assets.
-      const path = adminUrl.pathname === '/' ? '/admin/index.html' : adminUrl.pathname;
+      // "/marketing" is the marketing page (growth plan, flyer, share and invite tools).
+      if (adminUrl.pathname === '/marketing/') return Response.redirect(new URL('/marketing', adminUrl).toString(), 301);
+      const path = adminUrl.pathname === '/' ? '/admin/index.html'
+        : adminUrl.pathname === '/marketing' ? '/admin/marketing/index.html' : adminUrl.pathname;
       const res = await env.ASSETS.fetch(new Request(new URL(path, adminUrl), request));
       const out = new Response(res.body, res);
       out.headers.set('cache-control', 'no-store');
