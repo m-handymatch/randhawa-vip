@@ -2145,3 +2145,12 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
   .top-extra .btn { white-space: nowrap; }
   .top-greeting .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 }
+
+/* My details › About me: compact language chips so the tab fits without scrolling */
+.md-langs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 8px; padding: 4px 10px 6px; }
+.md-langs label { font-size: 13px; padding: 3px 0; gap: 5px; white-space: nowrap; }
+.md-langs input { width: 15px; height: 15px; }
+.md-langs legend { font-size: 14px; }
+@media (max-width: 520px) { .md-langs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.md-row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 520px) { .md-row3 { grid-template-columns: minmax(0, 1fr); } }

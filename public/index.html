@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261201h">
+  <link rel="stylesheet" href="assets/style.css?v=20261201i">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261201c">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -801,12 +801,12 @@
       <label>First name<input name="first_name" maxlength="60" autocomplete="given-name" required></label>
       <label><span>Last name <span class="optional">(optional)</span></span><input name="last_name" maxlength="60" autocomplete="family-name"></label>
     </div>
-    <label><span>Short bio <span class="optional">(up to 280 characters)</span></span><textarea name="bio" maxlength="280" rows="3" placeholder="A line or two about you"></textarea></label>
-    <div class="md-row">
-      <label><span>Phone <span class="optional">(never shown publicly)</span></span><input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+    <label><span>Short bio <span class="optional">(up to 280 characters)</span></span><textarea name="bio" maxlength="280" rows="2" placeholder="A line or two about you"></textarea></label>
+    <div class="md-row md-row3">
+      <label><span>Phone <span class="optional" title="Never shown publicly">(private)</span></span><input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
       <label>In the neighborhood<select name="years_here"><option value="">Prefer not to say</option><option value="new">New here (under a year)</option><option value="1-5">1 – 5 years</option><option value="5-10">5 – 10 years</option><option value="10+">10+ years</option></select></label>
+      <label>Pets<select name="pets"><option value="">Prefer not to say</option><option value="none">No pets</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="dogcat">Dog and cat</option><option value="other">Other pets</option></select></label>
     </div>
-    <label>Pets<select name="pets"><option value="">Prefer not to say</option><option value="none">No pets</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="dogcat">Dog and cat</option><option value="other">Other pets</option></select></label>
     <fieldset class="md-checks md-langs"><legend>Languages I speak</legend>
       <label><input type="checkbox" name="languages" value="en"> English</label>
       <label><input type="checkbox" name="languages" value="es"> Spanish</label>
