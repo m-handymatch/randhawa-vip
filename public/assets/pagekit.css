@@ -344,3 +344,5 @@ body.pg-file-over::after { content: "Drop photos to add them to your page"; posi
   .pg-col-side { z-index: 3; }
   .pg-hero .pg-photo-credit { right: auto; left: 14px; }
 }
+.pg-private { border: 2px dashed #C9B6E8 !important; }
+.pg-private-note { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: #6D28D9; }

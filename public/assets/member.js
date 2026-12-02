@@ -35,7 +35,7 @@
   function draw() {
     if (!site) return;
     K.render($('pg-root'), site, design, {
-      photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH,
+      photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH, owner: EDIT,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
       extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings) }
     });

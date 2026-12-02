@@ -356,14 +356,9 @@
   $('md-form').addEventListener('submit', function (e) { e.preventDefault(); saveDetails(); });
   // Short bio: also put it in the About section of My Page, or show it on the public profile.
   function bioHint(t, kind) { var h = $('md-hint'); h.textContent = t; h.className = 'hint' + (kind ? ' ' + kind : ''); }
-  $('md-bio-public').addEventListener('click', function () {
-    var f = $('md-form');
-    if (!f.bio.value.trim()) { f.bio.focus(); return bioHint('Write a short bio first.', 'bad'); }
-    var box = f.querySelector('input[name=show][value=bio]'); if (box) box.checked = true;
-    saveDetails('Saved. Your bio now shows on your public profile.');
-  });
-  $('md-bio-page').addEventListener('click', function () {
-    var f = $('md-form'), bio = f.bio.value.trim(), btn = $('md-bio-page');
+  // "Save to my page": only the member sees it (in My Page). "Save to my public profile": neighbors see it too.
+  function bioToPage(isPublic, btn) {
+    var f = $('md-form'), bio = f.bio.value.trim();
     if (!bio) { f.bio.focus(); return bioHint('Write a short bio first.', 'bad'); }
     btn.disabled = true;
     saveDetails(null).then(function (ok) {
@@ -371,22 +366,24 @@
       return db.from('member_sites').select('slug, design').eq('user_id', state.user.id).maybeSingle().then(function (r) {
         if (r.error) throw r.error;
         if (!r.data) return bioHint('Saved here. Make your page first (🏠 My Page), then save your bio to it.', 'bad');
-        var change = { about: bio }, d = r.data.design;
+        var d = r.data.design, change = { about: isPublic ? bio : '' };
         if (d && Array.isArray(d.sections)) {
           d = JSON.parse(JSON.stringify(d));
           var about = d.sections.filter(function (s) { return s && s.type === 'about'; });
-          if (about.length) about.forEach(function (s) { s.text = bio; s.on = true; });
-          else d.sections.unshift({ id: 'about', type: 'about', on: true, title: 'About me', text: bio });
+          if (!about.length) { about = [{ id: 'about', type: 'about', title: 'About me' }]; d.sections.unshift(about[0]); }
+          about.forEach(function (s) { s.on = true; if (isPublic) { s.text = bio; delete s.private; } else { s.text = ''; s.private = true; } });
           change.design = d;
         }
         return db.from('member_sites').update(change).eq('slug', r.data.slug).then(function (u) {
           if (u.error) throw u.error;
-          bioHint('Saved. Your bio is now in the About section of your page.', 'ok');
+          bioHint(isPublic ? 'Saved. Neighbors now see your bio on your public page.' : 'Saved. Your bio is in My Page, where only you can see it.', 'ok');
         });
       });
     }).catch(function () { bioHint('Saved here, but couldn’t update your page. Try again.', 'bad'); })
       .finally(function () { btn.disabled = false; });
-  });
+  }
+  $('md-bio-page').addEventListener('click', function () { bioToPage(false, this); });
+  $('md-bio-public').addEventListener('click', function () { bioToPage(true, this); });
   function saveDetails(okText) {
     var f = $('md-form'), h = $('md-hint'), first = f.first_name.value.trim();
     if (!first) { mdTab('about'); f.first_name.focus(); h.textContent = 'Add your first name.'; h.className = 'hint bad'; return Promise.resolve(false); }

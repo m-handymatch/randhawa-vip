@@ -281,8 +281,17 @@
     if (!frameReady || !draft) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
-      $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: draft.design, view: !editing }, extra || {}), location.origin);
+      $('pb-frame').contentWindow.postMessage(Object.assign({ type: 'pb-draft', site: draftSite(), design: previewDesign(), view: !editing }, extra || {}), location.origin);
     }, extra && extra.now ? 0 : 120);
+  }
+  // A section kept "only me" has no text in the saved page; My Page shows the member's own bio in it.
+  function previewDesign() {
+    var d = draft.design;
+    if (!d.sections.some(function (s) { return s.private; })) return d;
+    d = JSON.parse(JSON.stringify(d));
+    var bio = (state.profile && state.profile.bio) || '';
+    d.sections.forEach(function (s) { if (s.private && !s.text) s.text = bio; });
+    return d;
   }
   function changed(scrollTo) { markDirty(true); push(scrollTo ? { scrollTo: scrollTo } : null); }
   function markDirty(v) {
@@ -788,6 +797,7 @@
     if (draft.page_type === 'agent' && (!draft.brokerage.trim() || !draft.license_no.trim())) {
       showTab('details'); return hint('Agent pages need your brokerage and license number.', 'bad');
     }
+    draft.design.sections.forEach(function (s) { if (s.private && s.text) delete s.private; });
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     var area = draft.design.sections.filter(function (s) { return s.type === 'area'; })[0];
     var change = {

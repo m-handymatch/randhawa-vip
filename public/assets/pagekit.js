@@ -278,7 +278,9 @@
     var shown = 0;
     d.sections.forEach(function (s) {
       if (!s.on) return;
+      if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       var node = section(s, site, d, opts, type);
+      if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node) { node.dataset.sec = s.id; ((s.col ? s.col === 'side' : SIDE[s.type]) ? colSide : colMain).appendChild(node); shown++; }
     });
     // Interests the member chose to show (from My details), at the top of the story column.
@@ -324,7 +326,7 @@
       case 'about':
       case 'text':
         w = box(s);
-        var t = s.text || (s.type === 'about' ? site.about : '');
+        var t = s.text || (s.type === 'about' && !s.private ? site.about : '');
         if (!t) return placeholder(w, 'Write a few words in the editor.', opts);
         w.appendChild(paras(t));
         return w;
