@@ -93,6 +93,9 @@
     $('studio').addEventListener(t, function (e) { if (!e.target.closest('.drop')) e.preventDefault(); });
   });
 
+  // A headshot can be one of the gallery photos; only delete the file when nothing else uses it.
+  function dropOldHeadshot(path) { if (path && !photos.some(function (x) { return x.path === path; })) removeFile(path); }
+
   // ---------- Headshot ----------
   function showHeadshot() {
     var has = !!(site && site.headshot);
@@ -108,7 +111,7 @@
     upload(files[0], 700).then(function (path) {
       return db.from('member_sites').update({ headshot: path }).eq('slug', site.slug).then(function (r) {
         if (r.error) { removeFile(path); throw r.error; }
-        site.headshot = path; removeFile(old); showHeadshot();
+        site.headshot = path; dropOldHeadshot(old); showHeadshot();
       });
     }).catch(function (err) { hint('photo-hint', errText(err, 'Couldn’t add your photo.'), 'bad'); })
       .finally(function () { $('headshot-drop').classList.remove('is-busy'); });
@@ -117,7 +120,7 @@
     var old = site.headshot;
     db.from('member_sites').update({ headshot: null }).eq('slug', site.slug).then(function (r) {
       if (r.error) return hint('photo-hint', errText(r.error, 'Couldn’t remove it.'), 'bad');
-      site.headshot = null; removeFile(old); showHeadshot();
+      site.headshot = null; dropOldHeadshot(old); showHeadshot();
     });
   });
 
@@ -158,9 +161,10 @@
   function removePhoto(p) {
     db.from('site_photos').delete().eq('id', p.id).then(function (r) {
       if (r.error) return hint('photo-hint', errText(r.error, 'Couldn’t remove it.'), 'bad');
-      removeFile(p.path);
       photos = photos.filter(function (x) { return x.id !== p.id; });
       drawPhotos();
+      // If it was also the profile picture, keep the file and leave the headshot as is.
+      if (site.headshot !== p.path) removeFile(p.path);
     });
   }
   dropZone('photo-drop', function (files) { addGallery(files); });
@@ -200,7 +204,7 @@
     return upload(file, 700).then(function (path) {
       return db.from('member_sites').update({ headshot: path }).eq('slug', site.slug).then(function (r) {
         if (r.error) { removeFile(path); throw r.error; }
-        site.headshot = path; removeFile(old); showHeadshot();
+        site.headshot = path; dropOldHeadshot(old); showHeadshot();
         return path;
       });
     });
@@ -214,6 +218,27 @@
     headshot: function (file) {
       if (!site) return Promise.reject(new Error('Publish your page first, then add a photo.'));
       return setHeadshot(file);
+    },
+    // The page's gallery photos, for "pick from my photos".
+    list: function () {
+      if (!site) return Promise.resolve([]);
+      return (photosLoaded ? Promise.resolve() : loadPhotos()).then(function () { return photos.map(function (x) { return { path: x.path, url: url(x.path) }; }); });
+    },
+    // Use a gallery photo as the profile picture.
+    useAsHeadshot: function (path) {
+      var old = site.headshot;
+      return db.from('member_sites').update({ headshot: path, avatar: null }).eq('slug', site.slug).then(function (r) {
+        if (r.error) throw r.error;
+        site.headshot = path; if (old !== path) dropOldHeadshot(old); showHeadshot(); return path;
+      });
+    },
+    // Use an avatar instead of a photo ('initials' or 'hobby:<name>').
+    useAvatar: function (avatar) {
+      var old = site.headshot;
+      return db.from('member_sites').update({ headshot: null, avatar: avatar }).eq('slug', site.slug).then(function (r) {
+        if (r.error) throw r.error;
+        site.headshot = null; dropOldHeadshot(old); showHeadshot(); return avatar;
+      });
     }
   };
 

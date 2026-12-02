@@ -172,3 +172,28 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-headshot-row { margin: 4px 0 14px; }
 .pb.pb-dropping::after { content: "Drop photos to add them to your page"; position: fixed; inset: 12px; z-index: 50; display: grid; place-items: center;
   border: 4px dashed #7C3AED; border-radius: 20px; background: rgba(124,58,237,.12); color: #4C1D95; font-size: 22px; font-weight: 800; pointer-events: none; }
+/* Picture chooser */
+.pic-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 20px; overflow: hidden; }
+.pic-dialog[open] { display: flex; flex-direction: column; }
+.pic-dialog::backdrop { background: rgba(15,23,42,.55); }
+.pic-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: linear-gradient(100deg, #6D28D9, #DB2777); color: #fff; }
+.pic-head h2 { margin: 0; font-size: 20px; color: #fff; }
+.pic-x { width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(255,255,255,.2); color: #fff; font-size: 22px; cursor: pointer; }
+.pic-body { padding: 16px 18px 18px; overflow-y: auto; }
+.pic-body h3 { margin: 18px 0 8px; font-size: 15px; }
+.pic-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 22px 12px; border: 3px dashed #C4B5FD; border-radius: 16px; background: #F5F3FF; color: #4C1D95; cursor: pointer; text-align: center; }
+.pic-drop.is-over { background: #EDE9FE; border-color: #7C3AED; }
+.pic-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pic-drop:focus-within { outline: 3px solid #A78BFA; }
+.pic-drop-ico { font-size: 32px; }
+.pic-drop span:last-child { font-size: 14px; color: #6D28D9; }
+.pic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
+.pic-ph, .pic-av { padding: 0; border: 3px solid transparent; border-radius: 50%; background: none; cursor: pointer; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; }
+.pic-ph img { width: 100%; height: 100%; object-fit: cover; }
+.pic-ph:hover, .pic-av:hover { border-color: #C4B5FD; }
+.pic-ph.is-on, .pic-av.is-on { border-color: #7C3AED; }
+.pic-av .pg-headshot { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; font-size: 34px; line-height: 1; box-shadow: none; }
+.pic-av .pg-initials { font-size: 26px; font-family: inherit; font-weight: 800; color: #1E293B; background: linear-gradient(135deg, #fff, #E2E8F0); border: 1px solid #CBD5E1; }
+.pic-empty { grid-column: 1 / -1; margin: 0; color: #64748B; font-size: 14px; }
+.pic-hint { margin: 14px 0 0; font-weight: 700; font-size: 14px; color: #475569; }
+.pic-hint.ok { color: #15803D; } .pic-hint.bad { color: #B91C1C; }

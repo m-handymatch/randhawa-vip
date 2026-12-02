@@ -58,7 +58,28 @@
     };
   }
   // In My Page: a pencil on each section opens that section in the editor.
+  // In My Page: the picture spot takes a click (choose a picture) or a dropped photo, no editing needed.
+  function picSpot() {
+    var spot = document.querySelector('.pg-hero .pg-headshot');
+    if (!spot || spot.dataset.ready) return;
+    spot.dataset.ready = '1';
+    var wrap = el('div', 'pg-pic-wrap');
+    spot.parentNode.insertBefore(wrap, spot); wrap.appendChild(spot);
+    var btn = el('button', 'pg-pic-btn', site.headshot ? '📷 Change picture' : '📷 Add picture'); btn.type = 'button';
+    btn.addEventListener('click', function () { window.parent.postMessage({ type: 'pb-pic' }, location.origin); });
+    spot.style.cursor = 'pointer';
+    spot.addEventListener('click', function () { window.parent.postMessage({ type: 'pb-pic' }, location.origin); });
+    wrap.appendChild(btn);
+    ['dragenter', 'dragover'].forEach(function (t) { wrap.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); wrap.classList.add('is-over'); document.body.classList.remove('pg-file-over'); }); });
+    wrap.addEventListener('dragleave', function (e) { if (!wrap.contains(e.relatedTarget)) wrap.classList.remove('is-over'); });
+    wrap.addEventListener('drop', function (e) {
+      e.preventDefault(); e.stopPropagation(); wrap.classList.remove('is-over'); document.body.classList.remove('pg-file-over');
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) window.parent.postMessage({ type: 'pb-pic-file', file: f }, location.origin);
+    });
+  }
   function editPencils() {
+    picSpot();
     [].forEach.call(document.querySelectorAll('[data-sec]'), function (sec) {
       if (sec.querySelector(':scope > .pg-edit-sec')) return;
       var tools = el('div', 'pg-edit-tools');
@@ -196,7 +217,7 @@
   }
 
   if (!/^[a-z0-9-]{3,30}$/.test(slug)) { missing(); return; }
-  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile')
+  db.from('member_sites').select('slug, title, about, city, state, zip, created_at, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile, avatar')
     .eq('slug', slug).maybeSingle().then(function (r) {
       site = r.data;
       if (!site) { missing(); return; }

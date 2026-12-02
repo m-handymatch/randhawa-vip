@@ -72,6 +72,29 @@
       trades: 'Construction & Trades', creative: 'Creative, Media & Design', hospitality: 'Hospitality, Retail & Transportation', science_law: 'Science, Law & Public Service' }
   };
 
+  // Avatars for the picture spot: one per hobby (emoji on a colored circle), or initials.
+  var AVATARS = {
+    cooking: ['🍳', '#FDBA74', '#EA580C'], reading: ['📚', '#93C5FD', '#2563EB'], music: ['🎸', '#C4B5FD', '#7C3AED'], travel: ['✈️', '#7DD3FC', '#0284C7'],
+    hiking: ['🥾', '#86EFAC', '#15803D'], gaming: ['🎮', '#A5B4FC', '#4338CA'], gardening: ['🌻', '#BEF264', '#4D7C0F'], crafts: ['🎨', '#F9A8D4', '#DB2777'],
+    fitness: ['🏃', '#FCA5A5', '#DC2626'], photography: ['📷', '#CBD5E1', '#475569'], movies: ['🎬', '#FDE68A', '#B45309'], pets: ['🐶', '#FCD34D', '#D97706'],
+    volunteering: ['🤝', '#99F6E4', '#0F766E'], cycling: ['🚲', '#6EE7B7', '#047857'], yoga: ['🧘', '#DDD6FE', '#6D28D9'], boardgames: ['🧩', '#FDA4AF', '#BE123C'],
+    fishing: ['🎣', '#67E8F9', '#0E7490'], sportsfan: ['🏈', '#FDBA74', '#9A3412'], dancing: ['💃', '#F0ABFC', '#A21CAF'], writing: ['✍️', '#E2E8F0', '#334155'],
+    tech: ['💻', '#BAE6FD', '#0369A1']
+  };
+  function avatarEl(site) {
+    var pick = site.avatar || (site.public_profile && site.public_profile.avatar_hobby ? 'hobby:' + site.public_profile.avatar_hobby : 'initials');
+    var h = pick.indexOf('hobby:') === 0 && AVATARS[pick.slice(6)];
+    if (h) {
+      var a = el('span', 'pg-headshot pg-avatar', h[0]);
+      a.style.background = 'radial-gradient(circle at 30% 25%, ' + h[1] + ', ' + h[2] + ')';
+      a.setAttribute('aria-hidden', 'true');
+      return a;
+    }
+    var ini = String(site.title || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
+    var i = el('span', 'pg-headshot pg-initials', ini || '?'); i.setAttribute('aria-hidden', 'true');
+    return i;
+  }
+
   function sec(type, extra) { return Object.assign({ id: type, type: type, on: true }, extra || {}); }
   // Starting point for each page type. Members can change all of it.
   function template(type, site) {
@@ -213,8 +236,7 @@
       var hs = el('img', 'pg-headshot'); hs.src = opts.photoUrl(site.headshot); hs.alt = site.title; hs.width = 140; hs.height = 140;
       inner.appendChild(hs);
     } else {
-      var ini = String(site.title || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
-      inner.appendChild(el('span', 'pg-headshot pg-initials', ini || '?')).setAttribute('aria-hidden', 'true');
+      inner.appendChild(avatarEl(site));
     }
     var txt = el('div', 'pg-hero-text');
     txt.appendChild(el('p', 'pg-addr', site.slug + '.' + BASE));
@@ -429,6 +451,6 @@
     return null;
   }
 
-  root.PageKit = { BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS,
+  root.PageKit = { AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS,
     template: template, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);

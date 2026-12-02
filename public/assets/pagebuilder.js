@@ -13,7 +13,7 @@
   var draft = null;       // { title, phone, brokerage, license_no, service_area, market_zips, page_type, design }
   var dirty = false, open = false, frameReady = false, tab = 'sections', expanded = null, photos = [];
 
-  var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile, created_at';
+  var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile, created_at, avatar';
   function hint(text, kind) { var h = $('pb-status'); h.textContent = text || ''; h.className = 'pb-status' + (kind ? ' ' + kind : ''); }
   function siteUrl(slug) { return 'https://' + slug + '.' + BASE + '/'; }
   function cleanSlug(v) { return String(v || '').toLowerCase().trim().replace(/[^a-z0-9-]/g, ''); }
@@ -96,7 +96,8 @@
       return freeSlug(cands.length ? cands : ['neighbor']).then(function (slug) {
         isNew = true;
         site = { slug: slug, title: name, about: '', city: where.city, state: where.state, zip: where.zip, page_type: 'personal', is_agent: false,
-          created_at: new Date().toISOString(), headshot: null, phone: null };
+          created_at: new Date().toISOString(), headshot: null, phone: null,
+          public_profile: { avatar_hobby: (pr.hobbies || [])[0] || undefined } };
         var d = K.template('personal', site);
         var placeTxt = where.city ? where.city + (where.state ? ', ' + where.state : '') : '';
         d.sections.forEach(function (x) {
@@ -260,6 +261,8 @@
     if (e.data.type === 'pb-ready') { frameReady = true; push({ reloadPhotos: true }); }
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
+    if (e.data.type === 'pb-pic' && draft) openPicture();
+    if (e.data.type === 'pb-pic-file' && draft && e.data.file) pictureFromDevice(e.data.file);
     if (e.data.type === 'pb-files' && draft) addPhotosFromDevice(e.data.files);
     // Pencil on a section in the page: open that section in the editor.
     if (e.data.type === 'pb-edit' && draft && typeof e.data.id === 'string') {
@@ -462,6 +465,71 @@
     changed(moved.id);
     if (editing) showTab('sections');
   }
+  // ---------- Profile picture: upload, pick from my photos, or an avatar (no editing needed; saved right away) ----------
+  function picHint(t, kind) { var h = document.getElementById('pic-hint'); if (h) { h.textContent = t || ''; h.className = 'pic-hint' + (kind ? ' ' + kind : ''); } hint(t, kind); }
+  function picDone(t) { picHint(t, 'ok'); push({ now: true }); var d = document.getElementById('pic-dialog'); if (d && d.open) setTimeout(function () { d.close(); }, 500); }
+  function pictureFromDevice(file) {
+    if (isNew) return picHint('Publish your page first, then add a picture.', 'bad');
+    if (!window.RVPhotos) return;
+    picHint('Adding your picture…');
+    window.RVPhotos.headshot(file).then(function (path) { site.headshot = path; site.avatar = null; picDone('Picture added.'); },
+      function (err) { picHint(errText(err, 'Couldn’t add that picture.'), 'bad'); });
+  }
+  function openPicture() {
+    var d = document.getElementById('pic-dialog');
+    if (!d) {
+      d = el('dialog', 'pic-dialog'); d.id = 'pic-dialog'; d.setAttribute('aria-labelledby', 'pic-title');
+      d.innerHTML = '<div class="pic-head"><h2 id="pic-title">Your picture</h2><button type="button" class="pic-x" aria-label="Close">×</button></div>' +
+        '<div class="pic-body">' +
+          '<label class="pic-drop"><input type="file" accept="image/*"><span class="pic-drop-ico" aria-hidden="true">📷</span><b>Drag a photo here</b><span>or click to upload from this device</span></label>' +
+          '<h3>Pick from my photos</h3><div class="pic-grid pic-photos"></div>' +
+          '<h3>Or choose an avatar</h3><div class="pic-grid pic-avatars"></div>' +
+          '<p class="pic-hint" id="pic-hint" aria-live="polite"></p>' +
+        '</div>';
+      document.body.appendChild(d);
+      d.querySelector('.pic-x').addEventListener('click', function () { d.close(); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      var drop = d.querySelector('.pic-drop'), input = drop.querySelector('input');
+      input.addEventListener('change', function () { var f = input.files && input.files[0]; input.value = ''; if (f) pictureFromDevice(f); });
+      ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); drop.classList.add('is-over'); }); });
+      drop.addEventListener('dragleave', function () { drop.classList.remove('is-over'); });
+      drop.addEventListener('drop', function (e) { e.preventDefault(); e.stopPropagation(); drop.classList.remove('is-over'); var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) pictureFromDevice(f); });
+    }
+    // Avatars: hobbies first (theirs first), then initials.
+    var av = d.querySelector('.pic-avatars'); av.innerHTML = '';
+    var mine = (state.profile && state.profile.hobbies) || [];
+    var keys = Object.keys(K.AVATARS).sort(function (a, b) { return (mine.indexOf(b) >= 0) - (mine.indexOf(a) >= 0); });
+    keys.concat(['initials']).forEach(function (k) {
+      var val = k === 'initials' ? 'initials' : 'hobby:' + k;
+      var b = el('button', 'pic-av' + ((site.avatar || '') === val && !site.headshot ? ' is-on' : '')); b.type = 'button';
+      b.title = k === 'initials' ? 'Your initials' : k;
+      b.appendChild(K.avatarEl(Object.assign({}, site, { avatar: val })));
+      b.addEventListener('click', function () {
+        if (isNew) { site.avatar = val; site.headshot = null; draft.avatarPick = val; return picDone('Avatar picked. It’s saved when you publish your page.'); }
+        picHint('Saving…');
+        window.RVPhotos.useAvatar(val).then(function () { site.avatar = val; site.headshot = null; picDone('Avatar saved.'); }, function (err) { picHint(errText(err, 'Couldn’t save.'), 'bad'); });
+      });
+      av.appendChild(b);
+    });
+    // My photos
+    var ph = d.querySelector('.pic-photos'); ph.innerHTML = '<p class="pic-empty">Loading your photos…</p>';
+    (isNew || !window.RVPhotos ? Promise.resolve([]) : window.RVPhotos.list()).then(function (list) {
+      ph.innerHTML = '';
+      if (!list.length) { ph.appendChild(el('p', 'pic-empty', isNew ? 'Publish your page to add photos.' : 'No photos yet. Drag some onto your page or use the upload box above.')); return; }
+      list.forEach(function (p) {
+        var b = el('button', 'pic-ph' + (site.headshot === p.path ? ' is-on' : '')); b.type = 'button';
+        var im = el('img'); im.src = p.url; im.alt = ''; im.loading = 'lazy'; b.appendChild(im);
+        b.addEventListener('click', function () {
+          picHint('Saving…');
+          window.RVPhotos.useAsHeadshot(p.path).then(function () { site.headshot = p.path; site.avatar = null; picDone('Picture saved.'); }, function (err) { picHint(errText(err, 'Couldn’t save.'), 'bad'); });
+        });
+        ph.appendChild(b);
+      });
+    });
+    picHint('');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+
   function stepSection(id, dir) {
     var secs = draft.design.sections, i = secs.findIndex(function (x) { return x.id === id; });
     if (i < 0) return;
@@ -741,7 +809,7 @@
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     btn.disabled = true; hint('Publishing…');
     db.from('member_sites').insert({ slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
-      page_type: draft.page_type, design: draft.design, phone: draft.phone.trim() || null,
+      page_type: draft.page_type, design: draft.design, phone: draft.phone.trim() || null, avatar: draft.avatarPick || null,
       brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null, market_zips: draft.market_zips || null })
       .then(function (r) {
         if (r.error) throw r.error;
