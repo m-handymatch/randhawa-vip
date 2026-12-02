@@ -212,3 +212,9 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pic-empty { grid-column: 1 / -1; margin: 0; color: #64748B; font-size: 14px; }
 .pic-hint { margin: 14px 0 0; font-weight: 700; font-size: 14px; color: #475569; }
 .pic-hint.ok { color: #15803D; } .pic-hint.bad { color: #B91C1C; }
+/* Template tab: page types two across, compact, so the home-services templates show without much scrolling */
+.pb-pane .pb-types:not(.pb-trades) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.pb-pane .pb-types:not(.pb-trades) .pbc-type { padding: 10px 12px; gap: 2px; border-radius: 12px; }
+.pb-pane .pb-types:not(.pb-trades) .pbc-ico { font-size: 22px; }
+.pb-pane .pb-types:not(.pb-trades) b { font-size: 14.5px; line-height: 1.25; }
+.pb-pane .pb-types .pbc-blurb { font-size: 12px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

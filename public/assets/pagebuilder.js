@@ -423,6 +423,22 @@
     pane.appendChild(list);
     var trade = draft.page_type === 'pro' ? K.tradeOf(draft.design, draftSite()) : null;
     if (draft.page_type === 'pro') paneTrades(pane, trade);
+    else {
+      // The home-services trade templates, ready to pick from any page type.
+      pane.appendChild(head('Home services templates', 'A ready-made page for your trade: its own sections, service ideas and tips. Your name, details and photos stay.'));
+      var tl = el('div', 'pb-types pb-trades');
+      Object.keys(K.TRADES || {}).forEach(function (id) {
+        var t = K.TRADES[id];
+        var b = el('button', 'pbc-type pb-trade'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
+        b.addEventListener('click', function () {
+          if (!window.confirm('Switch to the ' + t.name + ' template? Your sections will be replaced with its starting set (your name, details and photos stay).')) return;
+          switchType('pro', id);
+        });
+        tl.appendChild(b);
+      });
+      pane.appendChild(tl);
+    }
     var reset = el('button', 'pb-link', 'Start over with the ' + (trade ? trade.name : K.TYPES[draft.page_type].name) + ' template'); reset.type = 'button';
     reset.addEventListener('click', function () {
       if (window.confirm('Replace your sections, colors and fonts with the starting template?')) switchType(draft.page_type, trade && trade.id);
