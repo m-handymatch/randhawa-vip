@@ -387,7 +387,8 @@
       if (lic) txt.appendChild(el('p', 'pg-license', lic));
     }
     var cta = el('div', 'pg-cta');
-    var phoneHidden = !!d.hero.phoneHidden;
+    // Phone numbers are private unless the owner switches on "Show public".
+    var phoneHidden = d.hero.phonePublic !== true;
     if (site.phone && (!phoneHidden || opts.owner)) {
       var call = el('a', 'pg-btn' + (phoneHidden ? ' pg-btn-off' : ''), 'Call ' + site.phone); call.href = telHref(site.phone); cta.appendChild(call);
       // My Page: the owner decides whether neighbors see the number.

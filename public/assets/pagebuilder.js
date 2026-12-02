@@ -47,7 +47,7 @@
           design: K.normalize(site.design, site)
         };
         // A hidden number isn't on the page itself; My Page shows the one saved privately.
-        if (!draft.phone && draft.design.hero.phoneHidden) draft.phone = (state.profile && state.profile.phone) || '';
+        if (!draft.phone && draft.design.hero.phonePublic !== true) draft.phone = (state.profile && state.profile.phone) || '';
         dirty = false;
       }
       return site;
@@ -302,14 +302,14 @@
   // "Show public" next to Call: a hidden number is kept for the owner but never sent to the public page.
   function savePhoneShown(show) {
     draft.design.hero = draft.design.hero || {};
-    draft.design.hero.phoneHidden = !show;
+    draft.design.hero.phonePublic = show; delete draft.design.hero.phoneHidden;
     push({ now: true });
     if (isNew) return changed();
     var phone = draft.phone.trim();
     db.from('member_sites').select('design').eq('slug', site.slug).maybeSingle().then(function (r) {
       if (r.error) throw r.error;
       var saved = r.data && r.data.design && typeof r.data.design === 'object' ? r.data.design : JSON.parse(JSON.stringify(draft.design));
-      saved.hero = saved.hero || {}; saved.hero.phoneHidden = !show;
+      saved.hero = saved.hero || {}; saved.hero.phonePublic = show; delete saved.hero.phoneHidden;
       var jobs = [db.from('member_sites').update({ phone: show ? (phone || null) : null, design: saved }).eq('slug', site.slug)];
       if (!show && phone && state.profile && !state.profile.phone) {
         jobs.push(db.from('profiles').update({ phone: phone }).eq('id', state.user.id));
@@ -322,7 +322,15 @@
       hint(show ? 'Your phone number now shows on your public page.' : 'Your phone number is hidden. Only you see it here.', 'ok');
     }).catch(function () { hint('Couldn’t change that. Try again.', 'bad'); });
   }
-  function publicPhone() { return draft.design.hero && draft.design.hero.phoneHidden ? null : (draft.phone.trim() || null); }
+  // A number that isn't public is kept in the member's own (private) profile, so My Page still knows it.
+  function keepPrivatePhone() {
+    var ph = draft.phone.trim();
+    if (ph && publicPhone() === null && state.profile && state.profile.phone !== ph) {
+      state.profile.phone = ph;
+      db.from('profiles').update({ phone: ph }).eq('id', state.user.id).then(function () {});
+    }
+  }
+  function publicPhone() { return draft.design.hero && draft.design.hero.phonePublic === true ? (draft.phone.trim() || null) : null; }
   // About me edited on My Page: goes to the published page (About section) and to the Short bio in My details.
   function saveBio(text) {
     var done = function (ok) { var f = $('pb-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'pb-bio-done', ok: ok }, location.origin); };
@@ -977,6 +985,7 @@
     db.from('member_sites').update(change).eq('slug', site.slug).select(FIELDS).maybeSingle().then(function (r) {
       if (r.error) throw r.error;
       site = r.data || Object.assign(site, change);
+      keepPrivatePhone();
       markDirty(false);
       announce();
       hint('Published. Your page at ' + site.slug + '.' + BASE + ' is up to date.', 'ok');
