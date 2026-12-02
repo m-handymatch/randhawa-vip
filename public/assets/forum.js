@@ -109,6 +109,21 @@
     c.addEventListener('click', function () { document.dispatchEvent(new CustomEvent('pb:open')); });
     p.append(c);
     p.hidden = false;
+    // Beside it: the page as neighbors see it, in a new tab.
+    var pub = $('top-public');
+    if (pub) {
+      pub.innerHTML = '';
+      if (me.site && me.site.slug) {
+        var a = document.createElement('a');
+        a.className = 'btn btn-quiet btn-small';
+        a.href = 'https://' + me.site.slug + '.' + BASE_DOMAIN + '/';
+        a.target = '_blank'; a.rel = 'noopener';
+        a.title = 'See your page the way neighbors see it: ' + me.site.slug + '.' + BASE_DOMAIN;
+        a.textContent = '\uD83C\uDF10 My Public Page';
+        pub.append(a);
+      }
+      pub.hidden = !pub.firstChild;
+    }
   }
 
   var slugTimer = null;
@@ -427,6 +442,7 @@
   document.addEventListener('rv:signed-out', function () {
     started = false; me.site = null; me.isAdmin = false;
     if ($('top-page')) { $('top-page').hidden = true; $('top-page').innerHTML = ''; }
+    if ($('top-public')) { $('top-public').hidden = true; $('top-public').innerHTML = ''; }
     $('feed').innerHTML = ''; $('admin-card').hidden = true;
   });
 })();

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261130x">
+  <link rel="stylesheet" href="assets/style.css?v=20261201h">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261201c">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
@@ -34,8 +34,7 @@
         <button class="btn btn-quiet btn-small" id="my-details" type="button" hidden>👤 My details</button>
         <button class="btn btn-quiet btn-small" id="signout" type="button" hidden>Sign out</button>
         <span class="top-page" id="top-page" hidden></span>
-        <span class="top-page" id="top-msgs" hidden><button type="button" class="btn btn-quiet btn-small" id="msgs-open" title="Messages from the contact form on your page">✉️ Messages<span class="lead-badge" id="lead-badge-3" hidden></span></button></span>
-        <span class="top-page" id="top-digest" hidden><button type="button" class="btn btn-quiet btn-small" id="digest-open">📬 Weekly email</button></span>
+        <span class="top-page" id="top-public" hidden></span>
       </div>
     </div>
     <nav class="top-auth" id="top-auth" aria-label="Account">
@@ -65,6 +64,10 @@
         </details>
         <span class="hint" id="places-hint" aria-live="polite"></span>
       </form>
+      <div class="top-extra" id="top-extra">
+        <span class="top-page" id="top-digest" hidden><button type="button" class="btn btn-quiet btn-small" id="digest-open">📬 Weekly email</button></span>
+        <span class="top-page" id="top-msgs" hidden><button type="button" class="btn btn-quiet btn-small" id="msgs-open" title="Messages from the contact form on your page">✉️ Messages<span class="lead-badge" id="lead-badge-3" hidden></span></button></span>
+      </div>
       <div class="conditions" id="today" hidden>
         <a class="cond" id="wx-tile" href="#" target="_blank" rel="noopener" title="Forecast from the National Weather Service">
           <span class="cond-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1"/><path d="M8 19h9a3.5 3.5 0 0 0 0-7 4.5 4.5 0 0 0-8.6 1.6A2.7 2.7 0 0 0 8 19z"/></svg></span>
@@ -893,7 +896,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/app.js?v=20261130i"></script>
-<script src="assets/forum.js?v=20261130c"></script>
+<script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261201c"></script>
 <script src="assets/pagebuilder.js?v=20261201m"></script>

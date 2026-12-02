@@ -2115,3 +2115,33 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .md-del { background: #fff; color: var(--danger); border-color: var(--danger); box-shadow: none; }
 .md-del:hover { background: #FEF2F2; color: var(--danger); }
 @media (max-width: 520px) { .md-row, .md-checks, .md-langs { grid-template-columns: minmax(0, 1fr); } .md-inline input { width: 100%; } }
+
+/* Header, signed in: Weekly email under Change ZIP and Messages under Nearby cities; a slimmer weather bar */
+.top-extra { display: flex; gap: 10px; flex-wrap: wrap; }
+.top-extra:not(:has(.top-page:not([hidden]))) { display: none; }
+.top-extra .btn { width: 100%; }
+.signed-in .top-extra .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.7); box-shadow: none; }
+.signed-in .top-extra .btn:hover { background: rgba(255,255,255,.12); }
+.cond { min-height: 32px; padding: 3px 12px; gap: 8px; font-size: 13px; border-radius: 10px; }
+.cond-icon svg { width: 16px; height: 16px; }
+.cond .aqi-dot { width: 10px; height: 10px; }
+@media (min-width: 980px) {
+  .signed-in .top-greeting { grid-row: 1 / 4; }
+  .signed-in .brand { grid-row: 1 / 4; }
+  .signed-in .top-extra, .signed-in .top-extra:not(:has(.top-page:not([hidden]))) { display: contents; }
+  .signed-in #top-digest { grid-column: 3; grid-row: 2; }
+  .signed-in #top-msgs { grid-column: 4; grid-row: 2; justify-self: end; width: 300px; max-width: 100%; }
+  .signed-in #top-digest[hidden], .signed-in #top-msgs[hidden] { display: none; }
+  .signed-in #today { grid-row: 3; }
+  .signed-in .top .wrap { row-gap: 10px; }
+}
+@media (max-width: 979px) {
+  .top-settings .top-extra { flex-basis: 100%; }
+  .top-extra .top-page { flex: 1 1 0; }
+}
+@media (max-width: 520px) {
+  .top-greeting .top-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .top-greeting .top-actions .btn, .top-extra .btn { padding: 4px 10px; font-size: 14px; line-height: 1.15; gap: 6px; }
+  .top-extra .btn { white-space: nowrap; }
+  .top-greeting .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+}
