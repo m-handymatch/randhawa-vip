@@ -59,6 +59,74 @@
   };
   var DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
+  // Trades for Home services pages (page_type 'pro'), saved as design.trade. A pro page without a
+  // trade (or with one not listed here) is a general Home services page, exactly as before.
+  // Nothing here is shown as a claim: services start empty (members tap the suggestions they
+  // really offer), text blocks and FAQ answers start empty (so they stay hidden until written),
+  // and "if you offer it" sections start switched off.
+  //   sections: [type, id, title, extra]; hints: help text in the editor, by section id.
+  var TRADES = {
+    handyman: { name: 'Handyman', label: 'Handyman', icon: '🔨', palette: 'charcoal', tagline: 'Repairs and odd jobs around the house',
+      blurb: 'Repairs, installs and maintenance around the house.',
+      sections: [['services', 'services', 'What I do'], ['text', 'skills', 'Skills & specialties']],
+      hints: { skills: 'For example carpentry, drywall, tiling or furniture assembly.' },
+      suggest: ['Small repairs', 'Drywall patching', 'Door & lock fixes', 'Furniture assembly', 'Shelf & TV mounting', 'Painting touch-ups',
+        'Light fixture installation', 'Caulking & sealing', 'Gutter cleaning', 'General home maintenance'],
+      faq: ['How soon can you come out?', 'Do you charge by the hour or by the job?', 'Do you bring your own tools and materials?'] },
+    car_repair: { name: 'Car repair', label: 'Car Repair Specialist', icon: '🚗', palette: 'navy', tagline: 'Car repair and maintenance',
+      blurb: 'Mechanics: repairs, servicing, your workshop and hours.',
+      sections: [['services', 'services', 'Automotive services'], ['text', 'vehicles', 'Vehicles I work on'],
+        ['hours', 'hours', 'Opening hours', { on: false }], ['location', 'location', 'Where to find me']],
+      hints: { vehicles: 'For example makes, models, hybrids or EVs you work on.', hours: 'Fill in your hours, then switch this section on.', location: 'Your workshop address. Leave it empty if you only do mobile repairs.' },
+      suggest: ['Oil & filter change', 'Brake repair', 'Diagnostics & check-engine light', 'Battery replacement', 'Tire rotation & balancing',
+        'Suspension & steering', 'AC repair', 'Engine repair', 'Transmission service', 'Pre-purchase inspection'],
+      faq: ['Do I need an appointment?', 'Do you give an estimate before starting work?', 'Do you offer a warranty on repairs?'] },
+    garage_shutter_repair: { name: 'Garage door & shutter repair', label: 'Garage Door & Shutter Repair', icon: '🚪', palette: 'plum', tagline: 'Garage door and shutter repair',
+      blurb: 'Garage doors, openers and shutters: repairs and installs.',
+      sections: [['services', 'services', 'Door & shutter services'], ['text', 'doors', 'Doors & shutters I service'],
+        ['text', 'emergency', 'Emergency call-outs', { on: false }]],
+      hints: { doors: 'For example roll-up, sectional or swing doors, openers and motorized shutters.', emergency: 'Only switch this on if you offer it. Say when and how to reach you.' },
+      suggest: ['Spring replacement', 'Opener repair', 'Opener installation', 'Cable & roller repair', 'Door off track', 'New door installation',
+        'Shutter repair', 'Motorized shutter installation', 'Remote & keypad setup', 'Routine maintenance'],
+      faq: ['How soon can you come out?', 'Do you work on all door brands?', 'Do you give an estimate before starting work?'] },
+    plumber: { name: 'Plumber', label: 'Plumber', icon: '🚰', palette: 'ocean', tagline: 'Plumbing help for homes',
+      blurb: 'Leaks, drains, pipes, fixtures and water heaters.',
+      sections: [['services', 'services', 'Plumbing services'], ['text', 'emergency', 'Emergency call-outs', { on: false }]],
+      hints: { emergency: 'Only switch this on if you offer it. Say when and how to reach you.' },
+      suggest: ['Leak repair', 'Drain unclogging', 'Pipe repair', 'Faucet & fixture installation', 'Toilet repair', 'Water heater repair',
+        'Water heater installation', 'Garbage disposal', 'Sewer line service', 'Repiping'],
+      faq: ['Are you licensed and insured?', 'How soon can you come out?', 'Do you give an estimate before starting work?'] },
+    electrician: { name: 'Electrician', label: 'Electrician', icon: '💡', palette: 'charcoal', tagline: 'Electrical work for homes',
+      blurb: 'Installs, repairs, lighting, wiring and inspections.',
+      sections: [['services', 'services', 'Electrical services'], ['text', 'lighting', 'Lighting & wiring'],
+        ['text', 'emergency', 'Emergency call-outs', { on: false }]],
+      hints: { lighting: 'For example indoor and outdoor lighting, rewiring or panel work you do.', emergency: 'Only switch this on if you offer it. Say when and how to reach you.' },
+      suggest: ['Outlet & switch repair', 'Light fixture installation', 'Ceiling fan installation', 'Panel upgrade', 'Circuit breaker repair',
+        'Wiring & rewiring', 'EV charger installation', 'Outdoor lighting', 'Smoke detector installation', 'Electrical inspection'],
+      faq: ['Are you licensed and insured?', 'Do you pull permits when they’re needed?', 'Do you give an estimate before starting work?'] },
+    house_cleaning: { name: 'House cleaning', label: 'House Cleaning Service', icon: '🧽', palette: 'teal', tagline: 'Home cleaning',
+      blurb: 'Regular, deep and specialized home cleaning.',
+      sections: [['services', 'services', 'Cleaning services'], ['text', 'regular', 'Regular & deep cleaning'],
+        ['text', 'special', 'Specialized cleaning', { on: false }]],
+      hints: { regular: 'How often you can come, and what a regular clean and a deep clean include.', special: 'Only switch this on if you offer it, for example move-out, carpet or window cleaning.' },
+      suggest: ['Regular cleaning', 'Deep cleaning', 'Move-in / move-out cleaning', 'Kitchen cleaning', 'Bathroom cleaning', 'Window cleaning',
+        'Carpet cleaning', 'Laundry & folding', 'Fridge & oven cleaning', 'Post-renovation cleaning'],
+      faq: ['Do you bring your own supplies?', 'How long does a cleaning take?', 'Do I need to be home?'] },
+    gardener: { name: 'Gardener', label: 'Gardener', icon: '🌿', palette: 'forest', tagline: 'Gardening and yard care',
+      blurb: 'Lawns, plant care, cleanups and landscaping.',
+      sections: [['services', 'services', 'Gardening services'], ['text', 'lawn', 'Lawn & plant care'], ['text', 'landscaping', 'Landscaping']],
+      hints: { lawn: 'What regular lawn and plant care includes, and how often you visit.', landscaping: 'Landscaping or garden design work you take on.' },
+      suggest: ['Lawn mowing', 'Hedge trimming', 'Weeding', 'Planting', 'Pruning', 'Leaf cleanup', 'Mulching', 'Irrigation & sprinklers',
+        'Garden design', 'Seasonal cleanup'],
+      faq: ['How often do you visit?', 'Do you take away green waste?', 'Do you bring your own tools?'] }
+  };
+  // The trade of a Home services page, or null (no trade, unknown trade, or another page type).
+  function tradeOf(design, site) {
+    var type = (site && site.page_type) || (site && site.is_agent ? 'agent' : 'personal');
+    var id = design && design.trade;
+    return type === 'pro' && typeof id === 'string' && TRADES.hasOwnProperty(id) ? Object.assign({ id: id }, TRADES[id]) : null;
+  }
+
   // Labels for what members choose to show from My details.
   var PP = {
     hobbies: { cooking: '🍳 Cooking & baking', reading: '📚 Reading', music: '🎵 Music', travel: '✈️ Traveling', hiking: '🥾 Walking & hiking', gaming: '🎮 Video gaming',
@@ -96,10 +164,38 @@
   }
 
   function sec(type, extra) { return Object.assign({ id: type, type: type, on: true }, extra || {}); }
+  // Starting sections for a Home services page with a trade (see TRADES).
+  function tradeTemplate(id, site, first) {
+    var t = TRADES[id];
+    var secs = t.sections.map(function (x) {
+      var s = sec(x[0], Object.assign({ id: x[1], title: x[2] }, x[3] || {}));
+      if (x[0] === 'services') s.items = [];
+      if (x[0] === 'hours') { s.rows = DAYS.map(function (d) { return { day: d, hours: '' }; }); s.note = ''; }
+      if (x[0] === 'location') { s.address = ''; s.note = ''; }
+      if (x[0] === 'text') s.text = '';
+      return s;
+    });
+    var hasLocation = t.sections.some(function (x) { return x[0] === 'location'; });
+    secs.splice(1, 0, sec('about', { title: 'About ' + first, text: site.about || '' }));
+    // A workshop shows where to find it instead of a list of towns (the member can turn the list on).
+    secs.push(sec('area', { title: 'Where I work', text: site.service_area || '', on: !hasLocation }));
+    secs.push(sec('gallery', { title: 'Recent work' }));
+    secs.push(sec('reviews', { title: 'What customers say', items: [] }));
+    secs.push(sec('faq', { title: 'Questions & answers', items: t.faq.map(function (q) { return { q: q, a: '' }; }) }));
+    secs.push(sec('contact', { title: 'Request a quote', intro: 'Tell me about the job and I’ll get back to you.' }));
+    return {
+      v: 1, trade: id, palette: t.palette, accent: '', font: 'modern',
+      hero: { layout: 'band', tagline: t.tagline + (site.city ? ' in ' + site.city : '') + '.' },
+      sections: secs
+    };
+  }
+
   // Starting point for each page type. Members can change all of it.
-  function template(type, site) {
+  // trade (Home services only): one of TRADES; without it, the general Home services page.
+  function template(type, site, trade) {
     site = site || {};
     var first = String(site.title || 'me').split(/\s+/)[0];
+    if (type === 'pro' && trade && TRADES.hasOwnProperty(trade)) return tradeTemplate(trade, site, first);
     if (type === 'agent') return {
       v: 1, palette: 'navy', accent: '', font: 'classic',
       hero: { layout: 'band', tagline: 'Helping neighbors buy and sell homes' + (site.city ? ' in ' + site.city : '') + '.' },
@@ -243,6 +339,8 @@
     txt.appendChild(el('h1', 'pg-title', site.title || 'Your name'));
     if (d.hero.tagline) txt.appendChild(el('p', 'pg-tagline', d.hero.tagline));
     var chips = el('ul', 'pg-facts');
+    var trade = tradeOf(d, site);
+    if (trade) chips.appendChild(el('li', 'pg-trade', trade.icon + ' ' + trade.label));
     if (site.city) chips.appendChild(el('li', null, '📍 ' + site.city + (site.state ? ', ' + site.state : '')));
     if (site.created_at) { var since = new Date(site.created_at); if (!isNaN(since)) chips.appendChild(el('li', null, '🏡 Neighbor since ' + since.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))); }
     var pp = site.public_profile || {};
@@ -464,6 +562,6 @@
     return null;
   }
 
-  root.PageKit = { AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS,
-    template: template, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+  root.PageKit = { AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
+    template: template, tradeOf: tradeOf, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);

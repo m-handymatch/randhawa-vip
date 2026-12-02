@@ -201,6 +201,14 @@ Members' "Find a doctor" section (`public/assets/doctors.js`), searching around 
 ## Homes for sale (Nov 29)
 "Homes for sale near you" button in the Open houses box. Edge function `home-listings` (`supabase/functions/home-listings`) calls RentCast `/v1/listings/sale` (10 miles around the member's ZIP, active listings, up to 200) and caches each area for 3 days in `private.home_listings_cache`. A monthly budget (`private.take_rentcast_request`, setting `rentcast_monthly_limit`, default 45 to stay inside the free plan's 50) stops calls when used up; old results keep showing. Needs the edge function secret `RENTCAST_API_KEY`. Migration `home_listings_rentcast`.
 
+## Home services trades (Dec 2)
+Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, garage door & shutter repair, plumber, electrician, house cleaning or gardener. The trade is saved as `design.trade` (`handyman`, `car_repair`, `garage_shutter_repair`, `plumber`, `electrician`, `house_cleaning`, `gardener`); there's no database change.
+
+- **Where:** `TRADES` in `public/assets/pagekit.js` holds each trade's label, icon, colors, starting sections, editor hints, suggested services and FAQ questions. To add a trade, add an entry there.
+- **On the page:** the trade shows as the first chip under the name (e.g. "🚰 Plumber") and in the browser tab title. A pro page without a trade, or with an unknown one, looks exactly as before.
+- **In My Page → Template:** Home services pages get a "Your trade" picker. Picking a trade only changes the label; it never changes or removes sections. "Add the … sections you don't have yet" adds the trade's missing sections before the contact form. "Start over with the … template" (with a confirmation) replaces everything with the trade's starting page.
+- **Nothing is claimed for the member:** services start empty and the editor offers one-tap suggestions; text blocks and FAQ answers start empty, so they stay hidden until written; "if you offer it" sections (emergency call-outs, specialized cleaning, car repair opening hours) start switched off.
+
 ## Who can update the live site
 
 - `main` is the live site: every commit on `main` is built by Cloudflare and goes to localconnect.site.

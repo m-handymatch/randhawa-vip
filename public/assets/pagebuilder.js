@@ -421,17 +421,64 @@
       list.appendChild(b);
     });
     pane.appendChild(list);
-    var reset = el('button', 'pb-link', 'Start over with the ' + K.TYPES[draft.page_type].name + ' template'); reset.type = 'button';
+    var trade = draft.page_type === 'pro' ? K.tradeOf(draft.design, draftSite()) : null;
+    if (draft.page_type === 'pro') paneTrades(pane, trade);
+    var reset = el('button', 'pb-link', 'Start over with the ' + (trade ? trade.name : K.TYPES[draft.page_type].name) + ' template'); reset.type = 'button';
     reset.addEventListener('click', function () {
-      if (window.confirm('Replace your sections, colors and fonts with the starting template?')) switchType(draft.page_type);
+      if (window.confirm('Replace your sections, colors and fonts with the starting template?')) switchType(draft.page_type, trade && trade.id);
     });
     pane.appendChild(reset);
   }
-  function switchType(k) {
+  function switchType(k, trade) {
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     draft.page_type = k;
-    draft.design = K.template(k, Object.assign(draftSite(), { about: about && about.text || site.about }));
+    draft.design = K.template(k, Object.assign(draftSite(), { about: about && about.text || site.about }), trade);
     changed(); showTab('template');
+  }
+
+  // Home services: which trade the page is for. Picking one only changes the label on the page;
+  // the member's sections stay as they are. "Add the … sections" adds the trade's sections the page
+  // doesn't have yet, and never changes or removes existing ones.
+  var tradeNote = null;   // { text, kind } shown once under the trade cards after an action
+  function paneTrades(pane, trade) {
+    pane.appendChild(head('Your trade', 'Shown at the top of your page so visitors know what you do. Picking one doesn’t change your sections.'));
+    var list = el('div', 'pb-types pb-trades');
+    [''].concat(Object.keys(K.TRADES)).forEach(function (k) {
+      var t = k ? K.TRADES[k] : { name: 'General home services', icon: '🛠️', blurb: 'No specific trade.' };
+      var on = (trade ? trade.id : '') === k;
+      var b = el('button', 'pbc-type pb-trade' + (on ? ' is-on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+      b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));
+      b.addEventListener('click', function () {
+        if (on) return;
+        if (k) draft.design.trade = k; else delete draft.design.trade;
+        tradeNote = { text: k ? t.name + ' is now shown on your page. Your sections didn’t change.' : 'Your page no longer names a trade.', kind: 'ok' };
+        changed(); showTab('template');
+      });
+      list.appendChild(b);
+    });
+    pane.appendChild(list);
+    if (tradeNote) { pane.appendChild(el('p', 'pb-help pb-trade-note ' + tradeNote.kind, tradeNote.text)); tradeNote = null; }
+    if (!trade) return;
+    var missing = missingTradeSections(trade.id);
+    var add = el('button', 'pb-btn2', missing.length ? 'Add the ' + trade.name.toLowerCase() + ' sections you don’t have yet (' + missing.length + ')' : 'Your page has all the ' + trade.name.toLowerCase() + ' sections');
+    add.type = 'button'; add.disabled = !missing.length;
+    add.addEventListener('click', function () {
+      var secs = draft.design.sections, now = missingTradeSections(trade.id);
+      if (!now.length) return;
+      var at = secs.map(function (s) { return s.type; }).indexOf('contact');
+      Array.prototype.splice.apply(secs, [at < 0 ? secs.length : at, 0].concat(now));
+      tradeNote = { text: 'Added: ' + now.map(function (s) { return s.title; }).join(', ') + '. Edit them in Sections.', kind: 'ok' };
+      changed(now[0].id); showTab('template');
+    });
+    pane.appendChild(add);
+  }
+  // The trade's starting sections that the page doesn't have (same id, or a section of a kind a
+  // page can only have once), in the template's order.
+  function missingTradeSections(id) {
+    var secs = draft.design.sections;
+    return K.template('pro', draftSite(), id).sections.filter(function (t) {
+      return !secs.some(function (s) { return s.id === t.id || (!K.SECTIONS[t.type].many && s.type === t.type); });
+    });
   }
 
   // ----- Sections tab -----
@@ -642,7 +689,9 @@
   function sectionEditor(s, idx) {
     var def = K.SECTIONS[s.type];
     var box = el('div', 'pb-sec-edit');
+    var trade = draft.page_type === 'pro' ? K.tradeOf(draft.design, draftSite()) : null;
     if (def.note) box.appendChild(el('p', 'pb-help', def.note));
+    if (trade && trade.hints && trade.hints.hasOwnProperty(s.id)) box.appendChild(el('p', 'pb-help', trade.hints[s.id]));
     if (s.type === 'gallery') {
       box.appendChild(deviceButton('📷 Add photos from this device', true, addPhotosFromDevice));
       box.appendChild(el('p', 'pb-help', 'Or drag photos from your computer onto your page.'));
@@ -658,6 +707,7 @@
         }, { long: kind === 'long', max: kind === 'long' ? 3000 : 140, rows: kind === 'long' ? 6 : undefined })));
       } else if (kind === 'list') {
         box.appendChild(listEditor(s, key, label, f[3]));
+        if (s.type === 'services' && trade) box.appendChild(suggestions(s, trade));
       } else if (kind === 'hours') {
         box.appendChild(hoursEditor(s));
       }
@@ -701,6 +751,28 @@
     }
     draw();
     return wrap;
+  }
+  // One-tap services for the page's trade. Nothing is added until the member taps it.
+  function suggestions(s, trade) {
+    var have = (s.items || []).map(function (x) { return String(x && x.name || '').trim().toLowerCase(); });
+    var left = trade.suggest.filter(function (n) { return have.indexOf(n.toLowerCase()) < 0; });
+    var w = el('div', 'pb-suggest');
+    w.appendChild(el('span', 'pb-label', 'Common ' + trade.name.toLowerCase() + ' services'));
+    w.appendChild(el('span', 'pb-help', left.length ? 'Tap the ones you offer to add them. You can edit or remove them after.' : 'You’ve added all of these.'));
+    var chips = el('div', 'pb-chips');
+    left.forEach(function (n) {
+      var b = el('button', 'pb-chip', '+ ' + n); b.type = 'button';
+      b.setAttribute('aria-label', 'Add ' + n);
+      b.addEventListener('click', function () {
+        if ((s.items || []).length >= 30) return;
+        s.items = s.items || []; s.items.push({ name: n, detail: '', price: '' });
+        var y = $('pb-pane').scrollTop;
+        changed(s.id); showTab('sections'); $('pb-pane').scrollTop = y;
+      });
+      chips.appendChild(b);
+    });
+    if (left.length) w.appendChild(chips);
+    return w;
   }
   function hoursEditor(s) {
     s.rows = s.rows && s.rows.length ? s.rows : K.DAYS.map(function (d) { return { day: d, hours: '' }; });
