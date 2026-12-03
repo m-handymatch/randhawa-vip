@@ -1,4 +1,4 @@
-/* Voice to text: a "🎤 Speak" button under every text box (textarea) on the page.
+/* Voice to text: a "Speak" button (microphone icon) under every text box (textarea) on the page.
    Uses the browser's own speech recognition (Chrome, Edge, Safari). Where the browser
    can't do it, no button is shown. Add data-novoice to a textarea to leave it out. */
 (function () {
@@ -61,7 +61,7 @@
     btn.className = 'vt-btn';
     btn.title = 'Talk instead of typing';
     btn.setAttribute('aria-pressed', 'false');
-    btn.innerHTML = '<span class="vt-ico" aria-hidden="true">🎤</span><span class="vt-label">Speak</span>';
+    btn.innerHTML = '<svg class="vt-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg><span class="vt-label">Speak</span>';
     btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); start(ta, btn); });
     var slot = ta.dataset.voiceSlot && document.getElementById(ta.dataset.voiceSlot);
     if (slot) slot.prepend(btn); else ta.insertAdjacentElement('afterend', btn);

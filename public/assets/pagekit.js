@@ -609,7 +609,7 @@
         f.innerHTML = '<label>Your name<input name="name" maxlength="80" autocomplete="name" required></label>' +
           '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
           '<label>Phone (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
-          '<label class="pg-wide">Message<textarea name="message" maxlength="2000" rows="4" required></textarea></label>' +
+          '<label class="pg-wide">Message<textarea name="message" maxlength="2000" rows="4" required data-novoice></textarea></label>' +
           '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
           '<div class="pg-wide pg-form-row"><button class="pg-btn" type="submit">Send message</button><span class="pg-hint" aria-live="polite"></span></div>';
         if (opts.onLead) f.addEventListener('submit', function (e) { e.preventDefault(); opts.onLead(f, site); });

@@ -530,3 +530,15 @@ body:has(.pg.has-collage) { background: #F7F5F0; } /* the page itself is transpa
   font-weight: 600;
   color: #1E293B;
 }
+
+/* Activity panel: dark, aligned numbers; green only when visits went up */
+.pg-stat b { color: #0F172A; font-variant-numeric: tabular-nums; }
+.pg-stat small { color: #64748B; }
+.pg-stat small.pg-stat-up { color: #1E6B47; font-weight: 600; }
+.pg-stats-title { display: inline-flex; align-items: center; gap: 8px; }
+.pg-ico { flex: none; vertical-align: -2px; }
+
+/* Request a quote / Say hello form: one cohesive unit (same 8px corners, full-width button) */
+.pg-form input, .pg-form textarea { border-radius: 8px; }
+.pg-col-side .pg-form .pg-btn[type="submit"], .pg-form .pg-btn[type="submit"] { width: 100%; border-radius: 8px; }
+.pg-form .pg-form-row { flex-direction: column; align-items: stretch; }

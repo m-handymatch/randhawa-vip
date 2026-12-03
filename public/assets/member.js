@@ -212,7 +212,7 @@
     var box = el('div', 'pg-bio-ed');
     box.appendChild(el('p', 'pg-bio-warn', '⚠️ What you write here shows on your public page for neighbors, and in My details.'));
     var ta = document.createElement('textarea');
-    ta.maxLength = 280; ta.rows = 4; ta.placeholder = 'A few words about you. Type, or tap 🎤 Speak and talk.';
+    ta.maxLength = 280; ta.rows = 4; ta.placeholder = 'A few words about you. Type, or tap Speak and talk.';
     ta.value = bioDraft != null ? bioDraft : current;
     ta.addEventListener('input', function () { bioDraft = ta.value; btn.disabled = ta.value.trim() === current.trim(); });
     var row = el('div', 'pg-bio-row'); row.id = 'pg-bio-row';
@@ -341,7 +341,10 @@
     var trade = K.tradeOf ? K.tradeOf(design, site) : null;
     var box = el('section', 'pg-stats');
     var head = el('div', 'pg-stats-head');
-    head.appendChild(el('h2', 'pg-h2', '📊 ' + (trade ? trade.name + ' page activity' : type === 'agent' ? 'Real estate page activity' : type === 'business' ? 'Business page activity' : type === 'pro' ? 'Home services page activity' : 'Your page activity')));
+    var h2 = el('h2', 'pg-h2 pg-stats-title');
+    h2.innerHTML = '<svg class="pg-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>';
+    h2.appendChild(document.createTextNode(' ' + (trade ? trade.name + ' page activity' : type === 'agent' ? 'Real estate page activity' : type === 'business' ? 'Business page activity' : type === 'pro' ? 'Home services page activity' : 'Your page activity')));
+    head.appendChild(h2);
     var pick = el('div', 'pg-stats-days');
     [7, 30, 90].forEach(function (n) {
       var b = el('button', 'pg-stats-day' + (n === statsDays ? ' is-on' : ''), n + ' days'); b.type = 'button';
@@ -359,7 +362,7 @@
       if (!d) { grid.appendChild(el('p', 'pg-placeholder', 'Publish your page to see its activity here.')); return; }
       var t = d.taps || {}, pro = type === 'pro', agent = type === 'agent', biz = type === 'business';
       var tiles = [
-        [d.views, 'Page visits', d.views_before != null ? (d.views >= d.views_before ? '▲ ' : '▼ ') + 'from ' + d.views_before + ' before' : ''],
+        [d.views, 'Page visits', d.views_before == null ? '' : d.views > d.views_before ? { up: '▲ ' + (d.views - d.views_before) + ' more than the ' + statsDays + ' days before' } : d.views === d.views_before ? 'No change' : 'vs. ' + d.views_before + ' before'],
         [d.visitors, 'Different visitors', ''],
         [d.forms, pro ? 'Quote requests' : agent ? 'Buyer & seller messages' : biz ? 'Orders & questions' : 'Messages', 'from your form'],
         [d.chats, 'Chats started', d.unread ? d.unread + ' unread' : 'all read'],
@@ -372,7 +375,8 @@
         var c = el('div', 'pg-stat');
         c.appendChild(el('b', null, Number(x[0] || 0).toLocaleString('en-US')));
         c.appendChild(el('span', null, x[1]));
-        if (x[2]) c.appendChild(el('small', null, x[2]));
+        if (x[2] && x[2].up) c.appendChild(el('small', 'pg-stat-up', x[2].up));
+        else if (x[2]) c.appendChild(el('small', null, x[2]));
         grid.appendChild(c);
       });
       var days = d.by_day || [];
