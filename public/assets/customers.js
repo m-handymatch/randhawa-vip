@@ -74,7 +74,7 @@
       });
     }
     pane.innerHTML = '';
-    pane.appendChild(head('📧 Email your customers', 'Email the people who contacted you through your page, plus people who said you can email them. Replies come straight to you.'));
+    pane.appendChild(head('Email your customers', 'Email the people who contacted you through your page, plus people who said you can email them. Replies come straight to you.'));
     var msg = el('p', 'pb-help pb-cust-msg'); pane.appendChild(msg);
     var say = function (t, bad) { msg.textContent = t || ''; msg.className = 'pb-help pb-cust-msg' + (bad ? ' is-bad' : t ? ' is-ok' : ''); };
     var body = el('div'); pane.appendChild(body);
@@ -96,7 +96,7 @@
 
       // Mailing address (required by law in these emails)
       var setBox = el('details', 'pb-cust-box'); if (!cust.set.postal_address) setBox.open = true;
-      setBox.appendChild(el('summary', null, cust.set.postal_address ? '📮 Your mailing address ✓' : '📮 Add your mailing address (required)'));
+      setBox.appendChild(el('summary', null, cust.set.postal_address ? 'Your mailing address ✓' : 'Add your mailing address (required)'));
       var addr = el('input', 'pb-input'); addr.value = cust.set.postal_address || ''; addr.placeholder = 'Business address or PO box'; addr.maxLength = 200;
       var rep = el('input', 'pb-input'); rep.type = 'email'; rep.value = cust.set.reply_to || ''; rep.placeholder = (info.my_email || 'your email') + ' (default)';
       var sv = el('button', 'pb-btn2', 'Save'); sv.type = 'button';
@@ -111,7 +111,7 @@
       var live = cust.list.filter(function (c) { return !c.unsubscribed_at; });
       if (!cust.picked) cust.picked = live.map(function (c) { return c.email; });
       var lb = el('details', 'pb-cust-box'); lb.open = true;
-      lb.appendChild(el('summary', null, '👥 Customers (' + live.length + (cust.list.length > live.length ? ', ' + (cust.list.length - live.length) + ' unsubscribed' : '') + ')'));
+      lb.appendChild(el('summary', null, 'Customers (' + live.length + (cust.list.length > live.length ? ', ' + (cust.list.length - live.length) + ' unsubscribed' : '') + ')'));
       if (!cust.list.length) lb.appendChild(el('p', 'pb-help', 'People who send you a message or start a chat on your page show up here automatically.'));
       var ul = el('ul', 'pb-cust-list');
       cust.list.forEach(function (c) {
@@ -157,7 +157,7 @@
       var d = cust.draft || cust.emails.filter(function (e) { return e.status === 'draft'; })[0] || null;
       cust.draft = d;
       var wb = el('details', 'pb-cust-box'); wb.open = true;
-      wb.appendChild(el('summary', null, '✉️ Write an email'));
+      wb.appendChild(el('summary', null, 'Write an email'));
       var subj = el('input', 'pb-input'); subj.maxLength = 150; subj.placeholder = 'Spring special: 10% off gutter cleaning'; subj.value = d ? d.subject : '';
       var tools = el('div', 'pb-cust-tools');
       [['bold', 'B'], ['italic', 'I'], ['insertUnorderedList', '• List'], ['link', '🔗 Link'], ['name', '{{first_name}}']].forEach(function (b) {
@@ -204,7 +204,7 @@
       var sent = cust.emails.filter(function (e) { return e.status !== 'draft'; });
       if (sent.length) {
         var sb = el('details', 'pb-cust-box'); sb.open = true;
-        sb.appendChild(el('summary', null, '📊 Sent emails'));
+        sb.appendChild(el('summary', null, 'Sent emails'));
         var tl = el('ul', 'pb-cust-sent');
         sent.forEach(function (e) {
           var st = cust.stats[e.id] || {}, n = e.recipients || 0;
