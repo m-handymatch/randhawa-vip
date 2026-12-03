@@ -432,7 +432,8 @@
     function draw() {
       body.innerHTML = '';
       var info = cust.info || {};
-      if (!info.ready) body.appendChild(el('p', 'pb-cust-note', 'Email to customers isn’t switched on for the site yet. You can still add customers and write emails.'));
+      if (info.blocked) body.appendChild(el('p', 'pb-cust-note pb-cust-paused', 'Sending emails is paused for your page. Contact LocalConnect if you have questions.'));
+      else if (!info.ready) body.appendChild(el('p', 'pb-cust-note', 'Email to customers isn’t switched on for the site yet. You can still add customers and write emails.'));
       else body.appendChild(el('p', 'pb-cust-note', 'You can send ' + info.left_this_week + ' more email' + (info.left_this_week === 1 ? '' : 's') + ' this week (up to ' + info.max_people + ' people each). They come from “' + (site.title || 'You') + ' via LocalConnect”.'));
 
       // Mailing address (required by law in these emails)
@@ -537,7 +538,8 @@
           .then(function (r) { say('Sent to ' + r.sent + '. Opens and clicks show below as they come in.'); cust.draft = null; showTab('customers'); }, function (e) { say(e.message, true); bg.disabled = false; });
       });
       acts.append(bs, bt, bg);
-      wb.append(field('Subject', subj), tools, ed, el('span', 'pb-help', '{{first_name}} becomes each person’s first name. A link to your page and an unsubscribe link are added at the bottom.'), acts);
+      wb.append(field('Subject', subj), tools, ed, el('span', 'pb-help', '{{first_name}} becomes each person’s first name. A link to your page and an unsubscribe link are added at the bottom.'), acts,
+        el('p', 'pb-help pb-cust-rules', 'Only email people who contacted you or asked to hear from you. No spam, nothing misleading, nothing you wouldn’t want a neighbor to see. LocalConnect can pause sending for pages that get spam reports.'));
       body.appendChild(wb);
 
       // Sent emails

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=15">
+  <link rel="stylesheet" href="/admin/admin.css?v=16">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -107,6 +107,14 @@
         <div class="em-preview" id="em-preview" hidden></div>
       </div>
 
+      <details class="mk-item" id="mm-box">
+        <summary><b>👥 Member emails</b> <span class="muted">members emailing their customers · pause anyone who misuses it</span></summary>
+        <p class="muted">Members can send 3 emails a week, up to 500 customers each, only to people who contacted them or agreed to hear from them. Watch unsubscribes and spam reports; pause a member to stop their sending at once.</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Member</th><th scope="col" class="num">Customers</th><th scope="col" class="num">Emails, 30 days</th><th scope="col" class="num">People, 30 days</th><th scope="col" class="num">Unsubscribes</th><th scope="col" class="num">Spam reports</th><th scope="col"></th></tr></thead>
+          <tbody id="mm-list"></tbody>
+        </table></div>
+      </details>
       <details class="mk-item">
         <summary><b>⚙️ Email settings</b> <span class="muted">From name, From address, reply-to, postal address</span></summary>
         <form class="em-settings" id="em-settings">
@@ -120,11 +128,14 @@
       <details class="mk-item">
         <summary><b>🔌 Connect Mailgun</b> <span class="muted">one-time setup</span></summary>
         <ol class="em-howto">
-          <li>In Mailgun, open <b>Sending → Domain settings → API keys</b> and create a <b>Sending API key</b> for localconnect.site.</li>
+          <li><b>Use a sending subdomain</b> so marketing mail can never hurt your sign-up and password emails: in Mailgun, open <b>Sending → Domains → Add new domain</b> and add <code>mg.localconnect.site</code>.</li>
+          <li>Mailgun shows a few DNS records (TXT for SPF and DKIM, MX, and a CNAME for tracking). Add each one in <b>Cloudflare → localconnect.site → DNS</b> exactly as shown, with the cloud icon <b>grey (DNS only)</b>, then click <b>Verify</b> in Mailgun.</li>
+          <li>In Supabase <b>Edge Functions → Secrets</b>, add <code>MAILGUN_DOMAIN</code> = <code>mg.localconnect.site</code>. Emails still show a From address ending in @localconnect.site.</li>
+          <li>In Mailgun, open <b>Sending → Domain settings → API keys</b> and create a <b>Sending API key</b> for mg.localconnect.site.</li>
           <li>In Supabase, open <b>Edge Functions → Secrets</b> and add <code>MAILGUN_API_KEY</code> with that key.</li>
           <li>In Mailgun, open <b>Sending → Webhooks</b>, copy the <b>HTTP webhook signing key</b>, and add it in Supabase as <code>MAILGUN_WEBHOOK_SIGNING_KEY</code>.</li>
           <li>Still in Mailgun Webhooks, add this URL for <b>Delivered, Opened, Clicked, Unsubscribed, Spam complaints and Permanent failure</b>:<br><code>https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/mailgun-events</code></li>
-          <li>Make sure localconnect.site shows <b>Verified</b> in Mailgun (its DNS records are in Cloudflare).</li>
+          <li>Members’ customer emails (My Page → Customers) use the same key and webhook; nothing else to set up.</li>
         </ol>
       </details>
     </div>
@@ -190,7 +201,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/admin/qrcode.js?v=1.4.4"></script>
-<script src="/admin/email.js?v=1"></script>
+<script src="/admin/email.js?v=2"></script>
 <script src="/admin/kit.js?v=2"></script>
 <script>
 (function () {

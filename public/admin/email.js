@@ -6,7 +6,7 @@
   var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN');
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var settings = null, campaigns = [], stats = {}, towns = [], cur = null, status = null;
+  var settings = null, campaigns = [], stats = {}, towns = [], cur = null, status = null, members = [];
 
   function hint(t, kind) { var h = $('em-hint'); h.textContent = t || ''; h.className = 'hint' + (kind ? ' ' + kind : ''); }
   function call(body) {
@@ -36,7 +36,8 @@
       db.from('email_campaigns').select('*').order('created_at', { ascending: false }).then(function (r) { campaigns = r.data || []; }),
       db.rpc('email_campaign_stats').then(function (r) { stats = {}; (r.data || []).forEach(function (x) { stats[x.campaign_id] = x; }); }),
       db.rpc('email_audience_towns').then(function (r) { towns = r.data || []; }),
-      call({ action: 'status' }).then(function (d) { status = d; }, function () { status = { ready: false }; })
+      call({ action: 'status' }).then(function (d) { status = d; }, function () { status = { ready: false }; }),
+      db.rpc('admin_member_mail').then(function (r) { members = r.data || []; })
     ]).then(draw);
   }
 
@@ -49,6 +50,7 @@
       [total > 0, total + ' member' + (total === 1 ? '' : 's') + ' with the weekly email on']
     ];
     $('em-steps').innerHTML = steps.map(function (s) { return '<li class="' + (s[0] ? 'ok' : 'todo') + '">' + (s[0] ? '✅ ' : '⬜ ') + esc(s[1]) + '</li>'; }).join('');
+    drawMembers();
     // Settings
     var f = $('em-settings');
     f.from_name.value = settings.from_name || ''; f.from_email.value = settings.from_email || '';
@@ -73,6 +75,33 @@
       b.textContent = c.status === 'draft' ? 'Edit' : 'Copy';
       b.addEventListener('click', function () { c.status === 'draft' ? edit(c) : edit({ subject: c.subject, preheader: c.preheader, body_html: c.body_html, towns: c.towns }); });
       act.appendChild(b);
+      tb.appendChild(tr);
+    });
+  }
+
+  // Member emails: activity per member, with a pause switch.
+  function drawMembers() {
+    var tb = $('mm-list'); if (!tb) return; tb.innerHTML = '';
+    if (!members.length) { tb.innerHTML = '<tr><td colspan="7" class="muted">No member has customers or emails yet.</td></tr>'; return; }
+    members.forEach(function (m) {
+      var tr = document.createElement('tr');
+      var warn = Number(m.complaints) > 0 || (Number(m.people_30d) > 0 && Number(m.unsubscribed) / Number(m.people_30d) > 0.05);
+      tr.innerHTML = '<td><b>' + esc(m.title || m.slug || m.email) + '</b>' + (m.slug ? ' <a href="https://' + esc(m.slug) + '.localconnect.site/" target="_blank" rel="noopener">page</a>' : '') +
+        '<div class="svc-purpose">' + esc(m.email || '') + (m.blocked ? ' · <b style="color:#B42318">paused</b>' + (m.reason ? ': ' + esc(m.reason) : '') : '') + '</div></td>' +
+        '<td class="num">' + m.contacts + '</td><td class="num">' + m.sends_30d + '</td><td class="num">' + m.people_30d + '</td>' +
+        '<td class="num">' + m.unsubscribed + '</td><td class="num"' + (warn ? ' style="color:#B42318;font-weight:700"' : '') + '>' + m.complaints + '</td><td></td>';
+      var b = document.createElement('button'); b.type = 'button'; b.className = m.blocked ? 'btn-quiet' : 'btn-quiet mm-pause';
+      b.textContent = m.blocked ? 'Resume' : 'Pause';
+      b.addEventListener('click', function () {
+        if (m.blocked) {
+          db.from('member_mail_blocks').delete().eq('owner', m.owner).then(function (r) { if (!r.error) { m.blocked = false; m.reason = null; drawMembers(); } });
+        } else {
+          var why = window.prompt('Pause emails from ' + (m.title || m.email) + '? Reason (they won’t see it):', 'Too many spam reports');
+          if (why === null) return;
+          db.from('member_mail_blocks').upsert({ owner: m.owner, reason: why.trim() || null, blocked_at: new Date().toISOString() }).then(function (r) { if (!r.error) { m.blocked = true; m.reason = why.trim(); drawMembers(); } });
+        }
+      });
+      tr.lastChild.appendChild(b);
       tb.appendChild(tr);
     });
   }
