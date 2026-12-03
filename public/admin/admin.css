@@ -269,3 +269,31 @@ td input[type="date"] { width: 140px; text-align: left; }
 @media (max-width: 800px) { .vault-edit { grid-template-columns: 1fr; } }
 .svc-acct { font-size: 12.5px; color: #475569; margin-top: 2px; }
 .link-btn { border: 0; background: none; padding: 0; color: #2563EB; font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+
+/* Email campaigns (marketing page) */
+.em-steps { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; }
+.em-steps .todo { color: #9A3412; }
+.em-head-row { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 6px; }
+.em-head-row h3, .em-editor h3 { margin: 0; font: 700 18px/1.2 var(--display); }
+.em-st { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: capitalize; background: #E2E8F0; }
+.em-st-sent { background: #DCFCE7; color: #166534; } .em-st-sending { background: #FEF9C3; color: #854D0E; } .em-st-failed { background: #FEE2E2; color: #991B1B; }
+.em-editor { margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #FBFCFD; display: grid; gap: 12px; }
+.em-f { display: grid; gap: 5px; font-size: 13px; font-weight: 600; }
+.em-f input { font: 15px var(--body); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.em-towns { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow: auto; }
+.em-town { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-weight: 500; font-size: 13px; cursor: pointer; }
+.em-town small { color: #64748B; }
+.em-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.em-tools button { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 5px 10px; font: 13px var(--body); cursor: pointer; }
+.em-body { min-height: 220px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: 16px/1.6 Arial, sans-serif; font-weight: 400; outline: none; }
+.em-body:focus { border-color: #2F8F4E; box-shadow: 0 0 0 3px rgba(47,143,78,.15); }
+.em-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.em-send { margin-left: auto; }
+.em-preview { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; }
+.em-settings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.em-settings label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.em-settings input { font: 14px var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.em-wide { grid-column: 1 / -1; }
+.em-howto { font-size: 14px; line-height: 1.6; padding-left: 20px; }
+.em-howto code { background: #F1F5F9; padding: 1px 5px; border-radius: 5px; font-size: 12.5px; word-break: break-all; }
+@media (max-width: 800px) { .em-settings { grid-template-columns: 1fr; } .em-send { margin-left: 0; } }

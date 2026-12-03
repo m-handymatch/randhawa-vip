@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=11">
+  <link rel="stylesheet" href="/admin/admin.css?v=15">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -70,6 +70,66 @@
     </section>
 
 
+  <section class="card email-mk" id="em" aria-labelledby="em-title">
+    <div class="card-head"><h2 id="em-title">📧 Email campaigns</h2><span class="count">Sent with Mailgun from localconnect.site</span></div>
+    <p class="muted" id="em-gate" hidden>Sign in on the <a href="/">Admin page</a> first, then come back here.</p>
+    <div id="em-app" hidden>
+      <ul class="em-steps" id="em-steps"></ul>
+      <p class="hint" id="em-hint" role="status"></p>
+
+      <div class="em-head-row"><h3>Campaigns</h3><button type="button" class="btn" id="em-new">+ New campaign</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Campaign</th><th scope="col">Status</th><th scope="col" class="num">Sent to</th><th scope="col" class="num">Delivered</th><th scope="col" class="num">Opened</th><th scope="col" class="num">Clicked</th><th scope="col" class="num">Unsubscribed</th><th scope="col"></th></tr></thead>
+        <tbody id="em-list"></tbody>
+      </table></div>
+
+      <div class="em-editor" id="em-editor" hidden>
+        <h3>Write the email</h3>
+        <label class="em-f">Subject <input id="em-subject" maxlength="120" placeholder="This week in Afton: 3 garage sales and the farmers market"></label>
+        <label class="em-f">Preview text <span class="muted">(the grey line after the subject in the inbox)</span><input id="em-pre" maxlength="140" placeholder="Plus new neighbors and a local plumber who answers fast"></label>
+        <div class="em-f"><span>Who gets it <span class="muted">· <b id="em-count">0</b> members with the weekly email on</span></span><div class="em-towns" id="em-towns"></div></div>
+        <div class="em-f"><span>Message <span class="muted">· {{first_name}} becomes each person’s first name</span></span>
+          <div class="em-tools" id="em-tools">
+            <button type="button" data-cmd="bold"><b>B</b></button><button type="button" data-cmd="italic"><i>I</i></button>
+            <button type="button" data-cmd="h2">Heading</button><button type="button" data-cmd="p">Text</button>
+            <button type="button" data-cmd="insertUnorderedList">• List</button><button type="button" data-cmd="link">🔗 Link</button>
+            <button type="button" data-cmd="button">Button</button><button type="button" data-cmd="name">{{first_name}}</button>
+          </div>
+          <div class="em-body" id="em-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message"></div>
+        </div>
+        <div class="em-acts">
+          <button type="button" class="btn-quiet" id="em-show">Preview</button>
+          <button type="button" class="btn-quiet" id="em-save">Save draft</button>
+          <button type="button" class="btn-quiet" id="em-test">Send a test to me</button>
+          <button type="button" class="btn em-send" id="em-send">Send</button>
+          <button type="button" class="btn-quiet" id="em-cancel">Close</button>
+        </div>
+        <div class="em-preview" id="em-preview" hidden></div>
+      </div>
+
+      <details class="mk-item">
+        <summary><b>⚙️ Email settings</b> <span class="muted">From name, From address, reply-to, postal address</span></summary>
+        <form class="em-settings" id="em-settings">
+          <label>From name <input name="from_name" maxlength="60" placeholder="LocalConnect"></label>
+          <label>From address <input name="from_email" maxlength="80" placeholder="news@localconnect.site"></label>
+          <label>Replies go to <input name="reply_to" maxlength="120" placeholder="you@example.com (optional)"></label>
+          <label class="em-wide">Postal address <span class="muted">(required by law in marketing emails; a PO box is fine)</span><input name="postal_address" maxlength="200" placeholder="PO Box 123, Novato, CA 94947"></label>
+          <div class="em-wide"><button class="btn" type="submit">Save settings</button></div>
+        </form>
+      </details>
+      <details class="mk-item">
+        <summary><b>🔌 Connect Mailgun</b> <span class="muted">one-time setup</span></summary>
+        <ol class="em-howto">
+          <li>In Mailgun, open <b>Sending → Domain settings → API keys</b> and create a <b>Sending API key</b> for localconnect.site.</li>
+          <li>In Supabase, open <b>Edge Functions → Secrets</b> and add <code>MAILGUN_API_KEY</code> with that key.</li>
+          <li>In Mailgun, open <b>Sending → Webhooks</b>, copy the <b>HTTP webhook signing key</b>, and add it in Supabase as <code>MAILGUN_WEBHOOK_SIGNING_KEY</code>.</li>
+          <li>Still in Mailgun Webhooks, add this URL for <b>Delivered, Opened, Clicked, Unsubscribed, Spam complaints and Permanent failure</b>:<br><code>https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/mailgun-events</code></li>
+          <li>Make sure localconnect.site shows <b>Verified</b> in Mailgun (its DNS records are in Cloudflare).</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
   <section class="card plan" aria-labelledby="plan-title">
     <div class="card-head"><h2 id="plan-title">The plan</h2><span class="count" id="plan-count"></span></div>
     <p class="muted">Seven steps. Open each one for the details.</p>
@@ -128,7 +188,9 @@
   </section>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="/admin/qrcode.js?v=1.4.4"></script>
+<script src="/admin/email.js?v=1"></script>
 <script src="/admin/kit.js?v=2"></script>
 <script>
 (function () {
