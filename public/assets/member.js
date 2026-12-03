@@ -49,7 +49,7 @@
     shareButton();
     alignSoon();
     if (!EDIT) ownerBar();
-    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); activityPanel(); }
+    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); custSpot(); activityPanel(); }
   }
 
   // Weather, town and markets sections can show another ZIP code than the member's own.
@@ -157,6 +157,25 @@
     setTimeout(function () {
       document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } });
     }, 0);
+  }
+  // My Page only: "Email your customers" takes the Articles spot (the public page keeps the articles).
+  var custCard = null;
+  function custSpot() {
+    if (!window.LCCustomers) return;
+    var arts = document.querySelector('.pg-col-main .pg-sec-articles');
+    var main = document.querySelector('.pg-col-main');
+    if (!main) return;
+    if (!custCard) {
+      custCard = el('section', 'pg-sec pg-cust-card');
+      var inner = el('div'); custCard.appendChild(inner);
+      db.auth.getSession().then(function (s) {
+        var u = s.data.session && s.data.session.user;
+        if (!u) { inner.appendChild(el('p', 'pg-placeholder', 'Sign in to email your customers.')); return; }
+        LCCustomers.render(inner, { db: db, uid: u.id, site: site });
+      });
+    }
+    if (arts) { arts.style.display = 'none'; arts.parentNode.insertBefore(custCard, arts); }
+    else main.appendChild(custCard);
   }
   // In My Page: the "Show public" switch next to the Call button.
   if (EDIT) document.addEventListener('change', function (e) {
