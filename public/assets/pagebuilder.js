@@ -290,8 +290,10 @@
     var trade = draft.page_type === 'pro' && K.tradeOf ? K.tradeOf(draft.design, draftSite()) : null;
     b.textContent = (trade ? trade.icon : t.icon) + ' Template: ' + (trade ? trade.name : t.name);
     b.hidden = false;
+    $('pb-cust').hidden = !!isNew;
   }
   $('pb-tpl').addEventListener('click', function () { if (!editing) setEditing(true); showTab('template'); });
+  $('pb-cust').addEventListener('click', function () { if (!editing) setEditing(true); showTab('customers'); });
   function push(extra) {
     showTemplate();
     if (!frameReady || !draft) return;
