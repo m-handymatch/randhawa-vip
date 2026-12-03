@@ -240,3 +240,25 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-towns-list label.pb-town { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; margin: 0; padding: 4px 0; text-align: left; font-weight: 500; }
 .pb-towns-list label.pb-town input { width: 16px; height: 16px; margin: 0; flex: none; }
 .pb-towns-list label.pb-town span { flex: 1; }
+/* Customers tab: email the people who contacted you */
+.pb-tabs { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pb-tabs .pb-tab { padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; }
+.pb-cust-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #F1F5F9; font-size: 13px; }
+.pb-cust-msg.is-bad { color: #B42318; font-weight: 600; } .pb-cust-msg.is-ok { color: #166534; font-weight: 600; }
+.pb-cust-box { border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; display: grid; gap: 8px; }
+.pb-cust-box > summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.pb-cust-list { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; display: grid; gap: 2px; }
+.pb-cust-list li { display: flex; align-items: center; gap: 8px; padding: 5px 2px; border-bottom: 1px solid #F1F5F9; }
+.pb-cust-list li.is-off { opacity: .5; }
+.pb-cust-list input { width: 16px; height: 16px; flex: none; }
+.pb-cust-who { display: grid; flex: 1; min-width: 0; font-size: 14px; }
+.pb-cust-who small { color: #64748B; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pb-cust-consent { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.pb-cust-consent input { width: 16px; height: 16px; }
+.pb-cust-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.pb-cust-tools button { border: 1px solid #E2E8F0; background: #fff; border-radius: 8px; padding: 4px 9px; font: 13px inherit; font-family: inherit; cursor: pointer; }
+.pb-cust-ed { min-height: 160px; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 10px; font: 15px/1.55 Arial, sans-serif; outline: none; background: #fff; }
+.pb-cust-ed:focus { border-color: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
+.pb-cust-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.pb-cust-sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pb-cust-sent li { display: grid; font-size: 14px; } .pb-cust-sent small { color: #64748B; }
