@@ -128,6 +128,7 @@
     if (isNew) hint(on ? 'Change anything you like, pick your address above, then Publish my page.' : 'This is your page. Only you can see it until you press Publish my page.', 'ok');
     else if (!on) hint('');
     push({ now: true });
+    markTabBtns();
   }
   $('pb-mode').addEventListener('click', function () { setEditing(!editing); });
   function show() {
@@ -292,8 +293,20 @@
     b.hidden = false;
     $('pb-cust').hidden = !!isNew;
   }
-  $('pb-tpl').addEventListener('click', function () { if (!editing) setEditing(true); showTab('template'); });
-  $('pb-cust').addEventListener('click', function () { if (!editing) setEditing(true); showTab('customers'); });
+  // Click once to open that part of the editor, click again to close it.
+  function toggleTab(name) {
+    if (editing && tab === name) { setEditing(false); markTabBtns(); return; }
+    if (!editing) setEditing(true);
+    showTab(name); markTabBtns();
+  }
+  function markTabBtns() {
+    $('pb-tpl').setAttribute('aria-pressed', String(editing && tab === 'template'));
+    $('pb-cust').setAttribute('aria-pressed', String(editing && tab === 'customers'));
+    $('pb-tpl').title = editing && tab === 'template' ? 'Close' : 'Your page\'s template. Click to see or change it.';
+    $('pb-cust').title = editing && tab === 'customers' ? 'Close' : 'Email the people who contacted you';
+  }
+  $('pb-tpl').addEventListener('click', function () { toggleTab('template'); });
+  $('pb-cust').addEventListener('click', function () { toggleTab('customers'); });
   function push(extra) {
     showTemplate();
     if (!frameReady || !draft) return;
@@ -396,6 +409,7 @@
 
   function showTab(name) {
     tab = name;
+    setTimeout(markTabBtns, 0);
     [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) {
       var on = b.dataset.tab === name; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
     });

@@ -266,3 +266,5 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-cust-rules { font-size: 12px; color: #64748B; margin: 4px 0 0; }
 .pb-cust-btn { background: #fff !important; color: #6D28D9 !important; border-color: #fff !important; }
 .pb-cust-btn:hover { background: #F5F3FF !important; }
+.pb-tpl[aria-pressed="true"] { background: #fff !important; color: #14284B !important; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.pb-tpl[aria-pressed="true"]::after { content: "  ✕"; font-weight: 700; margin-left: 6px; }
