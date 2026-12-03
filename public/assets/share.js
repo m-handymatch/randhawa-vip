@@ -4,7 +4,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var css = document.createElement('style');
   css.textContent =
-    '.lcs-menu{position:fixed;z-index:9999;min-width:220px;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.25);padding:8px;display:grid;gap:2px;font-family:inherit}' +
+    '.lcs-menu{position:fixed;z-index:9999;min-width:220px;max-height:calc(100vh - 20px);overflow:auto;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.25);padding:8px;display:grid;gap:2px;font-family:inherit}' +
     '.lcs-menu a,.lcs-menu button{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;color:#14284B;text-decoration:none;cursor:pointer;text-align:left}' +
     '.lcs-menu a:hover,.lcs-menu button:hover{background:#F1F5F9}' +
     '.lcs-menu .lcs-h{font-size:12px;color:#64748B;padding:6px 12px 4px;font-weight:600}' +
@@ -21,17 +21,25 @@
     var back = el('div', 'lcs-back'); back.addEventListener('click', close);
     var m = el('div', 'lcs-menu'); m.setAttribute('role', 'menu');
     m.appendChild(el('div', 'lcs-h', d.heading || 'Share'));
-    var sms = el('a', null, '💬 Text message'); sms.href = 'sms:?&body=' + encodeURIComponent(msg);
-    var mail = el('a', null, '✉️ Email'); mail.href = 'mailto:?subject=' + encodeURIComponent(d.title || 'LocalConnect') + '&body=' + encodeURIComponent(msg);
-    var fb = el('a', null, '📘 Facebook'); fb.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url); fb.target = '_blank'; fb.rel = 'noopener';
+    var subj = encodeURIComponent(d.title || 'LocalConnect'), body = encodeURIComponent(msg);
+    function web(label, href) { var a = el('a', null, label); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
+    // Free share links: each opens the person's own app or account with the message filled in.
+    var wa = web('🟢 WhatsApp', 'https://wa.me/?text=' + body);
+    var sms = el('a', null, '💬 Text message'); sms.href = 'sms:?&body=' + body;
+    var gm = web('📧 Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&su=' + subj + '&body=' + body);
+    var ol = web('📨 Outlook.com', 'https://outlook.live.com/mail/0/deeplink/compose?subject=' + subj + '&body=' + body);
+    var mail = el('a', null, '✉️ Email app'); mail.href = 'mailto:?subject=' + subj + '&body=' + body;
+    var fb = web('📘 Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(url));
+    var nd = web('🏡 Nextdoor', 'https://nextdoor.com/sharekit/?source=localconnect&body=' + body);
     var copy = el('button', null, '🔗 Copy link'); copy.type = 'button';
     copy.addEventListener('click', function () {
       var done = function () { copy.textContent = '✅ Link copied'; setTimeout(close, 900); };
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); close(); });
       else { window.prompt('Copy this link:', url); close(); }
     });
-    [sms, mail, fb].forEach(function (a) { a.addEventListener('click', function () { setTimeout(close, 300); }); });
-    m.append(sms, mail, fb, copy);
+    var links = [wa, sms, gm, ol, mail, fb, nd];
+    links.forEach(function (a) { a.addEventListener('click', function () { setTimeout(close, 300); }); });
+    m.append.apply(m, links.concat(copy));
     document.body.append(back, m);
     var r = anchor ? anchor.getBoundingClientRect() : { left: 20, bottom: 80, top: 60 };
     var top = r.bottom + 8, left = Math.min(r.left, window.innerWidth - 240);
