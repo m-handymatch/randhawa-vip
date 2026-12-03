@@ -22,7 +22,8 @@
       btn.setAttribute('aria-label', (on ? 'Fold ' : 'Open ') + h2.textContent);
       btn.textContent = on ? '▾' : '▸';
     }
-    set(!!open[id]);
+    // Cards marked data-open start open the first time.
+    set(id in open ? !!open[id] : card.hasAttribute('data-open'));
     function toggle() { var on = card.classList.contains('is-folded'); open[id] = on; save(); set(on); }
     btn.addEventListener('click', toggle);
     h2.addEventListener('click', toggle);

@@ -174,6 +174,7 @@
         deriveKey(f.p.value, unb64(h.salt), h.iterations || 310000).then(function (k) {
           return unseal(k, h.check_iv, h.check_data).then(function () {
             vault.key = k; vaultTouch(); vaultHint('');
+            var card = document.querySelector('.card.saas'); if (card && card.classList.contains('is-folded')) { var fb = card.querySelector('.fold-btn'); if (fb) fb.click(); }
             return vaultRows().then(vaultDraw);
           });
         }).catch(function () { vaultHint('That vault password isn’t right.', true); f.p.select(); });
