@@ -435,3 +435,98 @@ button.pg-btn { cursor: pointer; font-family: inherit; }
 /* My Page: Email your customers card (in the Articles spot) */
 .pg-cust-card { background: #fff; border-radius: var(--pg-radius, 18px); padding: 22px 24px; box-shadow: 0 6px 22px rgba(15,23,42,.10); }
 .pg-cust-card .pb-panehead h3 { font-family: var(--pg-head); font-size: 22px; }
+
+/* ==========================================================================
+   Trustworthy Local Business Polish (My Page & Member Cards)
+   ========================================================================== */
+
+/* 1. Soften the photo collage into a warm, subtle backdrop texture */
+.pg-body { background: #F7F5F0; }
+body:has(.pg.has-collage) { background: #F7F5F0; } /* the page itself is transparent over the collage */
+.pg-collage {
+  background: #F4F1EA;
+  gap: 18px;
+  opacity: 0.22;
+  filter: saturate(0.65) blur(1.5px);
+}
+.pg-collage-tile {
+  border: 4px solid #FFFDF9;
+  box-shadow: 0 4px 12px rgba(20, 40, 75, .08);
+  filter: none;
+}
+.pg-collage::after {
+  background: linear-gradient(180deg, rgba(247, 245, 240, .55), rgba(247, 245, 240, .82));
+}
+
+/* 2. Replace purple/pink editor controls with LocalConnect Navy & Forest Green */
+.lc-owner {
+  background: #14284B;
+  border: 1px solid rgba(255, 255, 255, .15);
+}
+.lc-owner-edit,
+.pg-edit-sec,
+.pg-pic-btn {
+  background: #1E6B47 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 8px rgba(20, 40, 75, .22);
+}
+.lc-owner-edit:hover,
+.pg-edit-sec:hover,
+.pg-pic-btn:hover {
+  background: #18593B !important;
+  filter: none;
+}
+.lc-owner-share {
+  background: #fff !important;
+  color: #14284B !important;
+  box-shadow: none;
+}
+.pg-move-sec {
+  color: #14284B;
+  border: 1px solid #D5E0D8;
+}
+.pg-dragging { outline-color: #1E6B47; }
+.pg-drag-ghost { background: #14284B; }
+.pg-drop-line { background: #1E6B47; box-shadow: 0 0 0 3px rgba(30, 107, 71, .2); }
+.pg-private { border: 2px dashed #CBD5E1 !important; }
+.pg-private-note { color: #1E6B47; }
+
+/* 3. Make the public "Request a quote" form button full-width & cohesive */
+.pg-col-side .pg-form .pg-form-row {
+  flex-direction: column;
+  align-items: stretch;
+}
+.pg-col-side .pg-form .pg-btn[type="submit"] {
+  width: 100%;
+  border-radius: 12px;
+}
+
+/* 4. Polish the "Page activity" stats panel at the bottom */
+.pg-stats {
+  border: 1px solid #E2E6E1;
+  box-shadow: 0 2px 6px rgba(20, 40, 75, .05), 0 12px 28px rgba(20, 40, 75, .07);
+}
+.pg-stats-day {
+  border-color: #CBD5E1;
+  color: #334155;
+  transition: background .15s, border-color .15s;
+}
+.pg-stats-day:hover { background: #F1F5F2; }
+.pg-stats-day.is-on {
+  background: #14284B;
+  border-color: #14284B;
+  color: #fff;
+}
+.pg-stat {
+  background: #FAF9F6;
+  border: 1px solid #E6E8E3;
+  padding: 16px 18px;
+}
+.pg-stat b {
+  color: #14284B;
+  font-variant-numeric: tabular-nums;
+}
+.pg-stat span {
+  font-weight: 600;
+  color: #1E293B;
+}
