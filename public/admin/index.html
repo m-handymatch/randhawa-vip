@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=11">
+  <link rel="stylesheet" href="/admin/admin.css?v=12">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -167,6 +167,21 @@
       <p class="hint" id="acc-hint" role="status"></p>
     </section>
 
+    <section class="card saas" aria-labelledby="saas-title">
+      <div class="card-head">
+        <h2 id="saas-title">SaaS products</h2>
+        <span class="count" id="saas-count"></span>
+      </div>
+      <p class="saas-sum keep"><span><b id="saas-now">$0/month</b> now</span><span><b id="saas-up">$0/month</b> if every service moved to its next paid plan</span></p>
+      <p class="muted">Every online service the site uses. Prices come from the Registrations and costs table below (Edit costs to change them).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Service</th><th scope="col">Plan now</th><th scope="col" class="num">Monthly now</th><th scope="col">Next paid plan</th><th scope="col" class="num">Next plan / month</th></tr></thead>
+          <tbody id="saas"></tbody>
+        </table>
+      </div>
+    </section>
+
     <div class="cols">
       <section class="card ledger" aria-labelledby="ledger-title">
         <div class="card-head">
@@ -282,7 +297,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=12"></script>
+<script src="/admin/admin.js?v=13"></script>
 <script src="/admin/kit.js?v=2"></script>
 </body>
 </html>

@@ -101,6 +101,38 @@
       body.appendChild(tr);
     });
     renderTotals();
+    renderSaas();
+  }
+
+  // SaaS products: every online service the site uses, what it costs a month now, and the next paid plan.
+  function renderSaas() {
+    var body = $('saas'); if (!body) return;
+    body.innerHTML = '';
+    var rows = ledger.filter(function (r) { return r.category !== 'Business' && r.category !== 'Domain'; });
+    var now = 0, unknown = 0, upgraded = 0;
+    rows.forEach(function (r) {
+      var m = r.monthly_cost === null ? null : Number(r.monthly_cost) + (r.yearly_cost ? Number(r.yearly_cost) / 12 : 0);
+      if (m === null) unknown++; else now += m;
+      upgraded += r.next_monthly != null ? Number(r.next_monthly) : (m || 0);
+      var tr = document.createElement('tr');
+      var svc = document.createElement('td');
+      var name = document.createElement('div'); name.className = 'svc-name';
+      if (r.link) { var a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.name; name.appendChild(a); } else name.textContent = r.name;
+      svc.appendChild(name);
+      if (r.purpose) { var p = document.createElement('div'); p.className = 'svc-purpose'; p.textContent = r.purpose; svc.appendChild(p); }
+      var plan = document.createElement('td'); plan.textContent = r.plan || '';
+      var mo = document.createElement('td'); mo.className = 'num';
+      mo.textContent = m === null ? 'enter price' : m === 0 ? 'Free' : money(m);
+      if (m === null) mo.classList.add('muted');
+      var nx = document.createElement('td');
+      nx.textContent = r.next_plan ? r.next_plan : (m === 0 ? 'stays free' : '');
+      var nm = document.createElement('td'); nm.className = 'num'; nm.textContent = r.next_monthly != null ? money(r.next_monthly) : '';
+      tr.append(svc, plan, mo, nx, nm);
+      body.appendChild(tr);
+    });
+    $('saas-count').textContent = rows.length + ' services';
+    $('saas-now').textContent = money(now) + '/month' + (unknown ? ' + ' + unknown + ' to enter' : '');
+    $('saas-up').textContent = money(upgraded) + '/month';
   }
 
   function nextItem(r) {

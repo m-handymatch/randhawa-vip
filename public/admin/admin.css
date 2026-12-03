@@ -248,3 +248,8 @@ td input[type="date"] { width: 140px; text-align: left; }
 .plan-list { list-style: none; margin: 10px 0 4px; padding: 0; display: grid; gap: 6px; }
 .plan-list label { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; cursor: pointer; }
 .plan-list input { width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: #2F8F4E; }
+
+/* SaaS products */
+.saas { margin-top: 18px; }
+.saas-sum { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 6px; font-size: 14px; color: var(--ink-soft); }
+.saas-sum b { font: 700 24px/1.1 var(--display); color: var(--ink); margin-right: 4px; }
