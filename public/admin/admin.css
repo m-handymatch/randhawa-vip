@@ -267,3 +267,5 @@ td input[type="date"] { width: 140px; text-align: left; }
 .vault-wide { grid-column: 1 / -1; }
 .vault-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
 @media (max-width: 800px) { .vault-edit { grid-template-columns: 1fr; } }
+.svc-acct { font-size: 12.5px; color: #475569; margin-top: 2px; }
+.link-btn { border: 0; background: none; padding: 0; color: #2563EB; font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; }

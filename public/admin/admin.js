@@ -213,6 +213,7 @@
         '<label class="vault-wide">Notes (2-step sign-in, recovery email…)<input name="n" autocomplete="off"></label>' +
         '<div class="vault-acts"><button class="btn" type="submit">Save</button>' + (item ? '<button type="button" class="btn-quiet vault-del">Delete</button>' : '') + '<button type="button" class="btn-quiet vault-close">Close</button></div>';
       if (item && !item.broken) { f.u.value = item.u || ''; f.p.value = item.p || ''; f.n.value = item.n || ''; }
+      else { var lr = ledger.filter(function (x) { return x.id === id; })[0]; if (lr && lr.account) f.u.value = lr.account.replace(/^GitHub user /, ''); }
       f.querySelector('[data-show]').addEventListener('click', function () { var on = f.p.type === 'password'; f.p.type = on ? 'text' : 'password'; this.textContent = on ? 'Hide' : 'Show'; vaultTouch(); });
       [].slice.call(f.querySelectorAll('[data-copy]')).forEach(function (c) { c.addEventListener('click', function () { copyText(f[c.dataset.copy].value, c); vaultTouch(); }); });
       f.querySelector('.vault-close').addEventListener('click', function () { vault.open = null; vaultDraw(); });
@@ -253,6 +254,17 @@
       if (r.link) { var a = document.createElement('a'); a.href = r.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.name; name.appendChild(a); } else name.textContent = r.name;
       svc.appendChild(name);
       if (r.purpose) { var p = document.createElement('div'); p.className = 'svc-purpose'; p.textContent = r.purpose; svc.appendChild(p); }
+      // The account the service is under (not secret; passwords go in the vault).
+      var acct = document.createElement('div'); acct.className = 'svc-acct';
+      acct.appendChild(document.createTextNode(r.account ? '👤 ' + r.account + ' ' : ''));
+      var ae = document.createElement('button'); ae.type = 'button'; ae.className = 'link-btn'; ae.textContent = r.account ? 'change' : '+ account name';
+      ae.addEventListener('click', function () {
+        var v = window.prompt('Account or user name for ' + r.name + ' (not the password):', r.account || '');
+        if (v === null) return;
+        v = v.trim() || null;
+        db.from('admin_ledger').update({ account: v }).eq('id', r.id).then(function (res) { if (!res.error) { r.account = v; renderSaas(); } });
+      });
+      acct.appendChild(ae); svc.appendChild(acct);
       var plan = document.createElement('td'); plan.textContent = r.plan || '';
       var mo = document.createElement('td'); mo.className = 'num';
       mo.textContent = m === null ? 'enter price' : m === 0 ? 'Free' : money(m);
