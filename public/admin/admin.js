@@ -104,6 +104,138 @@
     renderSaas();
   }
 
+  // ---------- Sign-in vault: user names and passwords, encrypted in this browser ----------
+  // AES-GCM with a key made from the vault password (PBKDF2, SHA-256). The database only stores scrambled text,
+  // and the vault password never leaves the browser. Locks itself after 10 minutes without use.
+  var vault = { key: null, have: null, rows: {}, timer: null, open: null };
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function b64(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s); }
+  function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function deriveKey(pass, salt, iters) {
+    return crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iters, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    });
+  }
+  function seal(key, obj) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, enc.encode(JSON.stringify(obj))).then(function (ct) { return { iv: b64(iv), data: b64(ct) }; });
+  }
+  function unseal(key, iv, data) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv) }, key, unb64(data)).then(function (pt) { return JSON.parse(dec.decode(pt)); });
+  }
+  function vaultTouch() {
+    clearTimeout(vault.timer);
+    if (vault.key) vault.timer = setTimeout(vaultLock, 10 * 60 * 1000);
+  }
+  function vaultLock() { vault.key = null; vault.rows = {}; vault.open = null; clearTimeout(vault.timer); vaultDraw(); }
+  function vaultHint(t, bad) { var h = $('vault-hint'); if (h) { h.textContent = t || ''; h.className = 'hint' + (bad ? ' bad' : t ? ' ok' : ''); } }
+  function vaultLoad() {
+    return db.from('admin_vault_key').select('*').eq('id', 1).maybeSingle().then(function (r) { vault.have = r.data || false; vaultDraw(); });
+  }
+  function vaultRows() {
+    return db.from('admin_vault').select('*').then(function (r) {
+      vault.rows = {};
+      return Promise.all((r.data || []).map(function (v) {
+        return unseal(vault.key, v.iv, v.data).then(function (o) { vault.rows[v.ledger_id] = o; }, function () { vault.rows[v.ledger_id] = { broken: true }; });
+      }));
+    });
+  }
+  function vaultBar() {
+    var bar = $('vault-bar'); if (!bar) return;
+    bar.innerHTML = '';
+    if (vault.have === null) return;
+    var f = document.createElement('form'); f.className = 'vault-form'; f.autocomplete = 'off';
+    if (!vault.have) {
+      f.innerHTML = '<span>🔐 <b>Sign-in vault</b>: choose a vault password (12+ characters). It encrypts every saved user name and password in this browser; nobody can read them without it, and it can’t be reset.</span>' +
+        '<input type="password" name="p1" placeholder="Vault password" minlength="12" required autocomplete="new-password">' +
+        '<input type="password" name="p2" placeholder="Type it again" minlength="12" required autocomplete="new-password">' +
+        '<button class="btn" type="submit">Create vault</button>';
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (f.p1.value.length < 12) return vaultHint('Use at least 12 characters.', true);
+        if (f.p1.value !== f.p2.value) return vaultHint('The two passwords don’t match.', true);
+        var salt = crypto.getRandomValues(new Uint8Array(16)), iters = 310000;
+        deriveKey(f.p1.value, salt, iters).then(function (k) {
+          return seal(k, { check: 'localconnect' }).then(function (c) {
+            return db.from('admin_vault_key').insert({ id: 1, salt: b64(salt), check_iv: c.iv, check_data: c.data, iterations: iters }).then(function (r) {
+              if (r.error) throw r.error;
+              vault.key = k; vault.have = { salt: b64(salt) }; vault.rows = {}; vaultTouch(); vaultHint('Vault created and unlocked.'); vaultDraw();
+            });
+          });
+        }).catch(function () { vaultHint('Couldn’t create the vault. Try again.', true); });
+      });
+    } else if (!vault.key) {
+      f.innerHTML = '<span>🔒 <b>Sign-in vault is locked.</b></span>' +
+        '<input type="password" name="p" placeholder="Vault password" required autocomplete="current-password">' +
+        '<button class="btn" type="submit">Unlock</button>';
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var h = vault.have;
+        deriveKey(f.p.value, unb64(h.salt), h.iterations || 310000).then(function (k) {
+          return unseal(k, h.check_iv, h.check_data).then(function () {
+            vault.key = k; vaultTouch(); vaultHint('');
+            return vaultRows().then(vaultDraw);
+          });
+        }).catch(function () { vaultHint('That vault password isn’t right.', true); f.p.select(); });
+      });
+    } else {
+      f.innerHTML = '<span>🔓 <b>Sign-in vault is open.</b> It locks itself after 10 minutes, or when you leave the page.</span><button class="btn-quiet" type="button">Lock now</button>';
+      f.querySelector('button').addEventListener('click', vaultLock);
+    }
+    bar.appendChild(f);
+  }
+  function copyText(t, btn) {
+    navigator.clipboard.writeText(t).then(function () { var o = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = o; }, 1200); });
+    // Clear the clipboard after 30 seconds if it still holds this.
+    setTimeout(function () { navigator.clipboard.readText && navigator.clipboard.readText().then(function (c) { if (c === t) navigator.clipboard.writeText(''); }, function () {}); }, 30000);
+  }
+  function vaultDraw() {
+    vaultBar();
+    [].slice.call(document.querySelectorAll('.vault-cell')).forEach(function (td) {
+      var id = Number(td.dataset.id), item = vault.rows[id];
+      td.innerHTML = '';
+      if (!vault.have) return;
+      if (!vault.key) { td.textContent = '🔒'; td.title = 'Unlock the vault to see sign-in details'; return; }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn-quiet vault-btn';
+      b.textContent = item ? '🔑 Sign-in' : '+ Add';
+      b.addEventListener('click', function () { vault.open = vault.open === id ? null : id; vaultTouch(); vaultDraw(); });
+      td.appendChild(b);
+      var old = td.parentNode.nextSibling;
+      if (old && old.classList && old.classList.contains('vault-row')) old.remove();
+      if (vault.open !== id) return;
+      var tr = document.createElement('tr'); tr.className = 'vault-row';
+      var cell = document.createElement('td'); cell.colSpan = 6; tr.appendChild(cell);
+      td.parentNode.parentNode.insertBefore(tr, td.parentNode.nextSibling);
+      var f = document.createElement('form'); f.className = 'vault-edit'; f.autocomplete = 'off';
+      f.innerHTML = '<label>User name or email<span class="vault-field"><input name="u" autocomplete="off" spellcheck="false"><button type="button" class="btn-quiet" data-copy="u">Copy</button></span></label>' +
+        '<label>Password<span class="vault-field"><input name="p" type="password" autocomplete="new-password" spellcheck="false"><button type="button" class="btn-quiet" data-show>Show</button><button type="button" class="btn-quiet" data-copy="p">Copy</button></span></label>' +
+        '<label class="vault-wide">Notes (2-step sign-in, recovery email…)<input name="n" autocomplete="off"></label>' +
+        '<div class="vault-acts"><button class="btn" type="submit">Save</button>' + (item ? '<button type="button" class="btn-quiet vault-del">Delete</button>' : '') + '<button type="button" class="btn-quiet vault-close">Close</button></div>';
+      if (item && !item.broken) { f.u.value = item.u || ''; f.p.value = item.p || ''; f.n.value = item.n || ''; }
+      f.querySelector('[data-show]').addEventListener('click', function () { var on = f.p.type === 'password'; f.p.type = on ? 'text' : 'password'; this.textContent = on ? 'Hide' : 'Show'; vaultTouch(); });
+      [].slice.call(f.querySelectorAll('[data-copy]')).forEach(function (c) { c.addEventListener('click', function () { copyText(f[c.dataset.copy].value, c); vaultTouch(); }); });
+      f.querySelector('.vault-close').addEventListener('click', function () { vault.open = null; vaultDraw(); });
+      var del = f.querySelector('.vault-del');
+      if (del) del.addEventListener('click', function () {
+        if (!window.confirm('Delete the saved sign-in for this service?')) return;
+        db.from('admin_vault').delete().eq('ledger_id', id).then(function () { delete vault.rows[id]; vault.open = null; vaultDraw(); });
+      });
+      f.addEventListener('input', vaultTouch);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var o = { u: f.u.value.trim(), p: f.p.value, n: f.n.value.trim() };
+        seal(vault.key, o).then(function (c) {
+          return db.from('admin_vault').upsert({ ledger_id: id, iv: c.iv, data: c.data, updated_at: new Date().toISOString() }).then(function (r) {
+            if (r.error) throw r.error;
+            vault.rows[id] = o; vault.open = null; vaultHint('Saved, encrypted.'); vaultDraw();
+          });
+        }).catch(function () { vaultHint('Couldn’t save. Try again.', true); });
+      });
+      cell.appendChild(f);
+    });
+  }
+  window.addEventListener('pagehide', vaultLock);
+
   // SaaS products: every online service the site uses, what it costs a month now, and the next paid plan.
   function renderSaas() {
     var body = $('saas'); if (!body) return;
@@ -127,9 +259,11 @@
       var nx = document.createElement('td');
       nx.textContent = r.next_plan ? r.next_plan : (m === 0 ? 'stays free' : '');
       var nm = document.createElement('td'); nm.className = 'num'; nm.textContent = r.next_monthly != null ? money(r.next_monthly) : '';
-      tr.append(svc, plan, mo, nx, nm);
+      var key = document.createElement('td'); key.className = 'vault-cell'; key.dataset.id = r.id;
+      tr.append(svc, plan, mo, nx, nm, key);
       body.appendChild(tr);
     });
+    vaultDraw();
     $('saas-count').textContent = rows.length + ' services';
     $('saas-now').textContent = money(now) + '/month' + (unknown ? ' + ' + unknown + ' to enter' : '');
     $('saas-up').textContent = money(upgraded) + '/month';
@@ -710,7 +844,7 @@
       if (r.data !== true) { $('not-admin').hidden = false; return; }
       $('app').hidden = false;
       return Promise.all([
-        db.from('admin_ledger').select('*').order('sort').then(function (res) { ledger = res.data || []; renderLedger(); }),
+        db.from('admin_ledger').select('*').order('sort').then(function (res) { ledger = res.data || []; renderLedger(); vaultLoad(); }),
         loadNext(), loadStats(), loadMoney(), loadInvoices(), setupPaypal(), loadAccess()
       ]);
     });

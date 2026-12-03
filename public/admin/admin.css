@@ -253,3 +253,17 @@ td input[type="date"] { width: 140px; text-align: left; }
 .saas { margin-top: 18px; }
 .saas-sum { display: flex; gap: 28px; flex-wrap: wrap; margin: 10px 0 6px; font-size: 14px; color: var(--ink-soft); }
 .saas-sum b { font: 700 24px/1.1 var(--display); color: var(--ink); margin-right: 4px; }
+/* Sign-in vault */
+.vault-bar .vault-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #F4F1FB; border: 1px solid #DDD3F3; font-size: 14px; }
+.vault-bar .vault-form > span { flex: 1 1 320px; }
+.vault-bar input, .vault-edit input { font: 14px var(--body); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.vault-cell { white-space: nowrap; }
+.vault-btn { font-size: 13px; padding: 4px 10px; }
+.vault-row td { background: #FAF8FE; }
+.vault-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; padding: 6px 0; }
+.vault-edit label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+.vault-field { display: flex; gap: 6px; }
+.vault-field input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; }
+.vault-wide { grid-column: 1 / -1; }
+.vault-acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+@media (max-width: 800px) { .vault-edit { grid-template-columns: 1fr; } }
