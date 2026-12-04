@@ -241,7 +241,11 @@ export default {
     // <name>.localconnect.site: the member's page. Other paths (styles, scripts, images) are shared.
     // Plan invite links: localconnect.site/p/<token> (the token is checked by the database).
     if (/^\/p\/[A-Za-z0-9_-]{16,40}\/?$/.test(url.pathname)) {
-      const res = await env.ASSETS.fetch(new Request(new URL('/plan.html', url), request));
+      // Ask for /plan (not /plan.html): the asset server redirects .html names, which would drop the token from the address.
+      let res = await env.ASSETS.fetch(new Request(new URL('/plan', url), request));
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), request));
+      }
       const out = new Response(res.body, res);
       out.headers.set('cache-control', 'no-cache');
       out.headers.set('referrer-policy', 'no-referrer');
