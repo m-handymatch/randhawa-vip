@@ -627,11 +627,14 @@
     var old = $('gems-btn'); if (old) old.remove();
     if (!window.LCGems || !place) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'gems-btn'; b.className = 'gems-btn';
-    b.innerHTML = '<span class="gems-btn-ico" aria-hidden="true">✨</span><span class="gems-btn-txt"><strong></strong><small>Things to do · Places to eat · Hidden gems</small></span><span class="gems-btn-arrow" aria-hidden="true">→</span>';
-    b.querySelector('strong').textContent = 'Top 6 & hidden gems near ' + city;
+    b.innerHTML = '<span class="gems-btn-ico" aria-hidden="true">✨</span><span class="gems-btn-txt"><strong></strong></span><span class="gems-btn-arrow" aria-hidden="true">→</span>';
+    b.querySelector('strong').textContent = 'Top 6 & hidden gems';
+    b.title = 'Things to do, places to eat and hidden gems near ' + city;
     b.addEventListener('click', function () { openGuide('all', place, b); });
-    var foot = document.querySelector('.about-foot');
-    foot.insertBefore(b, foot.firstChild);
+    // A slim pill at the start of the links row, so the town's description keeps its room.
+    var links = $('about-links');
+    links.insertBefore(b, links.firstChild);
+    fitExtract();
   }
   function openGuide(kind, place, b) {
     var city = titleCase(place.city);

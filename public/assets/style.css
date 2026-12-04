@@ -2384,3 +2384,13 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .explore-btn .explore-txt strong { color: #fff; }
 .explore-btn .explore-sub { color: rgba(255, 255, 255, .82); }
 .explore-btn .explore-arrow { color: #fff; opacity: .8; }
+
+/* About card button as a slim pill in the links row (it no longer pushes the description out) */
+.about-links .gems-btn { display: inline-flex; width: auto; max-width: none; margin: 0; padding: 4px 12px 4px 4px; gap: 7px; border-radius: 999px; align-self: center; box-shadow: 0 3px 8px -5px rgba(20, 40, 75, .55); }
+.about-links .gems-btn:hover { transform: translateY(-1px); }
+.about-links .gems-btn-ico { width: 24px; height: 24px; border-radius: 50%; font-size: 13px; }
+.about-links .gems-btn-txt strong { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.about-links .gems-btn-arrow { font-size: 13px; }
+.about-links:has(.gems-btn) { align-items: center; }
+/* The "Get your free web page" wrapper takes no space when its card is hidden (keeps the gap above the buttons even). */
+.getpage-wrap:has(> .getpage[hidden]) { display: none; }
