@@ -2370,3 +2370,17 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
   .explore-ico { width: 30px; height: 30px; font-size: 16px; border-radius: 9px; }
   .explore-txt strong { font-size: 13px; }
 }
+
+/* Explore buttons: color that matches the panel below each one (navy · sky blue · leaf green),
+   and the same small gap above as below. */
+.panels-band:has(> .explore:not([hidden])) { padding-top: 6px; }
+.explore-btn { border: 0; color: #fff; box-shadow: 0 4px 12px -6px rgba(20, 40, 75, .45); }
+.explore-btn:hover { border-color: transparent; box-shadow: 0 10px 20px -10px rgba(20, 40, 75, .55); }
+.explore-btn:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.explore-see { background: linear-gradient(115deg, #14284B, #2C4E85); }
+.explore-eat { background: linear-gradient(115deg, #2F6FB8, #5A9BE0); }
+.explore-quirky { background: linear-gradient(115deg, #237A45, #3FA765); }
+.explore-btn .explore-ico { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.explore-btn .explore-txt strong { color: #fff; }
+.explore-btn .explore-sub { color: rgba(255, 255, 255, .82); }
+.explore-btn .explore-arrow { color: #fff; opacity: .8; }
