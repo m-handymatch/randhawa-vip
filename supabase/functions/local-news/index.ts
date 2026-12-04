@@ -3,10 +3,9 @@
 // 1. Checks the user's login (Supabase Auth token in the Authorization header).
 // 2. Reads the ZIP on their profile (or ?zip= for any valid US ZIP).
 // 3. Looks the ZIP up in zip_zcta to get city, state and ZCTA.
-// 4. Gathers news for the city (NewsData.io + Google News) and for the
-//    nearby places on the profile (Google News), caching each place.
-//
-// Needs the secret NEWSDATA_API_KEY (Supabase dashboard -> Edge Functions -> Secrets).
+// 4. Gathers news for the city (Google News RSS + GDELT DOC 2.0, plus Currents API
+//    when CURRENTS_API_KEY is set) and for the nearby places on the profile
+//    (Google News), caching each place. No key is required.
 // Only headlines, short summaries and links are returned, never full articles.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -60,7 +59,7 @@ type Article = {
 
 const MAX_RESULTS = 30;
 
-// Dates come as "2026-11-20 16:20:25" (NewsData, UTC) or RFC 822 (Google). Return ISO.
+// Dates come as "2026-11-20 16:20:25" (UTC), ISO or RFC 822 (Google). Return ISO.
 function isoDate(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const v = /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value) ? value.replace(" ", "T") + "Z" : value;
@@ -68,44 +67,65 @@ function isoDate(value: unknown): string | null {
   return isNaN(t) ? null : new Date(t).toISOString();
 }
 
-function tidy(raw: any): Article | null {
-  if (!raw?.title || !raw?.link) return null;
-  const summary = typeof raw.description === "string" ? raw.description.replace(/\s+/g, " ").trim().slice(0, 280) : null;
-  return {
-    title: String(raw.title).slice(0, 300),
-    link: String(raw.link),
-    source: raw.source_name ?? raw.source_id ?? null,
-    published: isoDate(raw.pubDate),
-    image: raw.image_url ?? null,
-    summary: summary || null,
-  };
+// ---- GDELT DOC 2.0 (free, no key; commercial use allowed with credit to the GDELT Project) ----
+// GDELT asks for about one request every 5 seconds, so it is only used for the home city and cached.
+function gdeltDate(v: unknown): string | null {
+  const m = typeof v === "string" && v.match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null;
 }
 
-// ---- NewsData.io (uses credits; only for the home city) ----
-async function newsDataNews(apiKey: string, city: string, state: string): Promise<Article[]> {
-  const stateName = STATE_NAMES[state] ?? state.toLowerCase();
-  const base = "https://newsdata.io/api/1/latest";
-  const common = { apikey: apiKey, country: "us", language: "en", removeduplicate: "1" };
-  // The region filter isn't honored on every plan, so keep only results that mention the city.
-  const attempts = [
-    { ...common, qInTitle: `"${city}"` },
-    { ...common, region: `${city.toLowerCase()}-${stateName}-united states of america` },
-    { ...common, q: `"${city}"` },
-  ];
+async function gdeltNews(city: string, state: string): Promise<Article[]> {
+  const stateName = STATE_NAMES[state] ?? state;
+  const q = `"${city}" "${stateName}" sourcecountry:US sourcelang:english`;
+  const url = `https://api.gdeltproject.org/api/v2/doc/doc?${new URLSearchParams({
+    query: q, mode: "artlist", format: "json", maxrecords: "50", timespan: "3d", sort: "datedesc",
+  })}`;
+  const res = await fetch(url, { headers: { "User-Agent": "localconnect.site local news" }, signal: AbortSignal.timeout(6000) }).catch(() => null);
+  // Supabase shares its outgoing addresses, so GDELT often answers 429 (one request per 5 s);
+  // then this source is simply skipped and Google News (plus Currents) carries the feed.
+  if (!res?.ok) return [];
+  const body = await res.json().catch(() => null);
   const cityLower = city.toLowerCase();
-  const mentionsCity = (a: Article) =>
-    a.title.toLowerCase().includes(cityLower) || (a.summary ?? "").toLowerCase().includes(cityLower);
-
-  const found: Article[] = [];
-  for (const params of attempts) {
-    const res = await fetch(`${base}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(8000) }).catch(() => null);
-    if (!res?.ok) continue;
-    const body = await res.json().catch(() => null);
-    if (body?.status !== "success" || !Array.isArray(body.results)) continue;
-    for (const a of body.results.map(tidy).filter(Boolean) as Article[]) if (mentionsCity(a)) found.push(a);
-    if (found.length >= 10) break;
+  const out: Article[] = [];
+  for (const a of (body?.articles ?? []) as any[]) {
+    const title = String(a?.title ?? "").replace(/\s+/g, " ").trim();
+    const link = String(a?.url ?? "");
+    if (!title || !/^https:\/\//.test(link) || !title.toLowerCase().includes(cityLower)) continue;
+    out.push({
+      title: title.slice(0, 300), link, source: a.domain ?? null, published: gdeltDate(a.seendate),
+      image: /^https:\/\//.test(a.socialimage ?? "") ? a.socialimage : null, summary: null,
+    });
+    if (out.length >= 15) break;
   }
-  return found;
+  return out;
+}
+
+// ---- Currents API (optional; free plan allows commercial use with attribution + source link) ----
+// Used only when the secret CURRENTS_API_KEY is set.
+async function currentsNews(apiKey: string, city: string, state: string): Promise<Article[]> {
+  const stateName = STATE_NAMES[state] ?? state;
+  const url = `https://api.currentsapi.services/v1/search?${new URLSearchParams({
+    keywords: `${city} ${stateName}`, language: "en", country: "US", apiKey,
+  })}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+  if (!res?.ok) return [];
+  const body = await res.json().catch(() => null);
+  if (body?.status !== "ok" || !Array.isArray(body.news)) return [];
+  const cityLower = city.toLowerCase();
+  const out: Article[] = [];
+  for (const a of body.news) {
+    if (!a?.title || !/^https:\/\//.test(a?.url ?? "")) continue;
+    const summary = typeof a.description === "string" ? a.description.replace(/\s+/g, " ").trim().slice(0, 280) : "";
+    if (!`${a.title} ${summary}`.toLowerCase().includes(cityLower)) continue;
+    let source: string | null = null;
+    try { source = new URL(a.url).hostname.replace(/^www\./, ""); } catch { /* keep null */ }
+    out.push({
+      title: String(a.title).slice(0, 300), link: a.url, source,
+      published: isoDate(String(a.published ?? "").replace(/ \+0000$/, "Z").replace(" ", "T")),
+      image: /^https:\/\//.test(a.image ?? "") ? a.image : null, summary: summary || null,
+    });
+  }
+  return out.slice(0, 10);
 }
 
 // ---- Google News search feed (free, no key) ----
@@ -151,15 +171,15 @@ async function googleNews(place: string, state: string): Promise<Article[]> {
 // (stale-while-revalidate). Places with no news are saved too, so a quiet town
 // isn't searched again on every visit.
 async function placeNews(
-  db: any, place: string, state: string, withNewsData: boolean, apiKey: string | undefined,
+  db: any, place: string, state: string, withExtra: boolean, apiKey: string | undefined,
 ): Promise<Article[]> {
-  const areaKey = `${place.toLowerCase()}|${state}${withNewsData ? "" : "|google"}`;
+  const areaKey = `${place.toLowerCase()}|${state}${withExtra ? "|gdelt" : "|google"}`;
   const { data: cached } = await db.from("local_news_cache").select("articles, fetched_at").eq("area_key", areaKey).maybeSingle();
   if (cached && Date.now() - new Date(cached.fetched_at).getTime() < CACHE_HOURS * 3600 * 1000) {
     return cached.articles as Article[];
   }
   const stale = (cached?.articles as Article[] | undefined) ?? [];
-  const job = refreshPlaceNews(db, areaKey, place, state, withNewsData, apiKey, stale).catch(() => stale);
+  const job = refreshPlaceNews(db, areaKey, place, state, withExtra, apiKey, stale).catch(() => stale);
   if (cached) {
     // deno-lint-ignore no-explicit-any
     const rt = (globalThis as any).EdgeRuntime;
@@ -169,15 +189,16 @@ async function placeNews(
 }
 
 async function refreshPlaceNews(
-  db: any, areaKey: string, place: string, state: string, withNewsData: boolean, apiKey: string | undefined, stale: Article[],
+  db: any, areaKey: string, place: string, state: string, withExtra: boolean, apiKey: string | undefined, stale: Article[],
 ): Promise<Article[]> {
   // Claim the refresh so parallel visits don't search the same place at once.
   await db.from("local_news_cache").upsert({ area_key: areaKey, city: place, state, articles: stale, fetched_at: new Date().toISOString() });
-  const [nd, gn] = await Promise.all([
-    withNewsData && apiKey ? newsDataNews(apiKey, place, state).catch(() => []) : Promise.resolve([]),
+  const [gd, cu, gn] = await Promise.all([
+    withExtra ? gdeltNews(place, state).catch(() => []) : Promise.resolve([]),
+    withExtra && apiKey ? currentsNews(apiKey, place, state).catch(() => []) : Promise.resolve([]),
     googleNews(place, state).catch(() => []),
   ]);
-  const found = [...nd, ...gn].map((a) => ({ ...a, place }));
+  const found = [...gn, ...gd, ...cu].map((a) => ({ ...a, place }));
   const articles = found.length ? found : stale;
   await db.from("local_news_cache").upsert({
     area_key: areaKey, city: place, state, articles, fetched_at: new Date().toISOString(),
@@ -329,7 +350,7 @@ Deno.serve(async (req) => {
       .slice(0, 5);
   }
 
-  const apiKey = Deno.env.get("NEWSDATA_API_KEY");
+  const apiKey = Deno.env.get("CURRENTS_API_KEY");
   const labels = [place.city, ...nearby.map((n) => n.label)];
   const lists = await Promise.all([
     placeNews(db, place.city, place.state, true, apiKey),
