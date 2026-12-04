@@ -438,6 +438,7 @@
     $('who').textContent = state.user ? state.user.email : '';
     if (!p.zip) {
       $('place').textContent = 'Add your ZIP code to see what’s happening nearby.';
+      exploreButtons(null);
       setStreetZip('');
       return Promise.resolve();
     }
@@ -450,6 +451,7 @@
       zipSpan.textContent = place ? '(' + p.zip + ')' : '';
       $('place').append('Your neighborhood: ', strong, ' ', zipSpan);
       state.townName = place ? titleCase(place.city) : '';
+      exploreButtons(place);
       invitePrompt();
       renderAbout(place);
     });
@@ -607,29 +609,34 @@
       .then(function (r) { return r.data; }).catch(function () { return null; });
   }
 
-  // "Hidden gems near <town>": museums, landmarks, history and outdoor spots nearby (Wikipedia), in a pop-up.
-  function gemsButton(place, city) {
-    var old = $('gems-btn'); if (old) old.remove();
-    if (!window.LCGems || !place) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'gems-btn'; b.className = 'gems-btn';
-    b.innerHTML = '<span aria-hidden="true">✨</span> ';
-    b.appendChild(document.createTextNode('Top 6 & hidden gems near ' + city));
-    b.addEventListener('click', function () {
-      b.disabled = true;
-      centroid(place.zcta).then(function (c) {
-        b.disabled = false;
-        if (!c) return;
-        var lat = +c.lat, lon = +c.lon;
-        LCGems.open({ city: city, state: place.state, lat: lat, lon: lon, key: place.zcta,
-          top: function (kind) {
-            return db.functions.invoke('top-spots', { body: { kind: kind, city: city, state: place.state, lat: lat, lon: lon } })
-              .then(function (r) { if (r.error) throw r.error; return r.data; });
-          } });
-      });
-    });
-    var foot = document.querySelector('.about-foot');
-    foot.insertBefore(b, foot.firstChild);
+  // Three buttons above the news, top stories and open houses: Top six things to do, Places to eat,
+  // Quirky culture. Each opens its own guide (Google ratings through top-spots; Wikipedia for culture).
+  var explorePlace = null;
+  function exploreButtons(place) {
+    var row = $('explore'); if (!row) return;
+    explorePlace = place && window.LCGems ? place : null;
+    row.hidden = !explorePlace;
+    if (!explorePlace) return;
+    var city = titleCase(place.city);
+    row.querySelector('.explore-see .explore-sub').textContent = 'Best rated near ' + city;
+    row.querySelector('.explore-eat .explore-sub').textContent = 'Top six tables near ' + city;
+    row.querySelector('.explore-quirky .explore-sub').textContent = 'Hidden gems & history';
   }
+  if ($('explore')) $('explore').addEventListener('click', function (e) {
+    var b = e.target.closest('.explore-btn'); if (!b || !explorePlace) return;
+    var place = explorePlace, city = titleCase(place.city), kind = b.dataset.kind;
+    b.classList.add('is-busy');
+    centroid(place.zcta).then(function (c) {
+      b.classList.remove('is-busy');
+      if (!c) return;
+      var lat = +c.lat, lon = +c.lon;
+      LCGems.open(kind, { city: city, state: place.state, lat: lat, lon: lon, key: place.zcta,
+        top: function (k) {
+          return db.functions.invoke('top-spots', { body: { kind: k, city: city, state: place.state, lat: lat, lon: lon } })
+            .then(function (r) { if (r.error) throw r.error; return r.data; });
+        } });
+    });
+  });
 
   // The city text fills the card: it wraps beside and under the photo, and is
   // cut at the last whole word that fits above the links row.
@@ -699,7 +706,6 @@
       $('about-wiki-credit').href = wikiUrl;
       $('about-text-credit').hidden = false;
       var links = $('about-links'); links.innerHTML = '';
-      gemsButton(place, city);
       links.appendChild(link(wikiUrl, 'More on Wikipedia'));
       return Promise.all([bestCityPhoto(pg, city), officialSite(pg.pageprops && pg.pageprops.wikibase_item)]).then(function (res) {
         if (token !== aboutToken) return;
