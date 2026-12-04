@@ -108,7 +108,8 @@
   var LOOK = {
     see: { title: 'Top six things to do', kicker: 'Best rated near', cls: 'see', emoji: '🧭' },
     eat: { title: 'Places to eat', kicker: 'Top six tables near', cls: 'eat', emoji: '🍽️' },
-    quirky: { title: 'Quirky culture', kicker: 'Hidden gems & history near', cls: 'quirky', emoji: '🎭' }
+    quirky: { title: 'Quirky culture', kicker: 'Hidden gems & history near', cls: 'quirky', emoji: '🎭' },
+    all: { title: 'Top 6 & hidden gems', kicker: 'Your guide to', cls: 'all', emoji: '✨' }
   };
   // An emoji for the kind of place Google reports ("State Park", "Pizza Restaurant", "Zoo"...).
   var TYPE_EMOJI = [
@@ -192,6 +193,77 @@
     return a;
   }
 
+  // The Google top six for one kind, cached for the visit.
+  function topSix(kind, opts) {
+    var ck = 'lc-top:' + (opts.key || '') + ':' + kind, cached = null;
+    try { cached = JSON.parse(sessionStorage.getItem(ck) || 'null'); } catch (e) { cached = null; }
+    return (cached ? Promise.resolve(cached) : opts.top ? opts.top(kind) : Promise.resolve({ ready: false })).then(function (res) {
+      if (res && res.ready && res.places && res.places.length) { try { sessionStorage.setItem(ck, JSON.stringify(res)); } catch (e) { /* storage off */ } }
+      return res;
+    });
+  }
+  function gemSections(body, groups) {
+    var order = { culture: 0, history: 1, outdoors: 2 }, names = { culture: 'Quirky culture', history: 'Hidden history', outdoors: 'Off the beaten path' };
+    groups.slice().sort(function (a, b) { return order[a.id] - order[b.id]; }).forEach(function (g) {
+      var sec = el('section', 'lcx-sec');
+      sec.appendChild(el('h3', 'lcx-sec-title', g.icon + ' ' + names[g.id]));
+      var grid = el('div', 'lcx-grid lcx-grid-gems');
+      g.items.forEach(function (it, i) { grid.appendChild(gemCard(i, it, g.icon)); });
+      sec.appendChild(grid);
+      body.appendChild(sec);
+    });
+  }
+
+  // The combined guide (from the About card): Top 6 with tabs, then the hidden gems.
+  function openAll(opts, body, foot) {
+    var top = el('section', 'lcx-sec lcx-top');
+    var head = el('div', 'lcx-top-head');
+    head.appendChild(el('h3', 'lcx-sec-title', '🏆 Top 6'));
+    var tabs = el('div', 'lcx-tabs'); tabs.setAttribute('role', 'tablist');
+    var grid = el('div', 'lcx-grid'), note = el('p', 'lcx-note');
+    function show(kind) {
+      [].forEach.call(tabs.children, function (b) { var on = b.dataset.kind === kind; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+      top.className = 'lcx-sec lcx-top lcx-top-' + kind;
+      grid.className = 'lcx-grid'; grid.innerHTML = ''; note.innerHTML = '';
+      for (var i = 0; i < 6; i++) grid.appendChild(el('div', 'lcx-card lcx-skel'));
+      topSix(kind, opts).then(function (res) {
+        grid.innerHTML = '';
+        if (res && res.ready && res.places && res.places.length) {
+          res.places.forEach(function (p, i) { grid.appendChild(rankCard(i, p, kind)); });
+          note.innerHTML = 'Ranked by rating and number of reviews on <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a>.';
+          return;
+        }
+        if (kind === 'eat') { grid.appendChild(el('p', 'lcx-msg', 'Restaurant picks aren’t available right now.')); return; }
+        return find(opts).then(function (groups) {
+          var picks = [];
+          for (var j = 0; picks.length < 6 && j < 6; j++) groups.forEach(function (g) { if (g.items[j] && picks.length < 6) picks.push([g.items[j], g.icon]); });
+          grid.className = 'lcx-grid lcx-grid-gems';
+          picks.forEach(function (x, k) { grid.appendChild(gemCard(k, x[0], x[1])); });
+          note.textContent = 'From Wikipedia.';
+        });
+      }).catch(function () { grid.innerHTML = ''; grid.appendChild(el('p', 'lcx-msg', 'Couldn’t load the top 6 right now.')); });
+    }
+    [['see', '🧭 Things to do'], ['eat', '🍽️ Places to eat']].forEach(function (k) {
+      var b = el('button', 'lcx-tab', k[1]); b.type = 'button'; b.dataset.kind = k[0]; b.setAttribute('role', 'tab');
+      b.addEventListener('click', function () { show(k[0]); });
+      tabs.appendChild(b);
+    });
+    head.appendChild(tabs);
+    top.append(head, grid, note);
+    body.innerHTML = '';
+    body.appendChild(top);
+    show('see');
+    var gems = el('div', 'lcx-gems');
+    gems.appendChild(el('h3', 'lcx-big', 'Hidden gems'));
+    gems.appendChild(el('p', 'lcx-lede', 'Museums, history and outdoor spots within about 6 miles.'));
+    body.appendChild(gems);
+    find(opts).then(function (groups) {
+      if (!groups.length) { gems.appendChild(el('p', 'lcx-msg', 'No hidden gems found nearby yet.')); return; }
+      gemSections(gems, groups);
+    }, function () { gems.appendChild(el('p', 'lcx-msg', 'Couldn’t load hidden gems right now.')); });
+    foot.innerHTML = 'Top 6 from <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a> ratings. Hidden gems from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (text CC BY-SA 4.0). Check hours before you go.';
+  }
+
   function open(kind, opts) {
     var look = LOOK[kind] || LOOK.see;
     var d = dialog(), body = d.querySelector('.lcx-body'), foot = d.querySelector('.lcx-foot');
@@ -204,6 +276,7 @@
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     body.scrollTop = 0;
 
+    if (kind === 'all') { openAll(opts, body, foot); return; }
     if (kind === 'quirky') {
       find(opts).then(function (groups) {
         body.innerHTML = '';

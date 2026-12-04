@@ -622,9 +622,19 @@
     row.querySelector('.explore-eat .explore-sub').textContent = 'Top six tables near ' + city;
     row.querySelector('.explore-quirky .explore-sub').textContent = 'Hidden gems & history';
   }
-  if ($('explore')) $('explore').addEventListener('click', function (e) {
-    var b = e.target.closest('.explore-btn'); if (!b || !explorePlace) return;
-    var place = explorePlace, city = titleCase(place.city), kind = b.dataset.kind;
+  // The same guides, all in one, from a button in the About card.
+  function aboutGuideButton(place, city) {
+    var old = $('gems-btn'); if (old) old.remove();
+    if (!window.LCGems || !place) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'gems-btn'; b.className = 'gems-btn';
+    b.innerHTML = '<span class="gems-btn-ico" aria-hidden="true">✨</span><span class="gems-btn-txt"><strong></strong><small>Things to do · Places to eat · Hidden gems</small></span><span class="gems-btn-arrow" aria-hidden="true">→</span>';
+    b.querySelector('strong').textContent = 'Top 6 & hidden gems near ' + city;
+    b.addEventListener('click', function () { openGuide('all', place, b); });
+    var foot = document.querySelector('.about-foot');
+    foot.insertBefore(b, foot.firstChild);
+  }
+  function openGuide(kind, place, b) {
+    var city = titleCase(place.city);
     b.classList.add('is-busy');
     centroid(place.zcta).then(function (c) {
       b.classList.remove('is-busy');
@@ -636,6 +646,10 @@
             .then(function (r) { if (r.error) throw r.error; return r.data; });
         } });
     });
+  }
+  if ($('explore')) $('explore').addEventListener('click', function (e) {
+    var b = e.target.closest('.explore-btn'); if (!b || !explorePlace) return;
+    openGuide(b.dataset.kind, explorePlace, b);
   });
 
   // The city text fills the card: it wraps beside and under the photo, and is
@@ -706,6 +720,7 @@
       $('about-wiki-credit').href = wikiUrl;
       $('about-text-credit').hidden = false;
       var links = $('about-links'); links.innerHTML = '';
+      aboutGuideButton(place, city);
       links.appendChild(link(wikiUrl, 'More on Wikipedia'));
       return Promise.all([bestCityPhoto(pg, city), officialSite(pg.pageprops && pg.pageprops.wikibase_item)]).then(function (res) {
         if (token !== aboutToken) return;
