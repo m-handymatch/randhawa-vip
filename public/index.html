@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261203s">
+  <link rel="stylesheet" href="assets/style.css?v=20261203t">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261203e">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -86,11 +86,97 @@
 
 <main id="main">
 
+  <!-- Signed out, first visit: what LocalConnect is, then Join / Sign in -->
+  <section id="landing" class="lp" hidden>
+    <div class="lp-hero">
+      <div class="wrap lp-hero-grid">
+        <div class="lp-hero-copy">
+          <p class="lp-kicker">Free for neighbors · made for your ZIP code</p>
+          <h1>Everything local, <span class="hl">in one calm place.</span></h1>
+          <p class="lp-lead">News, events, garage sales, the best places to eat, homes for sale and your neighbors, for your town and the towns around it.</p>
+          <div class="lp-ctas">
+            <button type="button" class="btn lp-join" data-show="signup">Join free</button>
+            <button type="button" class="btn lp-signin" data-show="signin">Sign in</button>
+          </div>
+          <p class="lp-note">Takes a minute: first name, ZIP code, email and a password.</p>
+        </div>
+        <div class="lp-preview" aria-hidden="true">
+          <div class="lp-pv lp-pv-news"><span>📰</span><div><b>Local news</b><i>Headlines from your town and 5 nearby</i></div></div>
+          <div class="lp-pv lp-pv-top"><span>🧭</span><div><b>Top six things to do</b><i>★ 4.8 State park · 2.8 mi</i></div></div>
+          <div class="lp-pv lp-pv-meet"><span>💬</span><div><b>Meetups</b><i>Evening out · Fri 7 PM · 4 going</i></div></div>
+          <div class="lp-pv lp-pv-sale"><span>🏷️</span><div><b>Garage sales</b><i>3 this weekend near you</i></div></div>
+          <div class="lp-pv lp-pv-home"><span>🏡</span><div><b>Homes for sale</b><i>Median price and what’s new</i></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lp-band">
+      <div class="wrap">
+        <h2 class="lp-h2">What you get</h2>
+        <p class="lp-sub">One page for your neighborhood, set up from your ZIP code.</p>
+        <ul class="lp-grid">
+          <li><span class="lp-ico">📰</span><b>Local news</b><span>Headlines from your town and up to five nearby towns, without the clutter.</span></li>
+          <li><span class="lp-ico">🎉</span><b>Events &amp; markets</b><span>Farmers markets, shows and community happenings coming up near you.</span></li>
+          <li><span class="lp-ico">🏷️</span><b>Garage &amp; estate sales</b><span>Sales this weekend around you, and post your own for free.</span></li>
+          <li><span class="lp-ico">🍽️</span><b>Top six to do &amp; eat</b><span>The best-rated places to go and to eat near you, plus quirky hidden gems.</span></li>
+          <li><span class="lp-ico">💬</span><b>Meetups</b><span>Plan an evening out, golf or dinner: invite friends, vote on where and when, and chat.</span></li>
+          <li><span class="lp-ico">🏡</span><b>Homes &amp; market</b><span>Homes for sale, open houses and how prices are moving in your towns.</span></li>
+          <li><span class="lp-ico">🌤️</span><b>Weather &amp; alerts</b><span>Today’s forecast, air quality and weather alerts for your ZIP code.</span></li>
+          <li><span class="lp-ico">📬</span><b>Weekly email</b><span>Saturday morning: events, sales, homes and headlines in one short email.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="lp-pro">
+      <div class="wrap lp-pro-grid">
+        <div>
+          <p class="lp-kicker">For local pros &amp; small businesses</p>
+          <h2 class="lp-h2">Your own free web page</h2>
+          <p class="lp-sub">Get <b>yourname.localconnect.site</b>: a page for you, your home-services work, real estate or local business, ready in minutes.</p>
+          <ul class="lp-checks">
+            <li>Templates for plumbers, electricians, gardeners, agents and more</li>
+            <li>Photos, videos, reviews, a contact form and live chat</li>
+            <li>Email the customers who contacted you</li>
+            <li>See who visited and tapped Call or Request a quote</li>
+          </ul>
+          <button type="button" class="btn lp-join" data-show="signup">Get my free page</button>
+        </div>
+        <div class="lp-page-mock" aria-hidden="true">
+          <div class="lp-pm-bar"><span></span><span></span><span></span><em>yourname.localconnect.site</em></div>
+          <div class="lp-pm-hero"><i class="lp-pm-av">MS</i><div><b>Mike Smith</b><small>Plumber · Afton, MN</small><span class="lp-pm-btns"><u>Call</u><u>Request a quote</u></span></div></div>
+          <div class="lp-pm-cards"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lp-band lp-steps-band">
+      <div class="wrap">
+        <h2 class="lp-h2">How it works</h2>
+        <ol class="lp-steps">
+          <li><b>Enter your ZIP code</b><span>We find your town and the towns around it.</span></li>
+          <li><b>Pick nearby towns</b><span>Choose up to five for news, events and sales.</span></li>
+          <li><b>Your page fills in</b><span>Come back any time, or get it all in Saturday’s email.</span></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="lp-final">
+      <div class="wrap">
+        <h2>Ready to meet your neighborhood?</h2>
+        <div class="lp-ctas">
+          <button type="button" class="btn lp-join" data-show="signup">Join free</button>
+          <button type="button" class="btn lp-signin lp-signin-light" data-show="signin">I already have an account</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Signed out -->
   <section id="welcome" hidden>
     <div class="welcome">
       <div class="wrap welcome-grid">
         <div class="welcome-copy">
+          <button type="button" class="lp-back" id="lp-back">← What is LocalConnect?</button>
           <h1>Hello, <span class="hl">neighbor.</span></h1>
           <p class="lead">Your city's news, events, weather and neighbors, together on one calm page.</p>
           <ul class="welcome-chips" aria-label="Highlights">
@@ -917,7 +1003,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/gems.js?v=5"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261203o"></script>
+<script src="assets/app.js?v=20261203p"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>

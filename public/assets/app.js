@@ -136,10 +136,24 @@
     });
   }
 
+  // ---------- Landing page (first visit) or the sign-in screen ----------
+  // First-time visitors see what LocalConnect offers; Join / Sign in opens the sign-in screen.
+  // Anyone who has signed in on this device before goes straight to sign in.
+  var authMode = false;
+  try { authMode = localStorage.getItem('lc-returning') === '1'; } catch (e) { authMode = false; }
+  function signedOutView() {
+    if (state.user) return;
+    show($('landing'), !authMode);
+    show($('welcome'), authMode);
+    document.body.classList.toggle('on-landing', !authMode);
+  }
+  if ($('lp-back')) $('lp-back').addEventListener('click', function () { authMode = false; signedOutView(); window.scrollTo(0, 0); });
+
   // ---------- Sign up / sign in ----------
   document.querySelectorAll('[data-show]').forEach(function (b) {
     b.addEventListener('click', function () {
       var which = b.getAttribute('data-show');
+      if (!authMode && !state.user) { authMode = true; signedOutView(); window.scrollTo(0, 0); }
       show($('signup-panel'), which === 'signup');
       show($('signin-panel'), which === 'signin');
       show($('forgot-panel'), which === 'forgot');
@@ -2260,6 +2274,7 @@
     $('booting').hidden = true;
     state.user = session ? session.user : null;
     show($('welcome'), !state.user);
+    if (!state.user) signedOutView(); else { show($('landing'), false); document.body.classList.remove('on-landing'); try { localStorage.setItem('lc-returning', '1'); } catch (e) { /* storage off */ } }
     show($('dashboard'), !!state.user);
     show($('who'), !!state.user);
     show($('signout'), !!state.user);
