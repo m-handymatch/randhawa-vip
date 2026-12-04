@@ -664,7 +664,8 @@
     // Fits when the text ends above the bottom of the space (the photo may be taller).
     var fits = function () { return el.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1; };
     el.textContent = aboutFull;
-    if (fits()) return;
+    // The description scrolls inside its space, so the whole text stays readable.
+    return;
     var words = aboutFull.split(' '), lo = 0, hi = words.length;
     while (lo < hi) {
       var mid = Math.ceil((lo + hi) / 2);

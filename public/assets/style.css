@@ -2394,3 +2394,14 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .about-links:has(.gems-btn) { align-items: center; }
 /* The "Get your free web page" wrapper takes no space when its card is hidden (keeps the gap above the buttons even). */
 .getpage-wrap:has(> .getpage[hidden]) { display: none; }
+
+/* About card: the town description scrolls inside its space (nothing is cut off). */
+.about-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C5D3CA transparent; padding-right: 6px; }
+.about-body::-webkit-scrollbar { width: 6px; }
+.about-body::-webkit-scrollbar-thumb { background: #C5D3CA; border-radius: 6px; }
+.about-body h2 { position: sticky; top: 0; background: #fff; z-index: 1; }
+@media (max-width: 900px) {
+  .about-body { max-height: 11em; }
+  .about-text #about-extract { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+}
+.about-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); padding-bottom: 10px; }
