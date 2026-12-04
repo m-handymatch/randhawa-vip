@@ -688,7 +688,9 @@
     $('lcp-close').addEventListener('click', function () { dlg.close(); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener('close', stopView);
-    document.addEventListener('rv:signed-out', function () { fab.hidden = true; if (dlg.open) dlg.close(); });
+    document.addEventListener('rv:signed-out', function () { fab.hidden = true; if ($('top-plans')) $('top-plans').hidden = true; if (dlg.open) dlg.close(); });
+    // The same panel from the header button (phones and tablets).
+    if ($('plans-open')) $('plans-open').addEventListener('click', function () { fab.click(); });
   })();
 
   // The city text fills the card: it wraps beside and under the photo, and is
@@ -2267,6 +2269,7 @@
     show($('top-settings'), !!state.user);
     document.body.classList.toggle('signed-in', !!state.user);
     if ($('lcp-fab')) $('lcp-fab').hidden = !state.user;
+    if ($('top-plans')) $('top-plans').hidden = !state.user;
     if (!state.user) { state.profile = null; setStreetZip(''); document.dispatchEvent(new CustomEvent('rv:signed-out')); return; }
     loadProfile().then(renderPlace).then(function () { loadNews(); loadEvents(); loadNearbyOptions(); });
   }

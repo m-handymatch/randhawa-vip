@@ -2413,3 +2413,7 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .panel-top .panel-head h2 { min-width: 0; white-space: nowrap; }
 .top-seg { flex: none; }
 .top-seg .seg-btn { padding: 5px 10px; }
+
+/* Header "Plans" button: phones and tablets only (computers use the corner button). */
+@media (min-width: 980px) { #top-plans, .signed-in #top-plans { display: none !important; } }
+#top-plans .btn { gap: 4px; }
