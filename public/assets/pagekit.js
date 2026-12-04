@@ -541,12 +541,18 @@
         if (!media.length) { w.classList.add('pg-media-empty'); return placeholder(w, 'Add short videos and pictures here.', { preview: opts.preview || opts.owner }); }
         list = el('ul', 'pg-media');
         media.forEach(function (m, i) {
-          var li = el('li'), src = opts.photoUrl(m.path);
+          var li = el('li', 'pg-media-item'), src = opts.photoUrl(m.path), cap = String(m.caption || '').trim();
+          li.dataset.path = m.path;
+          var frame = el('div', 'pg-media-frame');
           if (m.kind === 'video') {
-            var v = el('video'); v.src = src; v.controls = true; v.preload = 'metadata'; v.playsInline = true; li.appendChild(v);
+            var v = el('video'); v.src = src; v.controls = true; v.preload = 'metadata'; v.playsInline = true;
+            if (cap) v.setAttribute('aria-label', cap);
+            frame.appendChild(v);
           } else {
-            var im = el('img'); im.src = src; im.alt = m.caption || ''; im.loading = 'lazy'; li.appendChild(im);
+            var im = el('img'); im.src = src; im.alt = cap; im.loading = 'lazy'; frame.appendChild(im);
           }
+          li.appendChild(frame);
+          if (cap) li.appendChild(el('p', 'pg-media-cap', cap));
           list.appendChild(li);
         });
         w.appendChild(list);

@@ -49,7 +49,7 @@
     shareButton();
     alignSoon();
     if (!EDIT) ownerBar();
-    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); custSpot(); activityPanel(); }
+    if (EDIT) { editPencils(); bioEditor(); mediaSpots(); mediaCaptions(); custSpot(); activityPanel(); }
   }
 
   // Weather, town and markets sections can show another ZIP code than the member's own.
@@ -198,6 +198,55 @@
       sec.append(inp, b);
     });
   }
+  // In My Page: under each video or picture, a caption box (saved as you type) and Remove.
+  var capTimers = {}, capDrafts = {};
+  function mediaCaptions() {
+    [].slice.call(document.querySelectorAll('.pg-sec-media .pg-media-item')).forEach(function (li) {
+      if (li.querySelector('.pg-media-ed')) return;
+      var sec = li.closest('[data-sec]'), id = sec && sec.dataset.sec, path = li.dataset.path;
+      if (!id || !path) return;
+      var shown = li.querySelector('.pg-media-cap'), saved = shown ? shown.textContent : '';
+      if (shown) shown.remove();
+      var ed = el('div', 'pg-media-ed');
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.className = 'pg-media-cap-in'; inp.maxLength = 120; inp.dataset.novoice = '1';
+      inp.placeholder = 'Add a short caption…'; inp.setAttribute('aria-label', 'Caption');
+      inp.value = capDrafts[path] != null ? capDrafts[path] : saved;
+      var row = el('div', 'pg-media-ed-row');
+      var st = el('span', 'pg-media-st'); st.setAttribute('aria-live', 'polite');
+      var rm = el('button', 'pg-media-rm', '× Remove'); rm.type = 'button'; rm.title = 'Remove from your page';
+      function send() {
+        clearTimeout(capTimers[path]); capTimers[path] = null;
+        st.textContent = 'Saving…';
+        window.parent.postMessage({ type: 'pb-media-caption', id: id, path: path, caption: inp.value.trim().slice(0, 120) }, location.origin);
+      }
+      inp.addEventListener('input', function () {
+        capDrafts[path] = inp.value; st.textContent = '';
+        clearTimeout(capTimers[path]); capTimers[path] = setTimeout(send, 900);
+      });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); inp.blur(); } });
+      inp.addEventListener('blur', function () { if (capTimers[path]) send(); });
+      // Two taps to remove, so a stray tap doesn't delete a video.
+      var armed = null;
+      rm.addEventListener('click', function () {
+        if (!armed) {
+          rm.textContent = 'Tap again to remove'; rm.classList.add('is-armed');
+          armed = setTimeout(function () { armed = null; rm.textContent = '× Remove'; rm.classList.remove('is-armed'); }, 3000);
+          return;
+        }
+        clearTimeout(armed); rm.disabled = true; rm.textContent = 'Removing…';
+        window.parent.postMessage({ type: 'pb-media-remove', id: id, path: path }, location.origin);
+      });
+      row.append(st, rm); ed.append(inp, row); li.appendChild(ed);
+    });
+  }
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'pb-media-saved') return;
+    if (e.data.ok) delete capDrafts[e.data.path];
+    var li = [].slice.call(document.querySelectorAll('.pg-media-item')).filter(function (x) { return x.dataset.path === e.data.path; })[0];
+    var st = li && li.querySelector('.pg-media-st');
+    if (st) { st.textContent = e.data.ok ? 'Saved ✓' : 'Couldn’t save'; st.classList.toggle('bad', !e.data.ok); }
+  });
   // In My Page, the About me text is edited right on the page (type or 🎤 speak).
   // Saving updates the public page and the Short bio in My details.
   var bioDraft = null, bioMsg = null;

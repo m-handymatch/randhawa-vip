@@ -267,6 +267,8 @@
     if (e.data.type === 'pb-move' && draft) moveSection(e.data.id, e.data.target, !!e.data.after, e.data.col);
     if (e.data.type === 'pb-step' && draft) stepSection(e.data.id, e.data.dir);
     if (e.data.type === 'pb-media-files' && draft) addMedia(e.data.id, e.data.files);
+    if (e.data.type === 'pb-media-caption' && draft) mediaCaption(e.data.id, String(e.data.path || ''), String(e.data.caption || '').slice(0, 120));
+    if (e.data.type === 'pb-media-remove' && draft) mediaRemove(e.data.id, String(e.data.path || ''));
     if (e.data.type === 'pb-phone' && draft) savePhoneShown(!!e.data.show);
     if (e.data.type === 'pb-bio' && draft) saveBio(String(e.data.text || '').slice(0, 280));
     if (e.data.type === 'pb-pic' && draft) openPicture();
@@ -904,6 +906,41 @@
       hint(errs.length ? (got.length ? 'Added ' + got.length + '. ' : '') + errs.join('; ') + '.' : 'Added ' + got.length + ' to ' + (s.title || 'Videos & pictures') + '.', errs.length ? 'bad' : 'ok');
     });
   }
+  // Captions and removal from the page itself: the draft changes and the saved page is updated at once.
+  function saveMediaNow(sectionId, fn) {
+    if (isNew) return Promise.resolve();
+    return db.from('member_sites').select('design').eq('slug', site.slug).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      var d = r.data && r.data.design && Array.isArray(r.data.design.sections) ? r.data.design : null;
+      var t = d && d.sections.filter(function (x) { return x.id === sectionId; })[0];
+      if (!t) return;
+      t.items = fn(t.items || []);
+      return db.from('member_sites').update({ design: d }).eq('slug', site.slug).then(function (u) { if (u.error) throw u.error; });
+    });
+  }
+  function frameSay(msg) { var f = $('pb-frame'); if (f && f.contentWindow) f.contentWindow.postMessage(msg, location.origin); }
+  function mediaCaption(sectionId, path, caption) {
+    var s = draft.design.sections.filter(function (x) { return x.id === sectionId; })[0];
+    var item = s && (s.items || []).filter(function (m) { return m.path === path; })[0];
+    if (!item) return;
+    if (caption) item.caption = caption; else delete item.caption;
+    saveMediaNow(sectionId, function (items) {
+      items.forEach(function (m) { if (m.path === path) { if (caption) m.caption = caption; else delete m.caption; } });
+      return items;
+    }).then(function () { frameSay({ type: 'pb-media-saved', path: path, ok: true }); },
+      function () { frameSay({ type: 'pb-media-saved', path: path, ok: false }); });
+  }
+  function mediaRemove(sectionId, path) {
+    var s = draft.design.sections.filter(function (x) { return x.id === sectionId; })[0];
+    if (!s || !(s.items || []).some(function (m) { return m.path === path; })) return;
+    s.items = s.items.filter(function (m) { return m.path !== path; });
+    push({ now: true });
+    saveMediaNow(sectionId, function (items) { return items.filter(function (m) { return m.path !== path; }); })
+      .then(function () {
+        db.storage.from('member-photos').remove([path]).then(function () {}, function () {});
+        hint('Removed from your page.', 'ok');
+      }, function () { hint('Couldn’t remove that. Try again.', 'bad'); });
+  }
   function mediaEditor(s) {
     var wrap = el('div', 'pb-media-ed');
     var inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.accept = 'video/*,image/*'; inp.hidden = true;
@@ -913,7 +950,7 @@
     wrap.append(inp, b);
     var ul = el('ul', 'pb-media-list');
     (s.items || []).forEach(function (m, i) {
-      var li = el('li'), lab = el('span', null, (m.kind === 'video' ? '🎬 Video ' : '🖼️ Picture ') + (i + 1));
+      var li = el('li'), lab = el('span', null, (m.kind === 'video' ? '🎬 Video ' : '🖼️ Picture ') + (i + 1) + (m.caption ? ': ' + m.caption : ''));
       var x = el('button', 'pb-link pb-danger', 'Remove'); x.type = 'button';
       x.addEventListener('click', function () {
         s.items.splice(i, 1); db.storage.from('member-photos').remove([m.path]).then(function () {}, function () {});
