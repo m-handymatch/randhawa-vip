@@ -195,3 +195,6 @@ h4 { margin: 0 0 8px; }
 .lcp-promo, .lcp-promo * { box-sizing: border-box; }
 .lcp-more-people { cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--lcp-blue); padding: 6px 12px; }
 .lcp-faces { max-height: 260px; overflow-y: auto; }
+/* Phones: keep the corner button clear of the iPhone home bar and Safari's bottom toolbar */
+.lcp-fab { bottom: calc(20px + env(safe-area-inset-bottom, 0px)); right: calc(20px + env(safe-area-inset-right, 0px)); }
+@media (max-width: 640px) { .lcp-fab { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); } }
