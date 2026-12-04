@@ -6,14 +6,14 @@
   var CACHE_DAYS = 7;
 
   // Description and title words decide the group; places that are just towns, schools or roads are left out.
-  var SKIP = /\b(city|town|village|borough|township|census[- ]designated|unincorporated|community|neighbou?rhood|suburb|county|district|school|college|university|high school|elementary|middle school|highway|interstate|road|street|avenue|boulevard|interchange|freeway|route|railway station|train station|bus station|radio station|television station|tv station|company|corporation|hospital|medical center|shopping (mall|center)|apartment|office building|power station|substation|water tower|sewage|prison|jail|police|fire station|post office|cell tower|airport|airfield|census|zip code|election|stadium seat)\b/i;
+  var SKIP = /\b(city|town|village|borough|township|census[- ]designated|unincorporated|community|neighbou?rhood|suburb|county|district|school|college|university|high school|elementary|middle school|highway|interstate|road|street|avenue|boulevard|interchange|freeway|route|railway station|rail station|train station|bus station|publisher|foundation|nonprofit organization|charity|software|website|church congregation|census tract|radio station|television station|tv station|company|corporation|hospital|medical center|shopping (mall|center)|apartment|office building|power station|substation|water tower|sewage|prison|jail|police|fire station|post office|cell tower|airport|airfield|census|zip code|election|stadium seat)\b/i;
   var GROUPS = [
     { id: 'culture', title: 'Quirky culture', icon: '🎭',
-      re: /\b(museum|gallery|art|arts|theat(er|re)|opera|music|venue|library|zoo|aquarium|observatory|planetarium|winery|vineyard|brewery|distillery|institute|cultural|festival|studio|amusement|carousel|statue|sculpture|mural|tower|lighthouse|bridge)\b/i },
+      re: /\b(museum|gallery|art|arts|meteorite|rotating|wind turbine|film studio|movie ranch|parapsycholog\w*|theat(er|re)|opera|music|venue|library|zoo|aquarium|observatory|planetarium|winery|vineyard|brewery|distillery|institute|cultural|festival|studio|amusement|carousel|statue|sculpture|mural|tower|lighthouse|bridge)\b/i },
     { id: 'history', title: 'Hidden history', icon: '🏛️',
-      re: /\b(historic|history|historical|national register|nrhp|landmark|house|mansion|homestead|ranch|farm|mill|barn|cemetery|graveyard|monument|memorial|fort|mission|battle|archaeolog\w*|ruins?|site|depot|church|chapel|temple|synagogue|inn|tavern|hotel|schoolhouse|log cabin|built in \d{4}|\d{4}s?)\b/i },
+      re: /\b(historic|history|historical|land grant|rancho|former settlement|former|defunct|military base|air force|naval|army|shipwreck|rail accident|disaster|national register|nrhp|landmark|house|mansion|homestead|ranch|farm|mill|barn|cemetery|graveyard|monument|memorial|fort|mission|battle|archaeolog\w*|ruins?|site|depot|church|chapel|temple|synagogue|inn|tavern|hotel|schoolhouse|log cabin|built in \d{4}|\d{4}s?)\b/i },
     { id: 'outdoors', title: 'Outdoors', icon: '🌲',
-      re: /\b(park|preserve|reserve|trail|lake|river|creek|beach|bay|falls|waterfall|mountain|peak|hill|bluff|valley|canyon|forest|woods|garden|arboretum|wildlife|refuge|marsh|wetland|island|state park|open space|campground|ski|golf)\b/i }
+      re: /\b(park|preserve|reserve|trail|lake|river|creek|beach|bay|falls|waterfall|mountain|peak|hill|bluff|valley|canyon|forest|woods|garden|arboretum|wildlife|refuge|marsh|wetlands?|ridge|nature reserve|open space preserve|island|state park|open space|campground|ski|golf)\b/i }
   ];
 
   function qs(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
@@ -27,7 +27,12 @@
   // One or two whole sentences, at most ~240 characters.
   function blurb(text) {
     text = String(text || '').replace(/\s*\([^()]*\)/g, '').replace(/\s+/g, ' ').trim();
-    var parts = text.match(/[^.!?]+[.!?]+["')\]]?/g) || [text];
+    var raw = text.match(/[^.!?]+[.!?]+["')\]]?/g) || [text], parts = [];
+    // Keep "Paul N. Smith", "St. Vincent", "U.S. Army" together.
+    raw.forEach(function (bit) {
+      if (parts.length && /(?:\b[A-Z]|\b(?:St|Mt|Ft|Dr|Jr|Sr|Inc|Co|Corp|Mr|Mrs|Ms|No|vs|U\.S|D\.C))\.$/.test(parts[parts.length - 1].trim())) parts[parts.length - 1] += bit;
+      else parts.push(bit);
+    });
     var out = '';
     for (var i = 0; i < parts.length; i++) {
       var next = (out + ' ' + parts[i].trim()).trim();
@@ -38,8 +43,11 @@
     return out.length > 260 ? out.slice(0, 257).replace(/\s+\S*$/, '') + '…' : out;
   }
 
+  // Parks, preserves and landmarks come before the many creeks, rivers and tiny islands near most towns.
+  function rank(p) { return p.dist + (/\b(river|creek|stream|island|slough|channel)\b/i.test(p.description || '') ? 4 : 0); }
+
   function find(opts) {
-    var key = 'lc-gems:' + (opts.key || opts.lat.toFixed(2) + ',' + opts.lon.toFixed(2));
+    var key = 'lc-gems2:' + (opts.key || opts.lat.toFixed(2) + ',' + opts.lon.toFixed(2));
     try {
       var c = JSON.parse(localStorage.getItem(key) || 'null');
       if (c && Date.now() - c.at < CACHE_DAYS * 864e5) return Promise.resolve(c.groups);
@@ -47,7 +55,7 @@
     return getJSON(API + qs({
       action: 'query', format: 'json', formatversion: 2, origin: '*',
       generator: 'geosearch', ggscoord: opts.lat + '|' + opts.lon, ggsradius: 10000, ggslimit: 100,
-      prop: 'description|coordinates|pageprops|info', ppprop: 'disambiguation', inprop: 'url'
+      prop: 'description|coordinates|pageprops|info', colimit: 'max', ppprop: 'disambiguation', inprop: 'url'
     })).then(function (r) {
       var pages = (r && r.query && r.query.pages || []).filter(function (p) {
         if (!p.coordinates || !p.coordinates[0] || (p.pageprops && 'disambiguation' in p.pageprops)) return false;
@@ -64,7 +72,7 @@
       var picked = [];
       GROUPS.forEach(function (g) {
         picked = picked.concat(pages.filter(function (p) { return p.group === g.id; })
-          .sort(function (a, b) { return a.dist - b.dist; }).slice(0, 6));
+          .sort(function (a, b) { return rank(a) - rank(b); }).slice(0, 6));
       });
       if (!picked.length) return [];
       var ids = picked.map(function (p) { return p.pageid; });
