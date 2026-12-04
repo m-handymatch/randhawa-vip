@@ -613,13 +613,18 @@
     if (!window.LCGems || !place) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'gems-btn'; b.className = 'gems-btn';
     b.innerHTML = '<span aria-hidden="true">✨</span> ';
-    b.appendChild(document.createTextNode('Hidden gems near ' + city));
+    b.appendChild(document.createTextNode('Top 6 & hidden gems near ' + city));
     b.addEventListener('click', function () {
       b.disabled = true;
       centroid(place.zcta).then(function (c) {
         b.disabled = false;
         if (!c) return;
-        LCGems.open({ city: city, state: place.state, lat: +c.lat, lon: +c.lon, key: place.zcta });
+        var lat = +c.lat, lon = +c.lon;
+        LCGems.open({ city: city, state: place.state, lat: lat, lon: lon, key: place.zcta,
+          top: function (kind) {
+            return db.functions.invoke('top-spots', { body: { kind: kind, city: city, state: place.state, lat: lat, lon: lon } })
+              .then(function (r) { if (r.error) throw r.error; return r.data; });
+          } });
       });
     });
     var foot = document.querySelector('.about-foot');

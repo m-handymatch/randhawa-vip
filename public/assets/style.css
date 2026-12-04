@@ -2190,3 +2190,23 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .gems-dist { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); }
 .gems-credit { margin: 18px 0 0; font-size: 12.5px; color: var(--ink-soft); }
 .gems-credit a { color: inherit; }
+
+/* Top 6 (Google ratings or Wikipedia picks) at the top of the hidden gems guide */
+.top6 { margin: 4px 0 8px; padding: 16px 18px; border-radius: 14px; background: #F6F8FB; border: 1px solid var(--line); }
+.top6-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.top6-head h3 { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 500; color: var(--ink); }
+.top6-tabs { display: flex; gap: 4px; background: #E8EDF3; padding: 3px; border-radius: 8px; }
+.top6-tab { border: 0; background: transparent; padding: 6px 12px; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 600; color: #475569; cursor: pointer; }
+.top6-tab.is-on { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.top6-list { margin: 0; padding: 0 0 0 22px; counter-reset: none; }
+.top6-list li { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.top6-list li:last-child { border-bottom: 0; }
+.top6-list li::marker { font-weight: 700; color: var(--forest); }
+.top6-list li.top6-wait { list-style: none; margin-left: -22px; color: var(--ink-soft); border: 0; }
+.top6-name { font-weight: 700; color: var(--ink) !important; text-decoration: none; }
+.top6-name:hover { text-decoration: underline; }
+.top6-meta { display: block; margin-top: 2px; font-size: 13px; color: var(--ink-soft); }
+.top6-stars { color: #B45309; font-weight: 700; }
+.top6-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+.top6-note a { color: inherit; }
+.gems-title2 { margin: 22px 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 500; color: var(--ink); }

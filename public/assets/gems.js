@@ -113,18 +113,76 @@
     return dlg;
   }
 
+  // Top 6: Google's best-rated places (things to do, or places to eat) when the site has a Google key;
+  // otherwise the first picks from the Wikipedia guide below.
+  function stars(r) { return '★ ' + (Math.round(r * 10) / 10).toFixed(1); }
+  function topBlock(opts, wikiGroups) {
+    var box = el('section', 'top6');
+    var head = el('div', 'top6-head');
+    head.appendChild(el('h3', null, 'Top 6'));
+    var tabs = el('div', 'top6-tabs'); tabs.setAttribute('role', 'tablist');
+    var list = el('ol', 'top6-list'), note = el('p', 'top6-note');
+    var kinds = [['see', 'Things to do'], ['eat', 'Places to eat']];
+    function show(kind) {
+      [].forEach.call(tabs.children, function (b) { var on = b.dataset.kind === kind; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); });
+      list.innerHTML = ''; note.textContent = '';
+      list.appendChild(el('li', 'top6-wait', 'Finding the best-rated places…'));
+      var ck = 'lc-top:' + (opts.key || '') + ':' + kind, cached = null;
+      try { cached = JSON.parse(sessionStorage.getItem(ck) || 'null'); } catch (e) { cached = null; }
+      (cached ? Promise.resolve(cached) : opts.top ? opts.top(kind) : Promise.resolve({ ready: false })).then(function (res) {
+        list.innerHTML = '';
+        if (res && res.ready && res.places && res.places.length) {
+          try { sessionStorage.setItem(ck, JSON.stringify(res)); } catch (e) { /* storage off */ }
+          res.places.forEach(function (p) {
+            var li = el('li');
+            var a = el('a', 'top6-name', p.name); a.href = p.url; a.target = '_blank'; a.rel = 'noopener';
+            li.appendChild(a);
+            var meta = el('span', 'top6-meta');
+            meta.appendChild(el('span', 'top6-stars', stars(p.rating)));
+            meta.appendChild(document.createTextNode(' (' + Number(p.reviews).toLocaleString() + ')' + (p.price ? ' · ' + p.price : '') + (p.type ? ' · ' + p.type : '') + (p.dist != null ? ' · ' + (p.dist < 0.2 ? 'in town' : p.dist + ' mi') : '')));
+            li.appendChild(meta);
+            list.appendChild(li);
+          });
+          note.innerHTML = 'Ranked by rating and number of reviews on <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a>.';
+          return;
+        }
+        // No Google results: the guide's own top picks (things to do only).
+        if (kind === 'eat') { list.appendChild(el('li', 'top6-wait', 'Restaurant picks aren’t available yet.')); return; }
+        var picks = [];
+        for (var i = 0; picks.length < 6 && i < 6; i++) wikiGroups.forEach(function (g) { if (g.items[i] && picks.length < 6) picks.push(g.items[i]); });
+        if (!picks.length) { list.appendChild(el('li', 'top6-wait', 'No picks found nearby.')); return; }
+        picks.forEach(function (it) {
+          var li = el('li');
+          var a = el('a', 'top6-name', it.title); a.href = it.url; a.target = '_blank'; a.rel = 'noopener';
+          li.appendChild(a);
+          li.appendChild(el('span', 'top6-meta', it.dist < 0.2 ? 'In town' : it.dist + ' mi away'));
+          list.appendChild(li);
+        });
+        note.textContent = 'From Wikipedia.';
+      }, function () { list.innerHTML = ''; list.appendChild(el('li', 'top6-wait', 'Couldn’t load the top 6 right now. Try again in a minute.')); });
+    }
+    kinds.forEach(function (k) {
+      var b = el('button', 'top6-tab', k[1]); b.type = 'button'; b.dataset.kind = k[0]; b.setAttribute('role', 'tab');
+      b.addEventListener('click', function () { show(k[0]); });
+      tabs.appendChild(b);
+    });
+    head.appendChild(tabs);
+    box.append(head, list, note);
+    show('see');
+    return box;
+  }
+
   function open(opts) {
     var d = dialog(), body = d.querySelector('.gems-body');
-    d.querySelector('#gems-title').textContent = 'Hidden gems near ' + (opts.city || 'you');
+    d.querySelector('#gems-title').textContent = 'Top 6 near ' + (opts.city || 'you');
     body.innerHTML = '';
-    body.appendChild(el('p', 'gems-loading', 'Looking for museums, landmarks, history and outdoor spots nearby…'));
+    body.appendChild(el('p', 'gems-loading', 'Looking for the best places nearby…'));
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
-    find(opts).then(function (groups) {
+    find(opts).catch(function () { return []; }).then(function (groups) {
       body.innerHTML = '';
-      if (!groups.length) {
-        body.appendChild(el('p', 'gems-empty', 'We couldn’t find notable spots within about 6 miles. Try again later, or check the nearby cities on your list.'));
-        return;
-      }
+      body.appendChild(topBlock(opts, groups));
+      if (!groups.length) return;
+      body.appendChild(el('h3', 'gems-title2', 'Hidden gems'));
       body.appendChild(el('p', 'gems-intro', 'Places within about 6 miles that have their own Wikipedia article. Check hours before you go.'));
       groups.forEach(function (g) {
         var sec = el('section', 'gems-group');
@@ -148,9 +206,6 @@
       var foot = el('p', 'gems-credit');
       foot.innerHTML = 'Descriptions from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a>, shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener license">CC BY-SA 4.0</a>.';
       body.appendChild(foot);
-    }).catch(function () {
-      body.innerHTML = '';
-      body.appendChild(el('p', 'gems-empty', 'Couldn’t load hidden gems right now. Try again in a minute.'));
     });
   }
 
