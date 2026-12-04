@@ -622,3 +622,16 @@ body.has-owner-bar { padding-top: 0; }
 .pg-media-rm { border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; font-weight: 600; color: #b91c1c; cursor: pointer; }
 .pg-media-rm:hover { text-decoration: underline; }
 .pg-media-rm.is-armed { background: #b91c1c; color: #fff; padding: 2px 8px; border-radius: 6px; text-decoration: none; }
+
+/* Caption styles from the design notes (Dec 3) */
+.pg-media li.pg-media-item { gap: 8px; }
+.pg-media-cap { line-height: 1.4; }
+.pg-media-cap:empty { display: none; }
+.pg-media-ed { gap: 6px; }
+.pg-media-cap-in { padding: 6px 8px; transition: border-color .15s, box-shadow .15s; }
+.pg-media-cap-in:focus { outline: none; border-color: #e86c3a; box-shadow: 0 0 0 3px rgba(232, 108, 58, .15); }
+.pg-media-ed-row { min-height: 20px; }
+.pg-media-st { font-size: 11px; font-weight: 600; color: #16a34a; }
+.pg-media-st.bad { color: #dc2626; }
+.pg-media-rm { color: #dc2626; padding: 2px 4px; }
+.pg-media-rm.is-armed { background: #dc2626; }
