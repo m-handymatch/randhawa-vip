@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>You're invited · LocalConnect</title>
+  <meta name="description" content="A plan with friends on LocalConnect: vote on where and when, say if you're in, and chat.">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="You're invited: a plan on LocalConnect">
+  <meta property="og:description" content="Vote on where and when, say if you're in, and chat. No account needed.">
+  <meta property="og:image" content="https://localconnect.site/assets/logo-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/plans.css?v=1">
+  <link rel="icon" href="/assets/favicon-64.png" type="image/png">
+  <style>
+    body { margin: 0; font-family: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #14284B; }
+    .share-menu { font-family: inherit; }
+  </style>
+</head>
+<body class="lcp-page">
+  <header class="lcp-page-top">
+    <a href="https://localconnect.site/"><img src="/assets/logo-192.png" alt="">LocalConnect</a>
+  </header>
+  <main class="lcp-page-main">
+    <div id="plan"></div>
+    <aside class="lcp-promo">
+      <span class="lcp-promo-ico" aria-hidden="true">✨</span>
+      <div><strong>More at localconnect.site</strong><p>Free for neighbors: local news, events, garage sales, the best places to eat, and trusted local pros near you.</p></div>
+      <a href="https://localconnect.site/?join=1">Join free</a>
+    </aside>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="/assets/share.js?v=3"></script>
+  <script src="/assets/plans.js?v=1"></script>
+  <script>
+    (function () {
+      var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN');
+      var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{16,40})\/?$/) || location.search.match(/[?&]t=([A-Za-z0-9_-]{16,40})/);
+      var root = document.getElementById('plan');
+      if (!m) { root.innerHTML = '<p class="lcp-wait">This plan link isn’t complete. Ask for the link again.</p>'; return; }
+      LCPlans.view(root, { db: db, token: m[1] });
+    })();
+  </script>
+</body>
+</html>

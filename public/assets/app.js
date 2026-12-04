@@ -655,6 +655,42 @@
     openGuide(b.dataset.kind, explorePlace, b);
   });
 
+  // ---------- Plans & chat: the corner button (group plans with votes and chat; see plans.js) ----------
+  (function () {
+    var fab = $('lcp-fab'), dlg = $('lcp-dialog'), body = $('lcp-body');
+    if (!fab || !dlg || !window.LCPlans) return;
+    function stopView() { if (body._stop) { body._stop(); body._stop = null; } }
+    function showList() {
+      stopView();
+      LCPlans.list(body, { db: db, onOpen: showPlan, onStart: showStart });
+    }
+    function showPlan(token) {
+      stopView();
+      LCPlans.view(body, { db: db, token: token, onBack: showList });
+      body._stop = body._stop || null;
+    }
+    function showStart() {
+      stopView();
+      var place = explorePlace, city = place ? titleCase(place.city) : '';
+      LCPlans.start(body, { db: db, city: city, onBack: showList, onCreated: showPlan,
+        suggest: place ? function (kind) {
+          return centroid(place.zcta).then(function (c) {
+            if (!c) return [];
+            return db.functions.invoke('top-spots', { body: { kind: /evening|dinner/.test(kind) ? 'eat' : 'see', city: city, state: place.state, lat: +c.lat, lon: +c.lon } })
+              .then(function (r) { return (r.data && r.data.places) || []; });
+          });
+        } : null });
+    }
+    fab.addEventListener('click', function () {
+      showList();
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    });
+    $('lcp-close').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', stopView);
+    document.addEventListener('rv:signed-out', function () { fab.hidden = true; if (dlg.open) dlg.close(); });
+  })();
+
   // The city text fills the card: it wraps beside and under the photo, and is
   // cut at the last whole word that fits above the links row.
   var aboutFull = '';
@@ -2230,6 +2266,7 @@
     show($('top-greeting'), !!state.user);
     show($('top-settings'), !!state.user);
     document.body.classList.toggle('signed-in', !!state.user);
+    if ($('lcp-fab')) $('lcp-fab').hidden = !state.user;
     if (!state.user) { state.profile = null; setStreetZip(''); document.dispatchEvent(new CustomEvent('rv:signed-out')); return; }
     loadProfile().then(renderPlace).then(function () { loadNews(); loadEvents(); loadNearbyOptions(); });
   }

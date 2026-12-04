@@ -239,6 +239,14 @@ export default {
     if (url.pathname === '/api/access') return accessEndpoint(request, env, ctx, SITE_EVENTS);
     if (isPageLoad(request, url)) logAccess(env, ctx, request, 'page_view', 'ok');
     // <name>.localconnect.site: the member's page. Other paths (styles, scripts, images) are shared.
+    // Plan invite links: localconnect.site/p/<token> (the token is checked by the database).
+    if (/^\/p\/[A-Za-z0-9_-]{16,40}\/?$/.test(url.pathname)) {
+      const res = await env.ASSETS.fetch(new Request(new URL('/plan.html', url), request));
+      const out = new Response(res.body, res);
+      out.headers.set('cache-control', 'no-cache');
+      out.headers.set('referrer-policy', 'no-referrer');
+      return out;
+    }
     const sub = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
     if (sub && (url.pathname === '/' || url.pathname === '/index.html')) {
       const page = new URL('/member.html', url);
