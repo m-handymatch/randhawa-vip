@@ -2407,3 +2407,9 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .about-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); padding-bottom: 10px; }
 .hs-l3 { margin-top: 2px; font-size: 11px; font-weight: 600; letter-spacing: .01em; opacity: .75; }
 #hs-toggle { min-height: 64px; }
+
+/* Top stories: World / U.S. sits to the right of the title, so the header lines up with Local news and Open houses */
+.panel-top .panel-head { flex-wrap: nowrap; gap: 8px; min-height: 86px; box-sizing: border-box; }
+.panel-top .panel-head h2 { min-width: 0; white-space: nowrap; }
+.top-seg { flex: none; }
+.top-seg .seg-btn { padding: 5px 10px; }
