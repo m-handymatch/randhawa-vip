@@ -250,18 +250,33 @@
     });
   }
 
-  // The page's owner (signed in on localconnect.site in this browser) gets an Edit button at the top.
+  // The page's owner (signed in on localconnect.site in this browser) gets a bar across the top:
+  // Public View (this page) · Edit Page · Activity & Leads, plus Share.
   function ownerBar() {
     var m = document.cookie.match(/(?:^|;\s*)lc_page=([a-z0-9-]+)/);
-    if (!m || m[1] !== slug || document.querySelector('.lc-owner')) return;
-    var bar = el('div', 'lc-owner');
-    bar.appendChild(el('span', null, 'This is your page'));
-    var edit = el('a', 'lc-owner-edit', '✏️ Edit my page'); edit.href = 'https://' + BASE + '/?mypage=edit';
-    bar.appendChild(edit);
-    var sh = el('button', 'lc-owner-edit lc-owner-share', '📤 Share my page'); sh.type = 'button';
+    if (!m || m[1] !== slug || document.querySelector('.owner-bar')) return;
+    var bar = el('header', 'owner-bar'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Page owner controls');
+    var inner = el('div', 'owner-bar__inner');
+    var status = el('div', 'owner-bar__status');
+    status.appendChild(el('span', 'owner-dot'));
+    status.appendChild(el('span', null, 'Your page'));
+    inner.appendChild(status);
+    var tabs = el('nav', 'owner-tabs'); tabs.setAttribute('aria-label', 'Your page');
+    [['Public View', 'View', null], ['Edit Page', 'Edit', 'edit'], ['Activity & Leads', 'Leads', 'leads']].forEach(function (t) {
+      var a = el('a', 'owner-tab' + (t[2] ? '' : ' is-active'));
+      a.appendChild(el('span', 'owner-tab__long', t[0])); a.appendChild(el('span', 'owner-tab__short', t[1]));
+      t = [t[0], t[2]];
+      if (t[1]) a.href = 'https://' + BASE + '/?mypage=' + t[1];
+      else { a.href = '#'; a.setAttribute('aria-current', 'page'); a.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); }
+      tabs.appendChild(a);
+    });
+    inner.appendChild(tabs);
+    var sh = el('button', 'owner-share', 'Share'); sh.type = 'button';
     sh.addEventListener('click', function () { if (window.LCShare) LCShare.open(shareData(true), sh); });
-    bar.appendChild(sh);
-    document.body.appendChild(bar);
+    inner.appendChild(sh);
+    bar.appendChild(inner);
+    document.body.insertBefore(bar, document.body.firstChild);
+    document.body.classList.add('has-owner-bar');
   }
 
   // Behind the name: a photo of the member's town (Wikipedia), unless they picked their own cover photo.
@@ -538,13 +553,13 @@
 
   // Photo viewer: wired before the editor-preview branch below, which stops early.
   function wireLightbox() {
-    $('lb-prev').addEventListener('click', function () { openShot(shotAt - 1); });
-    $('lb-next').addEventListener('click', function () { openShot(shotAt + 1); });
+    $('lb-prev').addEventListener('click', function () { openShot(shotAt - 1, shots); });
+    $('lb-next').addEventListener('click', function () { openShot(shotAt + 1, shots); });
     $('lb-close').addEventListener('click', function () { $('lightbox').close(); });
     $('lightbox').addEventListener('click', function (e) { if (e.target === $('lightbox')) $('lightbox').close(); });
     $('lightbox').addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowLeft') openShot(shotAt - 1);
-      if (e.key === 'ArrowRight') openShot(shotAt + 1);
+      if (e.key === 'ArrowLeft') openShot(shotAt - 1, shots);
+      if (e.key === 'ArrowRight') openShot(shotAt + 1, shots);
     });
   }
   wireLightbox();
@@ -581,15 +596,28 @@
   }
 
   // ---------- Photo viewer ----------
-  var shotAt = 0;
-  function openShot(i) {
-    if (!photos.length) return;
-    shotAt = (i + photos.length) % photos.length;
-    $('lightbox-img').src = photoUrl(photos[shotAt].path);
-    $('lightbox-img').alt = photos[shotAt].caption || 'Photo ' + (shotAt + 1);
-    $('lb-prev').hidden = $('lb-next').hidden = photos.length < 2;
+  // Shows either the Photos gallery or the pictures in a "Videos & pictures" section, with captions.
+  var shotAt = 0, shots = [];
+  function openShot(i, list) {
+    if (list) shots = list;
+    else shots = photos.map(function (p) { return { src: photoUrl(p.path), caption: p.caption || '' }; });
+    if (!shots.length) return;
+    shotAt = (i + shots.length) % shots.length;
+    var s = shots[shotAt];
+    $('lightbox-img').src = s.src;
+    $('lightbox-img').alt = s.caption || 'Photo ' + (shotAt + 1);
+    var cap = $('lightbox-caption');
+    if (cap) { cap.textContent = s.caption || ''; cap.hidden = !s.caption; }
+    $('lb-prev').hidden = $('lb-next').hidden = shots.length < 2;
     var d = $('lightbox'); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
   }
+  // Pictures in "Videos & pictures" open in the viewer too (videos keep their own player).
+  document.addEventListener('click', function (e) {
+    var img = e.target.closest && e.target.closest('.pg-media img');
+    if (!img) return;
+    var all = [].slice.call(img.closest('.pg-media').querySelectorAll('img'));
+    openShot(all.indexOf(img), all.map(function (x) { return { src: x.currentSrc || x.src, caption: x.alt || '' }; }));
+  });
   // (The photo viewer's buttons are wired up near the top, so they also work inside My Page.)
 
   // ---------- Contact form ----------

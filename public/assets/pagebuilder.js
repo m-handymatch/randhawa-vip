@@ -167,12 +167,14 @@
   // From that button: localconnect.site/?mypage=edit opens My Page ready to edit.
   var linkOpened = false;
   function openFromLink(siteNow) {
-    var m = location.search.match(/[?&]mypage=(edit|view)/);
+    var m = location.search.match(/[?&]mypage=(edit|view|leads)/);
     if (!m || linkOpened || !state.user) return;
     linkOpened = true;
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) { /* ignore */ }
     show();
     if (m[1] === 'edit') setTimeout(function () { setEditing(true); }, 400);
+    // Activity & Leads: My Page with the customers tab open (the activity panel shows on the page).
+    if (m[1] === 'leads') setTimeout(function () { if (!isNew) toggleTab('customers'); }, 400);
   }
   document.addEventListener('rv:signed-out', function () { promo(null); var c = $('getpage'); if (c) c.hidden = true; });
   if ($('getpage-go')) $('getpage-go').addEventListener('click', show);

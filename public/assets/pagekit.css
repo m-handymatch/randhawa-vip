@@ -542,3 +542,32 @@ body:has(.pg.has-collage) { background: #F7F5F0; } /* the page itself is transpa
 .pg-form input, .pg-form textarea { border-radius: 8px; }
 .pg-col-side .pg-form .pg-btn[type="submit"], .pg-form .pg-btn[type="submit"] { width: 100%; border-radius: 8px; }
 .pg-form .pg-form-row { flex-direction: column; align-items: stretch; }
+
+/* Owner bar: Public View · Edit Page · Activity & Leads (only the page's owner sees it) */
+.lc-owner { display: none; }
+body.has-owner-bar { padding-top: 56px; }
+.owner-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: #14284B; color: #fff; box-shadow: 0 2px 10px rgba(20, 40, 75, .25); }
+.owner-bar__inner { max-width: 1100px; margin: 0 auto; height: 56px; padding: 0 16px; display: flex; align-items: center; gap: 16px; }
+.owner-bar__status { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.owner-dot { width: 9px; height: 9px; border-radius: 50%; background: #34D399; box-shadow: 0 0 0 3px rgba(52, 211, 153, .25); }
+.owner-tabs { display: flex; gap: 4px; margin: 0 auto; background: rgba(255, 255, 255, .08); padding: 4px; border-radius: 10px; }
+.owner-tab { padding: 7px 14px; border-radius: 8px; color: rgba(255, 255, 255, .82) !important; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.owner-tab:hover { background: rgba(255, 255, 255, .1); color: #fff !important; }
+.owner-tab.is-active { background: #fff; color: #14284B !important; }
+.owner-share { border: 1px solid rgba(255, 255, 255, .35); background: transparent; color: #fff; padding: 7px 14px; border-radius: 8px; font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+.owner-share:hover { background: rgba(255, 255, 255, .1); }
+.owner-tab__short { display: none; }
+@media (max-width: 640px) {
+  .owner-bar__status span:last-child { display: none; }
+  .owner-tab__long { display: none; }
+  .owner-tab__short { display: inline; }
+  .owner-bar__inner { gap: 8px; padding: 0 8px; }
+  .owner-tab { padding: 7px 9px; font-size: 13px; }
+  .owner-share { padding: 7px 10px; font-size: 13px; }
+}
+@media print { .owner-bar { display: none; } body.has-owner-bar { padding-top: 0; } }
+
+/* Photo viewer: pictures in "Videos & pictures" open it; captions show under the picture */
+.pg-media img { cursor: zoom-in; }
+.lb-caption { margin: 10px auto 0; max-width: 80vw; text-align: center; color: #fff; font-size: 15px; line-height: 1.4; }
+.lb-caption[hidden] { display: none; }
