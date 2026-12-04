@@ -225,7 +225,12 @@
       var who = el('section', 'lcp-people');
       who.appendChild(el('h4', null, 'Who’s coming'));
       var chips = el('div', 'lcp-faces');
-      people.forEach(function (x) {
+      var order = { in: 0, maybe: 1, out: 3 };
+      var shown = people.slice().sort(function (a, b) { return (a.owner ? -1 : 0) - (b.owner ? -1 : 0) || (order[a.rsvp] == null ? 2 : order[a.rsvp]) - (order[b.rsvp] == null ? 2 : order[b.rsvp]); });
+      var LIMIT = 24, hiddenCount = drafts.allPeople ? 0 : Math.max(0, shown.length - LIMIT);
+      if (hiddenCount) shown = shown.slice(0, LIMIT);
+      who.querySelector('h4').textContent = 'Who’s coming (' + going.length + ' in' + (people.length > going.length ? ' · ' + people.length + ' joined' : '') + ')';
+      shown.forEach(function (x) {
         var c = el('span', 'lcp-face lcp-' + (x.rsvp || 'none'));
         c.appendChild(el('span', 'lcp-avatar', (x.name || '?').charAt(0).toUpperCase()));
         c.appendChild(el('span', null, x.name + (x.owner ? ' (organizer)' : '')));
@@ -236,6 +241,7 @@
         }
         chips.appendChild(c);
       });
+      if (hiddenCount) chips.appendChild(btn('lcp-face lcp-more-people', '+' + hiddenCount + ' more', function () { drafts.allPeople = true; draw(); }));
       who.appendChild(chips);
       body.appendChild(who);
 
@@ -296,7 +302,7 @@
     var kind = KINDS[0];
     var kinds = el('div', 'lcp-kinds');
     var title = el('input'); title.type = 'text'; title.maxLength = 80; title.required = true; title.value = kind.title;
-    var spots = el('input'); spots.type = 'number'; spots.min = 2; spots.max = 50; spots.placeholder = 'Any';
+    var spots = el('input'); spots.type = 'number'; spots.min = 2; spots.placeholder = 'No limit';
     KINDS.forEach(function (k, i) {
       var b = btn('lcp-kind' + (i === 0 ? ' is-on' : ''), null, function () {
         kind = k;
@@ -348,7 +354,7 @@
     }
     f.appendChild(field('Where? (up to 3 to vote on)', placeBox, sug));
     f.appendChild(field('When? (up to 3 to vote on)', timeBox));
-    f.appendChild(field('How many people? (optional)', spots));
+    f.appendChild(field('Headcount limit (optional: leave empty for no limit)', spots));
     var msg = el('p', 'lcp-hint lcp-err');
     var go = el('button', 'lcp-btn lcp-create', 'Create plan & invite'); go.type = 'submit';
     f.append(go, msg);
@@ -357,7 +363,7 @@
       var places = [].map.call(placeBox.querySelectorAll('input'), function (i) { return { label: i.value.trim(), url: i.dataset.url || '' }; }).filter(function (x) { return x.label; });
       var times = [].map.call(timeBox.querySelectorAll('input'), function (i) { return { at: i.value }; }).filter(function (x) { return x.at; });
       opts.db.rpc('plan_create', { p_title: title.value.trim(), p_kind: kind.id, p_emoji: kind.emoji, p_note: note.value.trim(),
-        p_spots: spots.value ? Math.max(2, Math.min(50, +spots.value)) : null, p_places: places, p_times: times, p_tz: TZ })
+        p_spots: spots.value ? Math.max(2, Math.round(+spots.value)) : null, p_places: places, p_times: times, p_tz: TZ })
         .then(function (r) { if (r.error) throw r.error; opts.onCreated(r.data); })
         .catch(function (er) { go.disabled = false; msg.textContent = errText(er); });
     });

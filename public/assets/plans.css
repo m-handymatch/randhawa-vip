@@ -193,3 +193,5 @@ h4 { margin: 0 0 8px; }
 .lcp-add-btn, .lcp-send { width: auto !important; flex: none; margin: 0; }
 .lcp-send { padding: 0 18px; min-height: 44px; }
 .lcp-promo, .lcp-promo * { box-sizing: border-box; }
+.lcp-more-people { cursor: pointer; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--lcp-blue); padding: 6px 12px; }
+.lcp-faces { max-height: 260px; overflow-y: auto; }
