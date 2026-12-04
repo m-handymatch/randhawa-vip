@@ -221,8 +221,8 @@
         window.parent.postMessage({ type: 'pb-media-caption', id: id, path: path, caption: inp.value.trim().slice(0, 120) }, location.origin);
       }
       inp.addEventListener('input', function () {
-        capDrafts[path] = inp.value; st.textContent = '';
-        clearTimeout(capTimers[path]); capTimers[path] = setTimeout(send, 900);
+        capDrafts[path] = inp.value; st.textContent = 'Saving…'; st.classList.remove('bad');
+        clearTimeout(capTimers[path]); capTimers[path] = setTimeout(send, 600);
       });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); inp.blur(); } });
       inp.addEventListener('blur', function () { if (capTimers[path]) send(); });
@@ -245,7 +245,9 @@
     if (e.data.ok) delete capDrafts[e.data.path];
     var li = [].slice.call(document.querySelectorAll('.pg-media-item')).filter(function (x) { return x.dataset.path === e.data.path; })[0];
     var st = li && li.querySelector('.pg-media-st');
-    if (st) { st.textContent = e.data.ok ? 'Saved ✓' : 'Couldn’t save'; st.classList.toggle('bad', !e.data.ok); }
+    if (!st) return;
+    st.textContent = e.data.ok ? 'Saved' : 'Save failed'; st.classList.toggle('bad', !e.data.ok);
+    if (e.data.ok) setTimeout(function () { if (st.textContent === 'Saved') st.textContent = ''; }, 1800);
   });
   // In My Page, the About me text is edited right on the page (type or 🎤 speak).
   // Saving updates the public page and the Short bio in My details.
