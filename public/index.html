@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261204a">
+  <link rel="stylesheet" href="assets/style.css?v=20261204b">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261203e">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -43,6 +43,7 @@
       <button class="btn btn-small" type="button" data-show="signup">Join free</button>
     </nav>
     <div class="settings top-settings" id="top-settings" hidden>
+      <button type="button" class="area-toggle" id="area-toggle" aria-expanded="false" aria-controls="zip-form places-form"><span aria-hidden="true">📍</span> <span id="area-toggle-text">Change ZIP &amp; towns</span></button>
       <form class="zip-form" id="zip-form" novalidate>
         <label for="zip-change">Change ZIP</label>
         <div class="zip-row">
@@ -87,88 +88,181 @@
 <main id="main">
 
   <!-- Signed out, first visit: what LocalConnect is, then Join / Sign in -->
-  <section id="landing" class="lp" hidden>
-    <div class="lp-hero">
-      <div class="wrap lp-hero-grid">
-        <div class="lp-hero-copy">
-          <p class="lp-kicker">Free for neighbors · made for your ZIP code</p>
-          <h1>Everything local, <span class="hl">in one calm place.</span></h1>
-          <p class="lp-lead">News, events, garage sales, the best places to eat, homes for sale and your neighbors, for your town and the towns around it.</p>
-          <div class="lp-ctas">
-            <button type="button" class="btn lp-join" data-show="signup">Join free</button>
-            <button type="button" class="btn lp-signin" data-show="signin">Sign in</button>
+  <section id="landing" class="lp deck" hidden aria-roledescription="carousel" aria-label="What LocalConnect offers">
+    <div class="deck-top">
+      <p class="deck-count" aria-live="polite"><span id="deck-n">1</span> / <span id="deck-total">9</span></p>
+      <button type="button" class="deck-skip" data-view="preview">See my town <span aria-hidden="true">→</span></button>
+    </div>
+    <div class="deck-progress" aria-hidden="true"><i id="deck-bar"></i></div>
+    <div class="deck-track" id="deck-track" tabindex="0">
+
+      <article class="slide s-cover" aria-roledescription="slide" aria-label="1 of 9">
+        <div class="s-copy">
+          <p class="s-kicker" id="deck-kicker">Free for neighbors · made for your ZIP code</p>
+          <h2>Everything local, <span class="hl">in one calm place.</span></h2>
+          <p class="s-lead">News, events, sales, the best places to go, homes for sale and your neighbors: for your town and the towns around it.</p>
+          <p class="s-swipe"><span aria-hidden="true">👉</span> Swipe or tap the arrows to see what’s inside</p>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-phone">
+            <div class="mk-head"><b>Hi, neighbor</b><small id="deck-town-line">Your town at a glance</small></div>
+            <div class="mk-x3"><i class="x-nav">🧭 Top six</i><i class="x-sky">🍽️ Places to eat</i><i class="x-leaf">🎭 Quirky</i></div>
+            <div class="mk-card"><b>📰 Local news</b><u></u><u class="w80"></u><u class="w60"></u></div>
+            <div class="mk-card"><b>🏡 Open houses</b><u class="w70"></u><span class="mk-meter"><em></em></span></div>
           </div>
-          <p class="lp-peek"><button type="button" class="linkish" data-view="preview">See what’s happening in your town →</button></p>
-          <p class="lp-note">Takes a minute: first name, ZIP code, email and a password.</p>
         </div>
-        <div class="lp-preview" aria-hidden="true">
-          <div class="lp-pv lp-pv-news"><span>📰</span><div><b>Local news</b><i>Headlines from your town and 5 nearby</i></div></div>
-          <div class="lp-pv lp-pv-top"><span>🧭</span><div><b>Top six things to do</b><i>★ 4.8 State park · 2.8 mi</i></div></div>
-          <div class="lp-pv lp-pv-meet"><span>💬</span><div><b>Meetups</b><i>Evening out · Fri 7 PM · 4 going</i></div></div>
-          <div class="lp-pv lp-pv-sale"><span>🏷️</span><div><b>Garage sales</b><i>3 this weekend near you</i></div></div>
-          <div class="lp-pv lp-pv-home"><span>🏡</span><div><b>Homes for sale</b><i>Median price and what’s new</i></div></div>
+      </article>
+
+      <article class="slide s-news" aria-roledescription="slide" aria-label="2 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">📰 Local news</p>
+          <h2>Your town’s headlines, minus the clutter.</h2>
+          <ul class="s-points">
+            <li>Your town plus up to five nearby towns</li>
+            <li>The same story from many outlets shown once</li>
+            <li>Top U.S. and world stories one tap away</li>
+          </ul>
         </div>
-      </div>
-    </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-list">
+            <div class="mk-row"><span class="mk-tag">Your town</span><u></u><u class="w70"></u><small>Local paper · 2h</small></div>
+            <div class="mk-row"><span class="mk-tag t2">Nearby</span><u class="w90"></u><u class="w50"></u><small>TV station · 4h · also from 2 more</small></div>
+            <div class="mk-row"><span class="mk-tag">Your town</span><u class="w80"></u><u class="w60"></u><small>Community news · 6h</small></div>
+          </div>
+        </div>
+      </article>
 
-    <div class="lp-band">
-      <div class="wrap">
-        <h2 class="lp-h2">What you get</h2>
-        <p class="lp-sub">One page for your neighborhood, set up from your ZIP code.</p>
-        <ul class="lp-grid">
-          <li><span class="lp-ico">📰</span><b>Local news</b><span>Headlines from your town and up to five nearby towns, without the clutter.</span></li>
-          <li><span class="lp-ico">🎉</span><b>Events &amp; markets</b><span>Farmers markets, shows and community happenings coming up near you.</span></li>
-          <li><span class="lp-ico">🏷️</span><b>Garage &amp; estate sales</b><span>Sales this weekend around you, and post your own for free.</span></li>
-          <li><span class="lp-ico">🍽️</span><b>Top six to do &amp; eat</b><span>The best-rated places to go and to eat near you, plus quirky hidden gems.</span></li>
-          <li><span class="lp-ico">💬</span><b>Meetups</b><span>Plan an evening out, golf or dinner: invite friends, vote on where and when, and chat.</span></li>
-          <li><span class="lp-ico">🏡</span><b>Homes &amp; market</b><span>Homes for sale, open houses and how prices are moving in your towns.</span></li>
-          <li><span class="lp-ico">🌤️</span><b>Weather &amp; alerts</b><span>Today’s forecast, air quality and weather alerts for your ZIP code.</span></li>
-          <li><span class="lp-ico">📬</span><b>Weekly email</b><span>Saturday morning: events, sales, homes and headlines in one short email.</span></li>
-        </ul>
-      </div>
-    </div>
+      <article class="slide s-events" aria-roledescription="slide" aria-label="3 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">🎉 Markets, events &amp; sales</p>
+          <h2>Know what’s on this weekend.</h2>
+          <ul class="s-points">
+            <li>Farmers markets and local events, by date</li>
+            <li>Garage and estate sales near you, with photos</li>
+            <li>Post your own sale free in a minute</li>
+          </ul>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-stack">
+            <i class="b-green">🥕 Farmers markets <small>4 nearby</small></i>
+            <i class="b-violet">🎉 Local events <small>this week</small></i>
+            <i class="b-orange">🏷️ Garage sales <small>Saturday</small></i>
+            <i class="b-plum">🛋️ Estate sales <small>this weekend</small></i>
+          </div>
+        </div>
+      </article>
 
-    <div class="lp-pro">
-      <div class="wrap lp-pro-grid">
-        <div>
-          <p class="lp-kicker">For local pros &amp; small businesses</p>
-          <h2 class="lp-h2">Your own free web page</h2>
-          <p class="lp-sub">Get <b>yourname.localconnect.site</b>: a page for you, your home-services work, real estate or local business, ready in minutes.</p>
-          <ul class="lp-checks">
-            <li>Templates for plumbers, electricians, gardeners, agents and more</li>
-            <li>Photos, videos, reviews, a contact form and live chat</li>
-            <li>Email the customers who contacted you</li>
+      <article class="slide s-guides" aria-roledescription="slide" aria-label="4 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">🧭 Top six &amp; hidden gems</p>
+          <h2>The best places to go and to eat.</h2>
+          <ul class="s-points">
+            <li>Top six things to do, ranked by thousands of reviews</li>
+            <li>Top six places to eat near you</li>
+            <li>Quirky culture: the history and odd spots locals love</li>
+          </ul>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-rank">
+            <p><b>1</b><u class="w80"></u><em>★ 4.8</em></p>
+            <p><b>2</b><u class="w70"></u><em>★ 4.7</em></p>
+            <p><b>3</b><u class="w90"></u><em>★ 4.7</em></p>
+            <p><b>4</b><u class="w60"></u><em>★ 4.6</em></p>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide s-homes" aria-roledescription="slide" aria-label="5 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">🏡 Homes &amp; open houses</p>
+          <h2>See how homes are moving near you.</h2>
+          <ul class="s-points">
+            <li>Homes for sale around your ZIP code</li>
+            <li>Median price, price per foot and what’s new this week</li>
+            <li>Every nearby town side by side</li>
+          </ul>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-homes">
+            <i class="mk-hbtn">🏡 Homes for sale near you</i>
+            <div class="mk-hcard"><b>Your town</b><span>median <em>▲ 2.4%</em></span><span class="mk-meter"><em></em></span></div>
+            <div class="mk-hcard"><b>Nearby town</b><span>median <em>▲ 4.0%</em></span><span class="mk-meter m2"><em></em></span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide s-meet" aria-roledescription="slide" aria-label="6 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">💬 Meetups</p>
+          <h2>Plan an evening out together.</h2>
+          <ul class="s-points">
+            <li>Invite anyone with a link, no sign-up needed for them</li>
+            <li>Vote on where and when</li>
+            <li>Chat in one place as plans come together</li>
+          </ul>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-chat">
+            <p class="me">Dinner Friday? 🍝</p>
+            <p>I’m in!</p>
+            <p>Same, 7 PM works</p>
+            <div class="mk-vote"><span>Italian place <b>3</b></span><span>Tacos <b>1</b></span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide s-well" aria-roledescription="slide" aria-label="7 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">🌤️ Weather &amp; wellness</p>
+          <h2>Your day, at a glance.</h2>
+          <ul class="s-points">
+            <li>Forecast, air quality and weather alerts for your ZIP</li>
+            <li>A short daily wellness digest from health news</li>
+            <li>Saturday’s email with the week ahead</li>
+          </ul>
+        </div>
+        <div class="s-art" aria-hidden="true">
+          <div class="mk-well">
+            <i class="mk-wx">⛅ <b>Today</b> sunny later</i>
+            <i class="mk-aq"><em></em> Air quality good</i>
+            <div class="mk-tiles"><span class="t1">🧠</span><span class="t2">🛡️</span><span class="t3">❤️</span></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="slide s-pro" aria-roledescription="slide" aria-label="8 of 9">
+        <div class="s-copy">
+          <p class="s-kicker">✨ For local pros &amp; small businesses</p>
+          <h2>Your own free web page.</h2>
+          <ul class="s-points">
+            <li><b>yourname.localconnect.site</b>, ready in minutes</li>
+            <li>Photos, reviews, a contact form and live chat</li>
             <li>See who visited and tapped Call or Request a quote</li>
           </ul>
-          <button type="button" class="btn lp-join" data-show="signup">Get my free page</button>
         </div>
-        <div class="lp-page-mock" aria-hidden="true">
-          <div class="lp-pm-bar"><span></span><span></span><span></span><em>yourname.localconnect.site</em></div>
-          <div class="lp-pm-hero"><i class="lp-pm-av">MS</i><div><b>Mike Smith</b><small>Plumber · Afton, MN</small><span class="lp-pm-btns"><u>Call</u><u>Request a quote</u></span></div></div>
-          <div class="lp-pm-cards"><span></span><span></span><span></span></div>
+        <div class="s-art" aria-hidden="true">
+          <div class="lp-page-mock">
+            <div class="lp-pm-bar"><span></span><span></span><span></span><em>yourname.localconnect.site</em></div>
+            <div class="lp-pm-hero"><i class="lp-pm-av">YN</i><div><b>Your Name</b><small>Your trade · Your town</small><span class="lp-pm-btns"><u>Call</u><u>Request a quote</u></span></div></div>
+            <div class="lp-pm-cards"><span></span><span></span><span></span></div>
+          </div>
         </div>
-      </div>
-    </div>
+      </article>
 
-    <div class="lp-band lp-steps-band">
-      <div class="wrap">
-        <h2 class="lp-h2">How it works</h2>
-        <ol class="lp-steps">
-          <li><b>Enter your ZIP code</b><span>We find your town and the towns around it.</span></li>
-          <li><b>Pick nearby towns</b><span>Choose up to five for news, events and sales.</span></li>
-          <li><b>Your page fills in</b><span>Come back any time, or get it all in Saturday’s email.</span></li>
-        </ol>
-      </div>
-    </div>
-
-    <div class="lp-final">
-      <div class="wrap">
-        <h2>Ready to meet your neighborhood?</h2>
-        <div class="lp-ctas">
-          <button type="button" class="btn lp-join" data-show="signup">Join free</button>
-          <button type="button" class="btn lp-signin lp-signin-light" data-show="signin">I already have an account</button>
+      <article class="slide s-end" aria-roledescription="slide" aria-label="9 of 9">
+        <div class="s-copy s-copy-center">
+          <p class="s-kicker">Free · takes a minute</p>
+          <h2 id="deck-end-title">See what’s happening in your town.</h2>
+          <p class="s-lead">Look around first. Join free when you’re ready for Meetups, your own page and the weekly email.</p>
+          <button type="button" class="btn s-go" data-view="preview">See my town <span aria-hidden="true">→</span></button>
         </div>
-      </div>
+      </article>
+
+    </div>
+    <div class="deck-nav">
+      <button type="button" class="deck-arrow" id="deck-prev" aria-label="Previous slide">‹</button>
+      <div class="deck-dots" id="deck-dots" role="tablist" aria-label="Choose a slide"></div>
+      <button type="button" class="deck-arrow" id="deck-next" aria-label="Next slide">›</button>
     </div>
   </section>
 
@@ -1012,7 +1106,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/gems.js?v=6"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261204a"></script>
+<script src="assets/app.js?v=20261204b"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>

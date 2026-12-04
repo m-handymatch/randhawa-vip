@@ -140,7 +140,16 @@
   // Visitors see the real main page for their town (guessed from their connection, with Change ZIP):
   // news, events, sales, homes, weather and the guides. Meetups and My Page stay members-only.
   // A bar pinned at the bottom offers Join free / Sign in; "What is LocalConnect?" opens the landing page.
-  var viewMode = 'preview';   // 'preview' | 'landing' | 'auth'
+  // First-time visitors start on the highlights slide deck; after that, straight to their town.
+  var tourSeen = false;
+  try { tourSeen = localStorage.getItem('lc-tour-seen') === '1'; } catch (e) { tourSeen = false; }
+  var viewMode = tourSeen ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
+  // Where the visitor is (US only), asked once.
+  var whereP = null;
+  function whereAmI() {
+    if (!whereP) whereP = fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    return whereP;
+  }
   function signedOutView() {
     if (state.user) return;
     var guest = viewMode === 'preview';
@@ -155,8 +164,94 @@
     document.body.classList.toggle('guest', true);
     if ($('guest-bar')) $('guest-bar').hidden = viewMode === 'auth';
     if (guest) startGuest();
+    if (viewMode === 'landing') deckStart(); else deckStop();
   }
-  function setView(mode) { viewMode = mode; signedOutView(); window.scrollTo(0, 0); }
+  function setView(mode) {
+    if (mode === 'preview') { try { localStorage.setItem('lc-tour-seen', '1'); } catch (e) { /* storage off */ } }
+    viewMode = mode; signedOutView(); window.scrollTo(0, 0);
+  }
+
+  // ---------- Highlights slide deck (the landing page) ----------
+  var deck = { i: 0, timer: null, ready: false, paused: false };
+  function deckSlides() { return $('deck-track') ? $('deck-track').querySelectorAll('.slide') : []; }
+  function deckGo(i, smooth) {
+    var track = $('deck-track'), slides = deckSlides();
+    if (!track || !slides.length) return;
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    deck.i = i;
+    track.scrollTo({ left: i * track.clientWidth, behavior: smooth === false ? 'auto' : 'smooth' });
+    deckMark();
+  }
+  function deckMark() {
+    var slides = deckSlides(), n = slides.length;
+    $('deck-n').textContent = deck.i + 1; $('deck-total').textContent = n;
+    $('deck-bar').style.width = ((deck.i + 1) / n * 100) + '%';
+    $('deck-prev').disabled = deck.i === 0; $('deck-next').disabled = deck.i === n - 1;
+    $('deck-dots').querySelectorAll('button').forEach(function (d, k) {
+      d.classList.toggle('on', k === deck.i); d.setAttribute('aria-selected', k === deck.i ? 'true' : 'false');
+    });
+    slides.forEach(function (sl, k) { sl.classList.toggle('is-on', k === deck.i); sl.setAttribute('aria-hidden', k === deck.i ? 'false' : 'true'); });
+  }
+  function deckSetup() {
+    if (deck.ready || !$('deck-track')) return;
+    deck.ready = true;
+    var track = $('deck-track'), slides = deckSlides();
+    slides.forEach(function (sl, k) {
+      var d = document.createElement('button');
+      d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (k + 1));
+      d.addEventListener('click', function () { deckPause(); deckGo(k); });
+      $('deck-dots').appendChild(d);
+    });
+    $('deck-prev').addEventListener('click', function () { deckPause(); deckGo(deck.i - 1); });
+    $('deck-next').addEventListener('click', function () { deckPause(); deckGo(deck.i + 1); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); deckPause(); deckGo(deck.i + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); deckPause(); deckGo(deck.i - 1); }
+    });
+    // Swiping moves the track natively; follow it to update the counter and dots.
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting || en.intersectionRatio < 0.6) return;
+          var k = Array.prototype.indexOf.call(slides, en.target);
+          if (k >= 0 && k !== deck.i) { deck.i = k; deckMark(); }
+        });
+      }, { root: track, threshold: [0.6] });
+      slides.forEach(function (sl) { io.observe(sl); });
+    }
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) { track.addEventListener(ev, deckPause, { passive: true }); });
+    window.addEventListener('resize', function () { if (viewMode === 'landing') deckGo(deck.i, false); });
+    // Personalize with the visitor's town when we can tell it.
+    whereAmI().then(function (g) {
+      var town = g && g.city ? titleCase(String(g.city)) : '';
+      if (!town) return;
+      $('deck-kicker').textContent = 'Free for neighbors in ' + town + (g.region ? ', ' + g.region : '');
+      $('deck-town-line').textContent = town + ' at a glance';
+      $('deck-end-title').textContent = 'See what’s happening in ' + town + '.';
+    });
+  }
+  function deckPause() { deck.paused = true; clearInterval(deck.timer); deck.timer = null; }
+  function deckStart() {
+    deckSetup();
+    deckGo(deck.i, false);
+    clearInterval(deck.timer); deck.timer = null;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (deck.paused || still) return;
+    deck.timer = setInterval(function () {
+      if (document.hidden) return;
+      if (deck.i >= deckSlides().length - 1) { deckPause(); return; }
+      deckGo(deck.i + 1);
+    }, 6500);
+  }
+  function deckStop() { clearInterval(deck.timer); deck.timer = null; }
+
+  // Phones: Change ZIP and the nearby-towns picker fold away behind one button in the header.
+  if ($('area-toggle')) $('area-toggle').addEventListener('click', function () {
+    var open = !$('top-settings').classList.contains('area-open');
+    $('top-settings').classList.toggle('area-open', open);
+    $('area-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && $('zip-change')) $('zip-change').focus();
+  });
   if ($('lp-back')) $('lp-back').addEventListener('click', function () { setView('preview'); });
   document.querySelectorAll('[data-view]').forEach(function (b) {
     b.addEventListener('click', function (e) { e.preventDefault(); setView(b.getAttribute('data-view')); });
@@ -176,14 +271,14 @@
     var saved = null;
     try { saved = localStorage.getItem('lc-guest-zip'); } catch (e) { saved = null; }
     var pick = saved && /^\d{5}$/.test(saved) ? Promise.resolve(saved)
-      : fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (g) { return g && /^\d{5}$/.test(g.postal || '') ? g.postal : ''; })
-        .catch(function () { return ''; });
+      : whereAmI().then(function (g) { return g && /^\d{5}$/.test(g.postal || '') ? g.postal : ''; });
     pick.then(function (zip) { if (!state.user) setGuestZip(zip); });
   }
   // Up to 3 nearby towns (closest first), like a member's nearby cities.
   function setGuestZip(zip) {
     state.profile = { display_name: null, zip: zip || null, nearby_places: [] };
+    if (!zip && $('top-settings')) { $('top-settings').classList.add('area-open'); $('area-toggle').setAttribute('aria-expanded', 'true'); }
+    if ($('area-toggle-text')) $('area-toggle-text').textContent = 'Change ZIP';
     var near = !zip ? Promise.resolve([]) : lookupZip(zip).then(function (home) {
       return db.rpc('towns_within', { p_zip: zip, p_miles: 15 }).then(function (r) {
         var seen = {};
@@ -2211,6 +2306,7 @@
         if (!p) throw new Error('We don’t recognize that ZIP code.');
         try { localStorage.setItem('lc-guest-zip', zip); } catch (e2) { /* storage off */ }
         f.reset(); hint.textContent = 'Showing ' + titleCase(p.city) + '.'; hint.className = 'hint ok';
+        $('top-settings').classList.remove('area-open'); $('area-toggle').setAttribute('aria-expanded', 'false');
         return setGuestZip(zip);
       }).catch(function (err) {
         hint.textContent = (err && err.message) || 'Couldn’t change the ZIP. Try again.'; hint.className = 'hint bad';
@@ -2356,7 +2452,8 @@
     state.user = session ? session.user : null;
     show($('welcome'), !state.user);
     if (state.user) {
-      show($('landing'), false); show($('welcome'), false); state.guest = false; viewMode = 'preview';
+      show($('landing'), false); show($('welcome'), false); state.guest = false; viewMode = 'preview'; deckStop();
+      if ($('area-toggle-text')) $('area-toggle-text').textContent = 'Change ZIP & towns';
       document.body.classList.remove('on-landing', 'guest');
       if ($('guest-bar')) $('guest-bar').hidden = true;
       if ($('invite-btn')) $('invite-btn').hidden = false;
