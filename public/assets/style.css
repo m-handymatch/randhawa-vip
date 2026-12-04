@@ -2405,3 +2405,5 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
   .about-text #about-extract { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
 }
 .about-body { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent); padding-bottom: 10px; }
+.hs-l3 { margin-top: 2px; font-size: 11px; font-weight: 600; letter-spacing: .01em; opacity: .75; }
+#hs-toggle { min-height: 64px; }
