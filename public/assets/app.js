@@ -227,7 +227,7 @@
       if (!town) return;
       $('deck-kicker').textContent = 'Free for neighbors in ' + town + (g.region ? ', ' + g.region : '');
       $('deck-town-line').textContent = town + ' at a glance';
-      $('deck-end-title').textContent = 'See what’s happening in ' + town + '.';
+
     });
   }
   function deckPause() { deck.paused = true; clearInterval(deck.timer); deck.timer = null; }
