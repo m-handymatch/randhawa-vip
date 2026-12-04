@@ -607,6 +607,25 @@
       .then(function (r) { return r.data; }).catch(function () { return null; });
   }
 
+  // "Hidden gems near <town>": museums, landmarks, history and outdoor spots nearby (Wikipedia), in a pop-up.
+  function gemsButton(place, city) {
+    var old = $('gems-btn'); if (old) old.remove();
+    if (!window.LCGems || !place) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'gems-btn'; b.className = 'gems-btn';
+    b.innerHTML = '<span aria-hidden="true">✨</span> ';
+    b.appendChild(document.createTextNode('Hidden gems near ' + city));
+    b.addEventListener('click', function () {
+      b.disabled = true;
+      centroid(place.zcta).then(function (c) {
+        b.disabled = false;
+        if (!c) return;
+        LCGems.open({ city: city, state: place.state, lat: +c.lat, lon: +c.lon, key: place.zcta });
+      });
+    });
+    var foot = document.querySelector('.about-foot');
+    foot.insertBefore(b, foot.firstChild);
+  }
+
   // The city text fills the card: it wraps beside and under the photo, and is
   // cut at the last whole word that fits above the links row.
   var aboutFull = '';
@@ -675,6 +694,7 @@
       $('about-wiki-credit').href = wikiUrl;
       $('about-text-credit').hidden = false;
       var links = $('about-links'); links.innerHTML = '';
+      gemsButton(place, city);
       links.appendChild(link(wikiUrl, 'More on Wikipedia'));
       return Promise.all([bestCityPhoto(pg, city), officialSite(pg.pageprops && pg.pageprops.wikibase_item)]).then(function (res) {
         if (token !== aboutToken) return;

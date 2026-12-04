@@ -2170,3 +2170,23 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
 .invite-card h2 { margin: 0 0 4px; font-size: 20px; }
 .invite-card p { margin: 0; }
 .invite-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Hidden gems: button in the About card, and the pop-up guide */
+.gems-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 7px 14px; border: 0; border-radius: 999px; background: var(--forest); color: #fff; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 40, 75, .18); }
+.gems-btn:hover { filter: brightness(1.08); }
+.gems-btn:disabled { opacity: .7; cursor: progress; }
+.gems-dialog { width: min(760px, calc(100vw - 24px)); }
+.gems-body { padding: 4px 24px 24px; }
+.gems-intro, .gems-loading, .gems-empty { color: var(--ink-soft); font-size: 15px; margin: 0 0 8px; }
+.gems-group h3 { font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 500; margin: 20px 0 8px; color: var(--ink); }
+.gems-list { list-style: none; margin: 0; padding: 0; }
+.gems-list li { position: relative; padding: 10px 0 10px 22px; border-bottom: 1px solid var(--line); }
+.gems-list li:last-child { border-bottom: 0; }
+.gems-list li::before { content: ''; position: absolute; left: 4px; top: 18px; width: 7px; height: 7px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.gems-list p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+.gems-list strong { font-weight: 700; }
+.gems-src { display: inline-block; margin-left: 2px; padding: 1px 9px; border-radius: 999px; background: #EEF1F5; color: #475569 !important; font-size: 12px; font-weight: 600; text-decoration: none; vertical-align: 1px; }
+.gems-src:hover { background: #E2E8F0; color: #0f172a !important; }
+.gems-dist { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-soft); }
+.gems-credit { margin: 18px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+.gems-credit a { color: inherit; }
