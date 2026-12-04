@@ -1,4 +1,4 @@
-// Group plans: an evening out, dinner, golf, game night... A member starts a plan, invites people with a
+// Meetups (group plans): an evening out, dinner, golf, game night... A member starts a plan, invites people with a
 // link, everyone votes on places and times, says if they're in, and chats live. Guests join with just a name.
 // Used by the Plans button on localconnect.site (app.js) and by the invite page /p/<token> (plan.html).
 //   LCPlans.view(container, { db, token, onBack })     a plan
@@ -48,7 +48,7 @@
     var s = new Date(p.starts_at), e = new Date(s.getTime() + 2 * 3600e3);
     var f = function (d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); };
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(p.title) +
-      '&dates=' + f(s) + '/' + f(e) + '&details=' + encodeURIComponent((p.note ? p.note + '\n\n' : '') + 'Plan on LocalConnect') +
+      '&dates=' + f(s) + '/' + f(e) + '&details=' + encodeURIComponent((p.note ? p.note + '\n\n' : '') + 'Meetup on LocalConnect') +
       (p.place ? '&location=' + encodeURIComponent(p.place) : '');
   }
   function errText(e) { var m = (e && (e.message || e.error_description)) || ''; return m.replace(/^.*?:\s*/, '') || 'Something went wrong. Try again.'; }
@@ -59,10 +59,10 @@
     root.innerHTML = '';
     root.classList.add('lcp-view');
     var top = el('div', 'lcp-bar');
-    if (opts.onBack) top.appendChild(btn('lcp-back', '← My plans', function () { stop(); opts.onBack(); }));
+    if (opts.onBack) top.appendChild(btn('lcp-back', '← My meetups', function () { stop(); opts.onBack(); }));
     root.appendChild(top);
     var body = el('div', 'lcp-body'); root.appendChild(body);
-    body.appendChild(el('p', 'lcp-wait', 'Opening the plan…'));
+    body.appendChild(el('p', 'lcp-wait', 'Opening the meetup…'));
 
     function rpc(name, args) {
       return db.rpc(name, args).then(function (r) { if (r.error) throw r.error; return r.data; });
@@ -74,7 +74,7 @@
     function load() {
       return rpc('plan_get', { p_token: token, p_guest_key: gk }).then(function (d) {
         if (!alive) return;
-        if (!d) { body.innerHTML = ''; body.appendChild(el('p', 'lcp-wait', 'This plan link isn’t valid anymore.')); return; }
+        if (!d) { body.innerHTML = ''; body.appendChild(el('p', 'lcp-wait', 'This meetup link isn’t valid anymore.')); return; }
         data = d; draw();
       }).catch(function (e) { body.innerHTML = ''; body.appendChild(el('p', 'lcp-wait', errText(e))); });
     }
@@ -106,7 +106,7 @@
       head.appendChild(el('span', 'lcp-emoji', p.emoji || '✨'));
       var ht = el('div', 'lcp-card-title');
       ht.appendChild(el('h3', null, p.title));
-      ht.appendChild(el('p', 'lcp-by', 'Planned by ' + (p.organizer || 'a neighbor')));
+      ht.appendChild(el('p', 'lcp-by', 'Organized by ' + (p.organizer || 'a neighbor')));
       head.appendChild(ht);
       head.appendChild(el('span', 'lcp-status', p.status === 'confirmed' ? 'It’s on ✓' : p.status === 'cancelled' ? 'Cancelled' : 'Deciding'));
       card.appendChild(head);
@@ -146,7 +146,7 @@
         var f = el('form', 'lcp-join-form');
         var name = el('input'); name.type = 'text'; name.maxLength = 40; name.placeholder = 'Your first name'; name.required = !signedIn; name.autocomplete = 'given-name';
         if (!signedIn) f.appendChild(name);
-        var go = el('button', 'lcp-btn', signedIn ? 'Join this plan' : 'Join'); go.type = 'submit'; f.appendChild(go);
+        var go = el('button', 'lcp-btn', signedIn ? 'Join this meetup' : 'Join'); go.type = 'submit'; f.appendChild(go);
         var hint = el('p', 'lcp-hint', signedIn ? '' : 'Just your first name: no account needed.');
         f.addEventListener('submit', function (e) {
           e.preventDefault(); go.disabled = true;
@@ -214,8 +214,8 @@
         }));
         else if (p.status === 'confirmed') tools.appendChild(btn('lcp-btn lcp-ghost', '↺ Reopen voting', function () { act('plan_manage', { p_action: 'reopen' }); }));
         tools.appendChild(btn('lcp-link', p.paused ? 'Resume chat' : 'Pause chat', function () { act('plan_manage', { p_action: 'pause' }); }));
-        if (p.status !== 'cancelled') tools.appendChild(btn('lcp-link lcp-danger', 'Cancel plan', function () {
-          if (confirm('Cancel this plan for everyone?')) act('plan_manage', { p_action: 'cancel' });
+        if (p.status !== 'cancelled') tools.appendChild(btn('lcp-link lcp-danger', 'Cancel meetup', function () {
+          if (confirm('Cancel this meetup for everyone?')) act('plan_manage', { p_action: 'cancel' });
         }));
         if (p.status === 'open') tools.appendChild(el('span', 'lcp-hint', 'Lock it in uses the places and times with the most votes.'));
         body.appendChild(tools);
@@ -236,7 +236,7 @@
         c.appendChild(el('span', null, x.name + (x.owner ? ' (organizer)' : '')));
         c.appendChild(el('small', null, x.rsvp === 'in' ? 'in' : x.rsvp === 'maybe' ? 'maybe' : x.rsvp === 'out' ? 'can’t' : '–'));
         if (owner && !x.owner) {
-          var rm = btn('lcp-x', '×', function () { if (confirm('Remove ' + x.name + ' from this plan?')) act('plan_manage', { p_action: 'remove_person', p_target: x.id }); });
+          var rm = btn('lcp-x', '×', function () { if (confirm('Remove ' + x.name + ' from this meetup?')) act('plan_manage', { p_action: 'remove_person', p_target: x.id }); });
           rm.title = 'Remove'; c.appendChild(rm);
         }
         chips.appendChild(c);
@@ -281,7 +281,7 @@
             .catch(function (er) { drafts.say = t; alert(errText(er)); load(); });
         });
         chat.appendChild(say);
-        chat.appendChild(el('p', 'lcp-rules', 'Be kind. Messages are seen by everyone in this plan.'));
+        chat.appendChild(el('p', 'lcp-rules', 'Be kind. Messages are seen by everyone in this meetup.'));
         body.appendChild(chat);
         if (atBottom) list.scrollTop = list.scrollHeight;
         if (typed && document.activeElement === document.body) inp.focus();
@@ -294,11 +294,11 @@
     root.innerHTML = '';
     root.classList.remove('lcp-view');
     var top = el('div', 'lcp-bar');
-    if (opts.onBack) top.appendChild(btn('lcp-back', '← My plans', opts.onBack));
+    if (opts.onBack) top.appendChild(btn('lcp-back', '← My meetups', opts.onBack));
     root.appendChild(top);
     var f = el('form', 'lcp-form');
-    f.appendChild(el('h3', 'lcp-form-title', 'Start a plan'));
-    f.appendChild(el('p', 'lcp-hint', 'Pick a few places and times, invite people, and let everyone vote.'));
+    f.appendChild(el('h3', 'lcp-form-title', 'Start a meetup'));
+    f.appendChild(el('p', 'lcp-hint', 'Pick a few places and times, invite people, and let everyone vote and chat.'));
     var kind = KINDS[0];
     var kinds = el('div', 'lcp-kinds');
     var title = el('input'); title.type = 'text'; title.maxLength = 80; title.required = true; title.value = kind.title;
@@ -316,7 +316,7 @@
     });
     f.appendChild(kinds);
     function field(label, input, extra) { var l = el('label', 'lcp-field'); l.appendChild(el('span', null, label)); l.appendChild(input); if (extra) l.appendChild(extra); return l; }
-    f.appendChild(field('Name of the plan', title));
+    f.appendChild(field('Name of the meetup', title));
     var note = el('input'); note.type = 'text'; note.maxLength = 400; note.placeholder = 'Optional: dinner then drinks, bring clubs…';
     f.appendChild(field('Details', note));
 
@@ -356,7 +356,7 @@
     f.appendChild(field('When? (up to 3 to vote on)', timeBox));
     f.appendChild(field('Headcount limit (optional: leave empty for no limit)', spots));
     var msg = el('p', 'lcp-hint lcp-err');
-    var go = el('button', 'lcp-btn lcp-create', 'Create plan & invite'); go.type = 'submit';
+    var go = el('button', 'lcp-btn lcp-create', 'Create meetup & invite'); go.type = 'submit';
     f.append(go, msg);
     f.addEventListener('submit', function (e) {
       e.preventDefault(); go.disabled = true; msg.textContent = '';
@@ -376,9 +376,9 @@
     root.innerHTML = '';
     root.classList.remove('lcp-view');
     var head = el('div', 'lcp-list-head');
-    head.appendChild(btn('lcp-btn lcp-start', '➕ Start a plan', opts.onStart));
+    head.appendChild(btn('lcp-btn lcp-start', '➕ Start a meetup', opts.onStart));
     root.appendChild(head);
-    var box = el('div', 'lcp-list'); box.appendChild(el('p', 'lcp-wait', 'Loading your plans…'));
+    var box = el('div', 'lcp-list'); box.appendChild(el('p', 'lcp-wait', 'Loading your meetups…'));
     root.appendChild(box);
     opts.db.rpc('my_plans').then(function (r) {
       box.innerHTML = '';
@@ -386,8 +386,8 @@
       if (!plans.length) {
         var e = el('div', 'lcp-empty-state');
         e.appendChild(el('p', 'lcp-big-emoji', '🌆⛳🎲'));
-        e.appendChild(el('h4', null, 'Plan something with friends and neighbors'));
-        e.appendChild(el('p', null, 'An evening out, dinner, golf or game night: invite people with a link, vote on where and when, and chat in one place.'));
+        e.appendChild(el('h4', null, 'Meet up with friends and neighbors'));
+        e.appendChild(el('p', null, 'An evening out, dinner, golf or game night: start a meetup, invite people with a link, vote on where and when, and chat in one place.'));
         box.appendChild(e);
         return;
       }
