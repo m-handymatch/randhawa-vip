@@ -250,15 +250,22 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return reply(405, { error: "Use GET" }, origin);
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!token) return reply(401, { error: "Please sign in" }, origin);
-
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-  const { data: auth, error: authError } = await db.auth.getUser(token);
-  if (authError || !auth?.user) return reply(401, { error: "Please sign in" }, origin);
-
-  const { data: profile } = await db.from("profiles").select("zip, nearby_places").eq("id", auth.user.id).maybeSingle();
+  // Members: their profile. Visitors: ?zip= and ?near=City, ST|..., saved events only (never a new paid search).
+  const { data: auth } = token ? await db.auth.getUser(token) : { data: null };
+  const user = auth?.user ?? null;
+  const params = new URL(req.url).searchParams;
+  let profile: { zip: string | null; nearby_places: string[] | null } | null = null;
+  if (user) {
+    const { data } = await db.from("profiles").select("zip, nearby_places").eq("id", user.id).maybeSingle();
+    profile = data;
+  } else {
+    const z = params.get("zip");
+    if (!z || !/^[0-9]{5}$/.test(z)) return reply(401, { error: "Please sign in" }, origin);
+    profile = { zip: z, nearby_places: (params.get("near") ?? "").split("|").map((x) => x.trim()).filter((x) => x && x.length <= 50).slice(0, 3) };
+  }
   if (!profile?.zip) return reply(404, { error: "Add a ZIP code to see local events" }, origin);
   const { data: place } = await db.from("zip_zcta").select("city, state").eq("zip", profile.zip).maybeSingle();
   if (!place) return reply(404, { error: `We don't have location details for ZIP ${profile.zip}` }, origin);
@@ -277,7 +284,8 @@ Deno.serve(async (req) => {
       !!n && !(n.name.toLowerCase() === place.city.toLowerCase() && n.state === place.state))
     .slice(0, 5);
 
-  const apiKey = Deno.env.get("SERPAPI_KEY");
+  // Visitors never start a paid search: no key means saved events only.
+  const apiKey = user ? Deno.env.get("SERPAPI_KEY") : undefined;
   const labels = [place.city, ...nearby.map((n) => n.label)];
   const lists = await Promise.all([
     placeEvents(db, place.city, place.state, apiKey),
@@ -287,7 +295,7 @@ Deno.serve(async (req) => {
   // Oldest search among the cities shown: "updated" is only as new as the stalest city.
   const times = lists.map((r) => r.at).filter((t): t is string => !!t).sort();
   return reply(200, {
-    places: labels, events, configured: !!apiKey,
+    places: labels, events, configured: !!Deno.env.get("SERPAPI_KEY"), guest: !user,
     updated_at: times[0] ?? null, refreshing: lists.some((r) => r.refreshing),
     cache_hours: CACHE_HOURS,
   }, origin);

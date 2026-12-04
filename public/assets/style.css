@@ -2511,3 +2511,32 @@ dialog.studio.hs-dialog.fx-dialog { height: fit-content; }
   .lp-ico { width: 38px; height: 38px; font-size: 20px; border-radius: 11px; }
   .lp-kicker { font-size: 12px; }
 }
+
+/* ---------- Visitors: live preview of the main page + Join free / Sign in pinned at the bottom ---------- */
+.guest-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 75;
+  display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100vw - 24px); padding: 10px 10px 10px 22px; border-radius: 999px;
+  background: linear-gradient(115deg, #14284B, #2C4E85); color: #fff; box-shadow: 0 14px 30px -10px rgba(20, 40, 75, .7); }
+.guest-bar[hidden] { display: none; }
+.gb-text { margin: 0; font-size: 14.5px; line-height: 1.35; color: #DCE6F3; }
+.gb-text strong { color: #fff; }
+.gb-what { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #9BE3B4; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gb-btns { display: flex; gap: 8px; flex: none; }
+.guest-bar .btn { min-height: 44px; padding: 0 20px; font-size: 15.5px; box-shadow: none; }
+.guest-bar .gb-join { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+.guest-bar .gb-join:hover { background: #297D44; }
+.guest-bar .gb-signin { background: transparent; border-color: rgba(255, 255, 255, .75); color: #fff; }
+.guest-bar .gb-signin:hover { background: rgba(255, 255, 255, .12); }
+body.guest { padding-bottom: 96px; }
+/* Visitors: no nearby-cities picker or account buttons in the header (they pick a ZIP only) */
+.guest #places-form, .guest #top-extra, .guest .top-auth { display: none !important; }
+@media (max-width: 760px) {
+  .guest-bar { left: 10px; right: 10px; transform: none; width: auto; max-width: none; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; border-radius: 22px; }
+  .gb-text { text-align: center; font-size: 13.5px; }
+  .gb-text > span { display: none; }
+  .gb-btns > .btn { flex: 1; }
+  body.guest { padding-bottom: 130px; }
+}
+.lp-peek { margin: 14px 0 0; }
+.lcx-join { text-align: center; padding: 10px 0; }
+.lcx-join-btn { margin-top: 10px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--leaf); color: #fff; font: 700 15px/1 var(--body); cursor: pointer; }
+.lcx-join-btn:hover { background: #297D44; }

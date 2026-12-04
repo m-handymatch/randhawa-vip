@@ -136,24 +136,86 @@
     });
   }
 
-  // ---------- Landing page (first visit) or the sign-in screen ----------
-  // First-time visitors see what LocalConnect offers; Join / Sign in opens the sign-in screen.
-  // Anyone who has signed in on this device before goes straight to sign in.
-  var authMode = false;
-  try { authMode = localStorage.getItem('lc-returning') === '1'; } catch (e) { authMode = false; }
+  // ---------- Visitors: a live preview of the main page, the landing page, or the sign-in screen ----------
+  // Visitors see the real main page for their town (guessed from their connection, with Change ZIP):
+  // news, events, sales, homes, weather and the guides. Meetups and My Page stay members-only.
+  // A bar pinned at the bottom offers Join free / Sign in; "What is LocalConnect?" opens the landing page.
+  var viewMode = 'preview';   // 'preview' | 'landing' | 'auth'
   function signedOutView() {
     if (state.user) return;
-    show($('landing'), !authMode);
-    show($('welcome'), authMode);
-    document.body.classList.toggle('on-landing', !authMode);
+    var guest = viewMode === 'preview';
+    state.guest = guest;
+    show($('landing'), viewMode === 'landing');
+    show($('welcome'), viewMode === 'auth');
+    show($('dashboard'), guest);
+    show($('top-greeting'), guest);
+    show($('top-settings'), guest);
+    document.body.classList.toggle('on-landing', viewMode === 'landing');
+    document.body.classList.toggle('signed-in', guest);
+    document.body.classList.toggle('guest', true);
+    if ($('guest-bar')) $('guest-bar').hidden = viewMode === 'auth';
+    if (guest) startGuest();
   }
-  if ($('lp-back')) $('lp-back').addEventListener('click', function () { authMode = false; signedOutView(); window.scrollTo(0, 0); });
+  function setView(mode) { viewMode = mode; signedOutView(); window.scrollTo(0, 0); }
+  if ($('lp-back')) $('lp-back').addEventListener('click', function () { setView('preview'); });
+  document.querySelectorAll('[data-view]').forEach(function (b) {
+    b.addEventListener('click', function (e) { e.preventDefault(); setView(b.getAttribute('data-view')); });
+  });
+  // Opens the Join form (used by members-only buttons when a visitor taps them).
+  function openJoin() {
+    var b = document.querySelector('.auth-tab[data-show="signup"]');
+    if (b) b.click();
+  }
+  window.LCJoin = openJoin;
+
+  // The visitor's town: the ZIP they chose before, or the one their connection is in.
+  var guestStarted = false;
+  function startGuest() {
+    if (guestStarted) return;
+    guestStarted = true;
+    var saved = null;
+    try { saved = localStorage.getItem('lc-guest-zip'); } catch (e) { saved = null; }
+    var pick = saved && /^\d{5}$/.test(saved) ? Promise.resolve(saved)
+      : fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (g) { return g && /^\d{5}$/.test(g.postal || '') ? g.postal : ''; })
+        .catch(function () { return ''; });
+    pick.then(function (zip) { if (!state.user) setGuestZip(zip); });
+  }
+  // Up to 3 nearby towns (closest first), like a member's nearby cities.
+  function setGuestZip(zip) {
+    state.profile = { display_name: null, zip: zip || null, nearby_places: [] };
+    var near = !zip ? Promise.resolve([]) : lookupZip(zip).then(function (home) {
+      return db.rpc('towns_within', { p_zip: zip, p_miles: 15 }).then(function (r) {
+        var seen = {};
+        return (r.data || []).slice().sort(function (a, b) { return a.miles - b.miles; })
+          .map(function (t) { return { name: titleCase(t.city), st: t.state }; })
+          .filter(function (t) {
+            var k = t.name.toLowerCase() + '|' + t.st;
+            if (seen[k] || (home && t.name.toLowerCase() === String(home.city).toLowerCase() && t.st === home.state)) return false;
+            seen[k] = 1; return t.name.length <= 40;
+          })
+          .slice(0, 3).map(function (t) { return t.name + ', ' + t.st; });
+      });
+    }).catch(function () { return []; });
+    return near.then(function (list) {
+      if (state.user) return;
+      state.profile.nearby_places = list;
+      return renderPlace().then(function () { if (!state.user) { loadNews(); loadEvents(); } });
+    });
+  }
+  // Visitors pass their ZIP and nearby towns to the edge functions (members' come from their profile).
+  function guestQuery() {
+    if (state.user || !state.profile || !state.profile.zip) return '';
+    var q = '?zip=' + encodeURIComponent(state.profile.zip);
+    if ((state.profile.nearby_places || []).length) q += '&near=' + encodeURIComponent(state.profile.nearby_places.join('|'));
+    return q;
+  }
 
   // ---------- Sign up / sign in ----------
   document.querySelectorAll('[data-show]').forEach(function (b) {
     b.addEventListener('click', function () {
       var which = b.getAttribute('data-show');
-      if (!authMode && !state.user) { authMode = true; signedOutView(); window.scrollTo(0, 0); }
+      if (viewMode !== 'auth' && !state.user) { viewMode = 'auth'; signedOutView(); window.scrollTo(0, 0); }
       show($('signup-panel'), which === 'signup');
       show($('signin-panel'), which === 'signin');
       show($('forgot-panel'), which === 'forgot');
@@ -449,9 +511,10 @@
   function renderPlace() {
     var p = state.profile || {};
     $('greeting').textContent = p.display_name ? 'Hi, ' + p.display_name : 'Hi, neighbor';
+    if ($('invite-btn')) $('invite-btn').hidden = !state.user;
     $('who').textContent = state.user ? state.user.email : '';
     if (!p.zip) {
-      $('place').textContent = 'Add your ZIP code to see what’s happening nearby.';
+      $('place').textContent = state.user ? 'Add your ZIP code to see what’s happening nearby.' : 'Enter your ZIP code to see what’s happening near you.';
       exploreButtons(null);
       setStreetZip('');
       return Promise.resolve();
@@ -463,10 +526,10 @@
       strong.textContent = place ? titleCase(place.city) + ', ' + place.state : 'ZIP ' + p.zip;
       var zipSpan = document.createElement('span'); zipSpan.className = 'place-zip';
       zipSpan.textContent = place ? '(' + p.zip + ')' : '';
-      $('place').append('Your neighborhood: ', strong, ' ', zipSpan);
+      $('place').append(state.user ? 'Your neighborhood: ' : 'Showing ', strong, ' ', zipSpan);
       state.townName = place ? titleCase(place.city) : '';
       exploreButtons(place);
-      invitePrompt();
+      if (state.user) invitePrompt();
       renderAbout(place);
     });
   }
@@ -659,6 +722,7 @@
       var lat = +c.lat, lon = +c.lon;
       LCGems.open(kind, { city: city, state: place.state, lat: lat, lon: lon, key: place.zcta,
         top: function (k) {
+          if (!state.user) return Promise.resolve({ ready: false, join: openJoin });
           return db.functions.invoke('top-spots', { body: { kind: k, city: city, state: place.state, lat: lat, lon: lon } })
             .then(function (r) { if (r.error) throw r.error; return r.data; });
         } });
@@ -960,7 +1024,7 @@
     try { cached = JSON.parse(localStorage.getItem(newsCacheKey()) || 'null'); } catch (e) { cached = null; }
     var shownCached = !!(cached && cached.articles && cached.articles.length);
     if (shownCached) showNews(cached.places || [], cached.articles);
-    db.functions.invoke('local-news', { method: 'GET' }).then(function (r) {
+    db.functions.invoke('local-news' + guestQuery(), { method: 'GET' }).then(function (r) {
       if (token !== newsToken) return;
       $('news-loading').hidden = true;
       if (r.error) {
@@ -1442,8 +1506,14 @@
   var garageLoaded = false, garageGoogle = '';
   function loadGarage() {
     var box = $('garage-results');
-    garageLoaded = true;
     box.innerHTML = '';
+    if (!state.user) {
+      box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Members also see garage sales found on the web this week.' }));
+      var jb = Object.assign(document.createElement('button'), { type: 'button', className: 'btn btn-small', textContent: 'Join free' });
+      jb.addEventListener('click', openJoin); box.appendChild(jb);
+      return;
+    }
+    garageLoaded = true;
     box.appendChild(Object.assign(document.createElement('p'), { className: 'gr-status', textContent: 'Searching for garage sales near you…' }));
     db.functions.invoke('garage-search', { method: 'GET' }).then(function (r) {
       if (r.error) throw r.error;
@@ -1671,7 +1741,7 @@
   // One request per page view; the edge function serves its saved copy, so no RentCast search is used.
   var homesPromise = null;
   function fetchHomes() {
-    if (!homesPromise) homesPromise = db.functions.invoke('home-listings', { body: {} }).then(function (r) {
+    if (!homesPromise) homesPromise = db.functions.invoke('home-listings', { body: state.user ? {} : { zip: (state.profile && state.profile.zip) || '' } }).then(function (r) {
       if (r.error) throw r.error;
       return r.data || {};
     }).catch(function (e) { homesPromise = null; throw e; });
@@ -2100,7 +2170,7 @@
       if (shownCached && cached.recheck && Date.now() < cached.recheck) return;
       if (shownCached) $('events-count').textContent = 'Updating\u2026';
     }
-    db.functions.invoke('local-events', { method: 'GET' }).then(function (r) {
+    db.functions.invoke('local-events' + guestQuery(), { method: 'GET' }).then(function (r) {
       if (token !== eventsToken) return;
       $('events-loading').hidden = true;
       if (r.error) {
@@ -2136,6 +2206,17 @@
     var f = e.target, zip = f.zip.value.trim(), hint = $('zip-change-hint'), btn = f.querySelector('button');
     if (!validZip(zip)) { hint.textContent = 'Enter a 5-digit ZIP code.'; hint.className = 'hint bad'; return; }
     btn.disabled = true;
+    if (!state.user) {
+      lookupZip(zip).then(function (p) {
+        if (!p) throw new Error('We don’t recognize that ZIP code.');
+        try { localStorage.setItem('lc-guest-zip', zip); } catch (e2) { /* storage off */ }
+        f.reset(); hint.textContent = 'Showing ' + titleCase(p.city) + '.'; hint.className = 'hint ok';
+        return setGuestZip(zip);
+      }).catch(function (err) {
+        hint.textContent = (err && err.message) || 'Couldn’t change the ZIP. Try again.'; hint.className = 'hint bad';
+      }).finally(function () { btn.disabled = false; });
+      return;
+    }
     var moved = zip !== state.profile.zip;
     lookupZip(zip).then(function (p) {
       if (!p) throw new Error('We don’t recognize that ZIP code.');
@@ -2274,7 +2355,12 @@
     $('booting').hidden = true;
     state.user = session ? session.user : null;
     show($('welcome'), !state.user);
-    if (!state.user) signedOutView(); else { show($('landing'), false); document.body.classList.remove('on-landing'); try { localStorage.setItem('lc-returning', '1'); } catch (e) { /* storage off */ } }
+    if (state.user) {
+      show($('landing'), false); show($('welcome'), false); state.guest = false; viewMode = 'preview';
+      document.body.classList.remove('on-landing', 'guest');
+      if ($('guest-bar')) $('guest-bar').hidden = true;
+      if ($('invite-btn')) $('invite-btn').hidden = false;
+    }
     show($('dashboard'), !!state.user);
     show($('who'), !!state.user);
     show($('signout'), !!state.user);
@@ -2285,7 +2371,14 @@
     document.body.classList.toggle('signed-in', !!state.user);
     if ($('lcp-fab')) $('lcp-fab').hidden = !state.user;
     if ($('top-plans')) $('top-plans').hidden = !state.user;
-    if (!state.user) { state.profile = null; setStreetZip(''); document.dispatchEvent(new CustomEvent('rv:signed-out')); return; }
+    show($('places-form'), !!state.user);
+    if (!state.user) {
+      state.profile = null; setStreetZip(''); document.dispatchEvent(new CustomEvent('rv:signed-out'));
+      // Signed out: back to the live preview (unless the sign-in screen is open), loaded fresh.
+      guestStarted = false;
+      signedOutView();
+      return;
+    }
     loadProfile().then(renderPlace).then(function () { loadNews(); loadEvents(); loadNearbyOptions(); });
   }
 

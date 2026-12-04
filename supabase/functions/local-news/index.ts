@@ -1,6 +1,6 @@
 // localconnect.site: local news for the signed-in user's area.
 //
-// 1. Checks the user's login (Supabase Auth token in the Authorization header).
+// 1. Checks the user's login (Supabase Auth token in the Authorization header); visitors pass ?zip= and ?near=.
 // 2. Reads the ZIP on their profile (or ?zip= for any valid US ZIP).
 // 3. Looks the ZIP up in zip_zcta to get city, state and ZCTA.
 // 4. Gathers news for the city (Google News RSS + GDELT DOC 2.0, plus Currents API
@@ -306,22 +306,21 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return reply(405, { error: "Use GET" }, origin);
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!token) return reply(401, { error: "Please sign in" }, origin);
-
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
-
-  const { data: auth, error: authError } = await db.auth.getUser(token);
-  if (authError || !auth?.user) return reply(401, { error: "Please sign in" }, origin);
-
-  const requested = new URL(req.url).searchParams.get("zip");
+  // Members: their profile. Visitors (not signed in): ?zip= and up to 3 nearby towns in ?near=City, ST|City, ST
+  // (the free news sources only; nothing is saved for them except the shared per-town cache).
+  const { data: auth } = token ? await db.auth.getUser(token) : { data: null };
+  const user = auth?.user ?? null;
+  const params = new URL(req.url).searchParams;
+  const requested = params.get("zip");
   let zip = requested;
-  if (!zip) {
-    const { data: profile } = await db.from("profiles").select("zip").eq("id", auth.user.id).maybeSingle();
+  if (!zip && user) {
+    const { data: profile } = await db.from("profiles").select("zip").eq("id", user.id).maybeSingle();
     zip = profile?.zip ?? null;
   }
-  if (!zip) return reply(404, { error: "Add a ZIP code to your profile to see local news" }, origin);
+  if (!zip) return reply(user ? 404 : 401, { error: user ? "Add a ZIP code to your profile to see local news" : "Please sign in" }, origin);
   if (!/^[0-9]{5}$/.test(zip)) return reply(400, { error: "ZIP must be 5 digits" }, origin);
 
   // ZIP -> city, state, ZCTA.
@@ -334,9 +333,10 @@ Deno.serve(async (req) => {
   // Saved as "City, ST" (from the nearby-cities picker); a bare name means the home state.
   type Nearby = { name: string; state: string; label: string };
   let nearby: Nearby[] = [];
-  if (!requested) {
-    const { data: prof } = await db.from("profiles").select("nearby_places").eq("id", auth.user.id).maybeSingle();
-    nearby = (prof?.nearby_places ?? [])
+  const guestNear = !user ? (params.get("near") ?? "").split("|").map((x) => x.trim()).filter((x) => x && x.length <= 50).slice(0, 3) : [];
+  if ((user && !requested) || guestNear.length) {
+    const { data: prof } = user ? await db.from("profiles").select("nearby_places").eq("id", user.id).maybeSingle() : { data: null };
+    nearby = ((user ? prof?.nearby_places : guestNear) ?? [])
       .map((raw: string): Nearby | null => {
         const p = raw.trim();
         const m = p.match(/^(.*\S),\s*([A-Z]{2})$/);

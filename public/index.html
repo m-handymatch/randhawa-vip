@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261203t">
+  <link rel="stylesheet" href="assets/style.css?v=20261204a">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261203e">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -98,6 +98,7 @@
             <button type="button" class="btn lp-join" data-show="signup">Join free</button>
             <button type="button" class="btn lp-signin" data-show="signin">Sign in</button>
           </div>
+          <p class="lp-peek"><button type="button" class="linkish" data-view="preview">See what’s happening in your town →</button></p>
           <p class="lp-note">Takes a minute: first name, ZIP code, email and a password.</p>
         </div>
         <div class="lp-preview" aria-hidden="true">
@@ -176,7 +177,7 @@
     <div class="welcome">
       <div class="wrap welcome-grid">
         <div class="welcome-copy">
-          <button type="button" class="lp-back" id="lp-back">← What is LocalConnect?</button>
+          <button type="button" class="lp-back" id="lp-back">← Back to the main page</button>
           <h1>Hello, <span class="hl">neighbor.</span></h1>
           <p class="lead">Your city's news, events, weather and neighbors, together on one calm page.</p>
           <ul class="welcome-chips" aria-label="Highlights">
@@ -982,6 +983,14 @@
   </form>
 </dialog>
 
+<!-- Visitors (not signed in): always-visible Join free / Sign in -->
+<div class="guest-bar" id="guest-bar" hidden>
+  <p class="gb-text"><strong>You’re previewing LocalConnect.</strong> <span>Join free for Meetups, your own web page and more.</span> <button type="button" class="gb-what" data-view="landing">What is LocalConnect?</button></p>
+  <div class="gb-btns">
+    <button type="button" class="btn gb-join" data-show="signup">Join free</button>
+    <button type="button" class="btn gb-signin" data-show="signin">Sign in</button>
+  </div>
+</div>
 <button type="button" class="lcp-fab" id="lcp-fab" hidden><span class="lcp-fab-ico" aria-hidden="true">💬</span><span>Meetups<small>Evening out, golf, dinner…</small></span></button>
 <dialog class="lcp-dialog" id="lcp-dialog" aria-labelledby="lcp-title">
   <header class="lcp-dhead"><span class="lcp-dhead-ico" aria-hidden="true">💬</span><div><h2 id="lcp-title">Meetups</h2><p>Get together: invite people, vote on where and when, and chat.</p></div><button type="button" class="lcp-close" id="lcp-close" aria-label="Close">×</button></header>
@@ -1001,9 +1010,9 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="assets/gems.js?v=5"></script>
+<script src="assets/gems.js?v=6"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261203p"></script>
+<script src="assets/app.js?v=20261204a"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>
@@ -1011,7 +1020,7 @@
 <script src="assets/pagebuilder.js?v=20261203g"></script>
 <script src="assets/topstories.js?v=20261130a"></script>
 <script src="assets/digest.js?v=20261130a"></script>
-<script src="assets/sales.js?v=20261129a"></script>
+<script src="assets/sales.js?v=20261204a"></script>
 <script src="assets/voice.js?v=20261203a"></script>
 <script src="assets/share.js?v=3"></script>
 </body>

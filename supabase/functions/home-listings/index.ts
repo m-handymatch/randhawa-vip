@@ -1,7 +1,7 @@
 // Homes for sale near a member, from the RentCast API (/v1/listings/sale), cached per area for
 // 3 days so the plan's monthly request budget lasts (private.take_rentcast_request).
 // Stale-while-revalidate: old results are returned at once while a refresh runs in the background.
-// Needs the RENTCAST_API_KEY secret. Members only.
+// Needs the RENTCAST_API_KEY secret. Members get fresh results; visitors only see what's already saved.
 import postgres from 'npm:postgres@3.4.4';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
 
   // Signed-in members use their profile ZIP; the server itself (loader key) can test or pre-warm any ZIP.
   let zip: string | null = null;
+  let guest = false;
   const svcKey = req.headers.get('x-load-key');
   if (svcKey) {
     const [k] = await sql`select value from private.app_settings where key = 'doctor_load_key'`;
@@ -74,10 +75,15 @@ Deno.serve(async (req) => {
     zip = String((await req.json().catch(() => ({}))).zip || '');
   } else {
     const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
-    const { data: u } = await auth.auth.getUser(token);
-    if (!u?.user) return json({ error: 'sign in required' }, 401);
-    const [p] = await sql`select zip from public.profiles where id = ${u.user.id}`;
-    zip = p?.zip || null;
+    const { data: u } = token ? await auth.auth.getUser(token) : { data: null };
+    if (u?.user) {
+      const [p] = await sql`select zip from public.profiles where id = ${u.user.id}`;
+      zip = p?.zip || null;
+    } else {
+      // Visitors (not signed in): saved results for their ZIP only, never a new paid request.
+      zip = String((await req.json().catch(() => ({}))).zip || '');
+      guest = true;
+    }
   }
   if (!zip || !/^\d{5}$/.test(zip)) return json({ configured: true, listings: [], error: 'zip' });
   const [c] = await sql`select c.lat, c.lon from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta where z.zip = ${zip} limit 1`;
@@ -89,13 +95,14 @@ Deno.serve(async (req) => {
     const [row] = await sql`select listings, fetched_at, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh, updated_at > now() - interval '5 minutes' busy
       from private.home_listings_cache where area_key = ${key}`;
     if (row && row.fetched_at) {
-      if (!row.fresh && !row.busy) {
+      if (!row.fresh && !row.busy && !guest) {
         await sql`update private.home_listings_cache set updated_at = now() where area_key = ${key}`;
         // @ts-ignore EdgeRuntime is provided by Supabase
         EdgeRuntime.waitUntil(refresh(key, c.lat, c.lon).catch(() => {}));
       }
       return json({ configured: true, zip, miles: MILES, fetched_at: row.fetched_at, listings: row.listings });
     }
+    if (guest) return json({ configured: true, zip, miles: MILES, listings: [], guest: true });
     const r = await refresh(key, c.lat, c.lon);
     if ('error' in r) return json({ configured: true, zip, miles: MILES, listings: [], error: r.error });
     return json({ configured: true, zip, miles: MILES, fetched_at: r.fetched_at, listings: r.listings });

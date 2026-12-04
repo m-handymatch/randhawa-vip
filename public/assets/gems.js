@@ -152,6 +152,15 @@
     for (var i = 0; i < n; i++) g.appendChild(el('div', 'lcx-card lcx-skel'));
     body.appendChild(g);
   }
+  // Visitors (not signed in): the top six places to eat are for members.
+  function joinMsg(join) {
+    var p = el('div', 'lcx-join');
+    p.appendChild(el('p', 'lcx-msg', 'The top six places to eat near you are free for members.'));
+    var b = el('button', 'lcx-join-btn', 'Join free to see them'); b.type = 'button';
+    b.addEventListener('click', function () { var d = b.closest('dialog'); if (d && d.close) d.close(); join(); });
+    p.appendChild(b);
+    return p;
+  }
   function message(body, text) { body.innerHTML = ''; body.appendChild(el('p', 'lcx-msg', text)); }
 
   // A ranked card: big number, emoji tile, name, stars, details, "Open in Maps".
@@ -233,7 +242,7 @@
           note.innerHTML = 'Ranked by rating and number of reviews on <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a>.';
           return;
         }
-        if (kind === 'eat') { grid.appendChild(el('p', 'lcx-msg', 'Restaurant picks aren’t available right now.')); return; }
+        if (kind === 'eat') { grid.appendChild(res && res.join ? joinMsg(res.join) : el('p', 'lcx-msg', 'Restaurant picks aren’t available right now.')); return; }
         return find(opts).then(function (groups) {
           var picks = [];
           for (var j = 0; picks.length < 6 && j < 6; j++) groups.forEach(function (g) { if (g.items[j] && picks.length < 6) picks.push([g.items[j], g.icon]); });
@@ -307,6 +316,7 @@
         foot.innerHTML = 'Ranked by rating and number of reviews on <a href="https://maps.google.com/" target="_blank" rel="noopener">Google Maps</a>. Check hours before you go.';
         return;
       }
+      if (kind === 'eat' && res && res.join) { body.appendChild(joinMsg(res.join)); return; }
       if (kind === 'eat') return message(body, 'Restaurant picks aren’t available right now. Try again later.');
       // No Google results: the best Wikipedia picks instead.
       return find(opts).then(function (groups) {

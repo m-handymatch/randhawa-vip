@@ -45,7 +45,7 @@
 
   // ---------- Neighbors' sales in the box ----------
   function loadNearby() {
-    if (!state.user) return;
+    if (!state.profile || !state.profile.zip) return;
     db.rpc('sales_near', { p_zip: (state.profile && state.profile.zip) || null, p_miles: 15 }).then(function (r) {
       var rows = r.data || [], ul = $('nsales');
       ul.innerHTML = '';
@@ -240,7 +240,7 @@
   }
 
   $('sale-post-open').addEventListener('click', function () {
-    if (!state.user) return;
+    if (!state.user) { if (window.LCJoin) window.LCJoin(); return; }
     if (!$('sale-dialog').open) resetForm();
     openDialog($('sale-dialog'));
     loadMine();
