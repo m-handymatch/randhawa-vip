@@ -2836,3 +2836,24 @@ body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .signed-in .top-settings #today #wx-sub, .signed-in .top-settings #today #aqi-sub { display: none; }
   .signed-in .top-extra .top-page { order: 3; }
 }
+
+/* ---------- Dec 2026: Local news, Top stories and the wellness digest as tiles ---------- */
+.panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 760px) { .panels { grid-template-columns: minmax(0, 1fr); } }
+.panels > .panel-stack, .panels > .panel-nw { height: auto; }
+.panel-nw .split-body { overflow: visible; }
+.nw-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.nw-btns .fx-wdt { grid-column: 1 / -1; }
+.fx-news, .fx-dialog.fx-news .fx-head { --fx-grad: linear-gradient(100deg, #1E3A8A, #0E7490); --fx-shadow: rgba(30,58,138,.28); }
+.fx-top, .fx-dialog.fx-top .fx-head { --fx-grad: linear-gradient(100deg, #0F766E, #2563EB); --fx-shadow: rgba(15,118,110,.28); }
+.fx-wdt, .fx-dialog.fx-wdt .fx-head { --fx-grad: linear-gradient(100deg, #BE185D, #E11D48); --fx-shadow: rgba(190,24,93,.28); }
+.fx-dialog .panel-news, .fx-dialog .panel-top, .fx-dialog .panel-health { height: auto !important; max-height: none !important; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.fx-dialog .panel-news .panel-head { display: none; }
+.fx-dialog .panel-top .panel-head { border: 0; padding: 0 0 10px; }
+.fx-dialog .panel-top .panel-head h2 { display: none; }
+.fx-dialog .panel-health .panel-head h2 { display: none; }
+.fx-dialog .panel-health .panel-head { padding: 0 0 8px; background: none; }
+.fx-dialog .panel-news .panel-body, .fx-dialog .panel-top .panel-body, .fx-dialog .panel-health .panel-body { overflow: visible; max-height: none; padding: 0; }
+.fx-dialog .panel-news .fold-foot, .fx-dialog .panel-top .fold-foot { display: none; }
+.fx-dialog .health-band { padding: 0; }
+.fx-dialog .health-band > .wrap { padding: 0; max-width: none; }

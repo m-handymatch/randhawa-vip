@@ -2171,6 +2171,19 @@
     openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
       move: [{ node: sec, after: function () { return true; } }] });
   });
+  // News & wellness tiles: each box opens in the big dialog and goes back (hidden) when it closes.
+  $('news-open').addEventListener('click', function () {
+    openFx({ key: 'news', icon: '📰', title: 'Local news', sub: $('news-note').textContent,
+      move: [{ node: document.querySelector('.panel-news'), after: function () { return false; } }] });
+  });
+  $('top-open').addEventListener('click', function () {
+    openFx({ key: 'top', icon: '🌎', title: 'Top stories', sub: 'World and U.S. headlines',
+      move: [{ node: document.querySelector('.panel-top'), after: function () { return false; } }] });
+  });
+  $('wd-open').addEventListener('click', function () {
+    openFx({ key: 'wdt', icon: '❤️', title: 'Today’s wellness digest', sub: $('wd-date').textContent,
+      move: [{ node: $('health-band'), after: function () { return true; } }] });
+  });
   $('ev-open').addEventListener('click', function () {
     openFx({ key: 'ev', icon: '🎉', title: 'Local events', sub: [$('events-count').textContent, $('events-updated').textContent].filter(Boolean).join(' · '),
       move: [{ node: $('evbox'), after: function () { return false; } }] });

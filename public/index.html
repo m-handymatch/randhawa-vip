@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261205z">
+  <link rel="stylesheet" href="assets/style.css?v=20261205n">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261203e">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -553,6 +553,17 @@
           </div>
         </section>
         </div>
+        <!-- Local news, Top stories and the wellness digest are tiles; each opens in the big dialog. -->
+        <section class="panel panel-nw" aria-labelledby="nw-title">
+          <header class="panel-head">
+            <h2 id="nw-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg></span>News &amp; wellness</h2>
+            <p class="note">Today's headlines and health news.</p>
+          </header>
+          <div class="panel-body split-body">
+            <div class="fx-btns nw-btns"><button type="button" class="hs-toggle fx-toggle fx-news" id="news-open" aria-haspopup="dialog" aria-controls="fx-dialog"><span class="hs-ico" aria-hidden="true">📰</span><span class="hs-lines"><span class="hs-l1">Local news</span><span class="hs-l2">Click to view</span></span></button><button type="button" class="hs-toggle fx-toggle fx-top" id="top-open" aria-haspopup="dialog" aria-controls="fx-dialog"><span class="hs-ico" aria-hidden="true">🌎</span><span class="hs-lines"><span class="hs-l1">Top stories</span><span class="hs-l2">Click to view</span></span></button><button type="button" class="hs-toggle fx-toggle fx-wdt" id="wd-open" aria-haspopup="dialog" aria-controls="fx-dialog"><span class="hs-ico" aria-hidden="true">❤️</span><span class="hs-lines"><span class="hs-l1">Today’s wellness digest</span><span class="hs-l2">Click to view · AI summary</span></span></button></div>
+          </div>
+        </section>
+        <div class="nw-home" hidden>
         <section class="panel panel-news" aria-labelledby="news-title">
           <header class="panel-head">
             <h2 id="news-title"><span class="panel-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/></svg></span>Local news</h2>
@@ -582,6 +593,7 @@
         </section>
 
         </div>
+        </div>
       </div>
       <!-- Open houses opens from its tile (in Markets, events & sales) in the big dialog. -->
       <div class="oh-home" hidden>
@@ -599,7 +611,7 @@
       </div>
     </div>
 
-    <div class="health-band">
+    <div class="health-band" id="health-band" hidden>
       <div class="wrap">
         <section class="panel panel-health" aria-labelledby="health-title">
           <header class="panel-head">
@@ -1106,7 +1118,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/gems.js?v=6"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261205b"></script>
+<script src="assets/app.js?v=20261205n"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>
