@@ -377,34 +377,19 @@
                 </div>
                 <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
               </section>
-              <section class="tf-step" data-step="6">
-                <p class="tf-q"><span class="tf-num">6 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your line of work?</span></p>
-                <p class="tf-help">Optional. Only you see this.</p>
-                <div class="tf-choices" role="radiogroup" aria-label="Line of work">
-                  <label class="tf-choice"><input type="radio" name="job_field" value="health"><span class="tf-key">A</span><span class="tf-ctext">Healthcare &amp; Medical</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="tech"><span class="tf-key">B</span><span class="tf-ctext">Information Technology &amp; Engineering</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="business"><span class="tf-key">C</span><span class="tf-ctext">Business, Finance &amp; Sales</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="education"><span class="tf-key">D</span><span class="tf-ctext">Education &amp; Social Services</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="trades"><span class="tf-key">E</span><span class="tf-ctext">Construction, Trades &amp; Manufacturing</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="creative"><span class="tf-key">F</span><span class="tf-ctext">Creative, Media &amp; Design</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="hospitality"><span class="tf-key">G</span><span class="tf-ctext">Hospitality, Retail &amp; Transportation</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="job_field" value="science_law"><span class="tf-key">H</span><span class="tf-ctext">Science, Law &amp; Public Service</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                </div>
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
               <section class="tf-step" data-step="7">
-                <p class="tf-q"><span class="tf-num">7 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your email? <span class="tf-req">*</span></span></p>
+                <p class="tf-q"><span class="tf-num">6 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your email? <span class="tf-req">*</span></span></p>
                 <p class="tf-help">We’ll send a link to confirm it.</p>
                 <input class="tf-input" name="email" type="email" autocomplete="email" placeholder="name@example.com">
                 <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
               </section>
               <section class="tf-step" data-step="8">
-                <p class="tf-q"><span class="tf-num">8 <span aria-hidden="true">→</span></span><span class="tf-qt">Choose a password <span class="tf-req">*</span></span></p>
+                <p class="tf-q"><span class="tf-num">7 <span aria-hidden="true">→</span></span><span class="tf-qt">Choose a password <span class="tf-req">*</span></span></p>
                 <input class="tf-input" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
                 <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
               </section>
               <section class="tf-step" data-step="9">
-                <p class="tf-q"><span class="tf-num">9 <span aria-hidden="true">→</span></span><span class="tf-qt">Last step: you’re almost a neighbor!</span></p>
+                <p class="tf-q"><span class="tf-num">8 <span aria-hidden="true">→</span></span><span class="tf-qt">Last step: you’re almost a neighbor!</span></p>
                 <label class="tf-choice tf-agree"><input type="checkbox" name="rules"><span class="tf-key">✓</span><span class="tf-ctext">I agree to the <a href="rules.html" target="_blank" rel="noopener">house rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>
                 <div class="tf-nav"><button class="btn btn-join tf-submit" type="submit">Join free</button></div>
                 <div class="message" id="signup-message" role="status" hidden></div>
@@ -1014,6 +999,9 @@
       <label>In the neighborhood<select name="years_here"><option value="">Prefer not to say</option><option value="new">New here (under a year)</option><option value="1-5">1 – 5 years</option><option value="5-10">5 – 10 years</option><option value="10+">10+ years</option></select></label>
       <label>Pets<select name="pets"><option value="">Prefer not to say</option><option value="none">No pets</option><option value="dog">Dog</option><option value="cat">Cat</option><option value="dogcat">Dog and cat</option><option value="other">Other pets</option></select></label>
     </div>
+    <div class="md-row">
+        <label>Line of work<select name="job_field"><option value="">Prefer not to say</option><option value="health">Healthcare &amp; Medical</option><option value="tech">Information Technology &amp; Engineering</option><option value="business">Business, Finance &amp; Sales</option><option value="education">Education &amp; Social Services</option><option value="trades">Construction, Trades &amp; Manufacturing</option><option value="creative">Creative, Media &amp; Design</option><option value="hospitality">Hospitality, Retail &amp; Transportation</option><option value="science_law">Science, Law &amp; Public Service</option></select></label>
+    </div>
     <fieldset class="md-checks md-langs"><legend>Languages I speak</legend>
       <label><input type="checkbox" name="languages" value="en"> English</label>
       <label><input type="checkbox" name="languages" value="es"> Spanish</label>
@@ -1057,7 +1045,6 @@
     <label><span>Other hobbies <span class="optional">(type your own)</span></span><input name="hobbies_other" maxlength="80" placeholder="e.g. birdwatching, chess"></label>
     <div class="md-row">
       <label>Age group<select name="age_group"><option value="">Prefer not to say</option><option value="18-30">18 – 30</option><option value="31-50">31 – 50</option><option value="51-60">51 – 60</option><option value="60+">60+</option></select></label>
-      <label>Line of work<select name="job_field"><option value="">Prefer not to say</option><option value="health">Healthcare &amp; Medical</option><option value="tech">Information Technology &amp; Engineering</option><option value="business">Business, Finance &amp; Sales</option><option value="education">Education &amp; Social Services</option><option value="trades">Construction, Trades &amp; Manufacturing</option><option value="creative">Creative, Media &amp; Design</option><option value="hospitality">Hospitality, Retail &amp; Transportation</option><option value="science_law">Science, Law &amp; Public Service</option></select></label>
     </div>
    </div>
    <div class="md-pane" data-md="page" hidden>
@@ -1118,7 +1105,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/gems.js?v=6"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261205n"></script>
+<script src="assets/app.js?v=20261205r"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>

@@ -354,7 +354,7 @@
     lookupZip(zip).then(function (p) {
       if (!p) throw new Error('We don’t recognize ZIP code ' + zip + '. Check it and try again.');
       var data = { zip: zip, display_name: first, first_name: first, last_name: last, hobbies: hobbies,
-        age_group: f.age_group.value || null, job_field: f.job_field.value || null };
+        age_group: f.age_group.value || null };
       return db.auth.signUp({
         email: email, password: pw,
         options: { data: data, emailRedirectTo: location.href.split('#')[0] }
