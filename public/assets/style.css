@@ -2860,3 +2860,8 @@ body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 /* Phones: no "Bookmark this page" button */
 @media (max-width: 640px) { #hp-btn, #hp-help { display: none !important; } }
+
+/* Smaller footer disclaimer */
+.foot { padding: 16px 0 22px !important; font-size: 12px !important; line-height: 1.5; }
+.foot p { margin: 0; font-size: 12px !important; }
+@media (max-width: 640px) { .foot, .foot p { font-size: 11px !important; } }
