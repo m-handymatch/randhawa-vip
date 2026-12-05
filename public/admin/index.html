@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=14">
+  <link rel="stylesheet" href="/admin/admin.css?v=15">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -111,7 +111,7 @@
           <table class="acc-table">
             <thead><tr><th scope="col">Member</th><th scope="col">Home ZIP</th><th scope="col">Joined</th><th scope="col">Last sign-in</th>
               <th scope="col" class="num">Sign-ins</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Visits</th><th scope="col" class="num">Devices</th>
-              <th scope="col">Last seen from</th><th scope="col">Device</th></tr></thead>
+              <th scope="col">Last seen from</th><th scope="col">Device</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody id="acc-people"></tbody>
           </table>
         </div>
@@ -298,8 +298,37 @@
   </div>
 </main>
 
+<dialog class="acc-dlg" id="pw-dlg" aria-labelledby="pw-dlg-title">
+  <form id="pw-form" novalidate>
+    <h2 id="pw-dlg-title">New password</h2>
+    <p class="muted" id="pw-dlg-who"></p>
+    <label>New password <input type="password" name="pw" id="pw-new" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+    <label class="acc-show"><input type="checkbox" id="pw-show"> Show password</label>
+    <p class="muted">At least 8 characters. Tell the member their new password yourself; they aren't emailed. They stay signed in on devices they already use.</p>
+    <p class="acc-dlg-msg" id="pw-msg" role="status"></p>
+    <div class="acc-confirm-actions">
+      <button type="submit" class="btn" id="pw-save">Set password</button>
+      <button type="button" class="btn-quiet" id="pw-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="acc-dlg" id="del-dlg" aria-labelledby="del-dlg-title">
+  <form id="del-form" novalidate>
+    <h2 id="del-dlg-title">Delete account</h2>
+    <p id="del-dlg-who"></p>
+    <p class="muted">This removes their sign-in, profile, web page, photos, posts, sales and messages for good. It can't be undone.</p>
+    <label>Type their email to confirm <input type="text" id="del-confirm" autocomplete="off" spellcheck="false"></label>
+    <p class="acc-dlg-msg" id="del-msg" role="status"></p>
+    <div class="acc-confirm-actions">
+      <button type="submit" class="btn-danger" id="del-yes" disabled>Delete account</button>
+      <button type="button" class="btn-quiet" id="del-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=16"></script>
+<script src="/admin/admin.js?v=17"></script>
 <script src="/admin/kit.js?v=3"></script>
 </body>
 </html>

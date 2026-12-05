@@ -573,7 +573,7 @@
     admin_sign_in: ['Admin signed in', 'ok'], admin_sign_in_failed: ['Admin sign-in failed', 'failed'],
     sign_up: ['Signed up', 'ok'], sign_up_failed: ['Sign-up failed', 'failed'], sign_out: ['Signed out', ''],
     password_reset_requested: ['Password reset requested', ''], password_changed: ['Password changed', 'ok'],
-    account_created: ['Account created', 'ok'], email_confirmed: ['Email confirmed', 'ok']
+    account_created: ['Account created', 'ok'], email_confirmed: ['Email confirmed', 'ok'], account_deleted: ['Account deleted', 'failed']
   };
   var acc = { lastId: null, filter: 'all', q: '' };
 
@@ -656,6 +656,71 @@
   }
   function isRecent(t) { return !!t && Date.now() - new Date(t).getTime() < 3600000; }
 
+  // Members: set a new password, or delete the account (through the admin-members function).
+  var member = null;
+  function memberActions(p) {
+    var pw = el('button', 'btn-quiet acc-act', 'Password');
+    pw.type = 'button'; pw.title = 'Set a new password for ' + p.email;
+    pw.addEventListener('click', function (e) { e.stopPropagation(); openPw(p); });
+    var out = [pw];
+    if (!p.is_admin) {
+      var del = el('button', 'btn-quiet acc-act acc-act-del', 'Delete');
+      del.type = 'button'; del.title = 'Delete ' + p.email + "'s account";
+      del.addEventListener('click', function (e) { e.stopPropagation(); openDel(p); });
+      out.push(del);
+    }
+    return out;
+  }
+  function callMembers(body) {
+    return db.functions.invoke('admin-members', { body: body }).then(function (r) {
+      if (r.error) {
+        var ctx = r.error.context;
+        if (ctx && ctx.json) return ctx.json().then(function (j) { throw new Error(j.error || r.error.message); }, function () { throw r.error; });
+        throw r.error;
+      }
+      if (r.data && r.data.error) throw new Error(r.data.error);
+      return r.data;
+    });
+  }
+  function openPw(p) {
+    member = p;
+    $('pw-dlg-who').textContent = (p.display_name ? p.display_name + ' · ' : '') + p.email;
+    $('pw-new').value = ''; $('pw-new').type = 'password'; $('pw-show').checked = false;
+    $('pw-msg').textContent = ''; $('pw-save').disabled = false;
+    $('pw-dlg').showModal(); $('pw-new').focus();
+  }
+  $('pw-show').addEventListener('change', function () { $('pw-new').type = this.checked ? 'text' : 'password'; });
+  $('pw-cancel').addEventListener('click', function () { $('pw-dlg').close(); });
+  $('pw-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('pw-new').value;
+    if (v.length < 8) { $('pw-msg').textContent = 'Use at least 8 characters.'; return; }
+    $('pw-save').disabled = true; $('pw-msg').textContent = 'Saving…';
+    callMembers({ action: 'password', user_id: member.user_id, password: v }).then(function () {
+      $('pw-msg').textContent = 'Password changed for ' + member.email + '.';
+      setTimeout(function () { $('pw-dlg').close(); }, 1400);
+    }, function (err) { $('pw-save').disabled = false; $('pw-msg').textContent = 'Not changed: ' + err.message; });
+  });
+  function openDel(p) {
+    member = p;
+    $('del-dlg-who').textContent = (p.display_name ? p.display_name + ' · ' : '') + p.email;
+    $('del-confirm').value = ''; $('del-yes').disabled = true; $('del-msg').textContent = '';
+    $('del-dlg').showModal(); $('del-confirm').focus();
+  }
+  $('del-confirm').addEventListener('input', function () {
+    $('del-yes').disabled = this.value.trim().toLowerCase() !== String(member.email).toLowerCase();
+  });
+  $('del-cancel').addEventListener('click', function () { $('del-dlg').close(); });
+  $('del-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ($('del-yes').disabled) return;
+    $('del-yes').disabled = true; $('del-msg').textContent = 'Deleting…';
+    callMembers({ action: 'delete', user_id: member.user_id }).then(function () {
+      $('del-msg').textContent = 'Deleted ' + member.email + '.';
+      setTimeout(function () { $('del-dlg').close(); loadPeople(); }, 1000);
+    }, function (err) { $('del-yes').disabled = false; $('del-msg').textContent = 'Not deleted: ' + err.message; });
+  });
+
   function loadPeople() {
     return db.rpc('admin_people').then(function (r) {
       var rows = r.data || [], body = $('acc-people');
@@ -691,7 +756,8 @@
           td(String(p.visits), 'num'),
           td(String(p.devices), 'num'),
           td(seen),
-          td([device(p.last_user_agent), p.last_network ? el('div', 'acc-sub', p.last_network) : ''])
+          td([device(p.last_user_agent), p.last_network ? el('div', 'acc-sub', p.last_network) : '']),
+          td(memberActions(p), 'acc-row-acts')
         );
         body.append(tr);
       });

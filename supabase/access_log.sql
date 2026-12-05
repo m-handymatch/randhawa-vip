@@ -18,7 +18,7 @@ create table public.access_log (
                 'sign_in', 'sign_in_failed', 'sign_up', 'sign_up_failed', 'sign_out',
                 'password_reset_requested', 'password_changed',
                 'admin_sign_in', 'admin_sign_in_failed',
-                'account_created', 'email_confirmed')),
+                'account_created', 'email_confirmed', 'account_deleted')),
   outcome     text not null default 'ok' check (outcome in ('ok', 'failed', 'blocked')),
   user_id     uuid,
   email       text,
