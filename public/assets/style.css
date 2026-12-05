@@ -2824,3 +2824,15 @@ body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fx-dialog .about-full { grid-template-columns: minmax(0, 1fr); }
   .fx-dialog .about-full .about-photo img { height: 200px; }
 }
+
+/* Phones: ZIP button, weather and air quality share one line */
+@media (max-width: 640px) {
+  .signed-in .top-settings { flex-wrap: wrap !important; }
+  .signed-in .top-settings > .area-toggle { order: 1; flex: none; min-height: 36px; padding: 0 11px; font-size: 13px; }
+  .signed-in .top-settings > .area-toggle #area-toggle-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .signed-in .top-settings > .area-toggle::after { content: "ZIP"; }
+  .signed-in .top-settings #today { order: 2 !important; flex: 1 1 210px !important; flex-basis: 210px !important; min-width: 0; margin-top: 0 !important; flex-wrap: nowrap !important; gap: 6px; }
+  .signed-in .top-settings #today .cond { min-height: 36px; padding: 4px 9px; }
+  .signed-in .top-settings #today #wx-sub, .signed-in .top-settings #today #aqi-sub { display: none; }
+  .signed-in .top-extra .top-page { order: 3; }
+}
