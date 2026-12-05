@@ -2782,3 +2782,16 @@ body.guest { padding-bottom: 96px; }
 .s-art .lp-pm-btns u { display: inline-block; width: auto; height: auto; margin-top: 0; border-radius: 8px; background: #1E6B47; }
 .s-art .lp-pm-btns u + u { background: transparent; }
 body.on-landing { background: #0E1B33; }
+
+/* ---------- Dec 2026: Markets, events & sales first; Open houses and the tour as tiles ---------- */
+.fx-btns:has(> [hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fx-btns:not(:has(> [hidden])) .fx-oh { grid-column: 1 / -1; }
+.fx-oh, .fx-dialog.fx-oh .fx-head { --fx-grad: linear-gradient(100deg, #15803D, #0E7490); --fx-shadow: rgba(21,128,61,.28); }
+.fx-dialog .panel-homes { height: auto; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
+.fx-dialog .panel-homes .panel-head { display: none; }
+.fx-dialog .panel-homes .panel-body { overflow: visible; padding: 0; }
+.fx-dialog .panel-homes .fold-foot { display: none; }
+.explore-about { background: linear-gradient(120deg, #1D4ED8, #0EA5E9); }
+body:not(.guest) .explore-about { display: none; }
+body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { body.guest .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

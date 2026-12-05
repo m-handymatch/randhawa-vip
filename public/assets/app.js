@@ -143,7 +143,8 @@
   // First-time visitors start on the highlights slide deck; after that, straight to their town.
   var tourSeen = false;
   try { tourSeen = localStorage.getItem('lc-tour-seen') === '1'; } catch (e) { tourSeen = false; }
-  var viewMode = tourSeen ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
+  // Visitors (and anyone who just signed out) always land on their town; the tour opens from its tile.
+  var viewMode = 'preview';   // 'preview' | 'landing' | 'auth'
   // Where the visitor is (US only), asked once.
   var whereP = null;
   function whereAmI() {
@@ -837,7 +838,7 @@
     });
   }
   if ($('explore')) $('explore').addEventListener('click', function (e) {
-    var b = e.target.closest('.explore-btn'); if (!b || !explorePlace) return;
+    var b = e.target.closest('.explore-btn'); if (!b || b.dataset.view || !explorePlace) return;
     openGuide(b.dataset.kind, explorePlace, b);
   });
 
@@ -2154,6 +2155,11 @@
   $('mk-open').addEventListener('click', function () {
     openFx({ key: 'mk', icon: '🥕', title: 'Farmers markets', sub: $('markets-count').textContent + ' · many are seasonal, so check hours before you go',
       move: [{ node: $('markets'), after: function () { return !$('markets-list').querySelector('.market'); } }] });
+  });
+  $('oh-open').addEventListener('click', function () {
+    var sec = document.querySelector('.panel-homes');
+    openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
+      move: [{ node: sec, after: function () { return true; } }] });
   });
   $('ev-open').addEventListener('click', function () {
     openFx({ key: 'ev', icon: '🎉', title: 'Local events', sub: [$('events-count').textContent, $('events-updated').textContent].filter(Boolean).join(' · '),
