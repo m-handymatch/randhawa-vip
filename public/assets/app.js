@@ -919,6 +919,9 @@
     if (!place) { $('about').hidden = true; return; }
     var city = titleCase(place.city);
     $('about-title').textContent = 'About ' + city;
+    $('about-tile-title').textContent = 'About ' + city;
+    $('about-tile').dataset.city = city;
+    $('about-tile-img').hidden = true; $('about-tile').classList.remove('has-photo');
 
     centroid(place.zcta).then(function (c) {
       if (token !== aboutToken) return;
@@ -963,6 +966,8 @@
         if (!photo) { $('about-photo').hidden = true; card.classList.add('no-photo'); fitExtract(); return; }
         var img = $('about-img');
         img.src = photo.src; img.alt = photo.alt || 'Photo of ' + city;
+        var timg = $('about-tile-img');
+        timg.src = photo.src; timg.alt = img.alt; timg.hidden = false; $('about-tile').classList.add('has-photo');
         var cap = $('about-credit'); cap.innerHTML = '';
         cap.append('Photo: ');
         cap.appendChild(photo.page ? link(photo.page, photo.artist || 'Wikimedia Commons') : document.createTextNode(photo.artist || 'Wikimedia Commons'));
@@ -2095,6 +2100,11 @@
     body.querySelectorAll('.box-scroll').forEach(function (x) { x.scrollTop = 0; });
   }
   $('fx-dialog').addEventListener('close', fxRestore);
+  // About the town: the picture tile opens the full text, photo and links in the big dialog.
+  $('about-tile').addEventListener('click', function () {
+    openFx({ key: 'about', icon: '🏞️', title: $('about-tile-title').textContent,
+      move: [{ node: $('about-full'), after: function () { return true; } }] });
+  });
   $('fx-close').addEventListener('click', closeFx);
   $('fx-dialog').addEventListener('click', function (e) { if (e.target === this) closeFx(); });
 

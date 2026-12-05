@@ -424,7 +424,13 @@
 
     <div class="about" id="about" hidden>
       <div class="wrap">
-        <article class="about-card no-photo" aria-labelledby="about-title">
+        <article class="about-card no-photo" aria-labelledby="about-tile-title">
+          <!-- The town shows as a picture tile; clicking it opens the full About in the big dialog. -->
+          <button type="button" class="about-tile" id="about-tile" aria-haspopup="dialog" aria-controls="fx-dialog">
+            <img id="about-tile-img" alt="" loading="lazy" hidden>
+            <span class="about-tile-label"><strong id="about-tile-title">About your city</strong><small>Click to view</small></span>
+          </button>
+          <div class="about-full" id="about-full" hidden>
           <figure class="about-photo" id="about-photo" hidden>
             <img id="about-img" alt="" loading="lazy">
             <figcaption id="about-credit"></figcaption>
@@ -439,6 +445,7 @@
             <p class="about-county" id="about-county" hidden></p>
             <p class="about-credit" id="about-text-credit" hidden>Excerpt from <a id="about-wiki-credit" href="#" rel="noopener" target="_blank">Wikipedia</a>, shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener license" target="_blank">CC BY-SA 4.0</a>.</p>
             </div>
+          </div>
           </div>
           <div class="about-alert">
             <a class="tile alert-tile" id="alert-tile" href="#" target="_blank" rel="noopener" aria-live="polite">

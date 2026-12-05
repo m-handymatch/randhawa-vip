@@ -2795,3 +2795,32 @@ body.on-landing { background: #0E1B33; }
 body:not(.guest) .explore-about { display: none; }
 body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 1100px) { body.guest .explore { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Dec 2026: About the town is a picture tile that opens the full About in the big dialog ---------- */
+.about-card, .about-card.no-photo, .about-card.no-map, .about-card.no-photo.no-map { grid-template-columns: minmax(0, 1fr) 230px; align-items: stretch; }
+.about-tile { position: relative; display: block; width: 100%; min-height: 150px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(120deg, #0F766E, #1D4ED8); color: #fff; text-align: left; font: inherit; }
+.about-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
+.about-tile img[hidden] { display: none; }
+.about-tile:hover img, .about-tile:focus-visible img { transform: scale(1.03); }
+.about-tile-label { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px; padding: 28px 16px 12px;
+  background: linear-gradient(to top, rgba(0,0,0,.65), rgba(0,0,0,0)); }
+.about-tile:not(.has-photo) .about-tile-label { background: none; }
+.about-tile-label strong { font-size: 22px; line-height: 1.2; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.about-tile-label small { font-size: 13px; opacity: .92; }
+.about-tile:focus-visible { outline: 3px solid var(--forest, #1E6B47); outline-offset: 2px; }
+.fx-about .fx-head, .fx-about.fx-dialog .fx-head { --fx-grad: linear-gradient(100deg, #0F766E, #1D4ED8); }
+.fx-dialog .about-full { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 18px; align-items: start; }
+.fx-dialog .about-full .about-photo[hidden] { display: none; }
+.fx-dialog .about-full:has(.about-photo[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.fx-dialog .about-full .about-photo img { height: 240px; min-height: 0; border-radius: 12px; }
+.fx-dialog .about-full .about-text { display: block; }
+.fx-dialog .about-full .about-body { overflow: visible; flex: none; min-height: 0; }
+.fx-dialog .about-full #about-title { display: none; }
+.fx-dialog .about-full #about-extract { font-size: 15px; line-height: 1.6; overflow: visible; max-height: none; }
+.fx-dialog .about-full .about-foot { margin-top: 12px; }
+@media (max-width: 760px) {
+  .about-card, .about-card.no-photo, .about-card.no-map, .about-card.no-photo.no-map { grid-template-columns: minmax(0, 1fr); }
+  .fx-dialog .about-full { grid-template-columns: minmax(0, 1fr); }
+  .fx-dialog .about-full .about-photo img { height: 200px; }
+}
