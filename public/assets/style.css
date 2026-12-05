@@ -2857,3 +2857,6 @@ body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .fx-dialog .panel-news .fold-foot, .fx-dialog .panel-top .fold-foot { display: none; }
 .fx-dialog .health-band { padding: 0; }
 .fx-dialog .health-band > .wrap { padding: 0; max-width: none; }
+
+/* Phones: no "Bookmark this page" button */
+@media (max-width: 640px) { #hp-btn, #hp-help { display: none !important; } }
