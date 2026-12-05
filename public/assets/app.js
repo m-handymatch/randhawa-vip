@@ -454,24 +454,37 @@
       .finally(function () { btn.disabled = false; });
   });
 
+  // After signing out, start over on a freshly loaded page: drop the saved sign-in and every
+  // cached town, news, events and guest-ZIP entry, then reload, so nothing from the old
+  // session (or an earlier town) is left on screen. The signed-out page shows the member's own ZIP.
+  function freshAfterSignOut(zip) {
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (/^sb-/.test(k) || /^rv-/.test(k) || k === 'lc-guest-zip' || k === 'lc-plan-guest' || k.indexOf('lc-chat:') === 0) localStorage.removeItem(k);
+      });
+      if (zip && /^\d{5}$/.test(zip)) localStorage.setItem('lc-guest-zip', zip);
+    } catch (e) { /* storage off */ }
+    try { sessionStorage.clear(); } catch (e) { /* storage off */ }
+    location.replace('/');
+  }
   $('signout').addEventListener('click', function () {
     var btn = this; btn.disabled = true;
+    var zip = state.profile && state.profile.zip;
     // Sign out everywhere if the server answers; if it doesn't (network, expired
     // session, a slow lock), still sign out on this device so the button always works.
     function local() {
-      return db.auth.signOut({ scope: 'local' }).catch(function () {}).then(function () {
-        try { Object.keys(localStorage).forEach(function (k) { if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) { /* storage off */ }
-        if (state.user) { lastUserId = null; render(null); }
-      });
+      return db.auth.signOut({ scope: 'local' }).catch(function () {});
     }
     var done = false;
-    var timer = setTimeout(function () { if (!done) { done = true; local().finally(function () { btn.disabled = false; }); } }, 4000);
+    function finish() { if (done) return; done = true; clearTimeout(timer); freshAfterSignOut(zip); }
+    var timer = setTimeout(function () { local().finally(finish); }, 4000);
     withToken(function (token) {
       track('sign_out', {}, token);
-      db.auth.signOut().then(function (r) { return r && r.error ? local() : null; }, local)
-        .finally(function () { if (!done) { done = true; clearTimeout(timer); btn.disabled = false; } });
+      db.auth.signOut().then(function (r) { return r && r.error ? local() : null; }, local).finally(finish);
     });
   });
+  // Phones (Safari especially) can show a page from memory when you go Back; always reload it instead.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 
   // ---------- Forgot / change password ----------
   $('forgot-form').addEventListener('submit', function (e) {
