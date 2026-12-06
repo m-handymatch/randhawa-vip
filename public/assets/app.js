@@ -2409,6 +2409,37 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
     b.addEventListener('click', function () { if (v.paused) { v.play().catch(function () {}); } else { v.pause(); } });
     v.addEventListener('play', mark); v.addEventListener('pause', mark); mark();
+    // Sound: a click on the film or on "Play with sound" plays it once from the start with music,
+    // then it goes back to looping quietly. Clicking again turns the sound off.
+    var snd = $('hl-sound');
+    function markSound() {
+      var on = !v.muted;
+      snd.setAttribute('aria-pressed', on ? 'true' : 'false');
+      snd.classList.toggle('is-on', on);
+      snd.querySelector('span').textContent = on ? 'Sound off' : 'Play with sound';
+    }
+    function toggleSound() {
+      if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.play().catch(function () {}); }
+      else { v.muted = true; v.loop = true; }
+      markSound();
+    }
+    snd.addEventListener('click', toggleSound);
+    v.addEventListener('click', toggleSound);
+    v.addEventListener('ended', function () { v.muted = true; v.loop = true; v.currentTime = 0; v.play().catch(function () {}); markSound(); });
+    markSound();
+  })();
+
+  // Landing page: parts glide in as they scroll into view (Framer-style). Everything shows at once
+  // for people who ask for less motion, or in browsers without IntersectionObserver.
+  (function () {
+    var items = document.querySelectorAll('#home-lp [data-reveal]');
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || !('IntersectionObserver' in window)) { items.forEach(function (el) { el.classList.add('is-in'); }); return; }
+    document.documentElement.classList.add('hl-motion');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    items.forEach(function (el) { io.observe(el); });
   })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {

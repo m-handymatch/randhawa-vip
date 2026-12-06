@@ -2963,3 +2963,18 @@ body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-column
 .hl-pause:focus-visible { outline: 3px solid #8ED1A6; outline-offset: 2px; }
 .hl-pause .hl-i-play { display: none; }
 .hl-pause.is-paused .hl-i-play { display: inline; } .hl-pause.is-paused .hl-i-pause { display: none; }
+
+/* Landing page motion: smooth scrolling, parts glide in, cards lift on hover */
+@media (min-width: 641px) and (prefers-reduced-motion: no-preference) { html:has(body.on-landing) { scroll-behavior: smooth; } }
+.hl-motion #home-lp [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .9s cubic-bezier(.22, 1, .36, 1), transform .9s cubic-bezier(.22, 1, .36, 1); transition-delay: calc(var(--d, 0) * 90ms); will-change: opacity, transform; }
+.hl-motion #home-lp [data-reveal="zoom"] { transform: translateY(20px) scale(.96); }
+.hl-motion #home-lp [data-reveal].is-in { opacity: 1; transform: none; }
+.hl-card, .hl-tile { transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease, border-color .35s ease; }
+.hl-card:hover, .hl-tile:hover { transform: translateY(-4px); box-shadow: 0 16px 34px -18px rgba(23, 41, 31, .35); border-color: #B9C8BC; }
+.hl-motion #home-lp .hl-card[data-reveal].is-in:hover, .hl-motion #home-lp .hl-tile[data-reveal].is-in:hover { transform: translateY(-4px); transition-delay: 0s; }
+.hl-film video { cursor: pointer; }
+.hl-sound { position: absolute; left: 14px; bottom: 14px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 12px; border: 0; border-radius: 999px; background: #FBFCFA; color: #17261E; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.hl-sound:hover { background: #E2EFE6; }
+.hl-sound:focus-visible { outline: 3px solid #1E6B47; outline-offset: 2px; }
+.hl-sound .hl-i-wave { display: none; } .hl-sound.is-on .hl-i-wave { display: inline; } .hl-sound.is-on .hl-i-x { display: none; }
+@media (prefers-reduced-motion: reduce) { .hl-card, .hl-tile { transition: none; } .hl-card:hover, .hl-tile:hover { transform: none; } }
