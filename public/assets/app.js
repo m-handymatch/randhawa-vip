@@ -157,8 +157,10 @@
     if (state.user) return;
     var guest = viewMode === 'preview';
     state.guest = guest;
-    show($('landing'), viewMode === 'landing');
-    show($('home-lp'), viewMode === 'landing' && !window.matchMedia('(max-width: 640px)').matches);
+    // Computers get the landing page; phones get the tour slides.
+    var onPhone = window.matchMedia('(max-width: 640px)').matches;
+    show($('landing'), viewMode === 'landing' && onPhone);
+    show($('home-lp'), viewMode === 'landing' && !onPhone);
     show($('welcome'), viewMode === 'auth');
     show($('dashboard'), guest);
     show($('top-greeting'), guest);
@@ -168,7 +170,7 @@
     document.body.classList.toggle('guest', true);
     if ($('guest-bar')) $('guest-bar').hidden = viewMode === 'auth';
     if (guest) startGuest();
-    if (viewMode === 'landing') deckStart(); else deckStop();
+    if (viewMode === 'landing' && onPhone) deckStart(); else deckStop();
   }
   function setView(mode) {
     if (mode === 'preview') { try { localStorage.setItem('lc-tour-seen', '1'); } catch (e) { /* storage off */ } }
