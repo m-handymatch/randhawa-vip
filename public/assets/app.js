@@ -144,8 +144,9 @@
   var tourSeen = false;
   try { tourSeen = localStorage.getItem('lc-tour-seen') === '1'; } catch (e) { tourSeen = false; }
   // Visitors (and anyone who just signed out) always land on their town; the tour opens from its tile.
-  // On a computer, first-time visitors start on the tour (as before Dec 5); phones go straight to their town.
-  var viewMode = (tourSeen || window.matchMedia('(max-width: 640px)').matches) ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
+  // On a computer, signed-out visitors start on the tour every time the page loads ("See my town" isn't
+  // remembered, so reloading or signing out brings the tour back). Phones go straight to their town.
+  var viewMode = window.matchMedia('(max-width: 640px)').matches ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
   // Where the visitor is (US only), asked once.
   var whereP = null;
   function whereAmI() {
