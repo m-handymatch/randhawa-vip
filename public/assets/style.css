@@ -3050,3 +3050,6 @@ button.hl-tile:focus-visible { outline: 3px solid #1E6B47; outline-offset: 3px; 
   .hlp .hl-rot-w:not(:last-child)::after { content: " · "; }
 }
 @media (min-width: 1100px) { .hlp .hl-zip-err { grid-row: 5; } .hlp .hl-hero .hl-note { grid-row: 6; } }
+.hlp .hl-tile-thumb video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; pointer-events: none; transition: transform .6s cubic-bezier(.22, 1, .36, 1); }
+.hlp button.hl-tile:hover .hl-tile-thumb video { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .hlp button.hl-tile:hover .hl-tile-thumb video { transform: none; } }
