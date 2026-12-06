@@ -2396,6 +2396,20 @@
 
   wireZipHint($('zip-form').zip, $('zip-change-hint'));
 
+  // Landing page film: plays on its own, muted and looping; the button pauses it. Off for people who ask for less motion.
+  (function () {
+    var v = $('hl-video'), b = $('hl-pause');
+    if (!v || !b) return;
+    function mark() {
+      var paused = v.paused;
+      b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      b.setAttribute('aria-label', paused ? 'Play the intro film' : 'Pause the intro film');
+      b.classList.toggle('is-paused', paused);
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+    b.addEventListener('click', function () { if (v.paused) { v.play().catch(function () {}); } else { v.pause(); } });
+    v.addEventListener('play', mark); v.addEventListener('pause', mark); mark();
+  })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();

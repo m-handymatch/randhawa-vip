@@ -2957,3 +2957,9 @@ body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-column
 .hlp .hl-zip { display: flex !important; flex-direction: row !important; flex-wrap: wrap; justify-content: flex-start !important; align-items: flex-end !important; }
 .hlp .hl-zip label { margin: 0; }
 .hlp .hl-zip .hl-btn { width: auto !important; margin: 0 !important; flex: none; }
+.hl-film { position: relative; }
+.hl-pause { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(23, 41, 31, .72); color: #F1F5EF; display: grid; place-items: center; cursor: pointer; }
+.hl-pause:hover { background: rgba(23, 41, 31, .9); }
+.hl-pause:focus-visible { outline: 3px solid #8ED1A6; outline-offset: 2px; }
+.hl-pause .hl-i-play { display: none; }
+.hl-pause.is-paused .hl-i-play { display: inline; } .hl-pause.is-paused .hl-i-pause { display: none; }
