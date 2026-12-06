@@ -2865,3 +2865,30 @@ body.guest .explore { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .foot { padding: 16px 0 22px !important; font-size: 12px !important; line-height: 1.5; }
 .foot p { margin: 0; font-size: 12px !important; }
 @media (max-width: 640px) { .foot, .foot p { font-size: 11px !important; } }
+
+/* ---------- Signed-out visitors on a computer: the Dec 4 layout (body.guest-classic, set by app.js) ---------- */
+body.guest-classic .panels { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+body.guest-classic .panel-nw, body.guest-classic .panel-stack-fx, body.guest-classic #oh-open, body.guest-classic .explore-about, body.guest-classic .about-tile { display: none !important; }
+body.guest-classic .panels > .panel-stack { height: 760px; }
+body.guest-classic .panels > .panel-news { height: 760px; }
+body.guest-classic .fx-btns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.guest-classic .explore { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); }
+body.guest-classic .about-full, body.guest-classic .about-full[hidden] { display: contents !important; }
+body.guest-classic .about-card.about-card { grid-template-columns: 190px minmax(0, 1fr) 210px; }
+body.guest-classic .about-card.about-card.no-photo { grid-template-columns: minmax(0, 1fr) 210px; }
+body.guest-classic .about-card.about-card.no-map { grid-template-columns: 190px minmax(0, 1fr); }
+body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 900px) {
+  body.guest-classic .about-card.about-card, body.guest-classic .about-card.about-card.no-map { grid-template-columns: 150px minmax(0, 1fr); }
+  body.guest-classic .about-card.about-card.no-photo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+  body.guest-classic .panels { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  body.guest-classic .panels > .panel-news { grid-column: 1 / -1; height: 560px; }
+}
+@media (max-width: 760px) {
+  body.guest-classic .panels { grid-template-columns: minmax(0, 1fr); }
+  body.guest-classic .panels > .panel-news { height: 70vh; min-height: 420px; }
+  body.guest-classic .panels > .panel-stack { height: auto; }
+  body.guest-classic .panel-stack .panel { flex: none; height: 60vh; min-height: 360px; }
+}

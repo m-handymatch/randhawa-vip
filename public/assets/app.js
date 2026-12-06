@@ -144,7 +144,8 @@
   var tourSeen = false;
   try { tourSeen = localStorage.getItem('lc-tour-seen') === '1'; } catch (e) { tourSeen = false; }
   // Visitors (and anyone who just signed out) always land on their town; the tour opens from its tile.
-  var viewMode = 'preview';   // 'preview' | 'landing' | 'auth'
+  // On a computer, first-time visitors start on the tour (as before Dec 5); phones go straight to their town.
+  var viewMode = (tourSeen || window.matchMedia('(max-width: 640px)').matches) ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
   // Where the visitor is (US only), asked once.
   var whereP = null;
   function whereAmI() {
@@ -2171,6 +2172,43 @@
     openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
       move: [{ node: sec, after: function () { return true; } }] });
   });
+  // Signed-out visitors on a computer see the Dec 4 layout: Local news, then Top stories over
+  // Markets, events & sales, then Open houses as boxes, and the wellness digest below them.
+  // Signed-in members and phones keep the tile layout. The boxes are moved, never copied.
+  (function () {
+    var wide = window.matchMedia('(min-width: 641px)');
+    var panels = document.querySelector('.panels');
+    var news = document.querySelector('.panel-news'), topStack = document.querySelector('.panel-top').parentNode;
+    var events = document.querySelector('.panel-events'), fxStack = events.parentNode;
+    var homes = document.querySelector('.panel-homes'), ohHome = homes.parentNode;
+    var nwHome = news.parentNode, band = $('health-band');
+    var homesStack = document.createElement('div'); homesStack.className = 'panel-stack panel-stack-homes';
+    var on = false;
+    function apply() {
+      var want = document.body.classList.contains('guest') && wide.matches;
+      if (want === on) return;
+      if ($('fx-dialog').open) closeFx();
+      on = want;
+      document.body.classList.toggle('guest-classic', on);
+      if (on) {
+        panels.insertBefore(news, panels.firstChild);
+        panels.insertBefore(topStack, news.nextSibling);
+        topStack.appendChild(events);
+        homesStack.appendChild(homes); homes.hidden = false;
+        panels.insertBefore(homesStack, topStack.nextSibling);
+        band.hidden = false;
+      } else {
+        fxStack.appendChild(events);
+        nwHome.appendChild(news); nwHome.appendChild(topStack);
+        ohHome.appendChild(homes);
+        if (homesStack.parentNode) homesStack.parentNode.removeChild(homesStack);
+        band.hidden = true;
+      }
+    }
+    new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (wide.addEventListener) wide.addEventListener('change', apply); else wide.addListener(apply);
+    apply();
+  })();
   // News & wellness tiles: each box opens in the big dialog and goes back (hidden) when it closes.
   $('news-open').addEventListener('click', function () {
     openFx({ key: 'news', icon: '📰', title: 'Local news', sub: $('news-note').textContent,
