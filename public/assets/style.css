@@ -2900,3 +2900,17 @@ body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-column
 /* ---------- Tour: computers show the new slides, phones the Dec 5 slides ---------- */
 @media (min-width: 641px) { .deck-track .slide.deck-phone { display: none; } }
 @media (max-width: 640px) { .deck-track .slide.deck-web { display: none; } }
+
+/* ---------- Computer tour: big arrows on the left and right of the slide, no dots; only the arrows move it ---------- */
+@media (min-width: 641px) {
+  .deck-track { overflow-x: hidden; }
+  .deck .deck-nav { position: absolute; inset: 0; padding: 0; pointer-events: none; z-index: 3; }
+  .deck .deck-dots { display: none; }
+  .deck .deck-arrow { position: absolute; top: calc(50% + 22px); transform: translateY(-50%); width: 64px; height: 64px; font-size: 40px; font-weight: 700;
+    background: #fff; color: #14284B; border: 0; box-shadow: 0 10px 28px rgba(0, 0, 0, .35); pointer-events: auto; padding-bottom: 4px; }
+  .deck .deck-arrow:hover:not(:disabled) { background: #9BE3B4; color: #14284B; }
+  .deck .deck-arrow:disabled { opacity: .35; }
+  .deck #deck-prev { left: max(10px, calc((100% - 1120px) / 2 - 80px)); }
+  .deck #deck-next { right: max(10px, calc((100% - 1120px) / 2 - 80px)); }
+  .deck .slide { --inset-x: max(84px, calc((100% - 1120px) / 2)); }   /* room for the arrows on narrower screens */
+}

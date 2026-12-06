@@ -231,6 +231,7 @@
       slides.forEach(function (sl) { io.observe(sl); });
     }
     ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) { track.addEventListener(ev, deckPause, { passive: true }); });
+    $('landing').addEventListener('click', function () { if (!deckPhone.matches) deckPause(); });
     window.addEventListener('resize', function () { if (viewMode === 'landing') deckGo(deck.i, false); });
     // Personalize with the visitor's town when we can tell it.
     whereAmI().then(function (g) {
@@ -242,9 +243,12 @@
     });
   }
   // Touching the slides pauses the auto scroll; it picks up again after 12 seconds without a touch.
+  // Computers: any click on the tour stops the auto scroll for good; after that only the arrows move it.
+  // Phones: a touch pauses it, and it picks up again after 12 seconds.
   function deckPause() {
     deck.paused = true; clearInterval(deck.timer); deck.timer = null;
     clearTimeout(deck.resume);
+    if (!deckPhone.matches) return;
     deck.resume = setTimeout(function () { deck.paused = false; if (viewMode === 'landing') deckStart(); }, 12000);
   }
   function deckStart() {
