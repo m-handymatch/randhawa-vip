@@ -157,8 +157,10 @@
     if (state.user) return;
     var guest = viewMode === 'preview';
     state.guest = guest;
-    show($('landing'), viewMode === 'landing');
-    show($('home-lp'), viewMode === 'landing' && !window.matchMedia('(max-width: 640px)').matches);
+    // Computers get the landing page; phones get the tour slides.
+    var onPhone = window.matchMedia('(max-width: 640px)').matches;
+    show($('landing'), viewMode === 'landing' && onPhone);
+    show($('home-lp'), viewMode === 'landing' && !onPhone);
     show($('welcome'), viewMode === 'auth');
     show($('dashboard'), guest);
     show($('top-greeting'), guest);
@@ -168,7 +170,7 @@
     document.body.classList.toggle('guest', true);
     if ($('guest-bar')) $('guest-bar').hidden = viewMode === 'auth';
     if (guest) startGuest();
-    if (viewMode === 'landing') deckStart(); else deckStop();
+    if (viewMode === 'landing' && onPhone) deckStart(); else deckStop();
   }
   function setView(mode) {
     if (mode === 'preview') { try { localStorage.setItem('lc-tour-seen', '1'); } catch (e) { /* storage off */ } }
@@ -2394,6 +2396,20 @@
 
   wireZipHint($('zip-form').zip, $('zip-change-hint'));
 
+  // Landing page film: plays on its own, muted and looping; the button pauses it. Off for people who ask for less motion.
+  (function () {
+    var v = $('hl-video'), b = $('hl-pause');
+    if (!v || !b) return;
+    function mark() {
+      var paused = v.paused;
+      b.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      b.setAttribute('aria-label', paused ? 'Play the intro film' : 'Pause the intro film');
+      b.classList.toggle('is-paused', paused);
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+    b.addEventListener('click', function () { if (v.paused) { v.play().catch(function () {}); } else { v.pause(); } });
+    v.addEventListener('play', mark); v.addEventListener('pause', mark); mark();
+  })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();
