@@ -233,7 +233,12 @@
 
     });
   }
-  function deckPause() { deck.paused = true; clearInterval(deck.timer); deck.timer = null; }
+  // Touching the slides pauses the auto scroll; it picks up again after 12 seconds without a touch.
+  function deckPause() {
+    deck.paused = true; clearInterval(deck.timer); deck.timer = null;
+    clearTimeout(deck.resume);
+    deck.resume = setTimeout(function () { deck.paused = false; if (viewMode === 'landing') deckStart(); }, 12000);
+  }
   function deckStart() {
     deckSetup();
     deckGo(deck.i, false);
@@ -242,11 +247,10 @@
     if (deck.paused || still) return;
     deck.timer = setInterval(function () {
       if (document.hidden) return;
-      if (deck.i >= deckSlides().length - 1) { deckPause(); return; }
-      deckGo(deck.i + 1);
+      deckGo(deck.i >= deckSlides().length - 1 ? 0 : deck.i + 1);   // after the last slide, start over
     }, 6500);
   }
-  function deckStop() { clearInterval(deck.timer); deck.timer = null; }
+  function deckStop() { clearInterval(deck.timer); deck.timer = null; clearTimeout(deck.resume); }
 
   // Phones: Change ZIP and the nearby-towns picker fold away behind one button in the header.
   if ($('area-toggle')) $('area-toggle').addEventListener('click', function () {
