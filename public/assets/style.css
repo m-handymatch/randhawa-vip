@@ -2896,3 +2896,7 @@ body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-column
 /* ---------- Tour: business tools slide ---------- */
 .s-biz { --slide-ink: #B45309; --slide-bg: linear-gradient(135deg, #7C2D12 0%, #D97706 100%); background: radial-gradient(70% 90% at 90% 30%, rgba(217, 119, 6, .14), transparent 60%); }
 .s-web h2 .hl { display: block; margin-top: 6px; font-size: .62em; white-space: nowrap; }
+
+/* ---------- Tour: computers show the new slides, phones the Dec 5 slides ---------- */
+@media (min-width: 641px) { .deck-track .slide.deck-phone { display: none; } }
+@media (max-width: 640px) { .deck-track .slide.deck-web { display: none; } }

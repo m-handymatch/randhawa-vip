@@ -176,7 +176,18 @@
 
   // ---------- Highlights slide deck (the landing page) ----------
   var deck = { i: 0, timer: null, ready: false, paused: false };
-  function deckSlides() { return $('deck-track') ? $('deck-track').querySelectorAll('.slide') : []; }
+  // Computers show the .deck-web slides, phones the .deck-phone ones (CSS hides the other set).
+  var deckPhone = window.matchMedia('(max-width: 640px)');
+  function deckSlides() { return $('deck-track') ? $('deck-track').querySelectorAll(deckPhone.matches ? '.slide.deck-phone' : '.slide.deck-web') : []; }
+  function deckDots() {
+    var box = $('deck-dots'); box.innerHTML = '';
+    Array.prototype.forEach.call(deckSlides(), function (sl, k) {
+      var d = document.createElement('button');
+      d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (k + 1));
+      d.addEventListener('click', function () { deckPause(); deckGo(k); });
+      box.appendChild(d);
+    });
+  }
   function deckGo(i, smooth) {
     var track = $('deck-track'), slides = deckSlides();
     if (!track || !slides.length) return;
@@ -199,12 +210,9 @@
     if (deck.ready || !$('deck-track')) return;
     deck.ready = true;
     var track = $('deck-track'), slides = deckSlides();
-    slides.forEach(function (sl, k) {
-      var d = document.createElement('button');
-      d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('aria-label', 'Slide ' + (k + 1));
-      d.addEventListener('click', function () { deckPause(); deckGo(k); });
-      $('deck-dots').appendChild(d);
-    });
+    deckDots();
+    var swap = function () { deck.i = 0; deckDots(); if (viewMode === 'landing') deckGo(0, false); };
+    if (deckPhone.addEventListener) deckPhone.addEventListener('change', swap); else deckPhone.addListener(swap);
     $('deck-prev').addEventListener('click', function () { deckPause(); deckGo(deck.i - 1); });
     $('deck-next').addEventListener('click', function () { deckPause(); deckGo(deck.i + 1); });
     track.addEventListener('keydown', function (e) {
@@ -216,7 +224,7 @@
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting || en.intersectionRatio < 0.6) return;
-          var k = Array.prototype.indexOf.call(slides, en.target);
+          var k = Array.prototype.indexOf.call(deckSlides(), en.target);
           if (k >= 0 && k !== deck.i) { deck.i = k; deckMark(); }
         });
       }, { root: track, threshold: [0.6] });
@@ -228,8 +236,8 @@
     whereAmI().then(function (g) {
       var town = g && g.city ? titleCase(String(g.city)) : '';
       if (!town) return;
-      $('deck-kicker').textContent = 'Free for neighbors in ' + town + (g.region ? ', ' + g.region : '');
-      $('deck-town-line').textContent = town + ' at a glance';
+      document.querySelectorAll('[data-deck-kicker]').forEach(function (k) { k.textContent = 'Free for neighbors in ' + town + (g.region ? ', ' + g.region : ''); });
+      document.querySelectorAll('[data-deck-town]').forEach(function (t) { t.textContent = town + ' at a glance'; });
 
     });
   }
