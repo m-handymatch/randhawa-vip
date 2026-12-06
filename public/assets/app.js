@@ -2460,6 +2460,22 @@
     box.addEventListener('close', function () { if (last) last.focus(); });
     $('hl-snap-go').addEventListener('click', function () { close(); var z = document.querySelector('#hl-zip input'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (z) setTimeout(function () { z.focus(); }, 400); });
   })();
+  // Everything local: each picture card is a short video of that part of the San Francisco page.
+  // They play while on screen and pause when scrolled away; people who ask for less motion see a still picture.
+  (function () {
+    var vids = document.querySelectorAll('#home-lp .hl-tile-vid');
+    if (!vids.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var v = en.target;
+        if (en.isIntersecting) {
+          if (v.preload === 'none') { v.preload = 'auto'; v.currentTime = (+v.getAttribute('data-i') || 0) * 0.9; }   // start each one a little later so they don't move in step
+          v.play().catch(function () {});
+        } else { v.pause(); }
+      });
+    }, { threshold: 0.35 });
+    vids.forEach(function (v, i) { v.setAttribute('data-i', i); io.observe(v); });
+  })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();
