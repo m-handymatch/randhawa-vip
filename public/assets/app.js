@@ -2441,6 +2441,25 @@
     }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
     items.forEach(function (el) { io.observe(el); });
   })();
+  // Everything local: each box opens a snapshot of that part of the page for San Francisco.
+  (function () {
+    var box = $('hl-snapbox'); if (!box) return;
+    var img = $('hl-snap-img'), last = null;
+    document.querySelectorAll('#home-lp [data-snap]').forEach(function (t) {
+      t.addEventListener('click', function () {
+        last = t;
+        $('hl-snap-title').textContent = t.getAttribute('data-snap-title');
+        img.src = 'assets/snapshots/sf-' + t.getAttribute('data-snap') + '.jpg';
+        img.alt = 'Snapshot of ' + t.getAttribute('data-snap-title') + ' on LocalConnect for San Francisco';
+        box.showModal();
+      });
+    });
+    function close() { box.close(); }
+    box.querySelector('.hl-snap-close').addEventListener('click', close);
+    box.addEventListener('click', function (e) { if (e.target === box) close(); });
+    box.addEventListener('close', function () { if (last) last.focus(); });
+    $('hl-snap-go').addEventListener('click', function () { close(); var z = document.querySelector('#hl-zip input'); window.scrollTo({ top: 0, behavior: 'smooth' }); if (z) setTimeout(function () { z.focus(); }, 400); });
+  })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();
