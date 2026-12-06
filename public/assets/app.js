@@ -158,6 +158,7 @@
     var guest = viewMode === 'preview';
     state.guest = guest;
     show($('landing'), viewMode === 'landing');
+    show($('home-lp'), viewMode === 'landing' && !window.matchMedia('(max-width: 640px)').matches);
     show($('welcome'), viewMode === 'auth');
     show($('dashboard'), guest);
     show($('top-greeting'), guest);
@@ -2393,6 +2394,15 @@
 
   wireZipHint($('zip-form').zip, $('zip-change-hint'));
 
+  // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
+  $('hl-zip').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var zip = e.target.zip.value.trim();
+    if (!validZip(zip)) { $('hl-zip-hint').textContent = 'Enter a 5-digit ZIP code.'; $('hl-zip-hint').className = 'hl-note bad'; return; }
+    setView('preview');
+    $('zip-change').value = zip;
+    if ($('zip-form').requestSubmit) $('zip-form').requestSubmit(); else $('zip-form').dispatchEvent(new Event('submit', { cancelable: true }));
+  });
   $('zip-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target, zip = f.zip.value.trim(), hint = $('zip-change-hint'), btn = f.querySelector('button');
