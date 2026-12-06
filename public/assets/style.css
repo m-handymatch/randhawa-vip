@@ -2978,3 +2978,27 @@ body.guest-classic .about-card.about-card.no-photo.no-map { grid-template-column
 .hl-sound:focus-visible { outline: 3px solid #1E6B47; outline-offset: 2px; }
 .hl-sound .hl-i-wave { display: none; } .hl-sound.is-on .hl-i-wave { display: inline; } .hl-sound.is-on .hl-i-x { display: none; }
 @media (prefers-reduced-motion: reduce) { .hl-card, .hl-tile { transition: none; } .hl-card:hover, .hl-tile:hover { transform: none; } }
+
+/* Everything local: boxes open a San Francisco snapshot */
+button.hl-tile { font: inherit; text-align: left; color: inherit; cursor: pointer; width: 100%; flex-wrap: wrap; }
+.hl-tile-txt { display: block; flex: 1 1 0; min-width: 0; }
+.hl-tile-h { display: block; font-family: var(--display, Georgia, serif); font-weight: 700; font-size: 18px; color: #17261E; }
+.hl-tile-p { display: block; margin-top: 4px; font-size: 15px; line-height: 1.5; color: #4B5B51; }
+.hl-tile-see { flex-basis: 100%; margin: 6px 0 0 54px; font-weight: 700; font-size: 14px; color: #1E6B47; }
+.hl-tile-see::after { content: " →"; }
+button.hl-tile:focus-visible { outline: 3px solid #1E6B47; outline-offset: 3px; }
+.hl-snapbox { width: min(980px, calc(100vw - 48px)); max-height: calc(100vh - 48px); padding: 0; border: 0; border-radius: 22px; background: #FBFCFA; color: #17261E; box-shadow: 0 30px 80px -20px rgba(23, 41, 31, .5); overflow: hidden; }
+.hl-snapbox[open] { display: flex; flex-direction: column; animation: hl-pop .35s cubic-bezier(.22, 1, .36, 1); }
+.hl-snapbox::backdrop { background: rgba(23, 41, 31, .55); backdrop-filter: blur(2px); }
+@keyframes hl-pop { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hl-snapbox[open] { animation: none; } }
+.hl-snap-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 14px; border-bottom: 1px solid #D3DDD0; }
+.hl-snap-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: #1E6B47; }
+.hl-snap-head h2 { margin: 4px 0 0; font-family: var(--display, Georgia, serif); font-size: 28px; }
+.hl-snap-close { flex: none; width: 44px; height: 44px; border: 1.5px solid #D3DDD0; border-radius: 50%; background: #FBFCFA; font-size: 26px; line-height: 1; color: #17261E; cursor: pointer; }
+.hl-snap-close:hover { background: #E2EFE6; }
+.hl-snap-body { overflow: auto; background: #EEF3EF; padding: 16px; text-align: center; }
+.hl-snap-body img { display: inline-block; max-width: 100%; height: auto; border-radius: 12px; }
+.hl-snap-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px 18px; border-top: 1px solid #D3DDD0; }
+.hl-snap-foot p { margin: 0; font-size: 15px; color: #4B5B51; }
+.hl-snapbox { --accent: #1E6B47; --accent-hover: #175A3B; --accent-soft: #E2EFE6; --on-accent: #FBFCFA; --border-strong: #7D8E80; --surface: #FBFCFA; }
