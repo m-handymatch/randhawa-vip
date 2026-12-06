@@ -2476,6 +2476,30 @@
     }, { threshold: 0.35 });
     vids.forEach(function (v, i) { v.setAttribute('data-i', i); io.observe(v); });
   })();
+  // Landing page film: keep it whole (16:9, never cropped) while its top lines up with the kicker and its
+  // bottom with the buttons. The film column's width follows the height of the text beside it.
+  (function () {
+    var hero = document.querySelector('#home-lp .hl-hero'); if (!hero) return;
+    var kick = hero.querySelector('.hl-kicker'), form = $('hl-zip');
+    function fit() {
+      if (window.innerWidth < 1100 || $('home-lp').hidden) { hero.style.gridTemplateColumns = ''; return; }
+      // A wider film narrows the text, which makes it taller, so find the width where they meet.
+      function gap(w) {
+        hero.style.gridTemplateColumns = 'minmax(0, 1fr) ' + w + 'px';
+        var h = form.getBoundingClientRect().bottom - kick.getBoundingClientRect().top;
+        return h * 16 / 9 - w;
+      }
+      // Try film widths across the range and keep the one whose 16:9 height best matches the text.
+      var best = 0, bestErr = Infinity, hi = Math.round(hero.clientWidth * 0.62);
+      for (var w = 380; w <= hi; w += 10) { var e = Math.abs(gap(w)); if (e < bestErr) { bestErr = e; best = w; } }
+      for (var w2 = best - 9; w2 <= best + 9; w2++) { var e2 = Math.abs(gap(w2)); if (e2 < bestErr) { bestErr = e2; best = w2; } }
+      gap(best);
+    }
+    window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    new MutationObserver(fit).observe($('home-lp'), { attributes: true, attributeFilter: ['hidden'] });
+    fit();
+  })();
   // Landing page ZIP box: go to the town view and run the header's ZIP form with this ZIP.
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();
