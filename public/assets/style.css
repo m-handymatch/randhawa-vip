@@ -3031,3 +3031,22 @@ button.hl-tile:focus-visible { outline: 3px solid #1E6B47; outline-offset: 3px; 
 .hlp button.hl-tile:hover { transform: translateY(-4px); border-color: #A9BBAD; box-shadow: 0 18px 36px -18px rgba(23, 41, 31, .45); }
 .hlp button.hl-tile:hover .hl-tile-thumb img { transform: scale(1.05); }
 @media (prefers-reduced-motion: reduce) { .hlp .hl-tile-thumb img { transition: none; } .hlp button.hl-tile:hover .hl-tile-thumb img { transform: none; } }
+
+/* "Free ___" line under the buttons: the three free things take turns; "free" is highlighted */
+.hlp .hl-mark { background: linear-gradient(transparent 58%, #BDE8CC 58%, #BDE8CC 92%, transparent 92%); padding: 0 .06em; }
+.hlp .hl-zip-err { margin: 10px 0 0; color: #A8382C; font-weight: 600; font-size: 14px; }
+.hlp .hl-rot { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 16px; font-weight: 600; color: #17261E; }
+.hlp .hl-free { flex: none; padding: 4px 12px; border-radius: 999px; background: #1E6B47; color: #FBFCFA; font-weight: 800; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; box-shadow: 0 0 0 0 rgba(30, 107, 71, .45); animation: hl-free-pulse 3s ease-out infinite; }
+.hlp .hl-rot-box { position: relative; display: inline-block; height: 1.5em; flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.hlp .hl-rot-w { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; transform: translateY(100%); animation: hl-rot 9s cubic-bezier(.22, 1, .36, 1) infinite; }
+.hlp .hl-rot-w:nth-child(2) { animation-delay: 3s; }
+.hlp .hl-rot-w:nth-child(3) { animation-delay: 6s; }
+@keyframes hl-rot { 0% { opacity: 0; transform: translateY(100%); } 6%, 30% { opacity: 1; transform: none; } 36%, 100% { opacity: 0; transform: translateY(-100%); } }
+@keyframes hl-free-pulse { 0% { box-shadow: 0 0 0 0 rgba(30, 107, 71, .45); } 70%, 100% { box-shadow: 0 0 0 10px rgba(30, 107, 71, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hlp .hl-free { animation: none; }
+  .hlp .hl-rot-box { height: auto; overflow: visible; white-space: normal; }
+  .hlp .hl-rot-w { position: static; opacity: 1; transform: none; animation: none; white-space: normal; }
+  .hlp .hl-rot-w:not(:last-child)::after { content: " · "; }
+}
+@media (min-width: 1100px) { .hlp .hl-zip-err { grid-row: 5; } .hlp .hl-hero .hl-note { grid-row: 6; } }

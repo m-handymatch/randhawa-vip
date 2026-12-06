@@ -2464,7 +2464,8 @@
   $('hl-zip').addEventListener('submit', function (e) {
     e.preventDefault();
     var zip = e.target.zip.value.trim();
-    if (!validZip(zip)) { $('hl-zip-hint').textContent = 'Enter a 5-digit ZIP code.'; $('hl-zip-hint').className = 'hl-note bad'; return; }
+    if (!validZip(zip)) { $('hl-zip-err').textContent = 'Enter a 5-digit ZIP code.'; $('hl-zip-err').hidden = false; return; }
+    $('hl-zip-err').hidden = true;
     setView('preview');
     $('zip-change').value = zip;
     if ($('zip-form').requestSubmit) $('zip-form').requestSubmit(); else $('zip-form').dispatchEvent(new Event('submit', { cancelable: true }));

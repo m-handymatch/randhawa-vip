@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261206w">
+  <link rel="stylesheet" href="assets/style.css?v=20261206x">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261203e">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -93,14 +93,15 @@
     <div class="hl-hero hl-wrap">
       <div class="hl-hero-copy">
         <p class="hl-kicker" data-reveal style="--d:0">Free for neighbors</p>
-        <h1 class="hl-h1" data-reveal style="--d:1">Your town, your free web page, your neighbors.</h1>
+        <h1 class="hl-h1" data-reveal style="--d:1">Your town, your <span class="hl-mark">free</span> web page, your neighbors.</h1>
         <p class="hl-lead" data-reveal style="--d:2">Local news, events and weather for your ZIP code, your own page at yourname.localconnect.site, and simple tools to meet the people nearby.</p>
         <form class="hl-zip" id="hl-zip" novalidate data-reveal style="--d:3">
           <label>Your ZIP code<input name="zip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="e.g. 94952" autocomplete="postal-code"></label>
           <button type="submit" class="hl-btn hl-btn-ghost">See my town</button>
           <button type="button" class="hl-btn hl-btn-main" data-view="auth">Join free</button>
         </form>
-        <p class="hl-note" id="hl-zip-hint" data-reveal style="--d:4">No credit card. Takes about a minute.</p>
+        <p class="hl-zip-err" id="hl-zip-err" role="alert" hidden></p>
+        <p class="hl-note hl-rot" id="hl-zip-hint" data-reveal style="--d:4"><span class="hl-free">Free</span> <span class="hl-rot-box"><span class="hl-rot-w">web page at yourname.localconnect.site</span><span class="hl-rot-w">tools for your local business</span><span class="hl-rot-w">meetups and garage-sale posts</span></span></p>
       </div>
       <div class="hl-film" data-reveal="zoom" style="--d:2">
         <video id="hl-video" src="assets/intro/localconnect-intro.mp4?v=36s-sound" poster="assets/intro/poster.jpg" autoplay muted loop playsinline preload="auto" aria-label="LocalConnect intro film, 36 seconds, with music"></video>
@@ -1334,7 +1335,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="assets/gems.js?v=6"></script>
 <script src="assets/plans.js?v=3"></script>
-<script src="assets/app.js?v=20261206v"></script>
+<script src="assets/app.js?v=20261206x"></script>
 <script src="assets/forum.js?v=20261201h"></script>
 <script src="assets/agent.js?v=20261201b"></script>
 <script src="assets/pagekit.js?v=20261203b"></script>
