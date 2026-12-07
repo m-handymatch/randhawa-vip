@@ -2192,9 +2192,9 @@
     openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
       move: [{ node: sec, after: function () { return true; } }] });
   });
-  // Signed-out visitors on a computer see the Dec 4 layout: Local news, then Top stories over
+  // On a computer (signed in or out) the page uses the Dec 4 layout: Local news, then Top stories over
   // Markets, events & sales, then Open houses as boxes, and the wellness digest below them.
-  // Signed-in members and phones keep the tile layout. The boxes are moved, never copied.
+  // Phones keep the tile layout. The boxes are moved, never copied.
   (function () {
     var wide = window.matchMedia('(min-width: 641px)');
     var panels = document.querySelector('.panels');
@@ -2205,7 +2205,7 @@
     var homesStack = document.createElement('div'); homesStack.className = 'panel-stack panel-stack-homes';
     var on = false;
     function apply() {
-      var want = document.body.classList.contains('guest') && wide.matches;
+      var want = wide.matches;
       if (want === on) return;
       if ($('fx-dialog').open) closeFx();
       on = want;
