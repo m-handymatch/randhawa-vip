@@ -112,7 +112,7 @@
     all: { title: 'Top 6 & hidden gems', kicker: 'Your guide to', cls: 'all', emoji: '✨' },
     dentist: { title: 'Find a dentist', kicker: 'Top six dentists near', cls: 'dentist', emoji: '🦷', none: 'Dentist picks' },
     eye: { title: 'Find an optometrist', kicker: 'Eye exams & glasses near', cls: 'eye', emoji: '👓', none: 'Optometrist picks' },
-    chiro: { title: 'Find a chiropractor', kicker: 'Top six chiropractors near', cls: 'chiro', emoji: '💆', none: 'Chiropractor picks' }
+    chiro: { title: 'Find a chiropractor', kicker: 'Top six chiropractors near', cls: 'chiro', emoji: '💆', img: 'assets/chiro.svg', none: 'Chiropractor picks' }
   };
   // An emoji for the kind of place Google reports ("State Park", "Pizza Restaurant", "Zoo"...).
   var TYPE_EMOJI = [
@@ -173,6 +173,7 @@
     var num = el('span', 'lcx-num', String(i + 1));
     var tile = el('span', 'lcx-tile', LOOK[kind] && LOOK[kind].none ? LOOK[kind].emoji : emojiFor(p.type + ' ' + p.name, kind === 'eat' ? '🍽️' : '📍'));
     tile.setAttribute('aria-hidden', 'true');
+    if (LOOK[kind] && LOOK[kind].img) { tile.textContent = ''; var ti = el('img', 'lcx-tile-img'); ti.src = LOOK[kind].img; ti.alt = ''; tile.appendChild(ti); }
     var info = el('span', 'lcx-info');
     info.appendChild(el('span', 'lcx-name', p.name));
     var row = el('span', 'lcx-row');
@@ -280,7 +281,9 @@
     var look = LOOK[kind] || LOOK.see;
     var d = dialog(), body = d.querySelector('.lcx-body'), foot = d.querySelector('.lcx-foot');
     d.className = 'lcx lcx-' + look.cls;
-    d.querySelector('.lcx-emoji').textContent = look.emoji;
+    var em = d.querySelector('.lcx-emoji');
+    if (look.img) { em.textContent = ''; var ei = el('img', 'lcx-emoji-img'); ei.src = look.img; ei.alt = ''; em.appendChild(ei); }
+    else em.textContent = look.emoji;
     d.querySelector('.lcx-kicker').textContent = look.kicker + ' ' + (opts.city || 'you');
     d.querySelector('.lcx-title').textContent = look.title;
     body.innerHTML = ''; foot.innerHTML = '';

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Back and spine">
+  <defs>
+    <clipPath id="c"><rect width="120" height="120" rx="26"/></clipPath>
+    <radialGradient id="ache" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FF5A3C" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#FF5A3C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="120" height="120" fill="#DDF5F9"/>
+    <!-- arms: upper arms out to the elbows, forearms back in to the lower back -->
+    <path d="M30 56 C20 64 14 78 17 92 C19 100 28 104 38 104 L46 104 L46 97 L36 96 C29 95 27 90 28 84 C30 74 34 66 38 62 Z" fill="#F5B27C"/>
+    <path d="M90 56 C100 64 106 78 103 92 C101 100 92 104 82 104 L74 104 L74 97 L84 96 C91 95 93 90 92 84 C90 74 86 66 82 62 Z" fill="#F5B27C"/>
+    <!-- shoulders and back -->
+    <path d="M60 44 C44 44 33 48 29 56 C27 62 30 70 33 76 L35 120 L85 120 L87 76 C90 70 93 62 91 56 C87 48 76 44 60 44 Z" fill="#F7BC88"/>
+    <!-- tank top -->
+    <path d="M41 50 C40 64 37 74 36 84 L36 120 L84 120 L84 84 C83 74 80 64 79 50 L74 49 C72 58 67 62 60 62 C53 62 48 58 46 49 Z" fill="#FFFFFF"/>
+    <!-- hands resting on the lower back -->
+    <ellipse cx="47" cy="101" rx="7" ry="5" fill="#F5B27C"/>
+    <ellipse cx="73" cy="101" rx="7" ry="5" fill="#F5B27C"/>
+    <!-- neck -->
+    <path d="M53 34 L67 34 L68 48 C64 51 56 51 52 48 Z" fill="#EFA770"/>
+    <!-- head from behind, with a bun -->
+    <ellipse cx="60" cy="27" rx="15" ry="16" fill="#8A4A22"/>
+    <circle cx="60" cy="9" r="8" fill="#7A3F1C"/>
+    <path d="M47 30 C50 38 55 41 60 41 C65 41 70 38 73 30" fill="none" stroke="#6E3818" stroke-width="2" stroke-linecap="round"/>
+    <!-- spine -->
+    <g fill="#8FD6E8" stroke="#5FBBD3" stroke-width="1">
+      <rect x="56" y="42" width="8" height="5" rx="2.2"/>
+      <rect x="55.5" y="49" width="9" height="5" rx="2.3"/>
+      <rect x="55" y="56" width="10" height="5" rx="2.4"/>
+      <rect x="55" y="63" width="10" height="5" rx="2.4"/>
+      <rect x="54.5" y="70" width="11" height="5" rx="2.5"/>
+      <rect x="54.5" y="77" width="11" height="5" rx="2.5"/>
+      <rect x="54" y="84" width="12" height="5" rx="2.6"/>
+    </g>
+    <!-- the sore spot at the lower back -->
+    <circle cx="60" cy="97" r="13" fill="url(#ache)"/>
+    <g fill="#F26B4F" stroke="#D9472D" stroke-width="1">
+      <rect x="54" y="91" width="12" height="5" rx="2.6"/>
+      <rect x="54.5" y="98" width="11" height="5" rx="2.5"/>
+    </g>
+  </g>
+</svg>
