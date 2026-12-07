@@ -690,6 +690,8 @@
       case 'booking':
       case 'mycal':
         w = box(s, 'pg-live');
+        // In My page, the owner sees which calendar is which (visitors just see the heading).
+        if (s.type === 'booking' && opts.owner && w.querySelector('.pg-h2')) w.querySelector('.pg-h2').appendChild(el('span', 'pg-count', '(your public calendar)'));
         if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
         return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : s.type === 'articles' ? 'Recent articles on ' + (TOPICS[s.topic] || 'your topic').toLowerCase() + ' show here.' : s.type === 'booking' ? 'Your open days and times show here.' : s.type === 'mycal' ? 'Your private calendar shows here.' : 'Shows on your published page.', opts);
     }
