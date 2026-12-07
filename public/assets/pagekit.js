@@ -435,7 +435,16 @@
     var colMain = el('div', 'pg-col pg-col-main'), colSide = el('aside', 'pg-col pg-col-side');
     var SIDE = { weather: 1, contact: 1, links: 1, hours: 1, location: 1, area: 1 };
     var shown = 0;
-    d.sections.forEach(function (s) {
+    // Personal pages (Dec 7): Photos and Videos & pictures are one section, "Photos & videos", shown where
+    // Photos is. It is drawn from the Videos & pictures section (so its id, upload button and captions stay).
+    var vis = function (x) { return x && x.on && !(x.private && !opts.owner); };
+    var mediaSec = d.sections.filter(function (x) { return x.type === 'media'; })[0];
+    var gallerySec = d.sections.filter(function (x) { return x.type === 'gallery'; })[0];
+    d._combo = type === 'personal' && vis(mediaSec) && vis(gallerySec);
+    d.sections.forEach(function (s0) {
+      var s = s0;
+      if (d._combo && s0.type === 'media') return;
+      if (d._combo && s0.type === 'gallery') s = mediaSec;
       if (!s.on) return;
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       var node = section(s, site, d, opts, type);
@@ -536,9 +545,23 @@
         w.appendChild(list);
         return w;
       case 'media':
-        w = box(s);
+        var combo = d._combo;
+        w = combo ? box({ type: 'media', title: !s.title || s.title === 'Videos & pictures' ? 'Photos & videos' : s.title }, 'pg-sec-combo') : box(s);
         var media = (s.items || []).filter(function (m) { return m && m.path; });
-        if (!media.length) { w.classList.add('pg-media-empty'); return placeholder(w, 'Add short videos and pictures here.', { preview: opts.preview || opts.owner }); }
+        var grid = null;
+        if (combo && (opts.photos || []).length) {
+          var phs = opts.photos, pl = el('ul', 'pg-photos');
+          phs.forEach(function (p, i) {
+            var li = el('li'), b = el('button', 'pg-photo'); b.type = 'button';
+            b.setAttribute('aria-label', 'Open photo ' + (i + 1) + ' of ' + phs.length);
+            var img = el('img'); img.src = opts.photoUrl(p.path); img.alt = p.caption || ''; img.loading = 'lazy';
+            b.appendChild(img); if (opts.onPhoto) b.addEventListener('click', function () { opts.onPhoto(i); });
+            li.appendChild(b); pl.appendChild(li);
+          });
+          grid = el('div', 'pg-combo-grid'); grid.appendChild(pl); w.appendChild(grid);
+          if (!media.length) return w;
+        }
+        if (!media.length) { w.classList.add('pg-media-empty'); return placeholder(w, combo ? 'Add photos, short videos and pictures here.' : 'Add short videos and pictures here.', { preview: opts.preview || opts.owner }); }
         list = el('ul', 'pg-media');
         media.forEach(function (m, i) {
           var li = el('li', 'pg-media-item'), src = opts.photoUrl(m.path), cap = String(m.caption || '').trim();
@@ -555,7 +578,7 @@
           if (cap) li.appendChild(el('p', 'pg-media-cap', cap));
           list.appendChild(li);
         });
-        w.appendChild(list);
+        (grid || w).appendChild(list);
         return w;
       case 'gallery':
         w = box(s);
