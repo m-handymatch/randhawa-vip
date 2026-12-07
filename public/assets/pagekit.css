@@ -773,3 +773,11 @@ body.has-owner-bar { padding-top: 0; }
 .pg-col-side .pg-sec-mycal .pg-cal-add input[name=note] { grid-column: 1 / -1; }
 .pg-col-side .pg-sec-mycal .pg-cal-add .pg-btn { grid-column: 1 / -1; min-height: 32px; font-size: 13px; }
 .pg-col-side .pg-sec-mycal .pg-private-note { font-size: 12px; margin: -4px 0 6px; }
+
+/* Personal pages on wide screens (Dec 7): the header runs across the full width (buttons and weather on one line);
+   the right column starts level with About me. */
+@media (min-width: 901px) {
+  .pg-personal.pg-has-side .pg-hero-in { padding-right: 20px; }
+  .pg-personal .pg-hero .pg-cta { flex-wrap: nowrap; }
+  .pg-personal .pg-hero-text { flex: 1; }
+}
