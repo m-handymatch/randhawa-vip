@@ -1,4 +1,5 @@
-// Top 6 near the member's town: places to see (or places to eat) from Google Places API (New),
+// Top 6 near the member's town from Google Places API (New): places to see, places to eat, and
+// (Dec 7) dentists, optometrists / eye glasses and chiropractors,
 // ranked by rating weighted by how many people rated them. Members only.
 // Nothing from Google is stored; the browser keeps the answer for the visit.
 // Needs the GOOGLE_MAPS_KEY secret (shared with doctor-google). Without it: { ready: false }.
@@ -17,7 +18,11 @@ const FIELDS = ['id', 'displayName', 'rating', 'userRatingCount', 'primaryTypeDi
 const QUERIES: Record<string, (town: string) => string> = {
   see: (t) => `top attractions and things to do in ${t}`,
   eat: (t) => `best restaurants in ${t}`,
+  dentist: (t) => `dentist in ${t}`,
+  eye: (t) => `optometrist eye exam and eye glasses in ${t}`,
+  chiro: (t) => `chiropractor in ${t}`,
 };
+const HEALTH = new Set(['dentist', 'eye', 'chiro']);
 // Kinds of places that aren't "things to do" even when Google lists them.
 const NOT_SIGHTS = /\b(hotel|motel|lodging|inn|real estate|apartment|store|shop|bank|gas station|car dealer|insurance|lawyer|dentist|doctor|clinic|hospital|school|church)\b/i;
 
@@ -38,7 +43,7 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ ready: false });
 
   const body = await req.json().catch(() => ({}));
-  const kind = body.kind === 'eat' ? 'eat' : 'see';
+  const kind = Object.prototype.hasOwnProperty.call(QUERIES, body.kind) ? String(body.kind) : 'see';
   const lat = Number(body.lat), lon = Number(body.lon);
   const city = String(body.city || '').slice(0, 60).trim(), state = String(body.state || '').slice(0, 30).trim();
   if (!city || !isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ error: 'Missing town' }, 400);
@@ -59,8 +64,8 @@ Deno.serve(async (req) => {
   const PRIOR = 4.2, WEIGHT = 40;
   const places = (data.places || [])
     .filter((p: any) => p.businessStatus !== 'CLOSED_PERMANENTLY' && p.businessStatus !== 'CLOSED_TEMPORARILY')
-    .filter((p: any) => (p.userRatingCount || 0) >= 10 && p.rating)
-    .filter((p: any) => kind === 'eat' || !NOT_SIGHTS.test(p.primaryTypeDisplayName?.text || ''))
+    .filter((p: any) => (p.userRatingCount || 0) >= (HEALTH.has(kind) ? 5 : 10) && p.rating)
+    .filter((p: any) => kind !== 'see' || !NOT_SIGHTS.test(p.primaryTypeDisplayName?.text || ''))
     .map((p: any) => {
       const n = p.userRatingCount, dist = p.location ? miles(p.location, lat, lon) : null;
       return {

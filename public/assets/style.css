@@ -3089,3 +3089,22 @@ body.guest-classic .panel-stack-mid .explore-arrow { display: block; }
   body.guest-classic .panel-stack-news .panel { flex: none; height: 60vh; min-height: 360px; }
   body.guest-classic .panel-stack-mid .panel-events { flex: none; }
 }
+
+/* ---------- Dec 7: Find a dentist / optometrist / chiropractor (signed-in computer page, middle column) ---------- */
+.explore-health { display: none !important; }
+body.guest-classic .panel-stack-mid .explore-health { display: flex !important; }
+.explore-dentist { background: linear-gradient(115deg, #0E7490, #22A6C4); }
+.explore-eye { background: linear-gradient(115deg, #6D28D9, #9B6BEA); }
+.explore-chiro { background: linear-gradient(115deg, #B45309, #E08A2E); }
+.lcx-dentist .lcx-hero { background: linear-gradient(120deg, #0E7490, #22A6C4 65%, #5CC8DE); }
+.lcx-eye .lcx-hero { background: linear-gradient(120deg, #5B21B6, #8B5CF6 65%, #B79CF5); }
+.lcx-chiro .lcx-hero { background: linear-gradient(120deg, #9A4A08, #D97706 65%, #F0A84B); }
+.lcx-dentist .lcx-num { background: linear-gradient(135deg, #0E7490, #22A6C4); }
+.lcx-eye .lcx-num { background: linear-gradient(135deg, #5B21B6, #8B5CF6); }
+.lcx-chiro .lcx-num { background: linear-gradient(135deg, #9A4A08, #D97706); }
+.lcx-dentist .lcx-tile { background: #DDF3F8; }
+.lcx-eye .lcx-tile { background: #EDE7FC; }
+.lcx-chiro .lcx-tile { background: #FCEFDC; }
+.lcx-dentist .lcx-go { color: #0E7490; }
+.lcx-eye .lcx-go { color: #6D28D9; }
+.lcx-chiro .lcx-go { color: #B45309; }

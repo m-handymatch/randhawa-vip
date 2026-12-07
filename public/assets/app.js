@@ -829,6 +829,9 @@
     row.querySelector('.explore-see .explore-sub').textContent = 'Best rated near ' + city;
     row.querySelector('.explore-eat .explore-sub').textContent = 'Top six tables near ' + city;
     row.querySelector('.explore-quirky .explore-sub').textContent = 'Hidden gems & history';
+    row.querySelector('.explore-dentist .explore-sub').textContent = 'Top rated near ' + city;
+    row.querySelector('.explore-eye .explore-sub').textContent = 'Eye exams & glasses near ' + city;
+    row.querySelector('.explore-chiro .explore-sub').textContent = 'Top rated near ' + city;
   }
   // The same guides, all in one, from a button in the About card.
   function aboutGuideButton(place, city) {
@@ -2193,10 +2196,11 @@
     openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
       move: [{ node: sec, after: function () { return true; } }] });
   });
-  // On a computer (signed in or out) the page uses boxes: Local news over Top stories on the left,
-  // Markets, events & sales with the Top six / Places to eat / Quirky culture buttons below it in the
-  // middle, Open houses on the right, and the wellness digest below them (Dec 7 layout).
-  // Phones keep the tile layout. The boxes are moved, never copied.
+  // On a computer the page uses boxes; phones keep the tile layout. The boxes are moved, never copied.
+  // Signed in (Dec 7): Local news over Top stories on the left, Markets, events & sales with the
+  // Top six / Places to eat / Quirky culture buttons below it in the middle, Open houses on the right.
+  // Signed out (Dec 4): Local news, then Top stories over Markets, events & sales, then Open houses.
+  // Both have the wellness digest below the boxes.
   (function () {
     var wide = window.matchMedia('(min-width: 641px)');
     var panels = document.querySelector('.panels');
@@ -2207,14 +2211,25 @@
     var homesStack = document.createElement('div'); homesStack.className = 'panel-stack panel-stack-homes';
     var midStack = document.createElement('div'); midStack.className = 'panel-stack panel-stack-mid';
     var explore = $('explore'), exploreHome = explore && explore.parentNode;
-    var on = false;
+    var on = '';
+    function reset() {
+      fxStack.appendChild(events);
+      if (explore) exploreHome.insertBefore(explore, panels);
+      topStack.classList.remove('panel-stack-news');
+      nwHome.appendChild(news); nwHome.appendChild(topStack);
+      ohHome.appendChild(homes);
+      if (midStack.parentNode) midStack.parentNode.removeChild(midStack);
+      if (homesStack.parentNode) homesStack.parentNode.removeChild(homesStack);
+      band.hidden = true;
+    }
     function apply() {
-      var want = wide.matches;
+      var want = !wide.matches ? '' : (document.body.classList.contains('guest') ? 'out' : 'in');
       if (want === on) return;
       if ($('fx-dialog').open) closeFx();
+      if (on) reset();
       on = want;
-      document.body.classList.toggle('guest-classic', on);
-      if (on) {
+      document.body.classList.toggle('guest-classic', !!on);
+      if (on === 'in') {
         topStack.classList.add('panel-stack-news');
         topStack.insertBefore(news, topStack.firstChild);
         panels.insertBefore(topStack, panels.firstChild);
@@ -2224,15 +2239,13 @@
         homesStack.appendChild(homes); homes.hidden = false;
         panels.insertBefore(homesStack, midStack.nextSibling);
         band.hidden = false;
-      } else {
-        fxStack.appendChild(events);
-        if (explore) exploreHome.insertBefore(explore, panels);
-        topStack.classList.remove('panel-stack-news');
-        nwHome.appendChild(news); nwHome.appendChild(topStack);
-        ohHome.appendChild(homes);
-        if (midStack.parentNode) midStack.parentNode.removeChild(midStack);
-        if (homesStack.parentNode) homesStack.parentNode.removeChild(homesStack);
-        band.hidden = true;
+      } else if (on === 'out') {
+        panels.insertBefore(news, panels.firstChild);
+        panels.insertBefore(topStack, news.nextSibling);
+        topStack.appendChild(events);
+        homesStack.appendChild(homes); homes.hidden = false;
+        panels.insertBefore(homesStack, topStack.nextSibling);
+        band.hidden = false;
       }
     }
     new MutationObserver(apply).observe(document.body, { attributes: true, attributeFilter: ['class'] });
