@@ -635,3 +635,52 @@ body.has-owner-bar { padding-top: 0; }
 .pg-media-st.bad { color: #dc2626; }
 .pg-media-rm { color: #dc2626; padding: 2px 4px; }
 .pg-media-rm.is-armed { background: #dc2626; }
+
+/* ---------- Personal pages on computers: tighter, more professional type (Dec 7) ---------- */
+@media (min-width: 641px) {
+  .pg-personal .pg-hero { padding-bottom: 52px; }
+  .pg-personal .pg-addr { font-size: 12px; margin-bottom: 4px; }
+  .pg-personal .pg-title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.05; letter-spacing: -.015em; }
+  .pg-personal .pg-tagline { margin-top: 6px; font-size: 16px; line-height: 1.4; }
+  .pg-personal .pg-facts { margin-top: 10px; gap: 6px; }
+  .pg-personal .pg-facts li { padding: 4px 10px; font-size: 12.5px; }
+  .pg-personal .pg-btn { font-size: 14px; }
+  .pg-personal .pg-main { gap: 16px; }
+  .pg-personal .pg-col { gap: 16px; }
+  .pg-personal .pg-sec { padding: 18px 22px; border-radius: 16px; }
+  .pg-personal .pg-h2 { margin-bottom: 8px; font-size: 20px; letter-spacing: -.01em; }
+  .pg-personal .pg-h2::before { height: 17px; width: 5px; }
+  .pg-personal .pg-col-side .pg-sec { padding: 16px 18px; }
+  .pg-personal .pg-col-side .pg-h2 { font-size: 17px; }
+  .pg-personal .pg-text p, .pg-personal .pg-sec-about .pg-text p { font-size: 15px; line-height: 1.55; margin-bottom: 8px; }
+  .pg-personal .pg-note { font-size: 14px; margin-bottom: 10px; }
+  .pg-personal .pg-form { gap: 10px; }
+  .pg-personal .pg-form label { font-size: 12.5px; gap: 4px; }
+  .pg-personal .pg-form input, .pg-personal .pg-form textarea { font-size: 14.5px; padding: 7px 10px; border-radius: 8px; border-width: 1px; }
+  .pg-personal .pg-form input { min-height: 38px; }
+  .pg-personal .pg-form textarea { min-height: 84px; }
+  .pg-personal .pg-muted, .pg-personal .pg-hint { font-size: 12.5px; }
+  .pg-personal .pg-card h3 { font-size: 16px; }
+  .pg-personal .pg-card p { font-size: 14px; }
+}
+
+/* ---------- Personal pages: chat for neighbors, with quick topics (Dec 7) ---------- */
+.lc-chat-personal .lc-chat-fab { height: 48px; padding: 0 18px 0 14px; font-size: 14.5px; }
+.lc-chat-personal .lc-chat-ico { font-size: 19px; }
+@media (min-width: 641px) { .lc-chat-personal .lc-chat-panel { width: 340px; bottom: 62px; } }
+.lc-chat-personal .lc-chat-top { padding: 10px 12px; }
+.lc-chat-personal .lc-chat-who b { font-size: 15px; }
+.lc-chat-personal .lc-chat-start { gap: 9px; padding: 12px 14px 14px; }
+.lc-chat-personal .lc-chat-hi { font-size: 13.5px; line-height: 1.45; }
+.lc-chat-topics { display: flex; flex-wrap: wrap; gap: 6px; }
+.lc-chat-topic { padding: 5px 10px; border: 1px solid #D5DEE8; border-radius: 999px; background: #F6F8FB; color: #1E293B; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.lc-chat-topic:hover { border-color: var(--pg-accent, #1E6B47); }
+.lc-chat-topic.is-on { background: var(--pg-accent, #1E6B47); border-color: var(--pg-accent, #1E6B47); color: #fff; }
+.lc-chat-personal .lc-chat-start label { font-size: 12px; gap: 3px; }
+.lc-chat-personal .lc-chat-start label span { font-weight: 500; color: #64748B; }
+.lc-chat-personal .lc-chat-start input, .lc-chat-personal .lc-chat-start textarea { font-size: 14.5px; padding: 7px 10px; border-radius: 8px; border-width: 1px; }
+.lc-chat-personal .lc-chat-start input { min-height: 36px; }
+.lc-chat-personal .lc-chat-start textarea { min-height: 64px; }
+.lc-chat-personal .lc-chat-topic { padding: 4px 9px; font-size: 12px; }
+.lc-chat-personal .lc-chat-go { height: 40px; font-size: 14.5px; }
+.lc-chat-personal .lc-msg { font-size: 14px; }

@@ -163,6 +163,12 @@
   function custSpot() {
     if (!window.LCCustomers) return;
     var arts = document.querySelector('.pg-col-main .pg-sec-articles');
+    // Personal (about-me) pages don't get the customers card (Dec 7).
+    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal') {
+      if (custCard && custCard.parentNode) custCard.parentNode.removeChild(custCard);
+      if (arts) arts.style.display = '';
+      return;
+    }
     var main = document.querySelector('.pg-col-main');
     if (!main) return;
     if (!custCard) {
@@ -722,6 +728,36 @@
     var av = w.querySelector('.lc-chat-av');
     if (site.headshot) { var im = el('img'); im.alt = ''; im.src = photoUrl(site.headshot); av.appendChild(im); } else av.textContent = owner.charAt(0);
     w.querySelector('.lc-chat-hi').textContent = 'Hi! Send ' + first() + ' a message and keep chatting right here.';
+    // Personal pages: a chat for neighbors, with quick topics that start the message (Dec 7).
+    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal') {
+      w.classList.add('lc-chat-personal');
+      var town = site.city ? String(site.city).toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }) : '';
+      w.querySelector('.lc-chat-lbl').textContent = 'Message ' + first();
+      w.querySelector('.lc-chat-who small').textContent = town ? 'Neighbor in ' + town + (site.state ? ', ' + site.state : '') : 'Your neighbor';
+      w.querySelector('.lc-chat-hi').textContent = 'Say hi to ' + first() + ', ask for a local tip or suggest meeting up. Pick a topic or write your own.';
+      var where = town || 'town';
+      var topics = [
+        ['👋 Say hi', 'Hi ' + first() + '! I found your page and wanted to say hello. '],
+        ['📍 Local tip', 'Hi ' + first() + '! Do you have a favorite spot in ' + where + ' you\'d recommend? '],
+        ['☕ Meet up', 'Hi ' + first() + '! Would you like to grab a coffee or meet at a local event sometime? '],
+        ['🤝 A hand', 'Hi ' + first() + '! I could use a hand with something. '],
+      ];
+      var chips = el('div', 'lc-chat-topics'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Quick topics');
+      topics.forEach(function (t) {
+        var c = el('button', 'lc-chat-topic', t[0]); c.type = 'button';
+        c.addEventListener('click', function () {
+          var ta = w.querySelector('.lc-chat-start textarea');
+          [].forEach.call(chips.children, function (x) { x.classList.toggle('is-on', x === c); });
+          ta.value = t[1]; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+        });
+        chips.appendChild(c);
+      });
+      var hi = w.querySelector('.lc-chat-hi'); hi.parentNode.insertBefore(chips, hi.nextSibling);
+      w.querySelector('.lc-chat-start textarea').placeholder = 'Write a short note…';
+      w.querySelector('.lc-chat-start input[name=name]').placeholder = 'First name is fine';
+      w.querySelector('.lc-chat-go').textContent = 'Send to ' + first();
+      var eh = w.querySelector('.lc-chat-start label span'); if (eh) eh.textContent = '(optional, so ' + first() + ' can reply)';
+    }
     w.querySelector('.lc-chat-fab').addEventListener('click', function () { setOpen(w.querySelector('.lc-chat-panel').hidden); });
     w.querySelector('.lc-chat-x').addEventListener('click', function () { setOpen(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !w.querySelector('.lc-chat-panel').hidden) setOpen(false); });
