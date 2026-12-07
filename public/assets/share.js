@@ -1,5 +1,5 @@
 /* Share a link: the phone's share menu where there is one, otherwise a small menu with
-   Text, Email, Facebook and Copy link. LCShare.open({ title, text, url }, anchorElement). */
+   WhatsApp, email, Facebook, Nextdoor and Copy link (no Text message on computers, Dec 7). LCShare.open({ title, text, url }, anchorElement). */
 (function () {
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var css = document.createElement('style');
@@ -25,7 +25,6 @@
     function web(label, href) { var a = el('a', null, label); a.href = href; a.target = '_blank'; a.rel = 'noopener'; return a; }
     // Free share links: each opens the person's own app or account with the message filled in.
     var wa = web('🟢 WhatsApp', 'https://wa.me/?text=' + body);
-    var sms = el('a', null, '💬 Text message'); sms.href = 'sms:?&body=' + body;
     var gm = web('📧 Gmail', 'https://mail.google.com/mail/?view=cm&fs=1&su=' + subj + '&body=' + body);
     var ol = web('📨 Outlook.com', 'https://outlook.live.com/mail/0/deeplink/compose?subject=' + subj + '&body=' + body);
     var mail = el('a', null, '✉️ Email app'); mail.href = 'mailto:?subject=' + subj + '&body=' + body;
@@ -37,7 +36,7 @@
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt('Copy this link:', url); close(); });
       else { window.prompt('Copy this link:', url); close(); }
     });
-    var links = [wa, sms, gm, ol, mail, fb, nd];
+    var links = [wa, gm, ol, mail, fb, nd];
     links.forEach(function (a) { a.addEventListener('click', function () { setTimeout(close, 300); }); });
     m.append.apply(m, links.concat(copy));
     document.body.append(back, m);
