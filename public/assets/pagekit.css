@@ -740,3 +740,34 @@ body.has-owner-bar { padding-top: 0; }
 .pg-cal-add input { min-height: 36px; padding: 6px 10px; border: 1px solid #CBD5E1; border-radius: 8px; font: inherit; font-size: 14px; }
 .pg-cal-add .pg-btn { min-height: 36px; padding: 0 14px; font-size: 14px; }
 @media (max-width: 640px) { .pg-cal-add { grid-template-columns: 1fr 1fr; } .pg-cal-add input[name=title] { grid-column: 1 / -1; order: -1; } }
+
+/* ---------- Personal pages: weather pill under the name (Dec 7) ---------- */
+.pg-hero .pg-cta { align-items: center; }
+.pg-hero-wx { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); color: var(--pg-ink); backdrop-filter: blur(4px); }
+.pg-hero-wx:empty { display: none; }
+.pg-hero-wx .pg-wx { margin: 0; font-size: 13px; font-weight: 600; opacity: .85; }
+.pg-hero-wx .pg-wx2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.pg-hero-wx .pg-wx-ico { font-size: 22px; line-height: 1; }
+.pg-hero-wx .pg-wx-temp { font-family: var(--pg-body); font-size: 18px; font-weight: 800; color: inherit; line-height: 1; }
+.pg-hero-wx .pg-wx-info { flex-direction: row; align-items: baseline; gap: 6px; font-size: 13px; color: inherit; opacity: .92; white-space: nowrap; }
+.pg-hero-wx .pg-wx-info b { font-weight: 700; color: inherit; }
+.pg-hero-wx .pg-wx-info span::before { content: "· "; }
+
+/* My calendar in the side column: compact */
+.pg-col-side .pg-sec-mycal .pg-cal-title { font-size: 15px; }
+.pg-col-side .pg-sec-mycal .pg-cal-nav { width: 26px; height: 26px; font-size: 15px; }
+.pg-col-side .pg-sec-mycal .pg-cal-today { height: 26px; padding: 0 8px; font-size: 12px; }
+.pg-col-side .pg-sec-mycal .pg-cal-grid { gap: 2px; }
+.pg-col-side .pg-sec-mycal .pg-cal-wd { font-size: 10px; }
+.pg-col-side .pg-sec-mycal .pg-cal-day { aspect-ratio: 1.3; padding: 0; align-items: center; justify-content: center; font-size: 12px; border-radius: 6px; border-color: transparent; background: #F6F8FB; }
+.pg-col-side .pg-sec-mycal .pg-cal-day.is-on { background: color-mix(in srgb, var(--pg-accent) 14%, #fff); }
+.pg-col-side .pg-sec-mycal .pg-cal-dot, .pg-col-side .pg-sec-mycal .pg-cal-dot:not(:empty) { right: 50%; transform: translateX(50%); bottom: 2px; min-width: 5px; width: 5px; height: 5px; padding: 0; font-size: 0; }
+.pg-col-side .pg-sec-mycal .pg-cal-dayview { margin-top: 8px; padding-top: 8px; }
+.pg-col-side .pg-sec-mycal .pg-cal-dh { font-size: 13px; }
+.pg-col-side .pg-sec-mycal .pg-cal-ev { font-size: 13px; }
+.pg-col-side .pg-sec-mycal .pg-cal-list li { padding: 5px 8px; }
+.pg-col-side .pg-sec-mycal .pg-cal-add { grid-template-columns: 84px minmax(0, 1fr); gap: 5px; }
+.pg-col-side .pg-sec-mycal .pg-cal-add input { min-height: 32px; font-size: 13px; padding: 4px 8px; }
+.pg-col-side .pg-sec-mycal .pg-cal-add input[name=note] { grid-column: 1 / -1; }
+.pg-col-side .pg-sec-mycal .pg-cal-add .pg-btn { grid-column: 1 / -1; min-height: 32px; font-size: 13px; }
+.pg-col-side .pg-sec-mycal .pg-private-note { font-size: 12px; margin: -4px 0 6px; }
