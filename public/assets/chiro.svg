@@ -9,36 +9,36 @@
   <g clip-path="url(#c)">
     <rect width="120" height="120" fill="#DDF5F9"/>
     <!-- arms: upper arms out to the elbows, forearms back in to the lower back -->
-    <path d="M30 56 C20 64 14 78 17 92 C19 100 28 104 38 104 L46 104 L46 97 L36 96 C29 95 27 90 28 84 C30 74 34 66 38 62 Z" fill="#F5B27C"/>
-    <path d="M90 56 C100 64 106 78 103 92 C101 100 92 104 82 104 L74 104 L74 97 L84 96 C91 95 93 90 92 84 C90 74 86 66 82 62 Z" fill="#F5B27C"/>
+    <path d="M38 56 C30 64 25 78 27 91 C28 99 35 103 43 103 L49 103 L49 98 L42 97 C36 96 34 91 35 85 C36 75 39 67 42 62 Z" fill="#F5B27C"/>
+    <path d="M82 56 C90 64 95 78 93 91 C92 99 85 103 77 103 L71 103 L71 98 L78 97 C84 96 86 91 85 85 C84 75 81 67 78 62 Z" fill="#F5B27C"/>
     <!-- shoulders and back -->
-    <path d="M60 44 C44 44 33 48 29 56 C27 62 30 70 33 76 L35 120 L85 120 L87 76 C90 70 93 62 91 56 C87 48 76 44 60 44 Z" fill="#F7BC88"/>
+    <path d="M60 45 C49 45 41 48 38 55 C36 61 38 68 41 74 C42 84 42 92 43 98 L44 120 L76 120 L77 98 C78 92 78 84 79 74 C82 68 84 61 82 55 C79 48 71 45 60 45 Z" fill="#F7BC88"/>
     <!-- tank top -->
-    <path d="M41 50 C40 64 37 74 36 84 L36 120 L84 120 L84 84 C83 74 80 64 79 50 L74 49 C72 58 67 62 60 62 C53 62 48 58 46 49 Z" fill="#FFFFFF"/>
+    <path d="M45 50 C45 63 43 72 43 82 C43 90 44 96 44 102 L44 120 L76 120 L76 102 C76 96 77 90 77 82 C77 72 75 63 75 50 L71 49 C70 57 66 61 60 61 C54 61 50 57 49 49 Z" fill="#FFFFFF"/>
     <!-- hands resting on the lower back -->
-    <ellipse cx="47" cy="101" rx="7" ry="5" fill="#F5B27C"/>
-    <ellipse cx="73" cy="101" rx="7" ry="5" fill="#F5B27C"/>
+    <ellipse cx="50" cy="100.5" rx="5.5" ry="4.2" fill="#F5B27C"/>
+    <ellipse cx="70" cy="100.5" rx="5.5" ry="4.2" fill="#F5B27C"/>
     <!-- neck -->
-    <path d="M53 34 L67 34 L68 48 C64 51 56 51 52 48 Z" fill="#EFA770"/>
+    <path d="M55 34 L65 34 L66 48 C63 50 57 50 54 48 Z" fill="#EFA770"/>
     <!-- head from behind, with a bun -->
     <ellipse cx="60" cy="27" rx="15" ry="16" fill="#8A4A22"/>
     <circle cx="60" cy="9" r="8" fill="#7A3F1C"/>
     <path d="M47 30 C50 38 55 41 60 41 C65 41 70 38 73 30" fill="none" stroke="#6E3818" stroke-width="2" stroke-linecap="round"/>
     <!-- spine -->
     <g fill="#8FD6E8" stroke="#5FBBD3" stroke-width="1">
-      <rect x="56" y="42" width="8" height="5" rx="2.2"/>
-      <rect x="55.5" y="49" width="9" height="5" rx="2.3"/>
-      <rect x="55" y="56" width="10" height="5" rx="2.4"/>
-      <rect x="55" y="63" width="10" height="5" rx="2.4"/>
-      <rect x="54.5" y="70" width="11" height="5" rx="2.5"/>
-      <rect x="54.5" y="77" width="11" height="5" rx="2.5"/>
-      <rect x="54" y="84" width="12" height="5" rx="2.6"/>
+      <rect x="57.0" y="42" width="6.0" height="4.6" rx="1.3"/>
+      <rect x="56.7" y="49" width="6.6" height="4.6" rx="1.5"/>
+      <rect x="56.4" y="56" width="7.2" height="4.6" rx="1.6"/>
+      <rect x="56.4" y="63" width="7.2" height="4.6" rx="1.6"/>
+      <rect x="56.1" y="70" width="7.8" height="4.6" rx="1.7"/>
+      <rect x="56.1" y="77" width="7.8" height="4.6" rx="1.7"/>
+      <rect x="55.8" y="84" width="8.4" height="4.6" rx="1.9"/>
     </g>
     <!-- the sore spot at the lower back -->
     <circle cx="60" cy="97" r="13" fill="url(#ache)"/>
     <g fill="#F26B4F" stroke="#D9472D" stroke-width="1">
-      <rect x="54" y="91" width="12" height="5" rx="2.6"/>
-      <rect x="54.5" y="98" width="11" height="5" rx="2.5"/>
+      <rect x="55.8" y="91" width="8.4" height="4.6" rx="1.9"/>
+      <rect x="56.1" y="98" width="7.8" height="4.6" rx="1.7"/>
     </g>
   </g>
 </svg>
