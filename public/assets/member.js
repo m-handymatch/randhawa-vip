@@ -386,7 +386,7 @@
     if (cta.querySelector('.pg-share')) return;
     var b = el('button', 'pg-btn pg-btn-ghost pg-share', '📤 Share'); b.type = 'button';
     b.addEventListener('click', function () { if (window.LCShare) LCShare.open(shareData(EDIT), b); });
-    cta.appendChild(b);
+    var wxp = cta.querySelector('.pg-hero-wx'); if (wxp) cta.insertBefore(b, wxp); else cta.appendChild(b);
   }
   // Taps neighbors make on the page (Call, Request a quote, chat, articles, videos, map), for the owner's activity panel.
   var tapsWired = false;
@@ -1030,7 +1030,7 @@
           if (mine && !mine.length) ul.appendChild(el('li', 'pg-cal-none', 'Nothing on this day yet.'));
           day.appendChild(ul);
           var f = el('form', 'pg-cal-add'); f.noValidate = true;
-          f.innerHTML = '<input name="at" maxlength="20" placeholder="Time (e.g. 10 am)" aria-label="Time" data-novoice>' +
+          f.innerHTML = '<input name="at" maxlength="20" placeholder="10 am" aria-label="Time" data-novoice>' +
             '<input name="title" maxlength="120" placeholder="What’s happening?" aria-label="What" required data-novoice>' +
             '<input name="note" maxlength="500" placeholder="Note (optional)" aria-label="Note" data-novoice>' +
             '<button class="pg-btn" type="submit">Add</button>';
@@ -1255,7 +1255,7 @@
       box.append(el('span', 'pg-wx-ico', ico), el('span', 'pg-wx-temp', ps[0].temperature + '°'));
       var info = el('div', 'pg-wx-info'); info.append(el('b', null, sky), el('span', null, ps[1] ? ps[1].name + ' ' + ps[1].temperature + '°' : ''));
       box.appendChild(info); w.appendChild(box);
-      w.appendChild(el('p', 'pg-muted', 'National Weather Service'));
+      if (!w.classList.contains('pg-hero-wx')) w.appendChild(el('p', 'pg-muted', 'National Weather Service'));
     }).catch(function () { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
   }
 

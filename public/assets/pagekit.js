@@ -446,6 +446,14 @@
       var msg = el('a', 'pg-btn pg-btn-ghost', 'Request a quote'); msg.href = '#contact';
       cta.appendChild(msg);
     }
+    // Personal pages (Dec 7): today's weather is a small pill under the name, next to Share.
+    var wxSec = d.sections.filter(function (x) { return x.type === 'weather'; })[0];
+    d._heroWx = type === 'personal' && wxSec && wxSec.on && !(wxSec.private && !opts.owner);
+    if (d._heroWx) {
+      var wx = el('div', 'pg-hero-wx'); wx.title = (wxSec.title || 'Today') + ' · National Weather Service';
+      cta.appendChild(wx);
+      if (opts.extra && opts.extra.weather) Promise.resolve().then(function () { opts.extra.weather(wx, site, wxSec); });
+    }
     if (cta.children.length) txt.appendChild(cta);
     inner.appendChild(txt);
     hero.appendChild(inner);
@@ -455,7 +463,7 @@
     // Two columns on wide screens: the story on the left, quick facts (weather, contact, links, hours) on the right.
     var main = el('main', 'pg-main'); main.id = 'main';
     var colMain = el('div', 'pg-col pg-col-main'), colSide = el('aside', 'pg-col pg-col-side');
-    var SIDE = { weather: 1, contact: 1, links: 1, hours: 1, location: 1, area: 1 };
+    var SIDE = { weather: 1, contact: 1, links: 1, hours: 1, location: 1, area: 1, mycal: 1 };
     var shown = 0;
     // Personal pages (Dec 7): Photos and Videos & pictures are one section, "Photos & videos", shown where
     // Photos is. It is drawn from the Videos & pictures section (so its id, upload button and captions stay).
@@ -467,6 +475,10 @@
       var s = s0;
       if (d._combo && s0.type === 'media') return;
       if (d._combo && s0.type === 'gallery') s = mediaSec;
+      // Personal pages: My calendar takes the weather's spot (the weather moved up under the name).
+      var calSec = d.sections.filter(function (x) { return x.type === 'mycal'; })[0];
+      if (d._heroWx && calSec && s0.type === 'mycal') return;
+      if (d._heroWx && s0.type === 'weather') { if (!calSec) return; s = calSec; }
       if (!s.on) return;
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       if (SECTIONS[s.type] && SECTIONS[s.type].ownerOnly && !opts.owner) return; // My calendar: My Page only
