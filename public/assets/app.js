@@ -2409,24 +2409,53 @@
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
     b.addEventListener('click', function () { if (v.paused) { v.play().catch(function () {}); } else { v.pause(); } });
     v.addEventListener('play', mark); v.addEventListener('pause', mark); mark();
-    // Sound: a click on the film or on "Play with sound" plays it once from the start with music,
-    // then it goes back to looping quietly. Clicking again turns the sound off.
-    var snd = $('hl-sound');
+    // Sound: a click on the film or on "Play with sound" grows the film big over the page (like framer.com)
+    // and plays it from the start with music. When it ends, or on Close, Esc or a click outside, it
+    // shrinks back into place and goes on looping quietly.
+    var snd = $('hl-sound'), film = v.parentNode, shade = $('hl-theater'), shut = $('hl-film-close');
+    var big = false, spot = null, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function markSound() {
       var on = !v.muted;
       snd.setAttribute('aria-pressed', on ? 'true' : 'false');
       snd.classList.toggle('is-on', on);
       snd.querySelector('span').textContent = on ? 'Sound off' : 'Play with sound';
     }
-    function toggleSound() {
-      if (v.muted) { v.muted = false; v.loop = false; v.currentTime = 0; v.play().catch(function () {}); }
-      else { v.muted = true; v.loop = true; }
-      markSound();
+    function place(r) { film.style.top = r.top + 'px'; film.style.left = r.left + 'px'; film.style.width = r.width + 'px'; film.style.height = r.height + 'px'; }
+    function target() {
+      var w = Math.min(window.innerWidth * 0.92, (window.innerHeight * 0.86) * 16 / 9, 1400), h = w * 9 / 16;
+      return { top: (window.innerHeight - h) / 2, left: (window.innerWidth - w) / 2, width: w, height: h };
     }
-    snd.addEventListener('click', toggleSound);
-    v.addEventListener('click', toggleSound);
-    v.addEventListener('ended', function () { v.muted = true; v.loop = true; v.currentTime = 0; v.play().catch(function () {}); markSound(); });
-    markSound();
+    function grow() {
+      if (big) return; big = true;
+      var r = film.getBoundingClientRect();
+      spot = document.createElement('div'); spot.className = 'hl-film-spot';   // keeps the film's place in the layout
+      film.parentNode.insertBefore(spot, film);
+      place(r); film.classList.add('is-floating'); shade.hidden = false;
+      void film.offsetWidth;                     // start the move from where it sits now
+      film.classList.add('is-big'); shade.classList.add('is-on'); place(target());
+      shut.hidden = false; document.body.classList.add('hl-film-open');
+      v.muted = false; v.loop = false; v.currentTime = 0; v.play().catch(function () {}); markSound();
+      setTimeout(function () { shut.focus(); }, still ? 0 : 450);
+    }
+    function shrink() {
+      if (!big) return; big = false;
+      v.muted = true; v.loop = true; markSound();
+      film.classList.remove('is-big'); shade.classList.remove('is-on'); shut.hidden = true;
+      place(spot.getBoundingClientRect());
+      setTimeout(function () {
+        film.classList.remove('is-floating'); film.removeAttribute('style'); film.setAttribute('style', '--d:2');
+        if (spot) { spot.remove(); spot = null; } shade.hidden = true; document.body.classList.remove('hl-film-open');
+        if (v.paused) v.play().catch(function () {});
+        snd.focus();
+      }, still ? 0 : 480);
+    }
+    snd.addEventListener('click', function () { if (big) shrink(); else grow(); });
+    v.addEventListener('click', function () { if (!big) grow(); });
+    shut.addEventListener('click', shrink);
+    shade.addEventListener('click', shrink);
+    document.addEventListener('keydown', function (e) { if (big && e.key === 'Escape') shrink(); });
+    window.addEventListener('resize', function () { if (big) place(target()); });
+    v.addEventListener('ended', function () { shrink(); v.currentTime = 0; });
   })();
 
   // Landing page: parts glide in as they scroll into view (Framer-style). Everything shows at once
