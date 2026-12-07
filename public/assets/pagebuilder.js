@@ -295,7 +295,9 @@
     var trade = draft.page_type === 'pro' && K.tradeOf ? K.tradeOf(draft.design, draftSite()) : null;
     b.textContent = (trade ? trade.icon : t.icon) + ' Template: ' + (trade ? trade.name : t.name);
     b.hidden = false;
-    $('pb-cust').hidden = !!isNew;
+    // Email customers is for business pages, not the personal (about-me) page.
+    $('pb-cust').hidden = !!isNew || draft.page_type === 'personal';
+    if (draft.page_type === 'personal' && editing && tab === 'customers') { setEditing(false); markTabBtns(); }
   }
   // Click once to open that part of the editor, click again to close it.
   function toggleTab(name) {
