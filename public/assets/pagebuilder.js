@@ -595,6 +595,7 @@
       var id = k, n = 2; while (secs.some(function (s) { return s.id === id; })) id = k + '-' + n++;
       var s = { id: id, type: k, on: true, title: K.SECTIONS[k].name };
       if (k === 'hours') s.rows = K.DAYS.map(function (d) { return { day: d, hours: '' }; });
+      if (k === 'booking') { s.title = 'Book a time'; s.intro = 'Pick a day and time that works for you.'; s.slot = '30'; s.rows = K.DAYS.map(function (d, i) { return { day: d, hours: i < 5 ? '9 am – 5 pm' : '' }; }); }
       if (['services', 'reviews', 'faq', 'links'].indexOf(k) >= 0) s.items = [];
       secs.push(s); expanded = id; changed(id); showTab('sections');
     });

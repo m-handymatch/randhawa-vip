@@ -57,6 +57,8 @@
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
     happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
     articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: 'Recent articles on a topic, from around the web, updated automatically.' },
+    booking: { name: 'Book a time', icon: '📅', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the calendar'], ['rows', 'hours', 'Days and hours you take bookings'], ['slot', 'text', 'Minutes per booking (e.g. 30)']], note: 'Your public calendar: visitors pick an open day and time and send you a request. It arrives as a chat.' },
+    mycal: { name: 'My calendar', icon: '🗓️', ownerOnly: true, fields: [['title', 'text', 'Heading']], note: 'Your private calendar. Only you see it, here in My page. Neighbors never do.' },
     town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
   };
   // Topics for the Articles section (the server keeps a matching list).
@@ -214,7 +216,26 @@
 
   // Starting point for each page type. Members can change all of it.
   // trade (Home services only): one of TRADES; without it, the general Home services page.
-  function template(type, site, trade) {
+  // Dec 7: every template has two calendars: "My calendar" (private, only the owner sees it in My page)
+  // and "Book a time" (public; off until the owner turns it on and sets their days and hours).
+  function addCalendars(d) {
+    var types = d.sections.map(function (s) { return s.type; });
+    if (types.indexOf('mycal') < 0) {
+      var ai = types.indexOf('about');
+      d.sections.splice(ai < 0 ? 0 : ai + 1, 0, { id: 'mycal', type: 'mycal', on: true, title: 'My calendar' });
+    }
+    types = d.sections.map(function (s) { return s.type; });
+    if (types.indexOf('booking') < 0) {
+      var ci = types.indexOf('contact');
+      d.sections.splice(ci < 0 ? d.sections.length : ci, 0, { id: 'booking', type: 'booking', on: false, title: 'Book a time',
+        intro: 'Pick a day and time that works for you.', slot: '30',
+        rows: DAYS.map(function (x, i) { return { day: x, hours: i < 5 ? '9 am – 5 pm' : '' }; }) });
+    }
+    d.v = Math.max(d.v || 0, 5);
+    return d;
+  }
+  function template(type, site, trade) { return addCalendars(baseTemplate(type, site, trade)); }
+  function baseTemplate(type, site, trade) {
     site = site || {};
     var first = String(site.title || 'me').split(/\s+/)[0];
     if (type === 'pro' && trade && TRADES.hasOwnProperty(trade)) return tradeTemplate(trade, site, first);
@@ -322,6 +343,7 @@
       }
       d.v = 4;
     }
+    if (d.v < 5) addCalendars(d);
     return d;
   }
 
@@ -447,7 +469,9 @@
       if (d._combo && s0.type === 'gallery') s = mediaSec;
       if (!s.on) return;
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
+      if (SECTIONS[s.type] && SECTIONS[s.type].ownerOnly && !opts.owner) return; // My calendar: My Page only
       var node = section(s, site, d, opts, type);
+      if (node && SECTIONS[s.type] && SECTIONS[s.type].ownerOnly) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node) { node.dataset.sec = s.id; ((s.col ? s.col === 'side' : SIDE[s.type]) ? colSide : colMain).appendChild(node); shown++; }
     });
@@ -651,9 +675,11 @@
       case 'happenings':
       case 'town':
       case 'articles':
+      case 'booking':
+      case 'mycal':
         w = box(s, 'pg-live');
         if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
-        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : s.type === 'articles' ? 'Recent articles on ' + (TOPICS[s.topic] || 'your topic').toLowerCase() + ' show here.' : 'Shows on your published page.', opts);
+        return placeholder(w, s.type === 'sold' ? 'Homes you add with “Photos & messages” show here.' : s.type === 'town' ? 'Local headlines and events for your town show here.' : s.type === 'happenings' ? 'Farmers markets, events and sales near you show here.' : s.type === 'articles' ? 'Recent articles on ' + (TOPICS[s.topic] || 'your topic').toLowerCase() + ' show here.' : s.type === 'booking' ? 'Your open days and times show here.' : s.type === 'mycal' ? 'Your private calendar shows here.' : 'Shows on your published page.', opts);
     }
     return null;
   }

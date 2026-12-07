@@ -26,6 +26,7 @@
   var site = null, design = null, photos = [], sold = null;
   // Caches (declared up here: in the editor preview the code below the EDIT branch never runs).
   var townData = {}, zipPlaces = {}, townPic = {};
+  var bookSel = { day: null, time: null }, calMonth = null, calDay = null;   // calendars (Dec 7)
   var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
     DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
     KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
@@ -37,7 +38,7 @@
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH, owner: EDIT,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles }
+      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles, booking: drawBooking, mycal: drawMyCal }
     });
     var trade = K.tradeOf(design, site);
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + (trade ? ' · ' + trade.label : '') + ' · ' + BASE;
@@ -872,6 +873,178 @@
         hintOn(f, { bad_email: 'Check your email address.', missing_contact: 'Add an email or phone.', busy: 'Lots of messages right now. Try again in a little while.',
           too_long: 'Your message is too long.', missing: 'Add your name and a message.' }[st] || 'Couldn’t send. Try again.', true);
       }).finally(function () { btn.disabled = false; });
+  }
+
+  // ---------- Calendars (Dec 7) ----------
+  function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function hm(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return h + (m ? ':' + String(m).padStart(2, '0') : '') + ' ' + ap; }
+  // "9 am – 5 pm", "9:30am-6pm", "8 - 4" → [start, end] in minutes after midnight, or null (closed / empty).
+  function parseHours(str) {
+    var t = String(str || ''), re = /(\d{1,2})(?::(\d{2}))?\s*(a\.?\s?m\.?|p\.?\s?m\.?)?/gi, m, out = [];
+    if (/closed/i.test(t)) return null;
+    while ((m = re.exec(t)) && out.length < 2) out.push({ h: +m[1], m: +(m[2] || 0), ap: m[3] ? m[3].charAt(0).toLowerCase() : '' });
+    if (out.length < 2) return null;
+    function mins(x, other) {
+      var h = x.h % 12;
+      var ap = x.ap || other.ap || '';
+      if (!x.ap && other.ap && x === out[0] && other.ap === 'p' && x.h > other.h) ap = 'a';
+      if (!ap) ap = x.h >= 7 && x.h <= 11 ? 'a' : 'p';
+      return (ap === 'p' ? h + 12 : h) * 60 + x.m;
+    }
+    var a = mins(out[0], out[1]), b = mins(out[1], out[0]);
+    return b > a ? [a, b] : null;
+  }
+
+  // Book a time: the public calendar. Visitors pick an open day and time; the request arrives as a chat.
+  function drawBooking(w, st, sec) {
+    var slot = Math.min(240, Math.max(15, parseInt(sec.slot, 10) || 30));
+    var rows = sec.rows || [];
+    var hoursFor = function (d) { var name = K.DAYS[(d.getDay() + 6) % 7]; var r = rows.filter(function (x) { return x.day === name; })[0]; return r ? parseHours(r.hours) : null; };
+    var now = new Date(), days = [];
+    for (var i = 0; i < 14; i++) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i), h = hoursFor(d), times = [];
+      if (h) for (var t = h[0]; t + slot <= h[1]; t += slot) {
+        if (i === 0 && t < now.getHours() * 60 + now.getMinutes() + 60) continue;
+        times.push(t);
+      }
+      days.push({ d: d, key: ymd(d), times: times });
+    }
+    if (!days.some(function (x) { return x.times.length; })) {
+      if (PH) w.appendChild(el('p', 'pg-placeholder', 'Set the days and hours you take bookings in the editor.')); else w.remove();
+      return;
+    }
+    if (sec.intro) w.appendChild(el('p', 'pg-note', sec.intro));
+    var strip = el('div', 'pg-bk-days'); strip.setAttribute('role', 'listbox'); strip.setAttribute('aria-label', 'Pick a day');
+    var timesBox = el('div', 'pg-bk-times'), form = el('form', 'pg-form pg-bk-form'); form.noValidate = true; form.hidden = true;
+    var first = (st.title || '').split(/\s+/)[0];
+    form.innerHTML =
+      '<p class="pg-wide pg-bk-pick"></p>' +
+      '<label>Your name<input name="name" maxlength="80" required autocomplete="name"></label>' +
+      '<label>Email<input name="email" type="email" maxlength="120" autocomplete="email"></label>' +
+      '<label>Phone (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>' +
+      '<label class="pg-wide">Note (optional)<textarea name="note" maxlength="600" rows="2" data-novoice></textarea></label>' +
+      '<input type="hidden" name="message">' +
+      '<div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="pg-wide pg-form-row"><button class="pg-btn" type="submit">Request this time</button><span class="pg-hint" aria-live="polite"></span></div>';
+    if (!days.some(function (x) { return x.key === bookSel.day && x.times.length; })) bookSel = { day: (days.filter(function (x) { return x.times.length; })[0]).key, time: null };
+    function pickLabel() {
+      var day = days.filter(function (x) { return x.key === bookSel.day; })[0];
+      return day.d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' at ' + hm(bookSel.time) + ' (' + slot + ' min)';
+    }
+    function drawTimes() {
+      timesBox.innerHTML = '';
+      var day = days.filter(function (x) { return x.key === bookSel.day; })[0];
+      timesBox.appendChild(el('p', 'pg-bk-h', day.d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })));
+      var g = el('div', 'pg-bk-grid');
+      day.times.forEach(function (t) {
+        var b = el('button', 'pg-bk-time' + (bookSel.time === t ? ' is-on' : ''), hm(t)); b.type = 'button';
+        b.addEventListener('click', function () { bookSel.time = t; drawTimes(); form.hidden = false; form.querySelector('.pg-bk-pick').textContent = '📅 ' + pickLabel(); if (!form.name.value) form.name.focus(); });
+        g.appendChild(b);
+      });
+      timesBox.appendChild(g);
+    }
+    days.forEach(function (x) {
+      var b = el('button', 'pg-bk-day' + (x.key === bookSel.day ? ' is-on' : '')); b.type = 'button';
+      b.setAttribute('role', 'option'); b.setAttribute('aria-selected', String(x.key === bookSel.day));
+      b.append(el('span', 'pg-bk-wd', x.d.toLocaleDateString('en-US', { weekday: 'short' })), el('span', 'pg-bk-dn', String(x.d.getDate())), el('span', 'pg-bk-mo', x.d.toLocaleDateString('en-US', { month: 'short' })));
+      if (!x.times.length) { b.disabled = true; b.title = 'Not available'; }
+      b.addEventListener('click', function () {
+        bookSel = { day: x.key, time: null }; form.hidden = true;
+        [].forEach.call(strip.children, function (c) { var on = c === b; c.classList.toggle('is-on', on); c.setAttribute('aria-selected', String(on)); });
+        drawTimes();
+      });
+      strip.appendChild(b);
+    });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (EDIT) return hintOn(form, 'This is a preview: requests are sent from your published page.', false);
+      if (bookSel.time == null) return hintOn(form, 'Pick a time first.', true);
+      var note = form.note.value.trim();
+      form.message.value = '📅 Booking request: ' + pickLabel() + (note ? '\n' + note : '');
+      sendLead(form, st);
+    });
+    w.append(strip, timesBox, form);
+    if (bookSel.time != null) { form.hidden = false; form.querySelector('.pg-bk-pick').textContent = '📅 ' + pickLabel(); }
+    drawTimes();
+    w.appendChild(el('p', 'pg-muted pg-bk-foot', 'Times are ' + first + '’s local time. ' + first + ' will confirm by chat or email.'));
+  }
+
+  // My calendar: the owner's private dates (table member_calendar; only its owner can read it). My Page only.
+  function drawMyCal(w) {
+    if (!EDIT) { w.remove(); return; }
+    var today = new Date();
+    if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    if (!calDay) calDay = ymd(today);
+    var box = el('div', 'pg-cal'); w.appendChild(box);
+    db.auth.getSession().then(function (r) {
+      var u = r.data.session && r.data.session.user;
+      if (!u) { box.appendChild(el('p', 'pg-placeholder', 'Sign in to use your calendar.')); return; }
+      paint();
+    });
+    function paint() {
+      var y = calMonth.getFullYear(), mo = calMonth.getMonth();
+      var start = new Date(y, mo, 1), end = new Date(y, mo + 1, 0);
+      db.from('member_calendar').select('id, day, at_time, title, note').gte('day', ymd(start)).lte('day', ymd(end)).order('day').order('at_time', { nullsFirst: true })
+        .then(function (res) {
+          if (res.error) { box.innerHTML = ''; box.appendChild(el('p', 'pg-placeholder', 'Couldn’t load your calendar. Try again in a minute.')); return; }
+          var rows = res.data || [], by = {};
+          rows.forEach(function (x) { (by[x.day] = by[x.day] || []).push(x); });
+          box.innerHTML = '';
+          var head = el('div', 'pg-cal-head');
+          var prev = el('button', 'pg-cal-nav', '‹'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous month');
+          var next = el('button', 'pg-cal-nav', '›'); next.type = 'button'; next.setAttribute('aria-label', 'Next month');
+          var ttl = el('h3', 'pg-cal-title', start.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+          var tb = el('button', 'pg-cal-today', 'Today'); tb.type = 'button';
+          prev.addEventListener('click', function () { calMonth = new Date(y, mo - 1, 1); paint(); });
+          next.addEventListener('click', function () { calMonth = new Date(y, mo + 1, 1); paint(); });
+          tb.addEventListener('click', function () { calMonth = new Date(today.getFullYear(), today.getMonth(), 1); calDay = ymd(today); paint(); });
+          head.append(prev, ttl, next, tb);
+          var grid = el('div', 'pg-cal-grid');
+          ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(function (n) { grid.appendChild(el('span', 'pg-cal-wd', n)); });
+          for (var k = 0; k < (start.getDay() + 6) % 7; k++) grid.appendChild(el('span', 'pg-cal-pad'));
+          for (var dn = 1; dn <= end.getDate(); dn++) (function (dn) {
+            var key = ymd(new Date(y, mo, dn)), list = by[key] || [];
+            var c = el('button', 'pg-cal-day' + (key === ymd(today) ? ' is-today' : '') + (key === calDay ? ' is-on' : '') + (list.length ? ' has-ev' : ''));
+            c.type = 'button'; c.appendChild(el('span', 'pg-cal-n', String(dn)));
+            if (list.length) { c.appendChild(el('span', 'pg-cal-dot', list.length > 1 ? String(list.length) : '')); c.title = list.map(function (x) { return (x.at_time ? x.at_time + ' ' : '') + x.title; }).join('\n'); }
+            c.addEventListener('click', function () { calDay = key; paint(); });
+            grid.appendChild(c);
+          })(dn);
+          box.append(head, grid);
+          // The chosen day: its dates and a quick form to add one.
+          var day = el('div', 'pg-cal-dayview');
+          var dd = new Date(calDay + 'T12:00:00');
+          day.appendChild(el('h4', 'pg-cal-dh', dd.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })));
+          var mine = (calDay.slice(0, 7) === ymd(start).slice(0, 7)) ? (by[calDay] || []) : null;
+          var ul = el('ul', 'pg-cal-list');
+          (mine || []).forEach(function (x) {
+            var li = el('li');
+            var txt = el('span', 'pg-cal-ev');
+            if (x.at_time) txt.appendChild(el('b', 'pg-cal-at', x.at_time));
+            txt.appendChild(el('span', null, x.title));
+            if (x.note) txt.appendChild(el('small', null, x.note));
+            var del = el('button', 'pg-cal-del', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + x.title);
+            del.addEventListener('click', function () { db.from('member_calendar').delete().eq('id', x.id).then(paint); });
+            li.append(txt, del); ul.appendChild(li);
+          });
+          if (mine && !mine.length) ul.appendChild(el('li', 'pg-cal-none', 'Nothing on this day yet.'));
+          day.appendChild(ul);
+          var f = el('form', 'pg-cal-add'); f.noValidate = true;
+          f.innerHTML = '<input name="at" maxlength="20" placeholder="Time (e.g. 10 am)" aria-label="Time" data-novoice>' +
+            '<input name="title" maxlength="120" placeholder="What’s happening?" aria-label="What" required data-novoice>' +
+            '<input name="note" maxlength="500" placeholder="Note (optional)" aria-label="Note" data-novoice>' +
+            '<button class="pg-btn" type="submit">Add</button>';
+          f.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var title = f.title.value.trim(); if (!title) { f.title.focus(); return; }
+            var btn = f.querySelector('button'); btn.disabled = true;
+            db.from('member_calendar').insert({ day: calDay, at_time: f.at.value.trim() || null, title: title, note: f.note.value.trim() || null })
+              .then(function (r2) { btn.disabled = false; if (r2.error) { btn.textContent = 'Try again'; return; } paint(); });
+          });
+          day.appendChild(f);
+          box.appendChild(day);
+        });
+    }
   }
 
   // ---------- Homes sold (agents) ----------
