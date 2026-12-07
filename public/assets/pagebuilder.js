@@ -296,8 +296,9 @@
     b.textContent = (trade ? trade.icon : t.icon) + ' Template: ' + (trade ? trade.name : t.name);
     b.hidden = false;
     // Email customers is for business pages, not the personal (about-me) page.
-    $('pb-cust').hidden = !!isNew || draft.page_type === 'personal';
-    if (draft.page_type === 'personal' && editing && tab === 'customers') { setEditing(false); markTabBtns(); }
+    var noCust = draft.page_type === 'personal' && K.wide();
+    $('pb-cust').hidden = !!isNew || noCust;
+    if (noCust && editing && tab === 'customers') { setEditing(false); markTabBtns(); }
   }
   // Click once to open that part of the editor, click again to close it.
   function toggleTab(name) {
@@ -559,6 +560,7 @@
     var secs = draft.design.sections;
     secs.forEach(function (s, i) {
       var def = K.SECTIONS[s.type];
+      if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;   // calendars: computers only
       var li = el('li', 'pb-sec' + (s.on ? '' : ' is-off') + (expanded === s.id ? ' is-open' : ''));
       var row = el('div', 'pb-sec-row');
       var toggle = el('input'); toggle.type = 'checkbox'; toggle.checked = !!s.on; toggle.className = 'pb-switch';
@@ -587,6 +589,7 @@
     Object.keys(K.SECTIONS).forEach(function (k) {
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
+      if (K.COMPUTER_ONLY[k] && !K.wide()) return;
       if (!def.many && secs.some(function (s) { return s.type === k; })) return;
       sel.appendChild(new Option(def.icon + ' ' + def.name, k));
     });

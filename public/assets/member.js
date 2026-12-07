@@ -165,7 +165,7 @@
     if (!window.LCCustomers) return;
     var arts = document.querySelector('.pg-col-main .pg-sec-articles');
     // Personal (about-me) pages don't get the customers card (Dec 7).
-    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal') {
+    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal' && K.wide()) {
       if (custCard && custCard.parentNode) custCard.parentNode.removeChild(custCard);
       if (arts) arts.style.display = '';
       return;
@@ -731,7 +731,7 @@
     if (site.headshot) { var im = el('img'); im.alt = ''; im.src = photoUrl(site.headshot); av.appendChild(im); } else av.textContent = owner.charAt(0);
     w.querySelector('.lc-chat-hi').textContent = 'Hi! Send ' + first() + ' a message and keep chatting right here.';
     // Personal pages: a chat for neighbors, with quick topics that start the message (Dec 7).
-    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal') {
+    if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal' && K.wide()) {
       w.classList.add('lc-chat-personal');
       var town = site.city ? String(site.city).toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }) : '';
       w.querySelector('.lc-chat-lbl').textContent = 'Message ' + first();
