@@ -400,7 +400,10 @@
     var logo = el('img'); logo.src = '/assets/logo-192.png'; logo.alt = ''; logo.width = 32; logo.height = 32;
     home.append(logo, el('span', null, BASE));
     bar.appendChild(home);
-    hero.appendChild(bar);
+    // Personal pages on computers (Dec 7): the localconnect.site mark sits at the right end of the buttons row
+    // (above the right-hand column) instead of in its own strip, so everything moves up.
+    var brandInline = type === 'personal' && wide();
+    if (!brandInline) hero.appendChild(bar); else hero.classList.add('pg-hero-nobar');
     var inner = el('div', 'pg-hero-in');
     if (site.headshot && opts.photoUrl) {
       var hs = el('img', 'pg-headshot'); hs.src = opts.photoUrl(site.headshot); hs.alt = site.title; hs.width = 140; hs.height = 140;
@@ -457,6 +460,7 @@
       cta.appendChild(wx);
       if (opts.extra && opts.extra.weather) Promise.resolve().then(function () { opts.extra.weather(wx, site, wxSec); });
     }
+    if (brandInline) { home.classList.add('pg-brand-inline'); cta.appendChild(home); }
     if (cta.children.length) txt.appendChild(cta);
     inner.appendChild(txt);
     hero.appendChild(inner);
