@@ -3116,3 +3116,9 @@ body.guest-classic:not(.guest) .health-band .wd-find-group .hs-l2 { font-size: 1
 .lcx-dentist .lcx-go { color: #0E7490; }
 .lcx-eye .lcx-go { color: #6D28D9; }
 .lcx-chiro .lcx-go { color: #B45309; }
+/* Chiropractor picture (assets/chiro.svg) in place of an emoji */
+.hs-ico .hs-ico-img { width: 100%; height: 100%; display: block; border-radius: inherit; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .fx-chiro .hs-ico { padding: 0; overflow: hidden; background: none; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.lcx-emoji-img { width: 100%; height: 100%; display: block; border-radius: 14px; }
+.lcx-tile-img { width: 100%; height: 100%; display: block; border-radius: inherit; }
+.lcx-chiro .lcx-tile { padding: 0; overflow: hidden; }

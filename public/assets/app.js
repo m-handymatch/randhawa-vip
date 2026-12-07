@@ -1487,7 +1487,7 @@
   function findCareGroup() {
     var g = document.createElement('div'); g.className = 'wd-find-group';
     g.appendChild(findDoctorCard());
-    [['dentist', '\uD83E\uDDB7', 'Find a dentist', 'fx-dent'], ['chiro', '\uD83D\uDC86', 'Find a chiropractor', 'fx-chiro'],
+    [['dentist', '\uD83E\uDDB7', 'Find a dentist', 'fx-dent'], ['chiro', '<img src="assets/chiro.svg" alt="" class="hs-ico-img">', 'Find a chiropractor', 'fx-chiro'],
      ['eye', '\uD83D\uDC53', 'Find an optometrist', 'fx-opto']].forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button';
       b.className = 'hs-toggle fx-toggle wd-find-btn wd-find-more ' + k[3];
