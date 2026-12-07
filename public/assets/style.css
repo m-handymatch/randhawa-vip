@@ -3070,3 +3070,22 @@ button.hl-tile:focus-visible { outline: 3px solid #1E6B47; outline-offset: 3px; 
 .hlp .hl-film-close:focus-visible { outline: 3px solid #8ED1A6; outline-offset: 2px; }
 body.hl-film-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .hlp .hl-film.is-floating, .hlp .hl-theater { transition: none; } }
+
+/* ---------- Computers, Dec 7: Local news over Top stories (left); Markets, events & sales then the
+   Top six / Places to eat / Quirky culture buttons (middle); Open houses (right) ---------- */
+body.guest-classic .panel-stack-news .panel-news { flex: 1 1 0; height: auto; min-height: 260px; }
+body.guest-classic .panel-stack-news .panel-top { flex: 1 1 0; min-height: 260px; }
+body.guest-classic .panel-stack-mid .panel-events { flex: 1 1 auto; min-height: 0; }
+body.guest-classic .panel-stack-mid .panel-events .split-body { overflow-y: auto; }
+body.guest-classic .panel-stack-mid .explore { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; max-width: none; width: auto; }
+body.guest-classic .panel-stack-mid .explore[hidden] { display: none; }
+body.guest-classic .panel-stack-mid .explore-btn { min-height: 64px; padding: 12px 16px; }
+body.guest-classic .panel-stack-mid .explore-arrow { display: block; }
+@media (max-width: 1100px) {
+  body.guest-classic .panels > .panel-stack-news { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  body.guest-classic .panels > .panel-stack-news, body.guest-classic .panels > .panel-stack-mid { height: auto; }
+  body.guest-classic .panel-stack-news .panel { flex: none; height: 60vh; min-height: 360px; }
+  body.guest-classic .panel-stack-mid .panel-events { flex: none; }
+}
