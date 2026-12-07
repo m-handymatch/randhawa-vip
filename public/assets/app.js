@@ -345,16 +345,17 @@
     });
   });
 
-  // Links from town pages and promos (?join=1) open the Join form.
+  // Links from town pages and promos (?join=1) open the Join form; ?signin=1 opens Sign in.
   (function () {
     var qs = new URLSearchParams(location.search);
-    if (qs.get('join') !== '1') return;
-    qs.delete('join');
+    var which = qs.get('join') === '1' ? 'signup' : qs.get('signin') === '1' ? 'signin' : '';
+    if (!which) return;
+    qs.delete('join'); qs.delete('signin');
     history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash);
     setTimeout(function () {
       if (state.user) return;
-      var b = document.querySelector('.auth-tab[data-show="signup"]') || document.querySelector('[data-show="signup"]');
-      if (b) { b.click(); var p = $('signup-panel'); if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      var b = document.querySelector('.auth-tab[data-show="' + which + '"]') || document.querySelector('[data-show="' + which + '"]');
+      if (b) { b.click(); var p = $(which + '-panel'); if (p && p.scrollIntoView) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     }, 600);
   })();
 
