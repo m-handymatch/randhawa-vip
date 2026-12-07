@@ -799,3 +799,27 @@ body.has-owner-bar { padding-top: 0; }
   .pg-personal .pg-hero-wx { min-height: 36px; }
   .pg-personal .pg-hero { padding-bottom: 50px; }
 }
+
+/* Personal pages on computers: even narrower top strip; name, then tagline with the town tags, then the buttons,
+   all within the height of the picture and its Change picture button (Dec 7). */
+@media (min-width: 641px) {
+  .pg-personal .pg-hero-in { align-items: center; }
+  .pg-personal .pg-hero-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+  .pg-personal .pg-hero-text > .pg-title { flex-basis: 100%; font-size: clamp(26px, 2.6vw, 30px); }
+  .pg-personal .pg-hero-text > .pg-tagline { margin: 0; font-size: 14.5px; }
+  .pg-personal .pg-hero-text > .pg-facts { margin: 0; gap: 5px; }
+  .pg-personal .pg-facts li { padding: 2px 9px; font-size: 12px; }
+  .pg-personal .pg-hero-text > .pg-cta { flex-basis: 100%; margin-top: 4px; gap: 8px; }
+  .pg-personal .pg-hero .pg-btn { min-height: 32px; font-size: 13.5px; padding: 0 14px; }
+  .pg-personal .pg-hero-wx { min-height: 32px; }
+  .pg-personal .pg-hero-wx .pg-wx-ico { font-size: 18px; }
+  .pg-personal .pg-hero-wx .pg-wx-temp { font-size: 16px; }
+  .pg-personal .pg-hero .pg-headshot { width: 88px; height: 88px; }
+  .pg-personal .pg-initials { font-size: 32px; }
+  .pg-personal .pg-hero { padding-bottom: 44px; }
+  .pg-personal .pg-main { margin-top: -38px; }
+}
+@media (min-width: 641px) {
+  .pg-personal .pg-pic-btn { white-space: nowrap; font-size: 12px; padding: 4px 10px; min-height: 0; }
+  .pg-personal .pg-phone-pub { padding: 3px 10px 3px 4px; font-size: 12.5px; }
+}
