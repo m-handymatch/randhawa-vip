@@ -744,7 +744,7 @@ body.has-owner-bar { padding-top: 0; }
 @media (max-width: 640px) { .pg-cal-add { grid-template-columns: 1fr 1fr; } .pg-cal-add input[name=title] { grid-column: 1 / -1; order: -1; } }
 
 /* ---------- Personal pages: weather pill under the name (Dec 7) ---------- */
-.pg-hero .pg-cta { align-items: center; }
+@media (min-width: 641px) { .pg-hero .pg-cta { align-items: center; } }
 .pg-hero-wx { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.28); color: var(--pg-ink); backdrop-filter: blur(4px); }
 .pg-hero-wx:empty { display: none; }
 .pg-hero-wx .pg-wx { margin: 0; font-size: 13px; font-weight: 600; opacity: .85; }

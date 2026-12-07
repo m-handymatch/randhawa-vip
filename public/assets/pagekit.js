@@ -218,6 +218,9 @@
   // trade (Home services only): one of TRADES; without it, the general Home services page.
   // Dec 7: every template has two calendars: "My calendar" (private, only the owner sees it in My page)
   // and "Book a time" (public; off until the owner turns it on and sets their days and hours).
+  // Dec 7 changes are for computers only; phones keep the earlier page.
+  function wide() { return !root.matchMedia || root.matchMedia('(min-width: 641px)').matches; }
+  var COMPUTER_ONLY = { booking: 1, mycal: 1 };
   function addCalendars(d) {
     var types = d.sections.map(function (s) { return s.type; });
     if (types.indexOf('mycal') < 0) {
@@ -448,7 +451,7 @@
     }
     // Personal pages (Dec 7): today's weather is a small pill under the name, next to Share.
     var wxSec = d.sections.filter(function (x) { return x.type === 'weather'; })[0];
-    d._heroWx = type === 'personal' && wxSec && wxSec.on && !(wxSec.private && !opts.owner);
+    d._heroWx = wide() && type === 'personal' && wxSec && wxSec.on && !(wxSec.private && !opts.owner);
     if (d._heroWx) {
       var wx = el('div', 'pg-hero-wx'); wx.title = (wxSec.title || 'Today') + ' · National Weather Service';
       cta.appendChild(wx);
@@ -470,7 +473,7 @@
     var vis = function (x) { return x && x.on && !(x.private && !opts.owner); };
     var mediaSec = d.sections.filter(function (x) { return x.type === 'media'; })[0];
     var gallerySec = d.sections.filter(function (x) { return x.type === 'gallery'; })[0];
-    d._combo = type === 'personal' && vis(mediaSec) && vis(gallerySec);
+    d._combo = wide() && type === 'personal' && vis(mediaSec) && vis(gallerySec);
     d.sections.forEach(function (s0) {
       var s = s0;
       if (d._combo && s0.type === 'media') return;
@@ -482,6 +485,7 @@
       if (!s.on) return;
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       if (SECTIONS[s.type] && SECTIONS[s.type].ownerOnly && !opts.owner) return; // My calendar: My Page only
+      if (COMPUTER_ONLY[s.type] && !wide()) return; // calendars: computers only
       var node = section(s, site, d, opts, type);
       if (node && SECTIONS[s.type] && SECTIONS[s.type].ownerOnly) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
@@ -706,5 +710,5 @@
   }
 
   root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
-    template: template, tradeOf: tradeOf, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+    template: template, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);
