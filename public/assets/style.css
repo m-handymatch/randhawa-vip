@@ -3075,7 +3075,7 @@ body.hl-film-open { overflow: hidden; }
    Top six / Places to eat / Quirky culture buttons (middle); Open houses (right) ---------- */
 body.guest-classic .panel-stack-news .panel-news { flex: 1 1 0; height: auto; min-height: 260px; }
 body.guest-classic .panel-stack-news .panel-top { flex: 1 1 0; min-height: 260px; }
-body.guest-classic .panel-stack-mid .panel-events { flex: 1 1 auto; min-height: 0; }
+body.guest-classic .panel-stack-mid .panel-events { flex: 0 1 auto; height: auto; min-height: 0; }
 body.guest-classic .panel-stack-mid .panel-events .split-body { overflow-y: auto; }
 body.guest-classic .panel-stack-mid .explore { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; max-width: none; width: auto; }
 body.guest-classic .panel-stack-mid .explore[hidden] { display: none; }
