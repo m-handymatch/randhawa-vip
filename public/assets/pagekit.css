@@ -781,3 +781,21 @@ body.has-owner-bar { padding-top: 0; }
   .pg-personal .pg-hero .pg-cta { flex-wrap: nowrap; }
   .pg-personal .pg-hero-text { flex: 1; }
 }
+
+/* ---------- Personal pages on computers: a narrower top strip (Dec 7) ---------- */
+@media (min-width: 641px) {
+  .pg-personal .pg-bar { padding-top: 8px; padding-bottom: 4px; }
+  .pg-personal .pg-brand img { width: 26px; height: 26px; }
+  .pg-personal .pg-hero .pg-hero-in { padding-top: 0; gap: 22px; }
+  .pg-personal .pg-hero .pg-headshot { width: 96px; height: 96px; }
+  .pg-personal .pg-initials { font-size: 36px; }
+  .pg-personal .pg-hero .pg-avatar { font-size: 46px; }
+  .pg-personal .pg-addr { display: none; }
+  .pg-personal .pg-title { font-size: clamp(28px, 3vw, 34px); }
+  .pg-personal .pg-tagline { margin-top: 2px; font-size: 15px; }
+  .pg-personal .pg-facts { margin-top: 8px; }
+  .pg-personal .pg-hero .pg-cta { margin-top: 10px; }
+  .pg-personal .pg-hero .pg-btn { min-height: 36px; padding-top: 0; padding-bottom: 0; }
+  .pg-personal .pg-hero-wx { min-height: 36px; }
+  .pg-personal .pg-hero { padding-bottom: 50px; }
+}
