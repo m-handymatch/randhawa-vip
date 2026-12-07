@@ -374,7 +374,7 @@
     var font = FONTS.filter(function (f) { return f.id === d.font; })[0];
     var accent = hexOk(d.accent) ? d.accent : pal.accent;
     rootEl.innerHTML = '';
-    rootEl.className = 'pg pg-' + type + ' pg-layout-' + d.hero.layout + ' pg-pal-' + pal.id;
+    rootEl.className = 'pg pg-' + type + ' pg-layout-' + d.hero.layout + ' pg-pal-' + pal.id + (opts.owner ? ' pg-owner' : '');
     rootEl.style.setProperty('--pg-top', pal.top);
     rootEl.style.setProperty('--pg-ink', pal.ink);
     rootEl.style.setProperty('--pg-accent', accent);
@@ -451,7 +451,7 @@
     }
     // Personal pages (Dec 7): today's weather is a small pill under the name, next to Share.
     var wxSec = d.sections.filter(function (x) { return x.type === 'weather'; })[0];
-    d._heroWx = wide() && type === 'personal' && wxSec && wxSec.on && !(wxSec.private && !opts.owner);
+    d._heroWx = wide() && opts.owner && type === 'personal' && wxSec && wxSec.on && !(wxSec.private && !opts.owner);
     if (d._heroWx) {
       var wx = el('div', 'pg-hero-wx'); wx.title = (wxSec.title || 'Today') + ' · National Weather Service';
       cta.appendChild(wx);
@@ -473,7 +473,7 @@
     var vis = function (x) { return x && x.on && !(x.private && !opts.owner); };
     var mediaSec = d.sections.filter(function (x) { return x.type === 'media'; })[0];
     var gallerySec = d.sections.filter(function (x) { return x.type === 'gallery'; })[0];
-    d._combo = wide() && type === 'personal' && vis(mediaSec) && vis(gallerySec);
+    d._combo = wide() && opts.owner && type === 'personal' && vis(mediaSec) && vis(gallerySec);
     d.sections.forEach(function (s0) {
       var s = s0;
       if (d._combo && s0.type === 'media') return;
@@ -485,7 +485,7 @@
       if (!s.on) return;
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       if (SECTIONS[s.type] && SECTIONS[s.type].ownerOnly && !opts.owner) return; // My calendar: My Page only
-      if (COMPUTER_ONLY[s.type] && !wide()) return; // calendars: computers only
+      if (COMPUTER_ONLY[s.type] && (!wide() || !opts.owner)) return; // calendars: My page on computers only (for now)
       var node = section(s, site, d, opts, type);
       if (node && SECTIONS[s.type] && SECTIONS[s.type].ownerOnly) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
@@ -493,7 +493,7 @@
         node.dataset.sec = s.id;
         var toSide = s.col ? s.col === 'side' : SIDE[s.type];
         // Personal pages (Dec 7): My calendar heads the right column, level with About me.
-        if (toSide && type === 'personal' && s.type === 'mycal') colSide.insertBefore(node, colSide.firstChild);
+        if (toSide && type === 'personal' && s.type === 'mycal' && opts.owner) colSide.insertBefore(node, colSide.firstChild);
         else (toSide ? colSide : colMain).appendChild(node);
         shown++;
       }

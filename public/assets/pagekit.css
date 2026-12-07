@@ -638,30 +638,30 @@ body.has-owner-bar { padding-top: 0; }
 
 /* ---------- Personal pages on computers: tighter, more professional type (Dec 7) ---------- */
 @media (min-width: 641px) {
-  .pg-personal .pg-hero { padding-bottom: 52px; }
-  .pg-personal .pg-addr { font-size: 12px; margin-bottom: 4px; }
-  .pg-personal .pg-title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.05; letter-spacing: -.015em; }
-  .pg-personal .pg-tagline { margin-top: 6px; font-size: 16px; line-height: 1.4; }
-  .pg-personal .pg-facts { margin-top: 10px; gap: 6px; }
-  .pg-personal .pg-facts li { padding: 4px 10px; font-size: 12.5px; }
-  .pg-personal .pg-btn { font-size: 14px; }
-  .pg-personal .pg-main { gap: 16px; }
-  .pg-personal .pg-col { gap: 16px; }
-  .pg-personal .pg-sec { padding: 18px 22px; border-radius: 16px; }
-  .pg-personal .pg-h2 { margin-bottom: 8px; font-size: 20px; letter-spacing: -.01em; }
-  .pg-personal .pg-h2::before { height: 17px; width: 5px; }
-  .pg-personal .pg-col-side .pg-sec { padding: 16px 18px; }
-  .pg-personal .pg-col-side .pg-h2 { font-size: 17px; }
-  .pg-personal .pg-text p, .pg-personal .pg-sec-about .pg-text p { font-size: 15px; line-height: 1.55; margin-bottom: 8px; }
-  .pg-personal .pg-note { font-size: 14px; margin-bottom: 10px; }
-  .pg-personal .pg-form { gap: 10px; }
-  .pg-personal .pg-form label { font-size: 12.5px; gap: 4px; }
-  .pg-personal .pg-form input, .pg-personal .pg-form textarea { font-size: 14.5px; padding: 7px 10px; border-radius: 8px; border-width: 1px; }
-  .pg-personal .pg-form input { min-height: 38px; }
-  .pg-personal .pg-form textarea { min-height: 84px; }
-  .pg-personal .pg-muted, .pg-personal .pg-hint { font-size: 12.5px; }
-  .pg-personal .pg-card h3 { font-size: 16px; }
-  .pg-personal .pg-card p { font-size: 14px; }
+  .pg-personal.pg-owner .pg-hero { padding-bottom: 52px; }
+  .pg-personal.pg-owner .pg-addr { font-size: 12px; margin-bottom: 4px; }
+  .pg-personal.pg-owner .pg-title { font-size: clamp(30px, 3.6vw, 40px); line-height: 1.05; letter-spacing: -.015em; }
+  .pg-personal.pg-owner .pg-tagline { margin-top: 6px; font-size: 16px; line-height: 1.4; }
+  .pg-personal.pg-owner .pg-facts { margin-top: 10px; gap: 6px; }
+  .pg-personal.pg-owner .pg-facts li { padding: 4px 10px; font-size: 12.5px; }
+  .pg-personal.pg-owner .pg-btn { font-size: 14px; }
+  .pg-personal.pg-owner .pg-main { gap: 16px; }
+  .pg-personal.pg-owner .pg-col { gap: 16px; }
+  .pg-personal.pg-owner .pg-sec { padding: 18px 22px; border-radius: 16px; }
+  .pg-personal.pg-owner .pg-h2 { margin-bottom: 8px; font-size: 20px; letter-spacing: -.01em; }
+  .pg-personal.pg-owner .pg-h2::before { height: 17px; width: 5px; }
+  .pg-personal.pg-owner .pg-col-side .pg-sec { padding: 16px 18px; }
+  .pg-personal.pg-owner .pg-col-side .pg-h2 { font-size: 17px; }
+  .pg-personal.pg-owner .pg-text p, .pg-personal.pg-owner .pg-sec-about .pg-text p { font-size: 15px; line-height: 1.55; margin-bottom: 8px; }
+  .pg-personal.pg-owner .pg-note { font-size: 14px; margin-bottom: 10px; }
+  .pg-personal.pg-owner .pg-form { gap: 10px; }
+  .pg-personal.pg-owner .pg-form label { font-size: 12.5px; gap: 4px; }
+  .pg-personal.pg-owner .pg-form input, .pg-personal.pg-owner .pg-form textarea { font-size: 14.5px; padding: 7px 10px; border-radius: 8px; border-width: 1px; }
+  .pg-personal.pg-owner .pg-form input { min-height: 38px; }
+  .pg-personal.pg-owner .pg-form textarea { min-height: 84px; }
+  .pg-personal.pg-owner .pg-muted, .pg-personal.pg-owner .pg-hint { font-size: 12.5px; }
+  .pg-personal.pg-owner .pg-card h3 { font-size: 16px; }
+  .pg-personal.pg-owner .pg-card p { font-size: 14px; }
 }
 
 /* ---------- Personal pages: chat for neighbors, with quick topics (Dec 7) ---------- */
@@ -777,7 +777,7 @@ body.has-owner-bar { padding-top: 0; }
 /* Personal pages on wide screens (Dec 7): the header runs across the full width (buttons and weather on one line);
    the right column starts level with About me. */
 @media (min-width: 901px) {
-  .pg-personal.pg-has-side .pg-hero-in { padding-right: 20px; }
-  .pg-personal .pg-hero .pg-cta { flex-wrap: nowrap; }
-  .pg-personal .pg-hero-text { flex: 1; }
+  .pg-personal.pg-owner.pg-has-side .pg-hero-in { padding-right: 20px; }
+  .pg-personal.pg-owner .pg-hero .pg-cta { flex-wrap: nowrap; }
+  .pg-personal.pg-owner .pg-hero-text { flex: 1; }
 }
