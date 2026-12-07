@@ -2193,8 +2193,9 @@
     openFx({ key: 'oh', icon: '🏡', title: 'Open houses', sub: $('oh-note').textContent,
       move: [{ node: sec, after: function () { return true; } }] });
   });
-  // On a computer (signed in or out) the page uses the Dec 4 layout: Local news, then Top stories over
-  // Markets, events & sales, then Open houses as boxes, and the wellness digest below them.
+  // On a computer (signed in or out) the page uses boxes: Local news over Top stories on the left,
+  // Markets, events & sales with the Top six / Places to eat / Quirky culture buttons below it in the
+  // middle, Open houses on the right, and the wellness digest below them (Dec 7 layout).
   // Phones keep the tile layout. The boxes are moved, never copied.
   (function () {
     var wide = window.matchMedia('(min-width: 641px)');
@@ -2204,6 +2205,8 @@
     var homes = document.querySelector('.panel-homes'), ohHome = homes.parentNode;
     var nwHome = news.parentNode, band = $('health-band');
     var homesStack = document.createElement('div'); homesStack.className = 'panel-stack panel-stack-homes';
+    var midStack = document.createElement('div'); midStack.className = 'panel-stack panel-stack-mid';
+    var explore = $('explore'), exploreHome = explore && explore.parentNode;
     var on = false;
     function apply() {
       var want = wide.matches;
@@ -2212,16 +2215,22 @@
       on = want;
       document.body.classList.toggle('guest-classic', on);
       if (on) {
-        panels.insertBefore(news, panels.firstChild);
-        panels.insertBefore(topStack, news.nextSibling);
-        topStack.appendChild(events);
+        topStack.classList.add('panel-stack-news');
+        topStack.insertBefore(news, topStack.firstChild);
+        panels.insertBefore(topStack, panels.firstChild);
+        midStack.appendChild(events);
+        if (explore) midStack.appendChild(explore);
+        panels.insertBefore(midStack, topStack.nextSibling);
         homesStack.appendChild(homes); homes.hidden = false;
-        panels.insertBefore(homesStack, topStack.nextSibling);
+        panels.insertBefore(homesStack, midStack.nextSibling);
         band.hidden = false;
       } else {
         fxStack.appendChild(events);
+        if (explore) exploreHome.insertBefore(explore, panels);
+        topStack.classList.remove('panel-stack-news');
         nwHome.appendChild(news); nwHome.appendChild(topStack);
         ohHome.appendChild(homes);
+        if (midStack.parentNode) midStack.parentNode.removeChild(midStack);
         if (homesStack.parentNode) homesStack.parentNode.removeChild(homesStack);
         band.hidden = true;
       }
