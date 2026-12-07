@@ -829,9 +829,6 @@
     row.querySelector('.explore-see .explore-sub').textContent = 'Best rated near ' + city;
     row.querySelector('.explore-eat .explore-sub').textContent = 'Top six tables near ' + city;
     row.querySelector('.explore-quirky .explore-sub').textContent = 'Hidden gems & history';
-    row.querySelector('.explore-dentist .explore-sub').textContent = 'Top rated near ' + city;
-    row.querySelector('.explore-eye .explore-sub').textContent = 'Eye exams & glasses near ' + city;
-    row.querySelector('.explore-chiro .explore-sub').textContent = 'Top rated near ' + city;
   }
   // The same guides, all in one, from a button in the About card.
   function aboutGuideButton(place, city) {
@@ -1485,6 +1482,24 @@
     });
     return b;
   }
+  // Find a doctor plus Find a dentist / chiropractor / optometrist (Dec 7). The last three show only on
+  // the signed-in computer page (CSS); each opens the top six near the member's town (top-spots).
+  function findCareGroup() {
+    var g = document.createElement('div'); g.className = 'wd-find-group';
+    g.appendChild(findDoctorCard());
+    [['dentist', '\uD83E\uDDB7', 'Find a dentist', 'fx-dent'], ['chiro', '\uD83E\uDDB4', 'Find a chiropractor', 'fx-chiro'],
+     ['eye', '\uD83D\uDC53', 'Find an optometrist', 'fx-opto']].forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'hs-toggle fx-toggle wd-find-btn wd-find-more ' + k[3];
+      b.setAttribute('aria-haspopup', 'dialog');
+      b.innerHTML = '<span class="hs-ico" aria-hidden="true">' + k[1] + '</span><span class="hs-lines"><span class="hs-l1"></span><span class="hs-l2">Top rated near you</span></span>';
+      b.querySelector('.hs-l1').textContent = k[2];
+      if (k[0] === 'eye') b.querySelector('.hs-l2').textContent = 'Eye exams & glasses';
+      b.addEventListener('click', function () { if (explorePlace) openGuide(k[0], explorePlace, b); });
+      g.appendChild(b);
+    });
+    return g;
+  }
   // The five set health topics, in order, each with trusted places to read more (government health sites).
   var WD_TOPICS = [
     { id: 'symptoms', icon: '🤒', heading: 'Symptoms & illness', about: 'Fatigue, headaches, stomach issues, flu and COVID-19.',
@@ -1541,7 +1556,7 @@
     if (dg.intro) $('wd-lead').textContent = dg.intro;
     $('wd-date').textContent = day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '';
     var box = $('wd-sections'); box.innerHTML = '';
-    box.appendChild(findDoctorCard());
+    box.appendChild(findCareGroup());
     WD_TOPICS.forEach(function (t, i) {
       var sec = byTopic[t.id] || {};
       var card = document.createElement('button'); card.type = 'button';

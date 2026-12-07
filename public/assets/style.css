@@ -3090,12 +3090,20 @@ body.guest-classic .panel-stack-mid .explore-arrow { display: block; }
   body.guest-classic .panel-stack-mid .panel-events { flex: none; }
 }
 
-/* ---------- Dec 7: Find a dentist / optometrist / chiropractor (signed-in computer page, middle column) ---------- */
-.explore-health { display: none !important; }
-body.guest-classic .panel-stack-mid .explore-health { display: flex !important; }
-.explore-dentist { background: linear-gradient(115deg, #0E7490, #22A6C4); }
-.explore-eye { background: linear-gradient(115deg, #6D28D9, #9B6BEA); }
-.explore-chiro { background: linear-gradient(115deg, #B45309, #E08A2E); }
+/* ---------- Dec 7: Find a doctor / dentist / chiropractor / optometrist as four tiles in the wellness section.
+   The last three show only on the signed-in computer page; elsewhere Find a doctor stays as it was. ---------- */
+.wd-find-group { display: contents; }
+.wd-find-more { display: none !important; }
+body.guest-classic:not(.guest) .health-band .wd-find-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+body.guest-classic:not(.guest) .health-band .wd-find-more { display: flex !important; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .wd-find-btn { min-height: 159px; padding: 12px; gap: 8px; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .hs-ico { font-size: 32px; width: 58px; height: 58px; border-radius: 18px; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .hs-l1 { font-size: 15.5px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .hs-lines { min-width: 0; max-width: 100%; text-align: center; }
+body.guest-classic:not(.guest) .health-band .wd-find-group .hs-l2 { font-size: 12.5px; }
+.health-band .wd-find-btn.fx-dent { background: radial-gradient(120% 90% at 20% 10%, #5CC8DE 0%, #0E9BB8 45%, #0E5F75 100%); }
+.health-band .wd-find-btn.fx-chiro { background: radial-gradient(120% 90% at 20% 10%, #F0A84B 0%, #D97706 45%, #8A4106 100%); }
+.health-band .wd-find-btn.fx-opto { background: radial-gradient(120% 90% at 20% 10%, #B79CF5 0%, #7C3AED 45%, #4C1D95 100%); }
 .lcx-dentist .lcx-hero { background: linear-gradient(120deg, #0E7490, #22A6C4 65%, #5CC8DE); }
 .lcx-eye .lcx-hero { background: linear-gradient(120deg, #5B21B6, #8B5CF6 65%, #B79CF5); }
 .lcx-chiro .lcx-hero { background: linear-gradient(120deg, #9A4A08, #D97706 65%, #F0A84B); }
