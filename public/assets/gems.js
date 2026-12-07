@@ -112,7 +112,7 @@
     all: { title: 'Top 6 & hidden gems', kicker: 'Your guide to', cls: 'all', emoji: '✨' },
     dentist: { title: 'Find a dentist', kicker: 'Top six dentists near', cls: 'dentist', emoji: '🦷', none: 'Dentist picks' },
     eye: { title: 'Find an optometrist', kicker: 'Eye exams & glasses near', cls: 'eye', emoji: '👓', none: 'Optometrist picks' },
-    chiro: { title: 'Find a chiropractor', kicker: 'Top six chiropractors near', cls: 'chiro', emoji: '💆', img: 'assets/chiro.svg', none: 'Chiropractor picks' }
+    chiro: { title: 'Find a chiropractor', kicker: 'Top six chiropractors near', cls: 'chiro', emoji: '💆', img: 'assets/chiro.svg?v=2', none: 'Chiropractor picks' }
   };
   // An emoji for the kind of place Google reports ("State Park", "Pizza Restaurant", "Zoo"...).
   var TYPE_EMOJI = [
