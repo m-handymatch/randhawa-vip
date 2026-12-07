@@ -109,7 +109,10 @@
     see: { title: 'Top six things to do', kicker: 'Best rated near', cls: 'see', emoji: '🧭' },
     eat: { title: 'Places to eat', kicker: 'Top six tables near', cls: 'eat', emoji: '🍽️' },
     quirky: { title: 'Quirky culture', kicker: 'Hidden gems & history near', cls: 'quirky', emoji: '🎭' },
-    all: { title: 'Top 6 & hidden gems', kicker: 'Your guide to', cls: 'all', emoji: '✨' }
+    all: { title: 'Top 6 & hidden gems', kicker: 'Your guide to', cls: 'all', emoji: '✨' },
+    dentist: { title: 'Find a dentist', kicker: 'Top six dentists near', cls: 'dentist', emoji: '🦷', none: 'Dentist picks' },
+    eye: { title: 'Find an optometrist', kicker: 'Eye exams & glasses near', cls: 'eye', emoji: '👓', none: 'Optometrist picks' },
+    chiro: { title: 'Find a chiropractor', kicker: 'Top six chiropractors near', cls: 'chiro', emoji: '🦴', none: 'Chiropractor picks' }
   };
   // An emoji for the kind of place Google reports ("State Park", "Pizza Restaurant", "Zoo"...).
   var TYPE_EMOJI = [
@@ -168,7 +171,7 @@
     var a = el('a', 'lcx-card lcx-rank'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener';
     a.style.setProperty('--i', i);
     var num = el('span', 'lcx-num', String(i + 1));
-    var tile = el('span', 'lcx-tile', emojiFor(p.type + ' ' + p.name, kind === 'eat' ? '🍽️' : '📍'));
+    var tile = el('span', 'lcx-tile', LOOK[kind] && LOOK[kind].none ? LOOK[kind].emoji : emojiFor(p.type + ' ' + p.name, kind === 'eat' ? '🍽️' : '📍'));
     tile.setAttribute('aria-hidden', 'true');
     var info = el('span', 'lcx-info');
     info.appendChild(el('span', 'lcx-name', p.name));
@@ -318,6 +321,7 @@
       }
       if (kind === 'eat' && res && res.join) { body.appendChild(joinMsg(res.join)); return; }
       if (kind === 'eat') return message(body, 'Restaurant picks aren’t available right now. Try again later.');
+      if (look.none) return message(body, res && res.ready ? 'We couldn’t find well-reviewed ones within 15 miles yet.' : look.none + ' aren’t available right now. Try again later.');
       // No Google results: the best Wikipedia picks instead.
       return find(opts).then(function (groups) {
         var picks = [];

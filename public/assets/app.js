@@ -829,6 +829,9 @@
     row.querySelector('.explore-see .explore-sub').textContent = 'Best rated near ' + city;
     row.querySelector('.explore-eat .explore-sub').textContent = 'Top six tables near ' + city;
     row.querySelector('.explore-quirky .explore-sub').textContent = 'Hidden gems & history';
+    row.querySelector('.explore-dentist .explore-sub').textContent = 'Top rated near ' + city;
+    row.querySelector('.explore-eye .explore-sub').textContent = 'Eye exams & glasses near ' + city;
+    row.querySelector('.explore-chiro .explore-sub').textContent = 'Top rated near ' + city;
   }
   // The same guides, all in one, from a button in the About card.
   function aboutGuideButton(place, city) {
