@@ -823,3 +823,9 @@ body.has-owner-bar { padding-top: 0; }
   .pg-personal .pg-pic-btn { white-space: nowrap; font-size: 12px; padding: 4px 10px; min-height: 0; }
   .pg-personal .pg-phone-pub { padding: 3px 10px 3px 4px; font-size: 12.5px; }
 }
+@media (min-width: 641px) {
+  .pg-personal .pg-hero-nobar .pg-hero-in { padding-top: 22px; }
+  .pg-personal .pg-hero-text > .pg-cta { flex-wrap: nowrap; }
+  .pg-brand-inline { margin-left: auto; flex: none; opacity: .9; font-size: 13px; }
+  .pg-brand-inline img { width: 24px; height: 24px; }
+}
