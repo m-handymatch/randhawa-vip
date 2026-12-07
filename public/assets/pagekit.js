@@ -485,7 +485,14 @@
       var node = section(s, site, d, opts, type);
       if (node && SECTIONS[s.type] && SECTIONS[s.type].ownerOnly) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
-      if (node) { node.dataset.sec = s.id; ((s.col ? s.col === 'side' : SIDE[s.type]) ? colSide : colMain).appendChild(node); shown++; }
+      if (node) {
+        node.dataset.sec = s.id;
+        var toSide = s.col ? s.col === 'side' : SIDE[s.type];
+        // Personal pages (Dec 7): My calendar heads the right column, level with About me.
+        if (toSide && type === 'personal' && s.type === 'mycal') colSide.insertBefore(node, colSide.firstChild);
+        else (toSide ? colSide : colMain).appendChild(node);
+        shown++;
+      }
     });
     // Interests the member chose to show (from My details), at the top of the story column.
     var ppi = site.public_profile || {};

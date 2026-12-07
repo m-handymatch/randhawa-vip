@@ -596,6 +596,7 @@
     if (!side) return;
     side.style.marginTop = '';
     if (!hin || window.innerWidth <= 900) return;
+    if (document.querySelector('.pg-personal')) return;   // personal pages: the header runs full width; the column starts level with About me
     var lift = side.getBoundingClientRect().top - hin.getBoundingClientRect().top - 6;
     if (lift > 0) side.style.marginTop = (-lift) + 'px';
   }
