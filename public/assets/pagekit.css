@@ -696,7 +696,9 @@ body.has-owner-bar { padding-top: 0; }
 .pg-combo-grid .pg-media-frame img, .pg-combo-grid .pg-media-frame video { width: 100%; height: 100%; object-fit: cover; }
 
 /* ---------- Calendars (Dec 7): Book a time (public) and My calendar (private) ---------- */
-.pg-bk-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(58px, 1fr); gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.pg-bk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.pg-sec-booking { min-width: 0; }
+@media (max-width: 480px) { .pg-bk-days { gap: 4px; } .pg-bk-day { padding: 5px 2px; } .pg-bk-dn { font-size: 15px; } }
 .pg-bk-day { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; border: 1px solid #D5DEE8; border-radius: 10px; background: #fff; color: #14213D; font: inherit; cursor: pointer; }
 .pg-bk-day:hover:not(:disabled) { border-color: var(--pg-accent); }
 .pg-bk-day:disabled { opacity: .38; cursor: default; background: #F6F8FA; }
