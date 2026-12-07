@@ -460,8 +460,20 @@
       cta.appendChild(wx);
       if (opts.extra && opts.extra.weather) Promise.resolve().then(function () { opts.extra.weather(wx, site, wxSec); });
     }
-    if (brandInline) { home.classList.add('pg-brand-inline'); cta.appendChild(home); }
     if (cta.children.length) txt.appendChild(cta);
+    if (brandInline) {
+      // Two balanced halves: left = name, tagline and town tags; right = the site mark above the buttons and weather.
+      home.classList.add('pg-brand-inline');
+      var hl = el('div', 'pg-hl'), sub = el('div', 'pg-hl-sub'), hr = el('div', 'pg-hr');
+      [].slice.call(txt.children).forEach(function (c) {
+        if (c.classList.contains('pg-cta')) return;
+        if (c.classList.contains('pg-tagline') || c.classList.contains('pg-facts')) sub.appendChild(c); else hl.appendChild(c);
+      });
+      if (sub.children.length) hl.appendChild(sub);
+      hr.appendChild(home);
+      if (cta.parentNode === txt) hr.appendChild(cta);
+      txt.innerHTML = ''; txt.append(hl, hr); txt.classList.add('pg-split');
+    }
     inner.appendChild(txt);
     hero.appendChild(inner);
     rootEl.appendChild(hero);
