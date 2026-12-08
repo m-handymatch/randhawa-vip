@@ -268,3 +268,18 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-cust-btn:hover { background: #F5F3FF !important; }
 .pb-tpl[aria-pressed="true"] { background: #fff !important; color: #14284B !important; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 .pb-tpl[aria-pressed="true"]::after { content: "  ✕"; font-weight: 700; margin-left: 6px; }
+
+/* Sections list (computers, all templates): each section is one slim strip with just the
+   on/off switch, the section name and the up/down arrows. */
+@media (min-width: 641px) {
+  .pb-secs { gap: 3px; }
+  .pb-sec { border-radius: 7px; }
+  .pb-sec-row { gap: 4px; padding: 2px 4px; min-height: 0; }
+  .pb-sec-row .pb-grip, .pb-sec-row .pb-sec-ico, .pb-sec-row .pb-sec-kind { display: none; }
+  .pb-sec-name { display: block; padding: 2px 4px; line-height: 1.25; }
+  .pb-sec-title { display: block; font-size: 13.5px; }
+  .pb-sec-row .pb-icon { width: 22px; height: 22px; border-radius: 5px; font-size: 12px; line-height: 1; padding: 0; }
+  .pb .pb-sec-row .pb-switch { width: 28px !important; height: 16px !important; }
+  .pb-sec-row .pb-switch::after { top: 2px; left: 2px; width: 12px; height: 12px; }
+  .pb-sec-row .pb-switch:checked::after { left: 14px; }
+}
