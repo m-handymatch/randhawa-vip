@@ -324,3 +324,9 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-rail-addwrap { flex: none; }
 .pb-rail-addwrap select { font-size: 13px; padding: 9px 6px; }
 .pb-add select.is-flash { outline: 3px solid #A78BFA; outline-offset: 2px; transition: outline-color .3s; }
+
+/* Section column: the list scrolls on its own (comfortable fixed spacing); "Add a section…" stays at the bottom. */
+.pb-rail { overflow: hidden; }
+.pb-rail-list { justify-content: flex-start; overflow-y: auto; overflow-x: hidden; gap: 0; scrollbar-width: thin; }
+.pb-rail-list .pb-rail-row { flex: none; padding: 7px 0; border-bottom: 1px solid #F1F5F9; }
+.pb-rail-list .pb-rail-row:last-child { border-bottom: 0; }
