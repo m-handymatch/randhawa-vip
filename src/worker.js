@@ -149,6 +149,8 @@ async function accessEndpoint(request, env, ctx, allowed) {
 // Admin page: mandeepsr.us shows /admin/ and is always locked to ADMIN_IPS
 // (or LOCK_TO_IPS / ALLOWED_IPS), even once the main site is public.
 const ADMIN_HOSTS = ['mandeepsr.us', 'www.mandeepsr.us'];
+// HandyMatch: its own homepage, served from public/handymatch/.
+const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 
 export default {
   async fetch(request, env, ctx) {
@@ -182,12 +184,29 @@ export default {
       out.headers.set('referrer-policy', 'no-referrer');
       return out;
     }
+    // handymatch.us shows the HandyMatch homepage (public/handymatch/). Nothing else of the site opens there.
+    if (HANDYMATCH_HOSTS.includes(adminHost)) {
+      if (adminHost.startsWith('www.')) {
+        adminUrl.hostname = adminHost.slice(4);
+        return Response.redirect(adminUrl.toString(), 301);
+      }
+      if (adminUrl.pathname !== '/' && adminUrl.pathname !== '/index.html') {
+        return Response.redirect(new URL('/', adminUrl).toString(), 302);
+      }
+      let res = await env.ASSETS.fetch(new Request(new URL('/handymatch/', adminUrl), request));
+      if (res.status >= 300 && res.status < 400 && res.headers.get('location')) {
+        res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), adminUrl), request));
+      }
+      const out = new Response(res.body, res);
+      out.headers.set('cache-control', 'no-cache');
+      return out;
+    }
     // Only localconnect.site (and its member subdomains, plus the workers.dev preview) serve the site.
     if (!(adminHost === PRIMARY || adminHost.endsWith('.' + PRIMARY) || adminHost.endsWith('.workers.dev'))) {
       return new Response('Not found', { status: 404, headers: { 'cache-control': 'no-store' } });
     }
-    // The admin files only open on the admin domain.
-    if (adminUrl.pathname.startsWith('/admin/')) {
+    // The admin files only open on the admin domain, and the HandyMatch page only on handymatch.us.
+    if (adminUrl.pathname.startsWith('/admin/') || adminUrl.pathname.startsWith('/handymatch')) {
       return new Response('Not found', { status: 404 });
     }
     // While SITE_IS_PUBLIC is false, only the IPs in LOCK_TO_IPS (or the older ALLOWED_IPS) get in;

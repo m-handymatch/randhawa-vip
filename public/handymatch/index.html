@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HandyMatch — local handymen near you</title>
+<meta name="description" content="HandyMatch connects you with handymen and home pros in your neighborhood. Describe the job, get matched, get it fixed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, friendly neighborhood hardware-store flyer
+   IDEA: a job ticket pinned to the corkboard
+   PICTURE: tilted job cards with hard shadows
+   COLOUR/TYPE: cream, ink, safety orange, lime; Space Grotesk over Inter
+   LAYOUT: hero + ticket stack, category grid, how-it-works, pro CTA */
+:root{--bg:#FFF6E9;--ink:#17120A;--o:#FF4D00;--lime:#D9F24F;--sun:#FFC700;--teal:#0B7A6E;--plum:#2D1A47;--sand:#EADDC3;--mute:#6F6250}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--ink)}a:hover{color:var(--o)}
+.wrap{max-width:1280px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+.h{font-family:'Space Grotesk',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:-.02em;margin:0}
+.card{background:#fff;border:2px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);transition:transform .15s}
+a.card{text-decoration:none}a.card:hover{transform:translate(-2px,-2px);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:2px solid var(--ink);border-radius:999px;font-weight:700;text-decoration:none;cursor:pointer;font:inherit;font-weight:700}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.sr{position:absolute;left:-9999px}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+@media (max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-h{font-size:58px!important}.art{height:auto!important;display:flex;flex-direction:column;gap:18px}.art>*{position:static!important;transform:none!important;width:auto!important}}
+@media (max-width:560px){.g3,.g4{grid-template-columns:1fr}.hero-h{font-size:44px!important}.big{font-size:44px!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header style="border-bottom:2px solid var(--ink)">
+<div class="wrap" style="padding-block:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+<a href="#top" style="display:flex;align-items:center;gap:10px;text-decoration:none">
+<span style="width:42px;height:42px;border-radius:10px;background:var(--o);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);display:flex;align-items:center;justify-content:center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFF6E9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>
+</span>
+<span style="display:flex;flex-direction:column;line-height:1.1">
+<span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px">Handy<span style="background:var(--lime);border:2px solid var(--ink);border-radius:6px;padding:0 5px;margin-left:2px">Match</span></span>
+<span style="font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--mute);margin-top:3px">LOCAL HANDS • LOCAL JOBS</span>
+</span>
+</a>
+<nav aria-label="Main" style="display:flex;flex-wrap:wrap;gap:26px;font-size:15px;font-weight:600">
+<a href="#jobs" style="text-decoration:none;border-bottom:2px solid var(--o)">Find help</a>
+<a href="#how" style="text-decoration:none">How it works</a>
+<a href="#pros" style="text-decoration:none">For pros</a>
+</nav>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<a class="btn" href="#signin" style="background:#fff">Log in</a>
+<a class="btn" href="#pros" style="background:var(--ink);color:var(--bg)">List your business +</a>
+</div>
+</div>
+</header>
+
+<section id="top" class="wrap" style="padding-block:60px 72px;display:flex;flex-wrap:wrap;gap:48px;align-items:center">
+<div style="flex:999 1 560px">
+<span style="display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:999px;padding:7px 16px;font-size:14px;font-weight:600"><span style="width:8px;height:8px;border-radius:50%;background:var(--lime)"></span>Handymen and home pros in your neighborhood</span>
+<h1 class="h hero-h" style="margin-top:26px;font-size:92px;line-height:.95;letter-spacing:-.03em">Something<br>broken?<br><span style="color:var(--o);font-style:italic">Get matched.</span></h1>
+<p style="margin:26px 0 0;font-size:20px;max-width:560px">Leaky faucets, wobbly shelves, a door that won’t close, the TV that needs mounting. Tell us the job and your ZIP — we match you with people nearby who do it.</p>
+<form id="find" style="margin-top:30px;display:flex;flex-wrap:wrap;gap:10px;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:10px;box-shadow:5px 5px 0 var(--ink);max-width:680px">
+<label style="flex:2 1 240px;display:flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;min-height:52px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#17120A" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<span class="sr">What needs doing?</span>
+<input id="job" type="text" placeholder="Try “fix leaky faucet” or “mount TV”" style="border:0;outline:none;font:inherit;font-size:16px;width:100%;background:transparent">
+</label>
+<label style="flex:1 1 120px;display:flex;align-items:center;gap:8px;border:2px solid var(--ink);border-radius:12px;padding:0 14px;min-height:52px;background:var(--lime)">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17120A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+<span class="sr">ZIP code</span>
+<input id="zip" type="text" inputmode="numeric" maxlength="10" placeholder="ZIP" style="border:0;outline:none;font:inherit;font-size:16px;width:100%;background:transparent">
+</label>
+<button class="btn" type="submit" style="background:var(--o);color:var(--bg);border-radius:12px;min-height:52px">Find help →</button>
+</form>
+<p id="msg" role="status" style="margin:14px 0 0;font-weight:600;min-height:1.5em"></p>
+</div>
+
+<div class="art" style="flex:1 1 420px;position:relative;height:500px">
+<div style="position:absolute;top:0;left:10px;z-index:3;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:3px 3px 0 var(--ink);transform:rotate(-4deg)">● New job posted nearby</div>
+<div class="card" style="position:absolute;top:24px;right:0;width:340px;overflow:hidden;transform:rotate(3deg);box-shadow:6px 6px 0 var(--ink)">
+<div style="background:var(--sun);border-bottom:2px solid var(--ink);height:118px;padding:20px;display:flex;align-items:flex-end"><span class="h" style="font-size:30px;line-height:1">Leaky<br>kitchen faucet</span></div>
+<div style="padding:16px 20px">
+<div style="font-weight:700">Job ticket · Plumbing</div>
+<div style="font-size:14px;color:var(--mute);margin-top:4px">Drips overnight · photo attached · this week</div>
+<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span style="background:var(--sand);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">Under 1 hour</span><span style="background:var(--sand);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600">Weekday OK</span></div>
+</div>
+</div>
+<div class="card" style="position:absolute;top:240px;left:0;width:320px;padding:22px;background:var(--teal);color:var(--bg);transform:rotate(-3deg);box-shadow:6px 6px 0 var(--ink);z-index:1">
+<span style="display:inline-block;background:var(--lime);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700">MATCHED</span>
+<div class="h" style="font-size:26px;margin-top:14px;line-height:1.1;text-transform:none">TV mount + cable hide</div>
+<div style="font-size:14px;margin-top:6px;opacity:.92">A pro nearby can come Saturday morning</div>
+</div>
+<div style="position:absolute;bottom:8px;right:24px;width:230px;background:var(--plum);color:var(--bg);border:2px solid var(--ink);border-radius:16px;padding:14px 18px;box-shadow:4px 4px 0 var(--ink);transform:rotate(2deg)">
+<div style="font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--lime)">CHAT</div>
+<div style="font-weight:600;font-size:15px;margin-top:6px">“Can you send a photo of the bracket?”</div>
+</div>
+<p style="position:absolute;bottom:-26px;left:0;margin:0;font-size:12px;color:var(--mute)">Example job cards</p>
+</div>
+</section>
+
+<div style="background:var(--ink);color:var(--bg);overflow:hidden;white-space:nowrap;padding:16px 0;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:22px;text-align:center">
+PLUMBING <span style="color:var(--lime)">✺</span> ELECTRICAL <span style="color:var(--lime)">✺</span> PAINTING <span style="color:var(--lime)">✺</span> CARPENTRY <span style="color:var(--lime)">✺</span> DRYWALL <span style="color:var(--lime)">✺</span> FURNITURE ASSEMBLY <span style="color:var(--lime)">✺</span> YARD WORK <span style="color:var(--lime)">✺</span> MOVING HELP
+</div>
+
+<section id="jobs" class="wrap" style="padding-block:84px 40px">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<h2 class="h big" style="font-size:48px">What needs fixing?</h2>
+<a href="#find" style="font-weight:700">Describe your own job →</a>
+</div>
+<div id="cats" class="g4" style="margin-top:32px"></div>
+</section>
+
+<section class="wrap" style="padding-block:56px 40px">
+<div style="background:var(--sand);border:2px solid var(--ink);border-radius:32px;padding:clamp(24px,4vw,48px)">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px">
+<h2 class="h big" style="font-size:48px">Popular small jobs</h2>
+<p style="margin:0;max-width:380px">The quick fixes neighbors ask for most. Tap one to start a request.</p>
+</div>
+<div id="pop" class="g3" style="margin-top:30px"></div>
+</div>
+</section>
+
+<section id="how" class="wrap" style="padding-block:56px 40px">
+<h2 class="h big" style="font-size:48px">How HandyMatch works</h2>
+<div class="g3" style="margin-top:30px">
+<div style="border:2px solid var(--ink);border-radius:20px;padding:28px">
+<div style="width:48px;height:48px;border-radius:50%;background:var(--o);color:var(--bg);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center" class="h">1</div>
+<h3 style="margin:18px 0 0;font-size:21px">Describe the job</h3>
+<p style="margin:8px 0 0;color:var(--mute)">A sentence and a photo is plenty — the drip, the crack, the flat-pack boxes.</p>
+</div>
+<div style="border:2px solid var(--ink);border-radius:20px;padding:28px">
+<div style="width:48px;height:48px;border-radius:50%;background:var(--o);color:var(--bg);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center" class="h">2</div>
+<h3 style="margin:18px 0 0;font-size:21px">Get matched nearby</h3>
+<p style="margin:8px 0 0;color:var(--mute)">We send it to handymen and pros close to your ZIP who do that kind of work.</p>
+</div>
+<div style="border:2px solid var(--ink);border-radius:20px;padding:28px">
+<div style="width:48px;height:48px;border-radius:50%;background:var(--o);color:var(--bg);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center" class="h">3</div>
+<h3 style="margin:18px 0 0;font-size:21px">Chat, pick, get it done</h3>
+<p style="margin:8px 0 0;color:var(--mute)">Compare replies, agree on a time and price directly, and cross it off the list.</p>
+</div>
+</div>
+</section>
+
+<section id="pros" class="wrap" style="padding-block:56px 40px">
+<div style="background:var(--plum);color:var(--bg);border:2px solid var(--ink);border-radius:32px;box-shadow:8px 8px 0 var(--ink);padding:clamp(28px,5vw,56px);display:flex;flex-wrap:wrap;gap:44px;align-items:center">
+<div style="flex:999 1 480px">
+<div style="font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--lime)">FOR HANDYMEN &amp; HOME PROS</div>
+<h2 class="h big" style="margin-top:12px;font-size:52px;line-height:1.02">Good with your hands? Your neighbors need you.</h2>
+<p style="margin:20px 0 0;font-size:18px;max-width:560px;opacity:.92">List your business, pick the jobs and the area you cover, and get requests from people close by.</p>
+<a class="btn" href="#signup" style="margin-top:28px;background:var(--lime);color:var(--ink);min-height:52px;padding:0 28px">List your business →</a>
+</div>
+<ul style="flex:1 1 300px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+<li style="background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:14px 18px;font-weight:600">Choose the jobs you take</li>
+<li style="background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:14px 18px;font-weight:600">Set how far you’ll travel</li>
+<li style="background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:14px;padding:14px 18px;font-weight:600">Reply to requests with photos and a quote</li>
+</ul>
+</div>
+</section>
+
+<section class="wrap" style="padding-block:72px 88px;text-align:center">
+<h2 class="h" style="font-size:clamp(44px,7vw,76px);line-height:.98;letter-spacing:-.03em">Stop putting it off.<br><span style="color:var(--o)">Get it fixed.</span></h2>
+<div style="margin-top:34px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px">
+<a class="btn" href="#find" style="background:var(--o);color:var(--bg);box-shadow:4px 4px 0 var(--ink);min-height:56px;padding:0 30px">Find help near me</a>
+<a class="btn" href="#pros" style="background:#fff;box-shadow:4px 4px 0 var(--ink);min-height:56px;padding:0 30px">I’m a pro</a>
+</div>
+</section>
+
+<footer style="background:var(--ink);color:var(--bg)">
+<div class="wrap" style="padding-block:52px 28px;display:flex;flex-wrap:wrap;gap:40px;justify-content:space-between">
+<div style="flex:1 1 280px;max-width:360px">
+<div class="h" style="font-size:26px;text-transform:none">HandyMatch</div>
+<p style="margin:10px 0 0;color:var(--sand)">Local hands for local jobs.</p>
+</div>
+<div style="flex:1 1 160px;display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:700;color:var(--lime)">Find help</span>
+<a href="#jobs" style="color:var(--bg);text-decoration:none">All categories</a><a href="#how" style="color:var(--bg);text-decoration:none">How it works</a>
+</div>
+<div style="flex:1 1 160px;display:flex;flex-direction:column;gap:8px">
+<span style="font-weight:700;color:var(--lime)">Pros</span>
+<a href="#pros" style="color:var(--bg);text-decoration:none">List your business</a>
+</div>
+</div>
+<div class="wrap" style="padding-block:18px 30px;border-top:1px solid var(--mute);font-size:13px;color:var(--sand)">© 2026 HandyMatch</div>
+</footer>
+
+<script>
+{
+const cats=[['Plumbing','Leaks, drains, toilets, faucets','#FF4D00'],['Electrical','Lights, outlets, fans, switches','#FFC700'],['Painting','Rooms, trim, touch-ups, fences','#D9F24F'],['Carpentry','Doors, shelves, trim, decks','#EADDC3'],['Drywall','Holes, cracks, patches','#FFFFFF'],['Assembly','Furniture, beds, desks, cribs','#D9F24F'],['Yard work','Mowing, hedges, cleanup','#0B7A6E'],['Moving help','Loading, lifting, hauling','#FFC700']];
+const icon='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#17120A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>';
+document.getElementById('cats').innerHTML=cats.map(([t,d,c])=>`<a href="#find" class="card" data-job="${t}" style="padding:20px;display:flex;flex-direction:column;gap:12px"><span style="width:46px;height:46px;border-radius:12px;border:2px solid #17120A;background:${c};display:flex;align-items:center;justify-content:center">${icon}</span><span style="font-weight:700;font-size:18px">${t}</span><span style="font-size:14px;color:#6F6250">${d}</span></a>`).join('');
+const pop=[['Mount a TV','Wall mount, level, hide the cables','#0B7A6E','#FFF6E9'],['Fix a leaky faucet','Washer, cartridge or new fixture','#FF4D00','#FFF6E9'],['Patch drywall','Doorknob holes, nail pops, cracks','#D9F24F','#17120A'],['Assemble furniture','Flat-pack beds, desks, dressers','#FFC700','#17120A'],['Hang shelves & art','Anchored right, level first time','#2D1A47','#FFF6E9'],['Swap a light fixture','Ceiling lights, pendants, fans','#FFFFFF','#17120A']];
+document.getElementById('pop').innerHTML=pop.map(([t,d,bg,fg])=>`<a href="#find" class="card" data-job="${t}" style="overflow:hidden;display:flex;flex-direction:column"><span class="h" style="background:${bg};color:${fg};border-bottom:2px solid #17120A;padding:18px;min-height:110px;display:flex;align-items:flex-end;font-size:26px;line-height:1">${t}</span><span style="padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#6F6250">${d}</span><span style="flex:none;background:#17120A;color:#FFF6E9;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700">Start</span></span></a>`).join('');
+const job=document.getElementById('job'),zip=document.getElementById('zip'),msg=document.getElementById('msg');
+document.addEventListener('click',e=>{const a=e.target.closest('[data-job]');if(a){job.value=a.dataset.job;setTimeout(()=>zip.focus(),300)}});
+document.getElementById('find').addEventListener('submit',e=>{e.preventDefault();
+ if(!job.value.trim()){msg.textContent='Tell us what needs doing first.';job.focus();return}
+ if(!/^\d{5}$/.test(zip.value.trim())){msg.textContent='Add your 5-digit ZIP code.';zip.focus();return}
+ msg.textContent='Thanks! Matching is coming soon — we’ll be in touch about “'+job.value.trim().replace(/[<>&]/g,'')+'” near '+zip.value.trim()+'.';});
+}
+</script>
+</body>
+</html>
