@@ -912,7 +912,7 @@
       days.push({ d: d, key: ymd(d), times: times });
     }
     if (!days.some(function (x) { return x.times.length; })) {
-      if (PH) w.appendChild(el('p', 'pg-placeholder', 'Set the days and hours you take bookings in the editor.')); else w.remove();
+      if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Set the days and hours you take bookings in the editor.')); else w.remove();
       return;
     }
     if (sec.intro) w.appendChild(el('p', 'pg-note', sec.intro));
@@ -1055,7 +1055,7 @@
       .order('sold_on', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(100)
       .then(function (r) { sold = r.data || []; return sold; });
     go.then(function (rows) {
-      if (!rows.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Homes you add with “Photos & messages” show here.')); return; }
+      if (!rows.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Homes you add with “Photos & messages” show here.')); return; }
       w.querySelector('h2') && w.querySelector('h2').appendChild(el('span', 'pg-count', rows.length + (rows.length === 1 ? ' home' : ' homes')));
       var ul = el('ul', 'pg-homes');
       rows.forEach(function (h) {
@@ -1138,7 +1138,7 @@
   }
   function fmtDay(d) { var t = Date.parse(d && d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
   function drawHappenings(w, s) {
-    if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show markets, events and sales here.')); return; }
+    if (!s.city || !s.state) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show markets, events and sales here.')); return; }
     var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var grid = el('div', 'pg-hap'); w.appendChild(grid);
     var defs = [
@@ -1193,7 +1193,7 @@
     p.then(function (d) {
       line.remove();
       var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, 3);
-      if (!list.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'No articles right now. Check back soon.')); return; }
+      if (!list.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'No articles right now. Check back soon.')); return; }
       var ul = el('ul', 'pg-articles');
       list.forEach(function (a) {
         var li = el('li'), t = el('a', null, a.title);
@@ -1206,14 +1206,14 @@
   }
   // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
   function drawTown(w, s) {
-    if (!s.city || !s.state) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
+    if (!s.city || !s.state) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
     var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var line = el('p', 'pg-wx', 'Loading what’s happening…'); w.appendChild(line);
     getTown(s).then(function (d) {
       line.remove();
       var news = (d && d.news || []).filter(function (a) { return a.title && /^https?:\/\//.test(a.link || ''); }).slice(0, 4);
       var events = (d && d.events || []).filter(function (e) { return e.title; }).slice(0, 3);
-      if (!news.length && !events.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
+      if (!news.length && !events.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing posted for ' + s.city + ' yet.')); return; }
       if (events.length) {
         w.appendChild(el('h3', 'pg-town-h', 'Coming up'));
         var ul = el('ul', 'pg-town-list');
@@ -1239,7 +1239,7 @@
     }, function () { line.textContent = 'Couldn’t load town news right now.'; });
   }
   function drawWeather(w, s) {
-    if (!s.zip) { if (!PH) w.remove(); return; }
+    if (!s.zip) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing to show here yet.')); return; }
     var line = el('p', 'pg-wx', 'Checking the forecast…'); w.appendChild(line);
     db.from('zip_zcta').select('zcta').eq('zip', s.zip).maybeSingle().then(function (r) {
       if (!r.data) return null;
@@ -1249,7 +1249,7 @@
       return getJSON('https://api.weather.gov/points/' + Number(r.data.lat).toFixed(4) + ',' + Number(r.data.lon).toFixed(4));
     }).then(function (p) { return p ? getJSON(p.properties.forecast) : null; }).then(function (f) {
       var ps = f && f.properties && f.properties.periods;
-      if (!ps || !ps.length) { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; return; }
+      if (!ps || !ps.length) { if (!PH && !EDIT) w.remove(); else line.textContent = 'Forecast unavailable right now.'; return; }
       var sky = ps[0].shortForecast || '', ico = /thunder/i.test(sky) ? '⛈️' : /snow|flurr/i.test(sky) ? '🌨️' : /rain|shower|drizzle/i.test(sky) ? '🌧️'
         : /fog|haze|smoke/i.test(sky) ? '🌫️' : /partly|mostly sunny|mostly clear/i.test(sky) ? '⛅' : /cloud|overcast/i.test(sky) ? '☁️' : ps[0].isDaytime === false ? '🌙' : '☀️';
       line.remove();
@@ -1258,7 +1258,7 @@
       var info = el('div', 'pg-wx-info'); info.append(el('b', null, sky), el('span', null, ps[1] ? ps[1].name + ' ' + ps[1].temperature + '°' : ''));
       box.appendChild(info); w.appendChild(box);
       if (!w.classList.contains('pg-hero-wx')) w.appendChild(el('p', 'pg-muted', 'National Weather Service'));
-    }).catch(function () { if (!PH) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
+    }).catch(function () { if (!PH && !EDIT) w.remove(); else line.textContent = 'Forecast unavailable right now.'; });
   }
 
   // ---------- Market snapshot (agents; Zillow Research, refreshed monthly into /data/market/) ----------
@@ -1268,7 +1268,7 @@
 
   function drawMarketSection(w, s) {
     var zips = (s.market_zips || s.zip || '').split(',').map(function (z) { return z.trim(); }).filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3);
-    if (!zips.length) { if (!PH) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add ZIP codes in Details to show a market snapshot.')); return; }
+    if (!zips.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add ZIP codes in Details to show a market snapshot.')); return; }
     db.from('zip_zcta').select('zip, city, state').in('zip', zips).then(function (r) {
       var where = {}; (r.data || []).forEach(function (x) { where[x.zip] = x; });
       var prefixes = zips.map(function (z) { return z.slice(0, 3); }).filter(function (p, i, a) { return a.indexOf(p) === i; });
@@ -1290,7 +1290,7 @@
           if (hv[z]) return { zip: z, city: wh.city, value: hv[z][0], chg: hv[z][1], month: hvMonth };
           return null;
         }).filter(Boolean);
-        if (!items.length) { if (!PH) w.remove(); return; }
+        if (!items.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Nothing to show here yet.')); return; }
         var tabs = el('div', 'mk-tabs'), body = el('div', 'mk-body'), credit = el('p', 'mk-credit');
         tabs.setAttribute('role', 'tablist');
         function show(i) {

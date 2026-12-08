@@ -668,7 +668,8 @@
     if (s.title) w.appendChild(el('h2', 'pg-h2', s.title));
     return w;
   }
-  function placeholder(w, text, opts) { if (opts.preview) w.appendChild(el('p', 'pg-placeholder', text)); return opts.preview ? w : null; }
+  // Empty sections: My page (preview or owner's view) shows what to add; the public page leaves them out.
+  function placeholder(w, text, opts) { var show = opts.preview || opts.owner; if (show) w.appendChild(el('p', 'pg-placeholder', text)); return show ? w : null; }
 
   function section(s, site, d, opts, type) {
     var w, list;
