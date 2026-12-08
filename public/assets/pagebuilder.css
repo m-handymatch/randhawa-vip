@@ -241,7 +241,7 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-towns-list label.pb-town input { width: 16px; height: 16px; margin: 0; flex: none; }
 .pb-towns-list label.pb-town span { flex: 1; }
 /* Customers tab: email the people who contacted you */
-.pb-tabs { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pb-tabs { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pb-tabs .pb-tab { padding-left: 4px; padding-right: 4px; font-size: 14px; white-space: nowrap; }
 .pb-cust-note { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: #F1F5F9; font-size: 13px; }
 .pb-cust-msg.is-bad { color: #B42318; font-weight: 600; } .pb-cust-msg.is-ok { color: #166534; font-weight: 600; }
@@ -269,6 +269,20 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-tpl[aria-pressed="true"] { background: #fff !important; color: #14284B !important; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
 .pb-tpl[aria-pressed="true"]::after { content: "  ✕"; font-weight: 700; margin-left: 6px; }
 
+/* Sections list (computers, all templates): each section is one slim strip with just the
+   on/off switch, the section name and the up/down arrows. */
+@media (min-width: 641px) {
+  .pb-secs { gap: 3px; }
+  .pb-sec { border-radius: 7px; }
+  .pb-sec-row { gap: 4px; padding: 2px 4px; min-height: 0; }
+  .pb-sec-row .pb-grip, .pb-sec-row .pb-sec-ico, .pb-sec-row .pb-sec-kind { display: none; }
+  .pb-sec-name { display: block; padding: 2px 4px; line-height: 1.25; }
+  .pb-sec-title { display: block; font-size: 13.5px; }
+  .pb-sec-row .pb-icon { width: 22px; height: 22px; border-radius: 5px; font-size: 12px; line-height: 1; padding: 0; }
+  .pb .pb-sec-row .pb-switch { width: 28px !important; height: 16px !important; }
+  .pb-sec-row .pb-switch::after { top: 2px; left: 2px; width: 12px; height: 12px; }
+  .pb-sec-row .pb-switch:checked::after { left: 14px; }
+}
 
 /* Section strip down the whole left edge of the page while looking at it (computers):
    on/off switch and name for each section, spaced evenly from top to bottom. */
@@ -294,8 +308,3 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-resizing iframe { pointer-events: none; }
 .pb.pb-viewing .pb-resize { display: none; }
 @media (max-width: 900px) { .pb-resize { display: none; } }
-
-/* "Add a section" sits at the top of the Sections list. */
-.pb-add-top { margin: 0 0 10px; }
-.pb-add-top select { font-weight: 700; color: #4C1D95; border-color: #C4B5FD; background: #F5F3FF; }
-.pb-sec-header .pb-sec-ico { font-size: 18px; }
