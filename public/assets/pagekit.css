@@ -876,3 +876,7 @@ body.has-owner-bar { padding-top: 0; }
 .pg-bottom .pg-bk-grid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 4px; }
 .pg-bottom .pg-bk-time { padding: 5px 4px; font-size: 13px; border-radius: 7px; white-space: nowrap; }
 .pg-bottom .pg-bk-h { margin: 8px 0 6px; font-size: 13px; }
+/* Book a time and page activity: the same height, side by side. */
+.pg-bottom { align-items: stretch; }
+.pg-bottom > .pg-sec, .pg-bottom > .pg-stats { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.pg-bottom > .pg-stats .pg-stats-bars { flex: 1; min-height: 44px; max-height: 140px; }
