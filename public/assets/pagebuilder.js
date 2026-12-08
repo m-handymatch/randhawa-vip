@@ -594,7 +594,7 @@
     box.innerHTML = '';
     if (editing || !draft || !K.wide()) { box.hidden = true; return; }
     box.hidden = false;
-    box.appendChild(el('p', 'pb-rail-ribbon', 'To add or remove sections to show on your page on the right'));
+    box.appendChild(el('p', 'pb-rail-ribbon', 'Choose the sections that appear on your page'));
     var list = el('div', 'pb-rail-list'); box.appendChild(list);
     draft.design.sections.forEach(function (s) {
       if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;
