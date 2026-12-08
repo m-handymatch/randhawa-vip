@@ -2455,7 +2455,7 @@
     function markSound() {
       var on = !v.muted;
       snd.setAttribute('aria-pressed', on ? 'true' : 'false');
-      snd.classList.toggle('is-on', on);
+      snd.classList.toggle('is-on', on); film.classList.toggle('is-quiet', !on);
       snd.querySelector('span').textContent = on ? 'Sound off' : 'Play with sound';
     }
     function place(r) { film.style.top = r.top + 'px'; film.style.left = r.left + 'px'; film.style.width = r.width + 'px'; film.style.height = r.height + 'px'; }
@@ -2463,8 +2463,11 @@
       var w = Math.min(window.innerWidth * 0.92, (window.innerHeight * 0.86) * 16 / 9, 1400), h = w * 9 / 16;
       return { top: (window.innerHeight - h) / 2, left: (window.innerWidth - w) / 2, width: w, height: h };
     }
-    function grow() {
-      if (big) return; big = true;
+    var byHover = false, leaveT = null, armed = true, hoverOK = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    function playMusic() { v.muted = false; v.loop = false; v.currentTime = 0; v.play().catch(function () {}); markSound(); byHover = false; }
+    function grow(sound) {
+      if (big) { if (sound && v.muted) playMusic(); return; }
+      big = true; byHover = !sound;
       var r = film.getBoundingClientRect();
       spot = document.createElement('div'); spot.className = 'hl-film-spot';   // keeps the film's place in the layout
       film.parentNode.insertBefore(spot, film);
@@ -2472,11 +2475,10 @@
       void film.offsetWidth;                     // start the move from where it sits now
       film.classList.add('is-big'); shade.classList.add('is-on'); place(target());
       shut.hidden = false; document.body.classList.add('hl-film-open');
-      v.muted = false; v.loop = false; v.currentTime = 0; v.play().catch(function () {}); markSound();
-      setTimeout(function () { shut.focus(); }, still ? 0 : 450);
+      if (sound) { playMusic(); setTimeout(function () { shut.focus(); }, still ? 0 : 450); }
     }
     function shrink() {
-      if (!big) return; big = false;
+      if (!big) return; big = false; byHover = false; clearTimeout(leaveT);
       v.muted = true; v.loop = true; markSound();
       film.classList.remove('is-big'); shade.classList.remove('is-on'); shut.hidden = true;
       place(spot.getBoundingClientRect());
@@ -2484,15 +2486,26 @@
         film.classList.remove('is-floating'); film.removeAttribute('style'); film.setAttribute('style', '--d:2');
         if (spot) { spot.remove(); spot = null; } shade.hidden = true; document.body.classList.remove('hl-film-open');
         if (v.paused) v.play().catch(function () {});
-        snd.focus();
+        if (!film.matches(':hover')) armed = true;
       }, still ? 0 : 480);
     }
-    snd.addEventListener('click', function () { if (big) shrink(); else grow(); });
-    v.addEventListener('click', function () { if (!big) grow(); });
+    snd.addEventListener('click', function (e) { e.stopPropagation(); if (big && !v.muted) shrink(); else grow(true); });
+    v.addEventListener('click', function () { if (!big || v.muted) grow(true); });
     shut.addEventListener('click', shrink);
     shade.addEventListener('click', shrink);
+    // Pointing at the film (computers) opens it big, silent; clicking then adds the music.
+    // Leaving it shrinks it back, unless the music is playing.
+    if (hoverOK) {
+      film.addEventListener('mouseenter', function () { clearTimeout(leaveT); if (!big && !spot && armed) grow(false); });
+      film.addEventListener('mouseleave', function () {
+        clearTimeout(leaveT);
+        if (!big && !spot) { armed = true; return; }   // pointer has left the small film: hovering may open it again
+        leaveT = setTimeout(function () { if (big && byHover && !film.matches(':hover')) { armed = false; shrink(); } }, still ? 150 : 600);
+      });
+    }
     document.addEventListener('keydown', function (e) { if (big && e.key === 'Escape') shrink(); });
     window.addEventListener('resize', function () { if (big) place(target()); });
+    markSound();
     v.addEventListener('ended', function () { shrink(); v.currentTime = 0; });
   })();
 
