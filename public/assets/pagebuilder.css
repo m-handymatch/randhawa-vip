@@ -313,3 +313,7 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb.pb-viewing .pb-stage { flex-direction: row; }
 .pb.pb-viewing .pb-frame-wrap { flex: 1; min-width: 0; }
 .pb-rail { position: static; order: -1; flex: none; width: 150px; height: auto; left: auto; top: auto; bottom: auto; border-radius: 0; box-shadow: none; background: #fff; border-right: 1px solid #E2E8F0; padding: 10px 8px; }
+
+/* Tabs never overlap: each keeps its own width; if the panel is narrow they wrap onto a second row. */
+.pb-tabs { display: flex !important; flex-wrap: wrap; }
+.pb-tabs .pb-tab { flex: 1 0 auto; padding: 12px 8px; white-space: nowrap; }
