@@ -542,7 +542,7 @@
     var l = document.createElement('p'); l.className = 'stat-label'; l.textContent = label;
     d.append(n, l);
     if (meter !== undefined) {
-      var m = document.createElement('div'); m.className = 'meter' + (meter > 0.8 ? ' high' : '');
+      var m = document.createElement('div'); m.className = 'meter' + (meter > 0.9 ? ' full' : meter > 0.8 ? ' high' : '');
       var s = document.createElement('span'); s.style.width = Math.min(100, Math.round(meter * 100)) + '%';
       m.appendChild(s); d.appendChild(m);
     }
@@ -558,7 +558,7 @@
         stat('Member pages', s.member_pages.toLocaleString()),
         stat('Forum posts and replies', (s.posts + s.replies).toLocaleString()),
         stat('Businesses (' + s.business_emails.toLocaleString() + ' with email)', s.businesses.toLocaleString()),
-        stat('Database: ' + mb(s.db_bytes) + ' of ' + mb(s.db_limit_bytes) + ' free', Math.round(100 * s.db_bytes / s.db_limit_bytes) + '%', s.db_bytes / s.db_limit_bytes),
+        stat('Database: ' + mb(s.db_bytes) + ' used of ' + mb(s.db_limit_bytes) + ' (' + mb(Math.max(0, s.db_limit_bytes - s.db_bytes)) + ' free)', Math.round(100 * s.db_bytes / s.db_limit_bytes) + '% used', s.db_bytes / s.db_limit_bytes),
         stat('Event searches this month (of ' + s.serpapi_limit + ' free)', s.serpapi_month.toLocaleString(), s.serpapi_month / s.serpapi_limit)
       );
     });
