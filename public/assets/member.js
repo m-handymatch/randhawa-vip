@@ -203,7 +203,29 @@
         if (files.length) { b.textContent = 'Uploading…'; window.parent.postMessage({ type: 'pb-media-files', id: s.id, files: files }, location.origin); }
       });
       sec.append(inp, b);
+      if (window.matchMedia('(min-width: 641px)').matches) blankSlots(sec, function () { inp.click(); });
     });
+  }
+  // Computers, My page only: empty dashed squares after your photos and videos, filling out the rows.
+  // Click any of them to add more. (Neighbors never see them.)
+  function blankSlots(sec, onAdd) {
+    var grid = sec.querySelector('.pg-combo-grid') || sec.querySelector('.pg-media') || sec.querySelector('.pg-photos');
+    if (!grid) {
+      [].slice.call(sec.querySelectorAll('.pg-placeholder')).forEach(function (p) { p.remove(); });
+      grid = el('div', 'pg-slots-grid'); sec.insertBefore(grid, sec.querySelector('.pg-media-add'));
+    }
+    var items = grid.querySelectorAll('.pg-photo, .pg-media-item').length;
+    var cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+    var total = Math.max(cols * 2, Math.ceil((items + 1) / cols) * cols);
+    for (var i = items; i < total; i++) {
+      var slot = el(grid.tagName === 'UL' ? 'li' : 'div', 'pg-slot');
+      var btn = el('button', 'pg-slot-btn'); btn.type = 'button';
+      btn.setAttribute('aria-label', 'Add photos or videos');
+      btn.appendChild(el('span', 'pg-slot-plus', '+'));
+      if (i === items) btn.appendChild(el('span', 'pg-slot-txt', 'Add photos & videos'));
+      btn.addEventListener('click', onAdd);
+      slot.appendChild(btn); grid.appendChild(slot);
+    }
   }
   // In My Page: under each video or picture, a caption box (saved as you type) and Remove.
   var capTimers = {}, capDrafts = {};
