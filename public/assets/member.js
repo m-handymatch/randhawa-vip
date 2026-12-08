@@ -26,7 +26,7 @@
   var site = null, design = null, photos = [], sold = null;
   // Caches (declared up here: in the editor preview the code below the EDIT branch never runs).
   var townData = {}, zipPlaces = {}, townPic = {};
-  var bookSel = { day: null, time: null }, calMonth = null, calDay = null;   // calendars (Dec 7)
+  var bookSel = { day: null, time: null }, calMonth = null, calDay = null, calView = 'month';   // calendars (Dec 7)
   var STATE_NAMES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware',
     DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
     KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi',
@@ -1015,6 +1015,7 @@
           var rows = res.data || [], by = {};
           rows.forEach(function (x) { (by[x.day] = by[x.day] || []).push(x); });
           box.innerHTML = '';
+          if (calView === 'day') { dayView(by[calDay] || []); return; }
           var head = el('div', 'pg-cal-head');
           var prev = el('button', 'pg-cal-nav', '‹'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous month');
           var next = el('button', 'pg-cal-nav', '›'); next.type = 'button'; next.setAttribute('aria-label', 'Next month');
@@ -1032,7 +1033,7 @@
             var c = el('button', 'pg-cal-day' + (key === ymd(today) ? ' is-today' : '') + (key === calDay ? ' is-on' : '') + (list.length ? ' has-ev' : ''));
             c.type = 'button'; c.appendChild(el('span', 'pg-cal-n', String(dn)));
             if (list.length) { c.appendChild(el('span', 'pg-cal-dot', list.length > 1 ? String(list.length) : '')); c.title = list.map(function (x) { return (x.at_time ? x.at_time + ' ' : '') + x.title; }).join('\n'); }
-            c.addEventListener('click', function () { calDay = key; paint(); });
+            c.addEventListener('click', function () { calDay = key; calView = 'day'; paint(); });
             grid.appendChild(c);
           })(dn);
           box.append(head, grid);
@@ -1069,6 +1070,83 @@
           day.appendChild(f);
           box.appendChild(day);
         });
+    }
+    // A clicked day: hour-by-hour time slots. Click an empty hour to add something at that time;
+    // click an entry to change or delete it.
+    function hourOf(t) {
+      var mm = String(t || '').trim().toLowerCase().match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm|a|p)?/);
+      if (!mm) return null;
+      var h = +mm[1], ap = mm[3];
+      if (ap) { if (ap[0] === 'p' && h < 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; }
+      return h >= 0 && h < 24 ? h : null;
+    }
+    function label(h) { return (h % 12 || 12) + ' ' + (h < 12 ? 'am' : 'pm'); }
+    function dayView(list) {
+      var dd = new Date(calDay + 'T12:00:00');
+      var head = el('div', 'pg-cal-head');
+      var back = el('button', 'pg-cal-today pg-cal-back', '‹ Month'); back.type = 'button';
+      back.addEventListener('click', function () { calView = 'month'; paint(); });
+      var prev = el('button', 'pg-cal-nav', '‹'); prev.type = 'button'; prev.setAttribute('aria-label', 'Previous day');
+      var next = el('button', 'pg-cal-nav', '›'); next.type = 'button'; next.setAttribute('aria-label', 'Next day');
+      function go(n) { var x = new Date(calDay + 'T12:00:00'); x.setDate(x.getDate() + n); calDay = ymd(x); calMonth = new Date(x.getFullYear(), x.getMonth(), 1); paint(); }
+      prev.addEventListener('click', function () { go(-1); }); next.addEventListener('click', function () { go(1); });
+      var ttl = el('h3', 'pg-cal-title', dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+      head.append(back, prev, ttl, next);
+      box.appendChild(head);
+      var byH = {}, other = [];
+      list.forEach(function (x) { var h = hourOf(x.at_time); if (h == null) other.push(x); else (byH[h] = byH[h] || []).push(x); });
+      var wrap = el('div', 'pg-slots');
+      if (other.length) {
+        var o = el('div', 'pg-slotrow pg-slot-any'); o.appendChild(el('span', 'pg-slot-h', 'Any time'));
+        var oc = el('div', 'pg-slot-body'); other.forEach(function (x) { oc.appendChild(entry(x)); }); o.appendChild(oc); wrap.appendChild(o);
+      }
+      var first = null;
+      for (var h = 6; h <= 22; h++) (function (h) {
+        var row = el('div', 'pg-slotrow'); row.appendChild(el('span', 'pg-slot-h', label(h)));
+        var body = el('div', 'pg-slot-body');
+        (byH[h] || []).forEach(function (x) { body.appendChild(entry(x)); });
+        var add = el('button', 'pg-slot-add', (byH[h] || []).length ? '+' : '+ Add'); add.type = 'button';
+        add.setAttribute('aria-label', 'Add something at ' + label(h));
+        add.addEventListener('click', function () { editor(body, { at_time: label(h) }, add); });
+        body.appendChild(add);
+        row.appendChild(body); wrap.appendChild(row);
+        if (byH[h] && first == null) first = row;
+        if (h === 8 && first == null) first = row;
+      })(h);
+      box.appendChild(wrap);
+      setTimeout(function () { var r = byH && Object.keys(byH).length ? wrap.querySelector('.pg-cal-entry') : null; var t = r ? r.closest('.pg-slotrow') : first; if (t) wrap.scrollTop = t.offsetTop - wrap.offsetTop - 4; }, 0);
+    }
+    function entry(x) {
+      var b = el('button', 'pg-cal-entry'); b.type = 'button';
+      if (x.at_time) b.appendChild(el('b', null, x.at_time));
+      b.appendChild(el('span', null, x.title));
+      if (x.note) b.appendChild(el('small', null, x.note));
+      b.addEventListener('click', function () { editor(b.parentNode, x, b); });
+      return b;
+    }
+    function editor(host, x, replace) {
+      var old = box.querySelector('.pg-slot-form'); if (old) old.remove();
+      var f = el('form', 'pg-slot-form'); f.noValidate = true;
+      f.innerHTML = '<input name="title" maxlength="120" placeholder="What’s happening?" aria-label="What" data-novoice>' +
+        '<div class="pg-slot-form-row"><input name="at" maxlength="20" placeholder="Time" aria-label="Time" data-novoice>' +
+        '<input name="note" maxlength="500" placeholder="Note (optional)" aria-label="Note" data-novoice></div>' +
+        '<div class="pg-slot-form-row"><button class="pg-btn" type="submit">' + (x.id ? 'Save' : 'Add') + '</button>' +
+        (x.id ? '<button type="button" class="pg-slot-delete">Delete</button>' : '') + '<button type="button" class="pg-slot-cancel">Cancel</button></div>';
+      f.title.value = x.title || ''; f.at.value = x.at_time || ''; f.note.value = x.note || '';
+      if (replace && x.id) replace.hidden = true;
+      host.insertBefore(f, replace && !x.id ? replace : (replace ? replace.nextSibling : null));
+      f.title.focus();
+      f.querySelector('.pg-slot-cancel').addEventListener('click', function () { f.remove(); if (replace) replace.hidden = false; });
+      var del = f.querySelector('.pg-slot-delete');
+      if (del) del.addEventListener('click', function () { del.disabled = true; db.from('member_calendar').delete().eq('id', x.id).then(paint); });
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = f.title.value.trim(); if (!title) { f.title.focus(); return; }
+        var row = { at_time: f.at.value.trim() || null, title: title, note: f.note.value.trim() || null };
+        var btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+        var q = x.id ? db.from('member_calendar').update(row).eq('id', x.id) : db.from('member_calendar').insert(Object.assign({ day: calDay }, row));
+        q.then(function (r2) { btn.disabled = false; if (r2.error) { btn.textContent = 'Try again'; return; } paint(); });
+      });
     }
   }
 
