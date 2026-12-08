@@ -607,17 +607,10 @@
       row.append(sw, name);
       list.appendChild(row);
     });
-    // "Add a section" at the bottom: opens the editor with the Add a section menu ready.
-    var add = el('button', 'pb-rail-add', '➕ Add a section'); add.type = 'button';
-    add.addEventListener('click', function () {
-      expanded = null; setEditing(true); showTab('sections');
-      setTimeout(function () {
-        var sel = document.querySelector('#pb-pane .pb-add select'); if (!sel) return;
-        var pane = $('pb-pane'); pane.scrollTop = pane.scrollHeight;
-        sel.focus(); try { if (sel.showPicker) sel.showPicker(); } catch (e) { /* the menu is focused; a click opens it */ }
-        sel.classList.add('is-flash'); setTimeout(function () { sel.classList.remove('is-flash'); }, 1600);
-      }, 80);
-    });
+    // "Add a section…" menu at the bottom, the same as in the Sections tab. Picking one adds it
+    // to the page and opens it in the editor.
+    var add = el('div', 'pb-rail-addwrap');
+    add.appendChild(sectionPicker(function (id) { expanded = id; setEditing(true); showTab('sections'); push({ scrollTo: id, now: true }); }));
     box.appendChild(add);
   }
 
@@ -654,7 +647,15 @@
 
     // Add a section
     var add = el('div', 'pb-add');
+    var sel = sectionPicker(function (id) { expanded = id; showTab('sections'); });
+    add.appendChild(sel);
+    pane.appendChild(add);
+  }
+  // The "Add a section…" menu (Sections tab and the column beside the page). Picking one adds it.
+  function sectionPicker(after) {
+    var secs = draft.design.sections;
     var sel = el('select', 'pb-input'); sel.appendChild(new Option('Add a section…', ''));
+    sel.setAttribute('aria-label', 'Add a section');
     Object.keys(K.SECTIONS).forEach(function (k) {
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
@@ -669,10 +670,9 @@
       if (k === 'hours') s.rows = K.DAYS.map(function (d) { return { day: d, hours: '' }; });
       if (k === 'booking') { s.title = 'Book a time'; s.intro = 'Pick a day and time that works for you.'; s.slot = '30'; s.rows = K.DAYS.map(function (d, i) { return { day: d, hours: i < 5 ? '9 am – 5 pm' : '' }; }); }
       if (['services', 'reviews', 'faq', 'links'].indexOf(k) >= 0) s.items = [];
-      secs.push(s); expanded = id; changed(id); showTab('sections');
+      secs.push(s); changed(id); after(id);
     });
-    add.appendChild(sel);
-    pane.appendChild(add);
+    return sel;
   }
 
   // Header (name on the page, phone and, for agents, brokerage and license), first in the Sections list.
