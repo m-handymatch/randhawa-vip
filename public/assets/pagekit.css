@@ -880,3 +880,21 @@ body.has-owner-bar { padding-top: 0; }
 .pg-bottom { align-items: stretch; }
 .pg-bottom > .pg-sec, .pg-bottom > .pg-stats { height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
 .pg-bottom > .pg-stats .pg-stats-bars { flex: 1; min-height: 44px; max-height: 140px; }
+
+/* Computers: Photos & videos as neat, smaller squares (with empty "+" squares in My page). */
+@media (min-width: 641px) {
+  .pg-sec-media .pg-combo-grid, .pg-sec-media .pg-media, .pg-sec-gallery .pg-photos, .pg-sec-combo .pg-photos, .pg-slots-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .pg-slots-grid { display: grid; margin-top: 4px; }
+  .pg-combo-grid .pg-photo, .pg-sec-gallery .pg-photo, .pg-sec-combo .pg-photo, .pg-media-frame, .pg-combo-grid .pg-media-frame { aspect-ratio: 1 / 1; border-radius: 14px; border: 0; box-shadow: 0 2px 8px rgba(15,23,42,.12); transition: transform .2s, box-shadow .2s; }
+  .pg-combo-grid .pg-photo:hover, .pg-sec-gallery .pg-photo:hover, .pg-media-frame:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(15,23,42,.18); }
+  .pg-media-cap { font-size: 12.5px; }
+  .pg-slot { list-style: none; margin: 0; }
+  .pg-slot-btn { width: 100%; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 2px dashed #CBD5E1; border-radius: 14px; background: #F8FAFC; color: #94A3B8; font: inherit; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  .pg-slot-btn:hover, .pg-slot-btn:focus-visible { border-color: var(--pg-accent); background: #fff; color: var(--pg-accent); outline: none; }
+  .pg-slot-plus { font-size: 30px; line-height: 1; font-weight: 300; }
+  .pg-slot-txt { font-size: 12px; font-weight: 700; text-align: center; padding: 0 8px; }
+  .pg-slot:first-of-type .pg-slot-btn, .pg-slot-btn:has(.pg-slot-txt) { border-color: var(--pg-accent); color: var(--pg-accent); background: #fff; }
+  .pg-sec-media.pg-media-empty .pg-placeholder { display: none; }
+  .pg-media-add { font-size: 13px; padding: 6px 14px; }
+}
