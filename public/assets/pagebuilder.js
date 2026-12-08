@@ -661,18 +661,20 @@
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
       if (K.COMPUTER_ONLY[k] && !K.wide()) return;
-      if (!def.many && secs.some(function (s) { return s.type === k; })) return;
+      if (k === 'media') return;                       // every page already has Videos & pictures
+      if ((!def.many || k === 'text') && secs.some(function (s) { return s.type === k; })) return;   // text block: once
       kinds.push(k);
     });
     var wrap = el('div', 'pb-pick');
     var btn = el('button', 'pb-input pb-pick-btn', 'Add a section…'); btn.type = 'button';
     btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
     wrap.appendChild(btn);
-    var menu = null;
+    var menu = null, openedAt = 0;
+    function scrolled() { if (Date.now() - openedAt > 300) closeMenu(); }
     function closeMenu() {
       if (!menu) return; menu.remove(); menu = null; btn.setAttribute('aria-expanded', 'false');
       document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', keys, true);
-      window.removeEventListener('resize', closeMenu); $('pb-pane').removeEventListener('scroll', closeMenu);
+      window.removeEventListener('resize', closeMenu); $('pb-pane').removeEventListener('scroll', scrolled);
     }
     function outside(e) { if (menu && !menu.contains(e.target) && e.target !== btn) closeMenu(); }
     function keys(e) {
@@ -712,7 +714,7 @@
       if (up) menu.style.bottom = (vh - r.top + gap) + 'px'; else menu.style.top = (r.bottom + gap) + 'px';
       btn.setAttribute('aria-expanded', 'true');
       document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', keys, true);
-      window.addEventListener('resize', closeMenu); $('pb-pane').addEventListener('scroll', closeMenu);
+      window.addEventListener('resize', closeMenu); $('pb-pane').addEventListener('scroll', scrolled); openedAt = Date.now();
       var first = menu.querySelector('button'); if (first) first.focus({ preventScroll: true });
     });
     return wrap;
