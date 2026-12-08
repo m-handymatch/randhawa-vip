@@ -561,7 +561,7 @@
     var main = el('main', 'pg-main'); main.id = 'main';
     var colMain = el('div', 'pg-col pg-col-main'), colSide = el('aside', 'pg-col pg-col-side');
     var SIDE = { weather: 1, contact: 1, links: 1, hours: 1, location: 1, area: 1, mycal: 1 };
-    var shown = 0;
+    var shown = 0, bottom = [];
     // Personal pages (Dec 7): Photos and Videos & pictures are one section, "Photos & videos", shown where
     // Photos is. It is drawn from the Videos & pictures section (so its id, upload button and captions stay).
     var vis = function (x) { return x && x.on && !(x.private && !opts.owner); };
@@ -585,6 +585,8 @@
       if (node && s.private) { node.classList.add('pg-private'); node.insertBefore(el('p', 'pg-private-note', '🔒 Only you see this. Neighbors don’t.'), node.children[1] || null); }
       if (node) {
         node.dataset.sec = s.id;
+        // Computers: Book a time goes to the strip at the bottom of the page, below a colored line.
+        if (s.type === 'booking' && wide()) { bottom.push(node); shown++; return; }
         var toSide = s.col ? s.col === 'side' : SIDE[s.type];
         // Personal pages (Dec 7): My calendar heads the right column, level with About me.
         if (toSide && type === 'personal' && s.type === 'mycal') colSide.insertBefore(node, colSide.firstChild);
@@ -609,6 +611,13 @@
     // If the story side ends up empty (sections that only show with content), use one column.
     if (!colMain.children.length) { main.classList.add('pg-one'); colMain.remove(); }
     rootEl.appendChild(main);
+    // Bottom strip (computers): Book a time and, in My page, the page activity, side by side and compact,
+    // below a colored line. The right column above stops at this line.
+    if (wide() && (bottom.length || opts.owner)) {
+      var bw = el('div', 'pg-bottom');
+      bottom.forEach(function (n) { bw.appendChild(n); });
+      rootEl.appendChild(bw);
+    }
 
     var foot = el('footer', 'pg-foot');
     if (type === 'agent') foot.appendChild(el('p', null, 'Equal Housing Opportunity. Agent details are provided by the agent.'));

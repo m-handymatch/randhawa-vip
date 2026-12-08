@@ -428,8 +428,9 @@
     box.appendChild(head);
     box.appendChild(el('p', 'pg-stats-note', 'Only you see this. Your own visits don’t count.'));
     var grid = el('div', 'pg-stats-grid'); box.appendChild(grid);
-    var foot = root.querySelector('.pg-foot');
-    root.insertBefore(box, foot || null);
+    var bottomStrip = root.querySelector('.pg-bottom');
+    if (bottomStrip) bottomStrip.appendChild(box);   // computers: next to Book a time, below the colored line
+    else { var foot = root.querySelector('.pg-foot'); root.insertBefore(box, foot || null); }
     var go = statsCache[statsDays] || (statsCache[statsDays] = db.rpc('my_trade_stats', { p_days: statsDays }).then(function (r) { return r.data; }, function () { return null; }));
     go.then(function (d) {
       if (!d) { grid.appendChild(el('p', 'pg-placeholder', 'Publish your page to see its activity here.')); return; }

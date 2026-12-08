@@ -848,3 +848,31 @@ body.has-owner-bar { padding-top: 0; }
   .pg-personal .pg-hero-text.pg-split { flex-wrap: wrap; }
   .pg-split .pg-hr { align-items: flex-start; }
 }
+
+/* Computers: Book a time and the page activity sit side by side at the bottom, compact, below a colored line.
+   (The right column's sticky cards stay above the line.) */
+.pg-bottom { max-width: 1120px; margin: 34px auto 0; padding: 22px 0 0; border-top: 4px solid var(--pg-accent); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; position: relative; z-index: 1; }
+.pg-bottom:empty { display: none; }
+.pg-bottom > :only-child { grid-column: 1 / -1; }
+.pg-bottom .pg-sec, .pg-bottom .pg-stats { margin: 0; max-width: none; padding: 16px 18px; border-radius: 16px; }
+.pg-bottom .pg-h2 { font-size: 18px; margin-bottom: 8px; }
+.pg-bottom .pg-h2::before { height: 16px; }
+.pg-bottom .pg-stats-note { margin: 4px 0 10px; font-size: 12px; }
+.pg-bottom .pg-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.pg-bottom .pg-stat { padding: 8px 10px; border-radius: 10px; }
+.pg-bottom .pg-stat b { font-size: 20px; }
+.pg-bottom .pg-stat span { font-size: 12px; line-height: 1.25; }
+.pg-bottom .pg-stat small { font-size: 11px; }
+.pg-bottom .pg-stats-day { padding: 4px 9px; font-size: 12px; }
+.pg-bottom .pg-stats-bars { height: 44px; }
+.pg-bottom .pg-stats-h { margin: 10px 0 6px; font-size: 13px; }
+.pg-bottom .pg-stats-list li { font-size: 13px; }
+.pg-bottom .pg-bk-day { padding: 5px 2px; }
+.pg-bottom .pg-bk-dn { font-size: 15px; }
+.pg-bottom .pg-bk-days { gap: 4px; }
+@media (max-width: 1100px) { .pg-bottom { margin-left: 16px; margin-right: 16px; } }
+@media (max-width: 900px) { .pg-bottom { grid-template-columns: minmax(0, 1fr); } }
+.pg-bottom { max-width: 1080px; }
+.pg-bottom .pg-bk-grid { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 4px; }
+.pg-bottom .pg-bk-time { padding: 5px 4px; font-size: 13px; border-radius: 7px; white-space: nowrap; }
+.pg-bottom .pg-bk-h { margin: 8px 0 6px; font-size: 13px; }
