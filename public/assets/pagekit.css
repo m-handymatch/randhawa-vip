@@ -848,6 +848,3 @@ body.has-owner-bar { padding-top: 0; }
   .pg-personal .pg-hero-text.pg-split { flex-wrap: wrap; }
   .pg-split .pg-hr { align-items: flex-start; }
 }
-
-/* Announcement section: a highlighted box. */
-.pg-announce { background: #FFF7E6; border-left: 5px solid #E8A317; }

@@ -11,7 +11,7 @@
 
   var site = null;        // saved row
   var draft = null;       // { title, phone, brokerage, license_no, service_area, market_zips, page_type, design }
-  var dirty = false, open = false, frameReady = false, tab = 'template', expanded = null, photos = [];
+  var dirty = false, open = false, frameReady = false, tab = 'sections', expanded = null, photos = [];
 
   var FIELDS = 'slug, title, about, city, state, zip, is_hidden, theme, is_agent, page_type, design, brokerage, license_no, phone, service_area, headshot, market_zips, public_profile, created_at, avatar';
   function hint(text, kind) { var h = $('pb-status'); h.textContent = text || ''; h.className = 'pb-status' + (kind ? ' ' + kind : ''); }
@@ -415,14 +415,13 @@
   });
 
   function showTab(name) {
-    if (name === 'sections' || name === 'details') { if (name === 'details') expanded = '__header'; name = 'template'; }
     tab = name;
     setTimeout(markTabBtns, 0);
     [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) {
       var on = b.dataset.tab === name; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
     });
     var pane = $('pb-pane'); pane.innerHTML = '';
-    ({ template: paneTemplate, style: paneStyle, customers: paneCustomers })[name](pane);
+    ({ template: paneTemplate, sections: paneSections, style: paneStyle, details: paneDetails, customers: paneCustomers })[name](pane);
   }
   [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
 
@@ -457,10 +456,6 @@
 
   // ----- Template tab -----
   function paneTemplate(pane) {
-    paneSections(pane);
-    paneTypes(pane);
-  }
-  function paneTypes(pane) {
     pane.appendChild(head('Page type', 'Each type starts with its own sections. Switching keeps your name, photos and details.'));
     var list = el('div', 'pb-types');
     Object.keys(K.TYPES).forEach(function (k) {
@@ -614,11 +609,9 @@
 
   // ----- Sections tab -----
   function paneSections(pane) {
-    pane.appendChild(head('Sections', 'Add sections, turn them on or off, move them up or down, click one to edit it, and click it again to close it.'));
-    var secs = draft.design.sections;
-    pane.appendChild(addSectionPicker(secs));
+    pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
     var ul = el('ul', 'pb-secs');
-    ul.appendChild(headerRow());
+    var secs = draft.design.sections;
     secs.forEach(function (s, i) {
       var def = K.SECTIONS[s.type];
       if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;   // calendars: computers only
@@ -644,12 +637,9 @@
     });
     pane.appendChild(ul);
 
-  }
-
-  // "Add a section" menu, at the top of the Sections list.
-  function addSectionPicker(secs) {
-    var add = el('div', 'pb-add pb-add-top');
-    var sel = el('select', 'pb-input'); sel.appendChild(new Option('➕ Add a section…', ''));
+    // Add a section
+    var add = el('div', 'pb-add');
+    var sel = el('select', 'pb-input'); sel.appendChild(new Option('Add a section…', ''));
     Object.keys(K.SECTIONS).forEach(function (k) {
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
@@ -663,24 +653,11 @@
       var s = { id: id, type: k, on: true, title: K.SECTIONS[k].name };
       if (k === 'hours') s.rows = K.DAYS.map(function (d) { return { day: d, hours: '' }; });
       if (k === 'booking') { s.title = 'Book a time'; s.intro = 'Pick a day and time that works for you.'; s.slot = '30'; s.rows = K.DAYS.map(function (d, i) { return { day: d, hours: i < 5 ? '9 am – 5 pm' : '' }; }); }
-      if (['services', 'reviews', 'faq', 'links', 'specials', 'team', 'social'].indexOf(k) >= 0) s.items = [];
+      if (['services', 'reviews', 'faq', 'links'].indexOf(k) >= 0) s.items = [];
       secs.push(s); expanded = id; changed(id); showTab('sections');
     });
     add.appendChild(sel);
-    return add;
-  }
-
-  // Header details (name, phone and, for agents, brokerage), first in the Sections list.
-  function headerRow() {
-    var li = el('li', 'pb-sec pb-sec-header' + (expanded === '__header' ? ' is-open' : ''));
-    var row = el('div', 'pb-sec-row');
-    var name = el('button', 'pb-sec-name'); name.type = 'button';
-    name.append(el('span', 'pb-sec-ico', '🪪'), el('span', 'pb-sec-title', 'Header'), el('span', 'pb-sec-kind', 'Name on your page, phone' + (draft.page_type === 'agent' ? ', brokerage' : '')));
-    name.setAttribute('aria-expanded', String(expanded === '__header'));
-    name.addEventListener('click', function () { expanded = expanded === '__header' ? null : '__header'; showTab('template'); });
-    row.appendChild(name); li.appendChild(row);
-    if (expanded === '__header') { var ed = el('div', 'pb-sec-edit'); detailFields(ed); li.appendChild(ed); }
-    return li;
+    pane.appendChild(add);
   }
 
   // Drag a section by its ⠿ handle to a new place in the list.
@@ -1178,7 +1155,19 @@
   }
 
   // ----- Details tab -----
-  function detailFields(pane) {
+  function paneDetails(pane) {
+    pane.appendChild(head('Details', 'Shown in the header and used by some sections.'));
+    // Profile photo from this device.
+    var hs = el('div', 'pb-headshot-row');
+    hs.appendChild(deviceButton(site && site.headshot ? '📷 Change profile photo' : '📷 Add a profile photo from this device', false, function (files) {
+      if (isNew) return hint('Publish your page first, then add a photo.', 'bad');
+      if (!window.RVPhotos) return;
+      hint('Adding your photo…');
+      window.RVPhotos.headshot(files[0]).then(function (path) {
+        site.headshot = path; hint('Profile photo added.', 'ok'); push({ now: true }); showTab('details');
+      }, function (err) { hint(errText(err, 'Couldn’t add your photo.'), 'bad'); });
+    }));
+    pane.appendChild(hs);
     pane.appendChild(field('Name on your page', textInput(draft.title, function (v) { draft.title = v; changed(); }, { max: 60 })));
     pane.appendChild(field('Phone (optional)', textInput(draft.phone, function (v) { draft.phone = v; changed(); }, { type: 'tel', max: 30, placeholder: '(510) 555-0123' }),
       'Adds a Call button to your header.'));
@@ -1190,6 +1179,10 @@
         draft.market_zips = v.split(/[\s,]+/).filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3).join(','); changed('market');
       }, { max: 30, placeholder: '94538, 94536' })));
     }
+    pane.appendChild(el('p', 'pb-help', 'Your headshot, photos' + (draft.page_type === 'agent' ? ', homes sold' : '') + ' and contact-form messages are in “Photos & messages” at the top.'));
+    var url = el('p', 'pb-help'); url.append('Your address: ');
+    var a = el('a', null, site.slug + '.' + BASE); a.href = siteUrl(site.slug); a.target = '_blank'; a.rel = 'noopener';
+    url.appendChild(a); pane.appendChild(url);
   }
 
   // ---------- Photos (for the cover picker and the preview) ----------
