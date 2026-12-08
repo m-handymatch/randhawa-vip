@@ -59,6 +59,11 @@
     articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: 'Recent articles on a topic, from around the web, updated automatically.' },
     booking: { name: 'Book a time', icon: '📅', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the calendar'], ['rows', 'hours', 'Days and hours you take bookings'], ['slot', 'text', 'Minutes per booking (e.g. 30)']], note: 'Your public calendar: visitors pick an open day and time and send you a request. It arrives as a chat.' },
     mycal: { name: 'My calendar', icon: '🗓️', ownerOnly: true, fields: [['title', 'text', 'Heading']], note: 'Your private calendar. Only you see it, here in My page. Neighbors never do.' },
+    specials: { name: 'Specials & offers', icon: '🏷️', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Offers', [['name', 'Offer'], ['detail', 'Details'], ['price', 'Price or ends (optional)']]]] },
+    team: { name: 'Team', icon: '👥', fields: [['title', 'text', 'Heading'], ['items', 'list', 'People', [['name', 'Name'], ['detail', 'Role or what they do']]]] },
+    announce: { name: 'Announcement', icon: '📣', many: true, fields: [['title', 'text', 'Heading'], ['text', 'long', 'Announcement']], note: 'Shown as a highlighted box: news, a holiday closure, a new service.' },
+    quote: { name: 'Quote', icon: '💬', many: true, fields: [['title', 'text', 'Heading'], ['text', 'long', 'Quote'], ['author', 'text', 'Who said it (optional)']] },
+    social: { name: 'Social media', icon: '📱', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Profiles', [['label', 'Name (e.g. Instagram)'], ['url', 'Web address (https://...)']]]] },
     town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
   };
   // Topics for the Articles section (the server keeps a matching list).
@@ -561,10 +566,25 @@
         if (!t) return placeholder(w, 'Write a few words in the editor.', opts);
         w.appendChild(paras(t));
         return w;
+      case 'announce':
+        w = box(s, 'pg-announce');
+        if (!s.text) return placeholder(w, 'Write your announcement in the editor.', opts);
+        w.appendChild(paras(s.text));
+        return w;
+      case 'quote':
+        w = box(s);
+        if (!s.text) return placeholder(w, 'Add a quote in the editor.', opts);
+        list = el('ul', 'pg-reviews'); var qli = el('li', 'pg-review');
+        qli.appendChild(el('blockquote', null, '“' + String(s.text).replace(/^["“]|["”]$/g, '') + '”'));
+        if (s.author) qli.appendChild(el('p', 'pg-review-by', '— ' + s.author));
+        list.appendChild(qli); w.appendChild(list);
+        return w;
+      case 'specials':
+      case 'team':
       case 'services':
         w = box(s);
         var items = (s.items || []).filter(function (x) { return x && (x.name || x.detail); });
-        if (!items.length) return placeholder(w, 'Add services in the editor.', opts);
+        if (!items.length) return placeholder(w, s.type === 'team' ? 'Add people in the editor.' : s.type === 'specials' ? 'Add offers in the editor.' : 'Add services in the editor.', opts);
         list = el('ul', 'pg-cards');
         items.forEach(function (x) {
           var li = el('li', 'pg-card');
@@ -680,10 +700,11 @@
           w.appendChild(det);
         });
         return w;
+      case 'social':
       case 'links':
         w = box(s);
         var ln = (s.items || []).map(function (x) { return x && { label: x.label || x.url, url: safeUrl(x.url) }; }).filter(function (x) { return x && x.url; });
-        if (!ln.length) return placeholder(w, 'Add links in the editor.', opts);
+        if (!ln.length) return placeholder(w, s.type === 'social' ? 'Add your social media profiles in the editor.' : 'Add links in the editor.', opts);
         list = el('ul', 'pg-links');
         ln.forEach(function (x) {
           var li = el('li'), a = el('a', 'pg-btn pg-btn-ghost', x.label); a.href = x.url; a.target = '_blank'; a.rel = 'noopener nofollow';
