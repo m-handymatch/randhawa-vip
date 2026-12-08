@@ -1090,8 +1090,15 @@
       var next = el('button', 'pg-cal-nav', '›'); next.type = 'button'; next.setAttribute('aria-label', 'Next day');
       function go(n) { var x = new Date(calDay + 'T12:00:00'); x.setDate(x.getDate() + n); calDay = ymd(x); calMonth = new Date(x.getFullYear(), x.getMonth(), 1); paint(); }
       prev.addEventListener('click', function () { go(-1); }); next.addEventListener('click', function () { go(1); });
-      var ttl = el('h3', 'pg-cal-title', dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
-      head.append(back, prev, ttl, next);
+      var ttl = el('h3', 'pg-cal-title pg-cal-title-btn', dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+      ttl.title = 'Close this day'; ttl.setAttribute('role', 'button'); ttl.tabIndex = 0;
+      function closeDay() { calView = 'month'; paint(); }
+      ttl.addEventListener('click', closeDay);
+      ttl.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeDay(); } });
+      var shut = el('button', 'pg-cal-nav pg-cal-close', '×'); shut.type = 'button'; shut.setAttribute('aria-label', 'Close this day'); shut.title = 'Close';
+      shut.addEventListener('click', closeDay);
+      box.addEventListener('keydown', function (e) { if (e.key === 'Escape' && calView === 'day' && !box.querySelector('.pg-slot-form')) closeDay(); });
+      head.append(back, prev, ttl, next, shut);
       box.appendChild(head);
       var byH = {}, other = [];
       list.forEach(function (x) { var h = hourOf(x.at_time); if (h == null) other.push(x); else (byH[h] = byH[h] || []).push(x); });
