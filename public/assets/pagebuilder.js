@@ -315,7 +315,7 @@
   $('pb-tpl').addEventListener('click', function () { toggleTab('template'); });
   $('pb-cust').addEventListener('click', function () { toggleTab('customers'); });
   function push(extra) {
-    showTemplate();
+    showTemplate(); rail();
     if (!frameReady || !draft) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(function () {
@@ -550,6 +550,32 @@
     var secs = draft.design.sections;
     return K.template('pro', draftSite(), id).sections.filter(function (t) {
       return !secs.some(function (s) { return s.id === t.id || (!K.SECTIONS[t.type].many && s.type === t.type); });
+    });
+  }
+
+  // ----- Section strip (computers, while looking at the page) -----
+  // A narrow strip down the left edge of the page: each section's name with up/down arrows.
+  // Clicking a name opens the editor on that section.
+  function rail() {
+    var box = $('pb-rail');
+    if (!box) { box = el('nav', 'pb-rail'); box.id = 'pb-rail'; box.setAttribute('aria-label', 'Sections'); $('pb-stage').appendChild(box); }
+    box.innerHTML = '';
+    if (editing || !draft || !K.wide()) { box.hidden = true; return; }
+    box.hidden = false;
+    var secs = draft.design.sections, shown = [];
+    secs.forEach(function (s, i) { if (!(K.COMPUTER_ONLY[s.type] && !K.wide())) shown.push(i); });
+    shown.forEach(function (i, n) {
+      var s = secs[i], def = K.SECTIONS[s.type];
+      var row = el('div', 'pb-rail-row' + (s.on ? '' : ' is-off'));
+      var name = el('button', 'pb-rail-name', s.title || def.name); name.type = 'button';
+      name.title = (s.title || def.name) + (s.on ? '' : ' (hidden)') + ': click to edit';
+      name.addEventListener('click', function () { expanded = s.id; setEditing(true); showTab('sections'); push({ scrollTo: s.id, now: true }); });
+      var up = el('button', 'pb-rail-arrow', '↑'); up.type = 'button'; up.disabled = n === 0; up.setAttribute('aria-label', 'Move ' + (s.title || def.name) + ' up');
+      var down = el('button', 'pb-rail-arrow', '↓'); down.type = 'button'; down.disabled = n === shown.length - 1; down.setAttribute('aria-label', 'Move ' + (s.title || def.name) + ' down');
+      up.addEventListener('click', function () { var j = shown[n - 1]; secs.splice(j, 0, secs.splice(i, 1)[0]); changed(s.id); });
+      down.addEventListener('click', function () { var j = shown[n + 1]; secs.splice(j, 0, secs.splice(i, 1)[0]); changed(s.id); });
+      row.append(name, up, down);
+      box.appendChild(row);
     });
   }
 
