@@ -201,7 +201,7 @@
       b.addEventListener('click', function () { inp.click(); });
       inp.addEventListener('change', function () {
         var files = [].slice.call(inp.files || []); inp.value = '';
-        if (files.length) { b.textContent = 'Uploading…'; window.parent.postMessage({ type: 'pb-media-files', id: s.id, files: files }, location.origin); }
+        if (files.length) { b.textContent = 'Uploading…'; sec.classList.add('pg-uploading'); window.parent.postMessage({ type: 'pb-media-files', id: s.id, files: files }, location.origin); }
       });
       sec.append(inp, b);
       if (window.matchMedia('(min-width: 641px)').matches) blankSlots(sec, function () { inp.click(); });
@@ -217,7 +217,7 @@
     }
     var items = grid.querySelectorAll('.pg-photo, .pg-media-item').length;
     var cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
-    var total = Math.max(cols * 2, Math.ceil((items + 1) / cols) * cols);
+    var total = Math.ceil((items + 1) / cols) * cols;   // just fill out the last row (at least one + square)
     for (var i = items; i < total; i++) {
       var slot = el(grid.tagName === 'UL' ? 'li' : 'div', 'pg-slot');
       var btn = el('button', 'pg-slot-btn'); btn.type = 'button';

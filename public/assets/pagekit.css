@@ -910,3 +910,14 @@ body.has-owner-bar { padding-top: 0; }
 .pg-sample .pg-card { background: linear-gradient(135deg, #ECFDF5, #EFF6FF); border-color: #C7E9DA; }
 .pg-sample .pg-review { background: linear-gradient(135deg, #FFF7ED, #FEF3C7); border-radius: 14px; }
 .pg-sample .pg-faq { background: #F0F9FF; border-radius: 10px; }
+
+/* Computers: smaller Photos & videos squares; only the last row gets + squares; the old button shows only while uploading. */
+@media (min-width: 641px) {
+  .pg-sec-media .pg-combo-grid, .pg-sec-media .pg-media, .pg-sec-gallery .pg-photos, .pg-sec-combo .pg-photos, .pg-slots-grid {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .pg-combo-grid .pg-photo, .pg-sec-gallery .pg-photo, .pg-sec-combo .pg-photo, .pg-media-frame, .pg-slot-btn { border-radius: 10px; }
+  .pg-slot-plus { font-size: 22px; }
+  .pg-slot-txt { font-size: 10.5px; padding: 0 4px; line-height: 1.2; }
+  .pg-sec:has(.pg-slot) .pg-media-add { display: none; }
+  .pg-sec.pg-uploading .pg-media-add { display: inline-flex; }
+}
