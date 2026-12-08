@@ -308,3 +308,8 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-resizing iframe { pointer-events: none; }
 .pb.pb-viewing .pb-resize { display: none; }
 @media (max-width: 900px) { .pb-resize { display: none; } }
+
+/* The section strip is its own column on the left of the page (not on top of it). */
+.pb.pb-viewing .pb-stage { flex-direction: row; }
+.pb.pb-viewing .pb-frame-wrap { flex: 1; min-width: 0; }
+.pb-rail { position: static; order: -1; flex: none; width: 150px; height: auto; left: auto; top: auto; bottom: auto; border-radius: 0; box-shadow: none; background: #fff; border-right: 1px solid #E2E8F0; padding: 10px 8px; }
