@@ -594,6 +594,7 @@
     box.innerHTML = '';
     if (editing || !draft || !K.wide()) { box.hidden = true; return; }
     box.hidden = false;
+    var list = el('div', 'pb-rail-list'); box.appendChild(list);
     draft.design.sections.forEach(function (s) {
       if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;
       var def = K.SECTIONS[s.type], label = s.title || def.name;
@@ -604,8 +605,20 @@
       var name = el('button', 'pb-rail-name', label); name.type = 'button'; name.title = label + ': click to edit';
       name.addEventListener('click', function () { expanded = s.id; setEditing(true); showTab('sections'); push({ scrollTo: s.id, now: true }); });
       row.append(sw, name);
-      box.appendChild(row);
+      list.appendChild(row);
     });
+    // "Add a section" at the bottom: opens the editor with the Add a section menu ready.
+    var add = el('button', 'pb-rail-add', '➕ Add a section'); add.type = 'button';
+    add.addEventListener('click', function () {
+      expanded = null; setEditing(true); showTab('sections');
+      setTimeout(function () {
+        var sel = document.querySelector('#pb-pane .pb-add select'); if (!sel) return;
+        var pane = $('pb-pane'); pane.scrollTop = pane.scrollHeight;
+        sel.focus(); try { if (sel.showPicker) sel.showPicker(); } catch (e) { /* the menu is focused; a click opens it */ }
+        sel.classList.add('is-flash'); setTimeout(function () { sel.classList.remove('is-flash'); }, 1600);
+      }, 80);
+    });
+    box.appendChild(add);
   }
 
   // ----- Sections tab -----
