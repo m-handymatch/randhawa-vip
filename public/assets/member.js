@@ -37,6 +37,7 @@
     if (!site) return;
     K.render($('pg-root'), site, design, {
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH, owner: EDIT,
+      onSample: EDIT ? function (id) { window.parent.postMessage({ type: 'pb-sample', id: id }, location.origin); } : null,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
       extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles, booking: drawBooking, mycal: drawMyCal }
     });

@@ -271,6 +271,7 @@
     if (e.data.type === 'pb-media-remove' && draft) mediaRemove(e.data.id, String(e.data.path || ''));
     if (e.data.type === 'pb-phone' && draft) savePhoneShown(!!e.data.show);
     if (e.data.type === 'pb-bio' && draft) saveBio(String(e.data.text || '').slice(0, 280));
+    if (e.data.type === 'pb-sample' && draft) useSample(String(e.data.id || ''));
     if (e.data.type === 'pb-pic' && draft) openPicture();
     if (e.data.type === 'pb-pic-file' && draft && e.data.file) pictureFromDevice(e.data.file);
     if (e.data.type === 'pb-files' && draft) addPhotosFromDevice(e.data.files);
@@ -613,6 +614,15 @@
     var add = el('div', 'pb-rail-addwrap');
     add.appendChild(sectionPicker(function (id) { expanded = id; setEditing(true); showTab('sections'); push({ scrollTo: id, now: true }); }));
     box.appendChild(add);
+  }
+
+  // "Use this example" on the page: fill an empty section with its starting content.
+  function useSample(id) {
+    var s = draft.design.sections.filter(function (x) { return x.id === id; })[0]; if (!s || s.type === 'reviews') return;
+    var trade = draft.page_type === 'pro' && K.tradeOf ? K.tradeOf(draft.design, draftSite()) : null;
+    var ex = K.starter(s.type, draftSite(), draft.page_type, trade && trade.id);
+    Object.keys(ex).forEach(function (k) { if (k !== 'type' && k !== 'id') s[k] = ex[k]; });
+    changed(id); if (editing) showTab('sections');
   }
 
   // ----- Sections tab -----

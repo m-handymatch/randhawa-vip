@@ -671,7 +671,45 @@
   // Empty sections: My page (preview or owner's view) shows what to add; the public page leaves them out.
   function placeholder(w, text, opts) { var show = opts.preview || opts.owner; if (show) w.appendChild(el('p', 'pg-placeholder', text)); return show ? w : null; }
 
+  // My page only: an empty section shows a colorful example of what it could look like, marked
+  // "Example", with "Use this example" to fill it in. Neighbors never see examples.
+  var SAMPLE_REVIEWS = [{ quote: 'Friendly, on time and did a great job. I’d happily recommend them to any neighbor.', name: 'A happy neighbor' },
+    { quote: 'Quick to reply and easy to work with. Thank you!', name: 'Local customer' }];
+  function emptySec(s, site) {
+    var none = function (a, f) { return !(a || []).some(f); };
+    switch (s.type) {
+      case 'text': return !s.text;
+      case 'services': case 'specials': case 'team': return none(s.items, function (x) { return x && (x.name || x.detail); });
+      case 'faq': return none(s.items, function (x) { return x && x.q && x.a; });
+      case 'links': return none(s.items, function (x) { return x && x.url; });
+      case 'reviews': return none(s.items, function (x) { return x && x.quote; });
+      case 'hours': return none(s.rows, function (r) { return r && r.hours; });
+      case 'location': return !s.address;
+      case 'area': return !s.text && !site.service_area;
+    }
+    return false;
+  }
+  function sampleSection(s, site, d, opts, type) {
+    var ex = fillSection({ type: s.type, id: s.id }, Object.assign({ city: 'your town', state: '' }, site), type, d.trade);
+    if (s.type === 'reviews') ex.items = SAMPLE_REVIEWS;
+    if (s.type === 'location' && !ex.address) ex.address = 'Your street address';
+    if (s.type === 'links' && !(ex.items || []).length) ex.items = [{ label: 'My website', url: 'https://' + BASE }, { label: 'Find me on social media', url: 'https://' + BASE }];
+    ex = Object.assign({}, s, ex, { title: s.title, _sample: true });
+    var node = section(ex, site, d, opts, type);
+    if (!node) return null;
+    node.classList.add('pg-sample');
+    var bar = el('div', 'pg-sample-bar');
+    bar.appendChild(el('span', 'pg-sample-tag', '✨ Example · only you see this'));
+    if (s.type !== 'reviews' && opts.onSample) {
+      var use = el('button', 'pg-sample-use', 'Use this example'); use.type = 'button';
+      use.addEventListener('click', function () { opts.onSample(s.id); });
+      bar.appendChild(use);
+    } else if (s.type === 'reviews') bar.appendChild(el('span', 'pg-sample-note', 'Add reviews from real customers in the editor.'));
+    node.insertBefore(bar, node.children[1] || null);
+    return node;
+  }
   function section(s, site, d, opts, type) {
+    if (!s._sample && (opts.preview || opts.owner) && emptySec(s, site)) { var smp = sampleSection(s, site, d, opts, type); if (smp) return smp; }
     var w, list;
     switch (s.type) {
       case 'about':
@@ -846,5 +884,5 @@
   }
 
   root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
-    template: template, starter: starter, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+    template: template, starter: starter, emptySec: emptySec, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);

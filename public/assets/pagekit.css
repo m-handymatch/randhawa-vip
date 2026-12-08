@@ -898,3 +898,15 @@ body.has-owner-bar { padding-top: 0; }
   .pg-sec-media.pg-media-empty .pg-placeholder { display: none; }
   .pg-media-add { font-size: 13px; padding: 6px 14px; }
 }
+
+/* My page: examples in empty sections (colorful, clearly marked; never on the public page). */
+.pg-sample { position: relative; background: linear-gradient(135deg, #FFFFFF 0%, #F5F3FF 100%); outline: 2px dashed #C4B5FD; outline-offset: -2px; }
+.pg-sample > :not(.pg-h2):not(.pg-sample-bar) { opacity: .92; }
+.pg-sample-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: -2px 0 12px; }
+.pg-sample-tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: #EDE9FE; color: #5B21B6; font-size: 12px; font-weight: 800; letter-spacing: .01em; }
+.pg-sample-note { font-size: 12.5px; color: #6B7280; }
+.pg-sample-use { padding: 6px 14px; border: 0; border-radius: 999px; background: #7C3AED; color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(124, 58, 237, .3); }
+.pg-sample-use:hover { background: #6D28D9; }
+.pg-sample .pg-card { background: linear-gradient(135deg, #ECFDF5, #EFF6FF); border-color: #C7E9DA; }
+.pg-sample .pg-review { background: linear-gradient(135deg, #FFF7ED, #FEF3C7); border-radius: 14px; }
+.pg-sample .pg-faq { background: #F0F9FF; border-radius: 10px; }
