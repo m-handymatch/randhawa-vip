@@ -330,3 +330,8 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-rail-list { justify-content: flex-start; overflow-y: auto; overflow-x: hidden; gap: 0; scrollbar-width: thin; }
 .pb-rail-list .pb-rail-row { flex: none; padding: 7px 0; border-bottom: 1px solid #F1F5F9; }
 .pb-rail-list .pb-rail-row:last-child { border-bottom: 0; }
+
+/* Section column: purple ribbon at the top; "Add a section…" right under the last section (not pinned to the bottom). */
+.pb-rail-ribbon { flex: none; margin: -10px -8px 4px; padding: 10px 10px; background: linear-gradient(100deg, #6D28D9, #7C3AED); color: #fff; font-size: 12.5px; font-weight: 800; line-height: 1.35; text-align: center; }
+.pb-rail-list { flex: 0 1 auto; }
+.pb-rail-addwrap { margin-top: 6px; }
