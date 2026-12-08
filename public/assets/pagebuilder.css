@@ -335,3 +335,13 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-rail-ribbon { flex: none; margin: -10px -8px 4px; padding: 10px 10px; background: linear-gradient(100deg, #6D28D9, #7C3AED); color: #fff; font-size: 12.5px; font-weight: 800; line-height: 1.35; text-align: center; }
 .pb-rail-list { flex: 0 1 auto; }
 .pb-rail-addwrap { margin-top: 6px; }
+
+/* "Add a section…" menu: opens above the button when there isn't room below. */
+.pb-pick-btn { text-align: left; cursor: pointer; padding-right: 34px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23334155' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-pick-btn[aria-expanded="true"] { border-color: #7C3AED; outline: 3px solid #DDD6FE; }
+.pb-rail-addwrap .pb-pick-btn { font-size: 13px; padding: 9px 26px 9px 8px; background-position: right 8px center; }
+.pb-pick-menu { position: fixed; z-index: 2000; overflow-y: auto; padding: 6px; border: 1px solid #CBD5E1; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, .25); }
+.pb-pick-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: #0F172A; text-align: left; cursor: pointer; }
+.pb-pick-opt:hover, .pb-pick-opt:focus-visible { background: #EDE9FE; color: #4C1D95; outline: none; }
+.pb-pick-ico { width: 22px; text-align: center; font-size: 17px; }
+.pb-pick-none { margin: 6px 8px; font-size: 14px; color: #64748B; }

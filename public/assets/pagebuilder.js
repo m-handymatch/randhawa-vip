@@ -654,26 +654,68 @@
   }
   // The "Add a section…" menu (Sections tab and the column beside the page). Picking one adds it.
   function sectionPicker(after) {
-    var secs = draft.design.sections;
-    var sel = el('select', 'pb-input'); sel.appendChild(new Option('Add a section…', ''));
-    sel.setAttribute('aria-label', 'Add a section');
+    // A button that looks like a menu. Its list opens above it when there isn't room below,
+    // so every choice can be picked even at the bottom of the screen.
+    var secs = draft.design.sections, kinds = [];
     Object.keys(K.SECTIONS).forEach(function (k) {
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
       if (K.COMPUTER_ONLY[k] && !K.wide()) return;
       if (!def.many && secs.some(function (s) { return s.type === k; })) return;
-      sel.appendChild(new Option(def.icon + ' ' + def.name, k));
+      kinds.push(k);
     });
-    sel.addEventListener('change', function () {
-      var k = sel.value; if (!k) return;
+    var wrap = el('div', 'pb-pick');
+    var btn = el('button', 'pb-input pb-pick-btn', 'Add a section…'); btn.type = 'button';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+    wrap.appendChild(btn);
+    var menu = null;
+    function closeMenu() {
+      if (!menu) return; menu.remove(); menu = null; btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', keys, true);
+      window.removeEventListener('resize', closeMenu); $('pb-pane').removeEventListener('scroll', closeMenu);
+    }
+    function outside(e) { if (menu && !menu.contains(e.target) && e.target !== btn) closeMenu(); }
+    function keys(e) {
+      if (!menu) return;
+      var items = [].slice.call(menu.querySelectorAll('button')), at = items.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(); btn.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); (items[at + 1] || items[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (items[at - 1] || items[items.length - 1]).focus(); }
+      else if (e.key === 'Tab') closeMenu();
+    }
+    function pick(k) {
+      closeMenu();
       var id = k, n = 2; while (secs.some(function (s) { return s.id === id; })) id = k + '-' + n++;
       var s = { id: id, type: k, on: true, title: K.SECTIONS[k].name };
       if (k === 'hours') s.rows = K.DAYS.map(function (d) { return { day: d, hours: '' }; });
       if (k === 'booking') { s.title = 'Book a time'; s.intro = 'Pick a day and time that works for you.'; s.slot = '30'; s.rows = K.DAYS.map(function (d, i) { return { day: d, hours: i < 5 ? '9 am – 5 pm' : '' }; }); }
       if (['services', 'reviews', 'faq', 'links'].indexOf(k) >= 0) s.items = [];
       secs.push(s); changed(id); after(id);
+    }
+    btn.addEventListener('click', function () {
+      if (menu) { closeMenu(); return; }
+      menu = el('div', 'pb-pick-menu'); menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Add a section');
+      if (!kinds.length) menu.appendChild(el('p', 'pb-pick-none', 'Every section is already on your page.'));
+      kinds.forEach(function (k) {
+        var def = K.SECTIONS[k], o = el('button', 'pb-pick-opt'); o.type = 'button'; o.setAttribute('role', 'option');
+        o.append(el('span', 'pb-pick-ico', def.icon), el('span', null, def.name));
+        o.addEventListener('click', function () { pick(k); });
+        menu.appendChild(o);
+      });
+      $('pb').appendChild(menu);
+      var r = btn.getBoundingClientRect(), vh = window.innerHeight, gap = 6;
+      var below = vh - r.bottom - gap - 8, above = r.top - gap - 8;
+      var up = below < Math.min(menu.scrollHeight, 320) && above > below;
+      var room = Math.max(140, up ? above : below);
+      menu.style.left = r.left + 'px'; menu.style.width = Math.max(r.width, 220) + 'px';
+      menu.style.maxHeight = Math.min(room, 420) + 'px';
+      if (up) menu.style.bottom = (vh - r.top + gap) + 'px'; else menu.style.top = (r.bottom + gap) + 'px';
+      btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', keys, true);
+      window.addEventListener('resize', closeMenu); $('pb-pane').addEventListener('scroll', closeMenu);
+      var first = menu.querySelector('button'); if (first) first.focus({ preventScroll: true });
     });
-    return sel;
+    return wrap;
   }
 
   // Header (name on the page, phone and, for agents, brokerage and license), first in the Sections list.
