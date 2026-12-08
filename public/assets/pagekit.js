@@ -237,7 +237,85 @@
     d.v = Math.max(d.v || 0, 5);
     return d;
   }
-  function template(type, site, trade) { return addCalendars(baseTemplate(type, site, trade)); }
+  function template(type, site, trade) {
+    var d = addCalendars(baseTemplate(type, site, trade));
+    d.sections.forEach(function (x) { fillSection(x, site || {}, type, d.trade || trade); });
+    return d;
+  }
+
+  // ----- Starting content, so every section a template brings (or a member adds) shows something
+  // useful from the start. Members change all of it. Reviews stay empty: only real ones belong there.
+  var FAQ_ANSWERS = {
+    'How soon can you come out?': 'Usually within a few days. Send a message with the details and I’ll confirm a time.',
+    'Do you charge by the hour or by the job?': 'It depends on the job. I’ll give you a clear price before I start.',
+    'Do you bring your own tools and materials?': 'Yes, I bring my own tools. Materials can be included in the quote or you can supply your own.',
+    'Do I need an appointment?': 'Appointments are best, so your car is looked at right away. Send a message to book a time.',
+    'Do you give an estimate before starting work?': 'Yes. You’ll get an estimate first, and no work starts until you agree to it.',
+    'Do you offer a warranty on repairs?': 'Ask me about the warranty on your repair when you get your estimate.',
+    'Do you work on all door brands?': 'I work on most common brands. Tell me the make of your door or opener and I’ll confirm.',
+    'Are you licensed and insured?': 'Ask me for my license and insurance details when you request a quote.',
+    'Do you pull permits when they’re needed?': 'Permit needs depend on the job. I’ll tell you up front if one is needed.',
+    'Do you bring your own supplies?': 'Yes, I bring my own supplies. Tell me if you’d like me to use yours.',
+    'How long does a cleaning take?': 'It depends on the size of your home. A regular clean usually takes two to four hours.',
+    'Do I need to be home?': 'No. Many clients leave a key or a code. We’ll agree on what works for you.',
+    'How often do you visit?': 'Weekly, every two weeks or monthly. Whatever your garden needs.',
+    'Do you take away green waste?': 'Yes, green waste can be taken away. Ask when you request a quote.',
+    'Do you bring your own tools?': 'Yes, I bring my own tools and equipment.'
+  };
+  var TEXT_STARTERS = {
+    skills: 'Carpentry, drywall, tiling, painting touch-ups and furniture assembly.',
+    vehicles: 'Most makes and models of cars, SUVs and light trucks.',
+    doors: 'Roll-up, sectional and swing garage doors, openers and motorized shutters.',
+    emergency: 'Urgent problem? Send a message or call, and I’ll tell you how soon I can get there.',
+    lighting: 'Indoor and outdoor lighting, fixtures, switches, outlets and wiring.',
+    regular: 'Weekly, every-two-weeks or monthly visits. A regular clean covers kitchens, bathrooms, floors and dusting. A deep clean adds the details.',
+    special: 'Move-in and move-out cleans, windows, carpets, and fridge and oven cleaning.',
+    lawn: 'Mowing, edging, weeding and plant care on a weekly or every-two-weeks schedule.',
+    landscaping: 'New planting beds, mulching, pruning and seasonal garden makeovers.'
+  };
+  function townLink(site) {
+    if (!site.city || !site.state) return null;
+    return { label: 'What’s happening in ' + site.city, url: 'https://' + BASE + '/town/' + String(site.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(site.state).toLowerCase() };
+  }
+  function place(site) { return site.city ? site.city + (site.state ? ', ' + site.state : '') : ''; }
+  function fillSection(s, site, type, trade) {
+    var t = type === 'pro' && trade && TRADES[trade] ? TRADES[trade] : null;
+    var isEmpty = function (a) { return !a || !a.length || a.every(function (x) { return !x || !Object.keys(x).some(function (k) { return x[k]; }); }); };
+    switch (s.type) {
+      case 'services':
+        if (!isEmpty(s.items)) break;
+        if (t) s.items = t.suggest.slice(0, 5).map(function (n) { return { name: n, detail: '', price: '' }; });
+        else if (type === 'agent') s.items = [{ name: 'Buying a home', detail: 'From the first showing to the closing table.', price: '' }, { name: 'Selling your home', detail: 'Pricing, marketing and negotiating for you.', price: '' }, { name: 'Free home value estimate', detail: 'Find out what your home could sell for today.', price: 'Free' }];
+        else if (type === 'business') s.items = [{ name: 'Our most popular choice', detail: 'Ask us what neighbors love most.', price: '' }, { name: 'Daily specials', detail: 'Ask what’s new today.', price: '' }, { name: 'Gift cards', detail: 'Available in any amount.', price: '' }];
+        else s.items = [{ name: 'Free first chat', detail: 'Tell me what you need and I’ll let you know how I can help.', price: 'Free' }, { name: 'Help around the neighborhood', detail: 'Small jobs and favors for neighbors.', price: '' }];
+        break;
+      case 'hours':
+        if (!(s.rows || []).some(function (r) { return r && r.hours; })) s.rows = DAYS.map(function (d, i) { return { day: d, hours: i < 5 ? '8 am – 5 pm' : i === 5 ? '9 am – 1 pm' : 'Closed' }; });
+        break;
+      case 'location':
+        if (!s.address && place(site)) s.address = place(site);
+        break;
+      case 'area':
+        if (!s.text && !site.service_area && site.city) s.text = site.city;
+        break;
+      case 'text':
+        if (!s.text) s.text = TEXT_STARTERS[s.id] || (t ? 'Specialties: ' + t.suggest.slice(0, 4).join(', ').toLowerCase() + '.' : 'Thanks for stopping by! Send me a message any time. I’m happy to help neighbors' + (site.city ? ' in ' + site.city : '') + '.');
+        break;
+      case 'faq':
+        if (isEmpty(s.items)) s.items = [{ q: 'How do I get in touch?', a: 'Use the message form or the chat button on this page.' }, { q: 'Where are you based?', a: place(site) ? 'In ' + place(site) + '.' : 'Right here in the neighborhood.' }, { q: 'How soon will I hear back?', a: 'Usually within a day.' }];
+        s.items.forEach(function (x) { if (x && x.q && !x.a) x.a = FAQ_ANSWERS[x.q] || 'Send me a message with the details and I’ll get back to you quickly.'; });
+        break;
+      case 'links':
+        if (isEmpty(s.items)) { var tl = townLink(site); s.items = tl ? [tl] : []; }
+        break;
+      case 'contact':
+        if (!s.intro) s.intro = 'Send a message and I’ll get back to you soon.';
+        break;
+    }
+    return s;
+  }
+  // A new section of kind k, with starting content for this page.
+  function starter(k, site, type, trade) { return fillSection({ type: k }, site || {}, type, trade); }
   function baseTemplate(type, site, trade) {
     site = site || {};
     var first = String(site.title || 'me').split(/\s+/)[0];
@@ -726,5 +804,5 @@
   }
 
   root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
-    template: template, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+    template: template, starter: starter, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);
