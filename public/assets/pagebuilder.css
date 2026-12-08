@@ -317,3 +317,11 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 /* Tabs never overlap: each keeps its own width; if the panel is narrow they wrap onto a second row. */
 .pb-tabs { display: flex !important; flex-wrap: wrap; }
 .pb-tabs .pb-tab { flex: 1 0 auto; padding: 12px 8px; white-space: nowrap; }
+
+/* Section column: sections spread evenly, "Add a section" button pinned at the bottom. */
+.pb-rail { justify-content: flex-start; gap: 8px; }
+.pb-rail-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2px; }
+.pb-rail-add { flex: none; width: 100%; padding: 10px 6px; border: 2px solid #7C3AED; border-radius: 10px; background: #7C3AED; color: #fff; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(124, 58, 237, .3); }
+.pb-rail-add:hover { background: #6D28D9; border-color: #6D28D9; }
+.pb-rail-add:focus-visible { outline: 3px solid #DDD6FE; outline-offset: 2px; }
+.pb-add select.is-flash { outline: 3px solid #A78BFA; outline-offset: 2px; transition: outline-color .3s; }
