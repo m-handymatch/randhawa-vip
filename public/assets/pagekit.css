@@ -944,3 +944,8 @@ body.has-owner-bar { padding-top: 0; }
 .pg-slot-form .pg-btn { min-height: 30px; padding: 0 14px; font-size: 13px; }
 .pg-slot-delete, .pg-slot-cancel { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #64748B; }
 .pg-slot-delete { color: #B91C1C; }
+
+.pg-cal-title-btn { cursor: pointer; border-radius: 6px; }
+.pg-cal-title-btn:hover { background: #F1F5F9; }
+.pg-cal-close { font-size: 20px; font-weight: 700; }
+.pg-cal-close:hover { border-color: #B91C1C; color: #B91C1C; }
