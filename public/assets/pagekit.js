@@ -611,6 +611,7 @@
     // If the story side ends up empty (sections that only show with content), use one column.
     if (!colMain.children.length) { main.classList.add('pg-one'); colMain.remove(); }
     rootEl.appendChild(main);
+    if (wide() && colSide.parentNode) balanceCols(main, colMain, colSide);
     // Bottom strip (computers): Book a time and, in My page, the page activity, side by side and compact,
     // below a colored line. The right column above stops at this line.
     if (wide() && (bottom.length || opts.owner)) {
@@ -629,6 +630,37 @@
     foot.appendChild(fp);
     rootEl.appendChild(foot);
     return d;
+  }
+
+  // Computers: when the right column runs longer than the left, move cards from the bottom of the right
+  // column to the end of the left one until the two end close together (no empty space beside the
+  // right column). Re-checked when pictures and maps finish loading and when the window changes size.
+  function balanceCols(main, colMain, colSide) {
+    var moved = [], order = [].slice.call(colSide.children);
+    function run() {
+      if (!main.isConnected) return;
+      if (moved.length) { order.forEach(function (n) { colSide.appendChild(n); n.classList.remove('pg-moved'); }); moved = []; }
+      if (!wide()) return;
+      var gap = 22;
+      for (var guard = 0; guard < 12; guard++) {
+        var hm = colMain.getBoundingClientRect().height, hs = colSide.getBoundingClientRect().height, diff = hs - hm;
+        if (diff <= gap) break;
+        // The card (not the first one) whose move brings the two columns closest together.
+        var best = null, bestDiff = diff;
+        [].slice.call(colSide.children, 1).forEach(function (n) {
+          var h = n.getBoundingClientRect().height + gap, d2 = Math.abs(diff - 2 * h);
+          if (d2 < bestDiff) { bestDiff = d2; best = n; }
+        });
+        if (!best) break;
+        best.classList.add('pg-moved'); moved.push(best); colMain.appendChild(best);
+      }
+    }
+    var t = null; function later() { clearTimeout(t); t = setTimeout(run, 120); }
+    (root.requestAnimationFrame || setTimeout)(run);
+    root.addEventListener('load', later);
+    root.addEventListener('resize', later);
+    main.addEventListener('load', later, true);   // pictures inside the page
+    setTimeout(run, 1500);                         // maps and feeds that fill in a little later
   }
 
   function box(s, extraCls) {
