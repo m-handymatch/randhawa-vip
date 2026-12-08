@@ -553,6 +553,37 @@
     });
   }
 
+  // ----- Resize the two panels (computers): drag the bar between the settings and the page -----
+  (function () {
+    var bar = $('pb-resize'), ed = $('pb-editor'), KEY = 'pb-side-w', MIN = 280, DEF = 400;
+    function maxW() { return Math.max(MIN, Math.round(ed.clientWidth * 0.65)); }
+    function setW(w, save) {
+      w = Math.max(MIN, Math.min(maxW(), Math.round(w)));
+      ed.style.setProperty('--pb-side-w', w + 'px');
+      bar.setAttribute('aria-valuenow', String(w));
+      if (save) { try { localStorage.setItem(KEY, String(w)); } catch (e) { /* not kept */ } }
+    }
+    try { var w0 = +localStorage.getItem(KEY); if (w0) ed.style.setProperty('--pb-side-w', w0 + 'px'); } catch (e) { /* ignore */ }
+    bar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return; e.preventDefault();
+      var left = ed.getBoundingClientRect().left;
+      document.body.classList.add('pb-resizing');
+      try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      function move(ev) { setW(ev.clientX - left, false); }
+      function up(ev) {
+        setW(ev.clientX - left, true); document.body.classList.remove('pb-resizing');
+        bar.removeEventListener('pointermove', move); bar.removeEventListener('pointerup', up); bar.removeEventListener('pointercancel', up);
+      }
+      bar.addEventListener('pointermove', move); bar.addEventListener('pointerup', up); bar.addEventListener('pointercancel', up);
+    });
+    bar.addEventListener('dblclick', function () { setW(DEF, true); });
+    bar.addEventListener('keydown', function (e) {
+      var cur = $('pb-editor').querySelector('.pb-side').offsetWidth;
+      if (e.key === 'ArrowLeft') { setW(cur - 20, true); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { setW(cur + 20, true); e.preventDefault(); }
+    });
+  })();
+
   // ----- Section strip (computers, while looking at the page) -----
   // A narrow strip down the whole left edge of the page: each section's on/off switch and name,
   // spaced evenly from top to bottom. Clicking a name opens the editor on that section.
