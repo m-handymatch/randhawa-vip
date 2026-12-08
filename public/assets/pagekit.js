@@ -52,7 +52,7 @@
     links: { name: 'Links', icon: '🔗', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Links', [['label', 'Label'], ['url', 'Web address (https://...)']]]] },
     text: { name: 'Text block', icon: '📝', fields: [['title', 'text', 'Heading'], ['text', 'long', 'Text']], many: true },
     contact: { name: 'Contact form', icon: '✉️', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the form']], note: 'Messages arrive in “Photos & messages”.' },
-    market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Details.' },
+    market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Header, at the top of Sections.' },
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
     happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },

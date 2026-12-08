@@ -415,13 +415,14 @@
   });
 
   function showTab(name) {
+    if (name === 'details') { expanded = '__header'; name = 'sections'; }   // name and phone now live in the Header row of Sections
     tab = name;
     setTimeout(markTabBtns, 0);
     [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) {
       var on = b.dataset.tab === name; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
     });
     var pane = $('pb-pane'); pane.innerHTML = '';
-    ({ template: paneTemplate, sections: paneSections, style: paneStyle, details: paneDetails, customers: paneCustomers })[name](pane);
+    ({ template: paneTemplate, sections: paneSections, style: paneStyle, customers: paneCustomers })[name](pane);
   }
   [].forEach.call(document.querySelectorAll('.pb-tab'), function (b) { b.addEventListener('click', function () { showTab(b.dataset.tab); }); });
 
@@ -612,6 +613,7 @@
     pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
     var ul = el('ul', 'pb-secs');
     var secs = draft.design.sections;
+    ul.appendChild(headerRow());
     secs.forEach(function (s, i) {
       var def = K.SECTIONS[s.type];
       if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;   // calendars: computers only
@@ -658,6 +660,19 @@
     });
     add.appendChild(sel);
     pane.appendChild(add);
+  }
+
+  // Header (name on the page, phone and, for agents, brokerage and license), first in the Sections list.
+  function headerRow() {
+    var li = el('li', 'pb-sec pb-sec-header' + (expanded === '__header' ? ' is-open' : ''));
+    var row = el('div', 'pb-sec-row');
+    var name = el('button', 'pb-sec-name'); name.type = 'button';
+    name.append(el('span', 'pb-sec-ico', '🪪'), el('span', 'pb-sec-title', 'Header'), el('span', 'pb-sec-kind', 'Name on your page, phone' + (draft.page_type === 'agent' ? ', brokerage' : '')));
+    name.setAttribute('aria-expanded', String(expanded === '__header'));
+    name.addEventListener('click', function () { expanded = expanded === '__header' ? null : '__header'; showTab('sections'); });
+    row.appendChild(name); li.appendChild(row);
+    if (expanded === '__header') { var ed = el('div', 'pb-sec-edit'); detailFields(ed); li.appendChild(ed); }
+    return li;
   }
 
   // Drag a section by its ⠿ handle to a new place in the list.
@@ -1155,19 +1170,7 @@
   }
 
   // ----- Details tab -----
-  function paneDetails(pane) {
-    pane.appendChild(head('Details', 'Shown in the header and used by some sections.'));
-    // Profile photo from this device.
-    var hs = el('div', 'pb-headshot-row');
-    hs.appendChild(deviceButton(site && site.headshot ? '📷 Change profile photo' : '📷 Add a profile photo from this device', false, function (files) {
-      if (isNew) return hint('Publish your page first, then add a photo.', 'bad');
-      if (!window.RVPhotos) return;
-      hint('Adding your photo…');
-      window.RVPhotos.headshot(files[0]).then(function (path) {
-        site.headshot = path; hint('Profile photo added.', 'ok'); push({ now: true }); showTab('details');
-      }, function (err) { hint(errText(err, 'Couldn’t add your photo.'), 'bad'); });
-    }));
-    pane.appendChild(hs);
+  function detailFields(pane) {
     pane.appendChild(field('Name on your page', textInput(draft.title, function (v) { draft.title = v; changed(); }, { max: 60 })));
     pane.appendChild(field('Phone (optional)', textInput(draft.phone, function (v) { draft.phone = v; changed(); }, { type: 'tel', max: 30, placeholder: '(510) 555-0123' }),
       'Adds a Call button to your header.'));
@@ -1179,10 +1182,6 @@
         draft.market_zips = v.split(/[\s,]+/).filter(function (z) { return /^\d{5}$/.test(z); }).slice(0, 3).join(','); changed('market');
       }, { max: 30, placeholder: '94538, 94536' })));
     }
-    pane.appendChild(el('p', 'pb-help', 'Your headshot, photos' + (draft.page_type === 'agent' ? ', homes sold' : '') + ' and contact-form messages are in “Photos & messages” at the top.'));
-    var url = el('p', 'pb-help'); url.append('Your address: ');
-    var a = el('a', null, site.slug + '.' + BASE); a.href = siteUrl(site.slug); a.target = '_blank'; a.rel = 'noopener';
-    url.appendChild(a); pane.appendChild(url);
   }
 
   // ---------- Photos (for the cover picker and the preview) ----------
