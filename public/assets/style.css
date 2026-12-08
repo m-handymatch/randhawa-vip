@@ -3123,13 +3123,6 @@ body.guest-classic:not(.guest) .health-band .wd-find-group .fx-chiro .hs-ico { p
 .lcx-tile-img { width: 100%; height: 100%; display: block; border-radius: inherit; }
 .lcx-chiro .lcx-tile { padding: 0; overflow: hidden; }
 
-/* Landing film (computers): pointing at it brings it to the front, a little bigger, with a "Click for music" cue. */
-.hlp .hl-film-hint { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%) scale(.9); padding: 12px 22px; border-radius: 999px; background: rgba(251, 252, 250, .94); color: #17261E; font-weight: 700; font-size: 17px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; }
-@media (hover: hover) and (pointer: fine) {
-  .hlp .hl-film { transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .9s cubic-bezier(.22, 1, .36, 1); transform-origin: 65% 50%; }
-  .hlp .hl-film:not(.is-floating):hover, .hl-motion #home-lp .hl-film[data-reveal].is-in:not(.is-floating):hover { z-index: 60; transform: scale(1.12); transition-delay: 0s; }
-  .hlp .hl-film:not(.is-floating):hover video { box-shadow: 0 30px 80px rgba(0, 0, 0, .45); }
-  .hlp .hl-film:not(.is-floating):hover .hl-film-hint { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-.hlp .hl-film.is-floating .hl-film-hint { display: none; }
-@media (prefers-reduced-motion: reduce) { .hlp .hl-film:not(.is-floating):hover, .hl-motion #home-lp .hl-film[data-reveal].is-in:not(.is-floating):hover { transform: none; } }
+/* Landing film (computers): a "Click for music" cue shows while the film is open big and silent. */
+.hlp .hl-film-hint { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); padding: 14px 26px; border-radius: 999px; background: rgba(251, 252, 250, .94); color: #17261E; font-weight: 700; font-size: 19px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.hlp .hl-film.is-big.is-quiet .hl-film-hint { opacity: 1; }
