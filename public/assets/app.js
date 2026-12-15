@@ -1279,7 +1279,7 @@
     }).catch(function () {});
   }
 
-  // ---------- Today: weather + alerts (NWS), air quality (Open-Meteo) ----------
+  // ---------- Today: weather + alerts (NWS) in the top bar; the open-house map button in the town card ----------
   function aqiCategory(v) {
     if (v <= 50) return ['Good', '#23A866'];
     if (v <= 100) return ['Moderate', '#E8B90C'];
@@ -1302,8 +1302,10 @@
     var pt = lat.toFixed(4) + ',' + lon.toFixed(4);
     $('today').hidden = false;
     $('wx-tile').href = 'https://forecast.weather.gov/MapClick.php?lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4);
-    ['wx-main', 'aqi-main', 'alert-main'].forEach(function (id) { $(id).textContent = '…'; });
-    ['wx-sub', 'aqi-sub', 'alert-sub'].forEach(function (id) { $(id).textContent = ''; });
+    ['wx-main', 'alert-main'].forEach(function (id) { $(id).textContent = '…'; });
+    ['wx-sub', 'alert-sub'].forEach(function (id) { $(id).textContent = ''; });
+    var mz = state.profile && state.profile.zip;
+    if ($('map-btn')) $('map-btn').href = '/map' + (mz ? '?zip=' + encodeURIComponent(mz) + '&view=map' : '');
 
     getJSON('https://api.weather.gov/points/' + pt).then(function (p) {
       return getJSON(p.properties.forecast);
@@ -1315,7 +1317,7 @@
       $('wx-sub').textContent = ps[0].name + (ps[1] ? ' · ' + ps[1].name + ' ' + ps[1].temperature + '°' : '');
     }).catch(function () { if (token === aboutToken) $('wx-main').textContent = 'Forecast unavailable'; });
 
-    var at = $('alert-tile'); at.href = $('wx-tile').href; at.className = 'tile alert-tile';
+    var at = $('alert-tile'); at.href = $('wx-tile').href; at.className = 'cond alert-cond';
     getJSON('https://api.weather.gov/alerts/active?point=' + pt).then(function (r) {
       if (token !== aboutToken) return;
       var seen = {};
@@ -1326,7 +1328,7 @@
         at.classList.add('is-clear');
         $('alert-main').textContent = 'No active alerts';
         $('alert-sub').textContent = 'National Weather Service';
-        at.title = '';
+        at.title = 'Weather alerts from the National Weather Service';
         return;
       }
       // Most serious first: warnings, then watches, then advisories and statements.
@@ -1340,15 +1342,6 @@
       at.title = feats.map(function (pr) { return pr.event + untilText(pr.ends || pr.expires); }).join('\n');
     }).catch(function () { if (token === aboutToken) $('alert-main').textContent = 'Unavailable'; });
 
-    getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?' + qs({ latitude: lat.toFixed(3), longitude: lon.toFixed(3), current: 'us_aqi', timezone: 'auto' })).then(function (r) {
-      if (token !== aboutToken) return;
-      var v = r && r.current && r.current.us_aqi;
-      if (typeof v !== 'number') throw new Error('no aqi');
-      var cat = aqiCategory(v);
-      $('aqi-main').textContent = 'AQI ' + Math.round(v);
-      $('aqi-dot').style.background = cat[1];
-      $('aqi-sub').textContent = cat[0];
-    }).catch(function () { if (token === aboutToken) { $('aqi-main').textContent = 'Unavailable'; $('aqi-dot').style.background = 'transparent'; } });
 
   }
 
