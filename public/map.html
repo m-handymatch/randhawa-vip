@@ -63,13 +63,15 @@ button{cursor:pointer}
 #zoom{position:fixed;right:12px;bottom:40px;z-index:4;display:grid;gap:6px}
 #zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:22px}
 #res:empty{display:none}
+#tip{position:fixed;z-index:7;pointer-events:none;background:#132630;color:#efe7d6;border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.35;box-shadow:0 6px 18px #0004;max-width:260px}
+#tip b{color:#f3d48a}
 #res{position:fixed;left:12px;bottom:40px;z-index:4;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
 #foot{position:fixed;inset:auto 0 0 0;z-index:4;font-size:11px;color:var(--muted);background:var(--panel);border-top:1px solid var(--line);padding:5px 12px;white-space:nowrap;overflow-x:auto}
 </style>
 <canvas id="map" aria-label="Map of the United States"></canvas>
 <div id="ctl">
   <div class="card">
-    <div class="seg" role="group" aria-label="View"><button id="m-civ" aria-pressed="true">Hex view</button><button id="m-map" aria-pressed="false">Map view</button></div>
+    <div class="seg" role="group" aria-label="View"><button id="m-civ" aria-pressed="true">ZIP areas</button><button id="m-map" aria-pressed="false">Street map</button></div>
   </div>
   <div class="card">
     <div class="seg" id="lenses" role="group" aria-label="Lens"></div>
@@ -85,7 +87,8 @@ button{cursor:pointer}
 </div>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
 <div id="res"></div>
-<div id="foot"><span id="osm" hidden>Street map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · </span>Open houses posted by LocalConnect agents (pins sit at the ZIP’s center) · Data: Census ACS 2020–24 5-year, Census Gazetteer &amp; county boundaries, OMB metro areas, Census population estimates, FEMA disaster declarations, NOAA NCEI billion-dollar disasters, NPS, NCES IPEDS · Hexes are H3 cells; each takes the values of its nearest ZIP in the same county (ZIP outlines aren’t loaded) · Lower 48, DC and Hawaii</div>
+<div id="tip" hidden></div>
+<div id="foot"><span id="osm" hidden>Street map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · </span>Open houses posted by LocalConnect agents (pins sit at the ZIP’s center) · Data: Census ACS 2020–24 5-year, Census Gazetteer &amp; county boundaries, OMB metro areas, Census population estimates, FEMA disaster declarations, NOAA NCEI billion-dollar disasters, NPS, NCES IPEDS · ZIP areas: Census 2020 ZIP Code Tabulation Areas (TIGERweb), simplified · Lower 48, DC and Hawaii</div>
 
 <style>
 #panel{position:fixed;top:56px;right:12px;bottom:92px;z-index:6;width:min(380px,calc(100vw - 24px));overflow:auto;display:none}
@@ -111,7 +114,6 @@ button{cursor:pointer}
 </style>
 <div id="load"><div><span id="lt">Surveying the land…</span><br><progress id="lp" max="1" value="0"></progress></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <script>
 {
 const $ = (s) => document.querySelector(s);
@@ -130,7 +132,7 @@ const latOf = (y) => { const n = Math.PI - 2 * Math.PI * y / T; return 180 / Mat
 const cv = $('#map'), cx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const view = { x: wx(-96.5), y: wy(38.6), z: 4 };
-let mode = 'civ', lens = 'value';
+let mode = 'civ', lens = 'value'; // 'civ' = ZIP areas view
 
 // ---------- open houses (live from LocalConnect) ----------
 const SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
@@ -284,41 +286,45 @@ function bounds(pad = 0) {
   return { w: lonOf(x0), e: lonOf(x1), n: latOf(y0), s: latOf(y1) };
 }
 const pxPerKm = () => T * sc() / (40075 * Math.cos(latOf(view.y) * Math.PI / 180));
-const EDGE = [1281, 483, 182, 68.98, 26.07, 9.85, 3.72, 1.41, 0.53, 0.2]; // H3 mean edge (km) res 0..9
-function pickRes() { const k = pxPerKm(); let r = 3; for (let i = 3; i <= 9; i++) if (EDGE[i] * k >= (i <= 4 ? 3.2 : 6)) r = i; return r; }
-
-// ---------- hex cells ----------
-let cells = [], cellRes = 0, cellIndex = new Map(), busy = 0;
-const coarse = new Map();
-function buildCells() {
-  const res = pickRes();
-  if (res <= 4) {
-    if (!coarse.has(res)) { const keep = view.z; coarse.set(res, fillCells(res, { w: -180, e: 0, n: 72, s: 15 })); view.z = keep; }
-    [cells, cellIndex] = coarse.get(res); cellRes = res;
-  } else { [cells, cellIndex] = fillCells(res, bounds(120)); cellRes = res; }
-  $('#res').textContent = mode === 'civ' ? `Hex size ≈ ${(EDGE[res] * 2).toFixed(EDGE[res] < 1 ? 1 : 0)} km across · ${cells.length.toLocaleString()} tiles` : '';
-}
-function fillCells(res, b) {
-  const out = [], idx = new Map(), whole = b.w === -180;
-  const cap = b.w === -180 ? 1e9 : 60000;
-  for (const c of C) {
-    if (c.bb[0] > b.e || c.bb[2] < b.w || c.bb[1] > b.n || c.bb[3] < b.s) continue;
-    for (const ring of c.rings) {
-      const r = whole ? ring : clipRing(ring, b.w, b.s, b.e, b.n); if (r.length < 3) continue;
-      let ids; try { ids = h3.polygonToCells([r], res, true); } catch (e) { continue; }
-      for (const id of ids) {
-        if (idx.has(id)) continue;
-        const [lat, lon] = h3.cellToLatLng(id); const z = nearestZip(lat, lon, c.g);
-        const cell = { id, b: h3.cellToBoundary(id, true), z, c: c.g }; idx.set(id, cell); out.push(cell);
-      }
-      if (out.length > cap) break;
-    }
-    if (out.length > cap) break;
+const ZIPZ = 7.5; // ZIP areas show from about a metro-area zoom in; counties above that
+// ---------- ZIP outlines, loaded by 1-degree cell for what is on screen ----------
+const shapes = new Map(), cellState = new Map(); let zByGeo = new Map();
+async function loadZipCells() {
+  if (mode !== 'civ' || view.z < ZIPZ) return;
+  const b = bounds(80), need = [];
+  for (let la = Math.floor(b.s); la <= Math.floor(b.n); la++) for (let lo = Math.floor(b.w); lo <= Math.floor(b.e); lo++) {
+    const k = la + ',' + lo; if (!cellState.has(k)) need.push([la, lo]);
   }
-  return [out, idx];
+  if (!need.length || need.length > 48) return;
+  for (let i = 0; i < need.length; i += 24) {
+    const part = need.slice(i, i + 24); part.forEach(([la, lo]) => cellState.set(la + ',' + lo, 'loading'));
+    fetch(SB + '/rest/v1/rpc/map_zip_shapes_in_cells', { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_lat: part.map((c) => c[0]), p_lon: part.map((c) => c[1]) }) })
+      .then((r) => r.ok ? r.json() : Promise.reject(r.status))
+      .then((rows) => {
+        for (const [g, , , polys] of rows) {
+          let w = 180, so = 90, e = -180, no = -90; const rings = [];
+          for (const poly of polys) for (const ring of poly) { rings.push(ring); for (const [x, y] of ring) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > no) no = y; } }
+          shapes.set(g, { g, rings, bb: [w, so, e, no], z: zByGeo.get(g) });
+        }
+        part.forEach(([la, lo]) => cellState.set(la + ',' + lo, 'done')); draw(); resLine();
+      })
+      .catch(() => part.forEach(([la, lo]) => cellState.delete(la + ',' + lo)));
+  }
+}
+function resLine() {
+  if (mode !== 'civ') { $('#res').textContent = ''; return; }
+  if (view.z < ZIPZ) { $('#res').textContent = 'Colored by county · zoom in for ZIP areas'; return; }
+  const b = bounds(0); let n = 0; for (const sh of shapes.values()) if (inView(sh, b)) n++;
+  $('#res').textContent = n ? `${n.toLocaleString()} ZIP areas on screen` : 'Loading ZIP areas…';
+}
+function inRing(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+function zipAt(lat, lon) {
+  for (const sh of shapes.values()) { const bb = sh.bb; if (lon < bb[0] || lon > bb[2] || lat < bb[1] || lat > bb[3]) continue; let n = 0; for (const r of sh.rings) if (inRing(lon, lat, r)) n++; if (n % 2) return sh; }
+  return null;
 }
 let tmr = 0;
-function settle() { clearTimeout(tmr); tmr = setTimeout(() => { if (mode === 'civ') buildCells(); localBreaks(); legend(); yields(); draw(); fetchOH(); }, 140); }
+function settle() { clearTimeout(tmr); tmr = setTimeout(() => { loadZipCells(); resLine(); localBreaks(); legend(); yields(); draw(); fetchOH(); }, 140); }
 
 // ---------- drawing ----------
 function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); settle(); draw(); }
@@ -333,23 +339,36 @@ function inView(c, b) { return !(c.bb[0] > b.e || c.bb[2] < b.w || c.bb[1] > b.n
 function draw() {
   if (!C.length) return;
   const b = bounds(40), civ = mode === 'civ', d = dark();
-  cx.fillStyle = civ ? '#0b2533' : (d ? '#0f2430' : '#cfe0e6'); cx.fillRect(0, 0, W, H);
+  cx.fillStyle = d ? '#0f2430' : '#cfe0e6'; cx.fillRect(0, 0, W, H);
   if (civ) drawCiv(b); else drawMap(b, d);
   drawPOI(b, civ); drawTowns(b, civ, d); drawOH();
-  $('#osm').hidden = !(mode === 'map' && view.z >= 9);
+  $('#osm').hidden = !(view.z >= (mode === 'map' ? 9 : 10));
 }
+let hoverG = null;
+function shapePath(sh) { cx.beginPath(); for (const ring of sh.rings) { ring.forEach(([lo, la], i) => { const [x, y] = toS(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath(); } }
+function countyColor(c) { return colorOf(lens, lens === 'disaster' ? (dis.get(c.g)?.total ?? 0) : c.v[lens]); }
 function drawCiv(b) {
-  // land base so coasts read even where a cell center falls in water
-  cx.fillStyle = '#3c4f43'; for (const c of C) if (inView(c, b)) { countyPath(c); cx.fill(); }
-  const ePx = EDGE[cellRes] * pxPerKm();
-  cx.lineWidth = ePx > 14 ? 1.2 : 0.6; cx.strokeStyle = 'rgba(10,20,25,.55)';
-  for (const cell of cells) {
-    const col = cell.z ? colorOf(lens, LENSES[lens].get(cell.z)) : null;
-    cx.beginPath(); cell.b.forEach(([lo, la], i) => { const [x, y] = toS(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath();
-    cx.fillStyle = col || '#55605a'; cx.fill(); if (ePx > 5) cx.stroke();
+  const d = dark(), zipOn = view.z >= ZIPZ, street = view.z >= 10;
+  if (street) drawTiles();
+  // counties: colored when zoomed out, a quiet base under ZIP areas still loading
+  for (const c of C) {
+    if (!inView(c, b)) continue; countyPath(c);
+    if (!street) { cx.fillStyle = zipOn ? (d ? '#1b3340' : '#ece7da') : (countyColor(c) || (d ? '#24404d' : '#e5e0d4')); cx.fill('evenodd'); }
+    if (!zipOn) { cx.strokeStyle = d ? 'rgba(255,255,255,.18)' : 'rgba(40,50,55,.22)'; cx.lineWidth = view.z > 6 ? .8 : .35; cx.stroke(); }
   }
-  // county lines when zoomed in
-  if (view.z >= 7) { cx.strokeStyle = 'rgba(243,212,138,.35)'; cx.lineWidth = 1; for (const c of C) if (inView(c, b)) { countyPath(c); cx.stroke(); } }
+  if (!zipOn) return;
+  cx.globalAlpha = street ? .55 : .92;
+  for (const sh of shapes.values()) {
+    if (!inView(sh, b)) continue; shapePath(sh);
+    cx.fillStyle = (sh.z && colorOf(lens, LENSES[lens].get(sh.z))) || (d ? '#3b4f58' : '#b9b5ab'); cx.fill('evenodd');
+  }
+  cx.globalAlpha = 1; cx.strokeStyle = d ? 'rgba(15,36,48,.9)' : 'rgba(255,255,255,.9)'; cx.lineWidth = view.z >= 10 ? 1.2 : .7;
+  for (const sh of shapes.values()) if (inView(sh, b)) { shapePath(sh); cx.stroke(); }
+  // county lines on top, then the hovered ZIP
+  cx.strokeStyle = d ? 'rgba(243,212,138,.45)' : 'rgba(29,42,48,.45)'; cx.lineWidth = 1.4;
+  for (const c of C) if (inView(c, b)) { countyPath(c); cx.stroke(); }
+  const hv = hoverG && shapes.get(hoverG);
+  if (hv) { shapePath(hv); cx.strokeStyle = '#d9a441'; cx.lineWidth = 3; cx.stroke(); }
 }
 function drawMap(b, d) {
   const zip = view.z >= 8, street = view.z >= 9;
@@ -429,10 +448,10 @@ function yields() {
 // ---------- legend & controls ----------
 function legend() {
   const L = LENSES[lens], br = localBr || breaks[lens];
-  $('#legend').innerHTML = `<div class="bar">${L.ramp.map((c) => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>${esc(lens === 'disaster' ? '0' : L.f(br[0]))}</span><span>${esc(mode === 'map' && view.z < 8 ? 'by county' : 'by ZIP')}${localBr ? ' · scale fits this view' : ' · U.S. scale'}</span><span>${esc(L.f(br[5]).replace(/\+?$/, '+'))}</span></div><div class="ends" style="margin-top:2px"><span>Grey: no Census estimate</span></div>`;
+  $('#legend').innerHTML = `<div class="bar">${L.ramp.map((c) => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>${esc(lens === 'disaster' ? '0' : L.f(br[0]))}</span><span>${esc((mode === 'map' && view.z < 8) || (mode === 'civ' && view.z < ZIPZ) ? 'by county' : 'by ZIP')}${localBr ? ' · scale fits this view' : ' · U.S. scale'}</span><span>${esc(L.f(br[5]).replace(/\+?$/, '+'))}</span></div><div class="ends" style="margin-top:2px"><span>Grey: no Census estimate</span></div>`;
 }
 function setLens(k) { lens = k; localBreaks(); document.querySelectorAll('#lenses button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); legend(); draw(); }
-function setMode(m) { mode = m; $('#m-civ').setAttribute('aria-pressed', m === 'civ'); $('#m-map').setAttribute('aria-pressed', m === 'map'); legend(); settle(); draw(); }
+function setMode(m) { mode = m; hoverG = null; $('#tip').hidden = true; resLine(); $('#m-civ').setAttribute('aria-pressed', m === 'civ'); $('#m-map').setAttribute('aria-pressed', m === 'map'); legend(); settle(); draw(); }
 
 // ---------- interaction ----------
 const ptrs = new Map(); let drag = null, moved = 0;
@@ -448,6 +467,17 @@ cv.addEventListener('pointermove', (e) => {
   const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
   view.x -= dx / sc(); view.y -= dy / sc(); draw(); settle();
 });
+cv.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse' || ptrs.size || mode !== 'civ' || view.z < ZIPZ) { if (hoverG) { hoverG = null; $('#tip').hidden = true; draw(); } return; }
+  const s0 = sc(), lat = latOf(view.y + (e.offsetY - H / 2) / s0), lon = lonOf(view.x + (e.offsetX - W / 2) / s0);
+  const h = hitOH(e.offsetX, e.offsetY), sh = h ? null : zipAt(lat, lon), g = sh ? sh.g : null, tip = $('#tip');
+  if (g !== hoverG) { hoverG = g; draw(); }
+  if (h) { tip.innerHTML = `<b>${esc(h.price ? fmt$(h.price) : 'Open house')}</b> · ${esc(h.title)}<br>${esc(WHEN(h))}`; }
+  else if (sh && sh.z) { const z = sh.z, L = LENSES[lens]; tip.innerHTML = `<b>${esc(z[0])}</b> · ${esc(z[9] || '')}<br>${esc(L.name)}: ${esc(L.f(L.get(z)))}`; }
+  else { tip.hidden = true; return; }
+  tip.hidden = false; tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px';
+});
+cv.addEventListener('pointerleave', () => { $('#tip').hidden = true; if (hoverG) { hoverG = null; draw(); } });
 const up = (e) => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!ptrs.size && moved < 6 && drag) pick(e.offsetX, e.offsetY); if (!ptrs.size) drag = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); drag = null; });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, -e.deltaY * (e.deltaMode ? 0.05 : 0.0022)); }, { passive: false });
@@ -498,7 +528,7 @@ document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
 function pick(px, py) { const h = hitOH(px, py); if (h) return ohCard(h); const s = sc(); pickLatLon(latOf(view.y + (py - H / 2) / s), lonOf(view.x + (px - W / 2) / s)); }
 function pickLatLon(lat, lon, direct) {
   let z = null;
-  if (!direct && mode === 'civ' && cellRes) { const c = cellIndex.get(h3.latLngToCell(lat, lon, cellRes)); if (c) z = c.z; }
+  if (!direct && mode === 'civ' && view.z >= ZIPZ) { const sh = zipAt(lat, lon); if (sh && sh.z) z = sh.z; }
   if (!z) z = nearestZip(lat, lon);
   if (z) profile(z);
 }
@@ -536,7 +566,7 @@ function dist(a, b, c, d) { const R = 6371, x = (d - b) * Math.PI / 180 * Math.c
   let cs, zs, ms, ps;
   try { [cs, zs, ms, ps] = await Promise.all(files.map((f) => load(f[0], tick))); }
   catch (e) { $('#lt').textContent = 'The map data did not load. Reload the page to try again.'; return; }
-  Z = zs; M = ms;
+  Z = zs; M = ms; zByGeo = new Map(Z.map((z) => ['Z' + z[0], z]));
   for (const z of Z) { const k = gkey(z[1], z[2]); (grid.get(k) || grid.set(k, []).get(k)).push(z); (zByCounty.get(z[8]) || zByCounty.set(z[8], []).get(z[8])).push(z); }
   C = cs.map(([g, n, s, p, v, o, cm, bb, m, rings]) => {
     let w = 180, so = 90, e = -180, no = -90; for (const r of rings) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > no) no = y; }
