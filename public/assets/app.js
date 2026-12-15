@@ -943,6 +943,13 @@
     $('about-title').textContent = 'About ' + city;
     $('about-tile-title').textContent = 'About ' + city;
     $('about-tile').dataset.city = city;
+    // Town facts button: the town shown (member's ZIP, or the ZIP a visitor is previewing)
+    if ($('map-btn')) {
+      $('map-btn').href = '/map?zip=' + encodeURIComponent(place.zip) + '&view=map&facts=1';
+      $('map-btn-h').textContent = 'Facts about ' + city;
+      $('map-btn').setAttribute('aria-label', 'Facts about ' + city + ': homes, commute, risks and more');
+      $('map-btn-more-h').textContent = 'Background facts for ' + city;
+    }
     $('about-tile-img').hidden = true; $('about-tile').classList.remove('has-photo');
 
     centroid(place.zcta).then(function (c) {
@@ -1304,8 +1311,7 @@
     $('wx-tile').href = 'https://forecast.weather.gov/MapClick.php?lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4);
     ['wx-main', 'alert-main'].forEach(function (id) { $(id).textContent = '…'; });
     ['wx-sub', 'alert-sub'].forEach(function (id) { $(id).textContent = ''; });
-    var mz = state.profile && state.profile.zip;
-    if ($('map-btn')) $('map-btn').href = '/map' + (mz ? '?zip=' + encodeURIComponent(mz) + '&view=map' : '');
+
 
     getJSON('https://api.weather.gov/points/' + pt).then(function (p) {
       return getJSON(p.properties.forecast);

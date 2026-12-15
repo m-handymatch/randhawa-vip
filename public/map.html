@@ -565,7 +565,7 @@ function dist(a, b, c, d) { const R = 6371, x = (d - b) * Math.PI / 180 * Math.c
   const qs = new URLSearchParams(location.search), qz = (qs.get('zip') || '').trim();
   if (qs.get('view') === 'map') setMode('map');
   const z0 = /^\d{5}$/.test(qz) && Z.find((z) => z[0] === qz);
-  if (z0) { view.x = wx(z0[2]); view.y = wy(z0[1]); view.z = 11.5; if (innerWidth >= 700) view.x -= 150 / sc(); legend(); settle(); draw(); }
+  if (z0) { view.x = wx(z0[2]); view.y = wy(z0[1]); view.z = 11.5; if (innerWidth >= 700) view.x -= 150 / sc(); legend(); settle(); draw(); if (qs.get('facts')) profile(z0); }
 })();
 }
 </script>

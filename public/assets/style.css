@@ -3185,3 +3185,6 @@ body.guest-classic:not(.guest) .health-band .wd-find-group .fx-chiro .hs-ico { p
 #alert-tile.alert-cond.is-watch { background: rgba(221, 107, 32, .45); border-color: rgba(242, 201, 166, .7); }
 #alert-tile.alert-cond.is-warning { background: #B3402C; border-color: #F0A090; }
 #alert-tile.alert-cond.is-warning .cond-sub, #alert-tile.alert-cond.is-watch .cond-sub { color: #FFE9E2; }
+
+.about-alert .map-btn-h { overflow: hidden; text-overflow: ellipsis; }
+.about-alert .map-btn-h { white-space: normal; text-overflow: clip; }
