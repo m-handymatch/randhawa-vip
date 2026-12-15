@@ -3126,3 +3126,11 @@ body.guest-classic:not(.guest) .health-band .wd-find-group .fx-chiro .hs-ico { p
 /* Landing film (computers): a "Click for music" cue shows while the film is open big and silent. */
 .hlp .hl-film-hint { position: absolute; left: 50%; top: 50%; z-index: 1; transform: translate(-50%, -50%); padding: 14px 26px; border-radius: 999px; background: rgba(251, 252, 250, .94); color: #17261E; font-weight: 700; font-size: 19px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .hlp .hl-film.is-big.is-quiet .hl-film-hint { opacity: 1; }
+
+/* Open houses (Dec 14, 2026) */
+.sale-tag.open_house { background: #DCEFE6; color: #1F5E45; }
+.sv-home { font-weight: 800; font-size: 20px; margin: 0 0 4px; }
+.sv-agent { margin: 10px 0 0; font-size: 14px; }
+.sv-agent a { font-weight: 700; }
+.oh-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px; }
+.oh-actions .btn { text-decoration: none; }

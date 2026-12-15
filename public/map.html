@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open-house map · LocalConnect</title>
+<meta name="description" content="Open houses on a map, with home values, ownership, commute, broadband and disaster history for every ZIP and town in the lower 48 and Hawaii.">
+<link rel="icon" href="/assets/favicon-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#0c1b24);--ink:light-dark(#1d2a30,#efe7d6);--panel:light-dark(#fffaf0,#132630);--line:light-dark(#d9cfbb,#2b4350);--gold:#d9a441;--sea:light-dark(#cfe0e6,#0b2533);--muted:light-dark(#5d6a70,#a9b5b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:fixed;inset:0 0 auto 0;height:44px;z-index:5;display:flex;align-items:center;gap:14px;padding:0 14px;background:#132630;color:#efe7d6;border-bottom:2px solid var(--gold);overflow-x:auto;white-space:nowrap}
+#top h1{font:700 19px/1 Cinzel,serif;margin:0;letter-spacing:.5px;color:#f3d48a}
+#home{color:#f3d48a;text-decoration:none;font-size:20px;padding:4px 6px}
+#yields{display:flex;gap:16px;font-size:14px}
+#yields span b{color:#f3d48a;font-weight:600}
+#yields small{color:#a9b5b8;margin-right:4px}
+</style>
+<header id="top"><a id="home" href="/" aria-label="LocalConnect home">←</a><h1>Open-house map</h1><div id="yields"><span><small>Loading data…</small></span></div></header>
+
+<style>
+#map{position:fixed;top:44px;left:0;width:100vw;height:calc(100dvh - 44px);display:block;touch-action:none;cursor:grab;background:var(--sea)}
+#map.drag{cursor:grabbing}
+#ctl{position:fixed;top:56px;left:12px;z-index:4;width:min(300px,calc(100vw - 24px));display:grid;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;box-shadow:0 6px 20px #0003}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:14px}
+.seg button[aria-pressed=true]{background:#132630;color:#f3d48a;border-color:var(--gold)}
+#q{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+#hits{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow:auto}
+#hits li button{width:100%;text-align:left;border:0;background:transparent;padding:8px 6px;border-radius:6px;min-height:40px}
+#hits li button:hover,#hits li button:focus{background:var(--line)}
+#hits small{color:var(--muted)}
+.jumps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.jumps button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px}
+#legend{font-size:13px}
+.ohc{display:grid;gap:6px}
+#oh-list{display:flex;align-items:center;gap:10px;min-height:44px;border:1px solid var(--gold);border-radius:8px;background:#132630;color:#f3d48a;font-weight:600;padding:6px 12px;text-align:left}
+.ohi{width:18px;height:18px;flex:none;background:#2f9e6e;clip-path:polygon(50% 0,100% 45%,86% 45%,86% 100%,14% 100%,14% 45%,0 45%)}
+#oh-post{font-size:13px;color:var(--muted)}
+.oh-card img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px;margin:8px 0}
+.oh-price{font-size:22px;font-weight:700;margin:2px 0}
+.oh-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:8px 2px;min-height:44px}
+.oh-row b{display:block}
+.oh-row small{color:var(--muted)}
+.btnr{display:inline-block;margin:10px 8px 0 0;padding:8px 14px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:inherit;font-weight:600}
+#legend .bar{display:flex;height:12px;border-radius:3px;overflow:hidden;margin:6px 0 3px}
+#legend .bar i{flex:1}
+#legend .ends{display:flex;justify-content:space-between;color:var(--muted)}
+#zoom{position:fixed;right:12px;bottom:40px;z-index:4;display:grid;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:22px}
+#res:empty{display:none}
+#res{position:fixed;left:12px;bottom:40px;z-index:4;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+#foot{position:fixed;inset:auto 0 0 0;z-index:4;font-size:11px;color:var(--muted);background:var(--panel);border-top:1px solid var(--line);padding:5px 12px;white-space:nowrap;overflow-x:auto}
+</style>
+<canvas id="map" aria-label="Map of the United States"></canvas>
+<div id="ctl">
+  <div class="card">
+    <div class="seg" role="group" aria-label="View"><button id="m-civ" aria-pressed="true">Hex view</button><button id="m-map" aria-pressed="false">Map view</button></div>
+  </div>
+  <div class="card">
+    <div class="seg" id="lenses" role="group" aria-label="Lens"></div>
+    <div id="legend"></div>
+  </div>
+  <div class="card">
+    <label for="q" style="font-size:13px;color:var(--muted)">Find a town or ZIP</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Novato, 94945, Hilo…">
+    <ul id="hits"></ul>
+    <div class="jumps"><button data-go="us">Lower 48</button><button data-go="hi">Hawaii</button></div>
+  </div>
+  <div class="card ohc"><button id="oh-list" type="button"><span class="ohi" aria-hidden="true"></span><span id="oh-count">Open houses</span></button><a href="/#post-open-house" id="oh-post">Agents: post an open house</a></div>
+</div>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+<div id="res"></div>
+<div id="foot"><span id="osm" hidden>Street map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · </span>Open houses posted by LocalConnect agents (pins sit at the ZIP’s center) · Data: Census ACS 2020–24 5-year, Census Gazetteer &amp; county boundaries, OMB metro areas, Census population estimates, FEMA disaster declarations, NOAA NCEI billion-dollar disasters, NPS, NCES IPEDS · Hexes are H3 cells; each takes the values of its nearest ZIP in the same county (ZIP outlines aren’t loaded) · Lower 48, DC and Hawaii</div>
+
+<style>
+#panel{position:fixed;top:56px;right:12px;bottom:92px;z-index:6;width:min(380px,calc(100vw - 24px));overflow:auto;display:none}
+#panel.open{display:block}
+#panel h2{font:700 22px/1.1 Cinzel,serif;margin:0 0 2px}
+#panel h3{font-size:13px;margin:14px 0 6px;color:var(--muted);font-weight:600}
+#panel .sub{color:var(--muted);font-size:13px}
+#x{float:right;width:40px;height:40px;border:0;background:transparent;font-size:22px}
+.stats{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:4px 8px;font-size:13px;align-items:baseline}
+.stats .h{color:var(--muted);font-size:12px}
+.stats b{font-size:15px}
+.list{margin:0;padding:0;list-style:none;font-size:13px}
+.list li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.list li span:last-child{color:var(--muted);text-align:right}
+@media(max-width:700px){#ctl{width:calc(100vw - 24px)}#ctl .card:nth-child(2),#ctl .jumps{display:none}#panel{top:auto;left:12px;right:12px;bottom:34px;width:auto;max-height:55vh}#res{display:none}}
+</style>
+<aside id="panel" class="card" aria-live="polite"><button id="x" aria-label="Close">×</button><div id="pbody"></div></aside>
+
+<style>
+#load{position:fixed;inset:44px 0 0 0;z-index:9;display:grid;place-items:center;background:var(--sea)}
+#load div{font:600 16px Inter,sans-serif;text-align:center}
+#load progress{width:240px;height:8px;margin-top:10px;accent-color:var(--gold)}
+</style>
+<div id="load"><div><span id="lt">Surveying the land…</span><br><progress id="lp" max="1" value="0"></progress></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtN = (n) => n == null ? '–' : Math.round(n).toLocaleString('en-US');
+const fmt$ = (v) => v == null ? '–' : v >= 2000000 ? '$2M+' : v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : '$' + Math.round(v / 1000) + 'K';
+const fmtP = (v) => v == null ? '–' : v.toFixed(0) + '%';
+
+// ---------- projection (Web Mercator, 256px world at zoom 0) ----------
+const T = 256;
+const wx = (lon) => (lon + 180) / 360 * T;
+const wy = (lat) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * T; };
+const lonOf = (x) => x / T * 360 - 180;
+const latOf = (y) => { const n = Math.PI - 2 * Math.PI * y / T; return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+
+const cv = $('#map'), cx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const view = { x: wx(-96.5), y: wy(38.6), z: 4 };
+let mode = 'civ', lens = 'value';
+
+// ---------- open houses (live from LocalConnect) ----------
+const SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
+let OH = [], ohSeq = 0;
+async function fetchOH() {
+  const b = bounds(60), seq = ++ohSeq;
+  try {
+    const r = await fetch(SB + '/rest/v1/rpc/open_houses_in_view', { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' },
+      body: JSON.stringify({ min_lat: b.s, min_lon: b.w, max_lat: b.n, max_lon: b.e, p_limit: 400 }) });
+    if (!r.ok || seq !== ohSeq) return;
+    const rows = await r.json(); if (seq !== ohSeq) return;
+    const byZip = new Map(); for (const h of rows) (byZip.get(h.zip) || byZip.set(h.zip, []).get(h.zip)).push(h);
+    for (const g of byZip.values()) g.forEach((h, i) => { h.slot = i; h.of = g.length; });
+    OH = rows; ohCount(); draw();
+  } catch (e) { /* the map still works without pins */ }
+}
+function ohCount() {
+  const b = bounds(0), n = OH.filter((h) => h.lat >= b.s && h.lat <= b.n && h.lon >= b.w && h.lon <= b.e).length;
+  $('#oh-count').textContent = n ? `${n} open house${n > 1 ? 's' : ''} on screen` : 'No open houses on screen yet';
+}
+function ohXY(h) {
+  const [x, y] = toS(h.lon, h.lat); if (h.of < 2) return [x, y - 8];
+  const gap = view.z >= 10 ? 58 : 24, row = Math.min(h.of, 4), i = h.slot % 4, j = Math.floor(h.slot / 4);
+  return [x + (i - (row - 1) / 2) * gap, y - 8 + j * 34];
+}
+function drawOH() {
+  for (const h of OH) {
+    const [x, y] = ohXY(h); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue;
+    cx.beginPath(); cx.moveTo(x, y - 11); cx.lineTo(x + 11, y - 1); cx.lineTo(x + 8, y - 1); cx.lineTo(x + 8, y + 9); cx.lineTo(x - 8, y + 9); cx.lineTo(x - 8, y - 1); cx.lineTo(x - 11, y - 1); cx.closePath();
+    cx.fillStyle = '#2f9e6e'; cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.fill(); cx.stroke();
+    if (view.z >= 10 && h.price) { cx.font = '700 11px Inter,sans-serif'; cx.textAlign = 'center'; const t = fmt$(h.price); const w = cx.measureText(t).width + 10;
+      cx.fillStyle = '#fff'; cx.fillRect(x - w / 2, y + 11, w, 15); cx.fillStyle = '#1F5E45'; cx.fillText(t, x, y + 22); }
+  }
+}
+function hitOH(px, py) { let best = null, bd = 16 * 16; for (const h of OH) { const [x, y] = ohXY(h); const d = (x - px) ** 2 + (y - py) ** 2; if (d < bd) { bd = d; best = h; } } return best; }
+const DAYS = (ymd) => { const t = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date());
+  const d = new Date(ymd + 'T12:00:00'), td = new Date(t + 'T12:00:00'), n = Math.round((d - td) / 864e5);
+  return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
+const CLK = (hm) => { if (!hm) return ''; const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' AM' : ' PM'); };
+const WHEN = (h) => (h.starts_on === h.ends_on ? DAYS(h.starts_on) : DAYS(h.starts_on) + ' – ' + DAYS(h.ends_on)) + (h.opens && h.closes ? ' · ' + CLK(h.opens) + '–' + CLK(h.closes) : '');
+const HOME = (h) => [h.beds != null ? +h.beds + ' bd' : '', h.baths != null ? +h.baths + ' ba' : '', h.sqft ? Number(h.sqft).toLocaleString('en-US') + ' sq ft' : ''].filter(Boolean).join(' · ');
+function ohCard(h) {
+  const addr = [h.address, h.city + ', ' + h.state + ' ' + h.zip].filter(Boolean).join(', ');
+  const photo = h.photos && h.photos[0] ? SB + '/storage/v1/object/public/sale-photos/' + h.photos[0].split('/').map(encodeURIComponent).join('/') : '';
+  $('#pbody').innerHTML = `<div class="oh-card">
+    <div class="sub">Open house · ${esc(WHEN(h))}</div>
+    <h2>${esc(h.title)}</h2>
+    ${photo ? `<img src="${esc(photo)}" alt="">` : ''}
+    <p class="oh-price">${esc(h.price ? '$' + Number(h.price).toLocaleString('en-US') : '')}</p>
+    <div>${esc(HOME(h))}</div>
+    <p>${esc(addr)}</p>
+    ${h.details ? `<p class="sub">${esc(h.details)}</p>` : ''}
+    ${h.agent && h.agent.slug ? `<p>Hosted by <a href="https://${esc(h.agent.slug)}.localconnect.site/" target="_blank" rel="noopener">${esc(h.agent.name || h.agent.slug)}</a>${h.agent.brokerage ? ', ' + esc(h.agent.brokerage) : ''}</p>` : ''}
+    <a class="btnr" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}" target="_blank" rel="noopener">Directions</a><a class="btnr" href="/#sale-${esc(h.id)}">Share or save</a>
+    <h3>About ZIP ${esc(h.zip)}</h3><button class="btnr" type="button" id="oh-zip">See the neighborhood</button></div>`;
+  $('#oh-zip').onclick = () => { const z = Z.find((x) => x[0] === h.zip) || nearestZip(h.lat, h.lon); if (z) profile(z); };
+  $('#panel').classList.add('open');
+}
+function ohList() {
+  const b = bounds(0), here = OH.filter((h) => h.lat >= b.s && h.lat <= b.n && h.lon >= b.w && h.lon <= b.e);
+  $('#pbody').innerHTML = `<h2>Open houses</h2><div class="sub">${here.length ? 'On screen now, soonest first' : 'None in this area yet. Zoom out or search a town.'}</div>
+    <div>${here.map((h, i) => `<button class="oh-row" data-i="${i}"><span class="ohi" aria-hidden="true"></span><span><b>${esc(h.price ? fmt$(h.price) : h.title)} · ${esc(h.city)}</b><small>${esc(WHEN(h))}${HOME(h) ? ' · ' + esc(HOME(h)) : ''}</small></span></button>`).join('')}</div>`;
+  $('#pbody').onclick = (e) => { const bt = e.target.closest('.oh-row'); if (bt) { const h = here[+bt.dataset.i]; flyTo(h.lat, h.lon, Math.max(view.z, 12)); ohCard(h); } };
+  $('#panel').classList.add('open');
+}
+
+// ---------- street tiles (map view, close in) ----------
+const tiles = new Map();
+function drawTiles() {
+  const tz = Math.max(0, Math.min(18, Math.round(view.z))), k = 2 ** (view.z - tz), n = 2 ** tz, size = 256 * k;
+  const ox = (view.x * 2 ** tz) - W / 2 / k, oy = (view.y * 2 ** tz) - H / 2 / k;
+  const x0 = Math.floor(ox / 256), y0 = Math.floor(oy / 256), x1 = Math.floor((ox + W / k) / 256), y1 = Math.floor((oy + H / k) / 256);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (ty < 0 || ty >= n) continue; const wxp = ((tx % n) + n) % n, key = tz + '/' + wxp + '/' + ty;
+    let im = tiles.get(key);
+    if (!im) { im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => draw(); im.src = `https://tile.openstreetmap.org/${key}.png`; tiles.set(key, im); if (tiles.size > 400) tiles.delete(tiles.keys().next().value); }
+    if (im.complete && im.naturalWidth) cx.drawImage(im, (tx * 256 - ox) * k, (ty * 256 - oy) * k, size + .5, size + .5);
+  }
+}
+
+// ---------- data ----------
+let Z = [], C = [], P = [], M = {};
+const zByCounty = new Map(), grid = new Map(), cById = new Map(), metro = new Map(), dis = new Map(), haz = new Map();
+let towns = [];
+
+async function load(url, onBytes) {
+  const r = await fetch(url); const rd = r.body.getReader(); const parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onBytes(value.length); }
+  const b = new Uint8Array(n); let o = 0; for (const p of parts) { b.set(p, o); o += p.length; }
+  return JSON.parse(new TextDecoder().decode(b));
+}
+
+// ---------- lenses ----------
+const LENSES = {
+  value: { name: 'Home value', get: (z) => z[4], f: fmt$, ramp: ['#2c4a78', '#2f7a8a', '#5aa37a', '#b5c25b', '#e9b44c', '#e07b39', '#b53b2b'] },
+  own: { name: 'Owners', get: (z) => z[5], f: fmtP, ramp: ['#6b2c5a', '#a14a6e', '#cf7a7a', '#e8b47e', '#d6d18a', '#8fbf7f', '#3f8f6b'] },
+  commute: { name: 'Commute', get: (z) => z[6], f: (v) => v == null ? '–' : v.toFixed(0) + ' min', ramp: ['#2e7d6b', '#69a96a', '#b9c86a', '#ead27a', '#ec9e52', '#d2603c', '#8f2f2f'] },
+  broadband: { name: 'Broadband', get: (z) => z[7], f: fmtP, ramp: ['#7a2f3a', '#b65a43', '#df9a55', '#ecd27b', '#a9cf8a', '#5aa9a0', '#2a6f9e'] },
+  disaster: { name: 'Disasters', get: (z) => dis.get(z[8])?.total ?? 0, f: (v) => v + ' since 2000', ramp: ['#2f6f7f', '#5f9a8a', '#a8bf86', '#e6cf7f', '#e9a05a', '#d4623f', '#9e2e2e'] },
+};
+const breaks = {};
+function computeBreaks() {
+  for (const [k, L] of Object.entries(LENSES)) {
+    const v = Z.map(L.get).filter((x) => x != null).sort((a, b) => a - b);
+    breaks[k] = [1, 2, 3, 4, 5, 6].map((i) => v[Math.floor(v.length * i / 7)]);
+  }
+}
+let localBr = null;
+function localBreaks() {
+  localBr = null; if (view.z < 7) return;
+  const b = bounds(0), L = LENSES[lens], v = [];
+  for (const z of Z) if (z[1] >= b.s && z[1] <= b.n && z[2] >= b.w && z[2] <= b.e) { const x = L.get(z); if (x != null) v.push(x); }
+  if (v.length < 4) return; v.sort((a, c) => a - c);
+  const q = [1, 2, 3, 4, 5, 6].map((i) => v[Math.floor(v.length * i / 7)]); if (q[0] === q[5]) return; localBr = q;
+}
+function colorOf(k, v) { if (v == null) return null; const b = (k === lens && localBr) || breaks[k]; let i = 0; while (i < b.length && v >= b[i]) i++; return LENSES[k].ramp[i]; }
+
+// ---------- spatial helpers ----------
+const gkey = (lat, lon) => Math.floor(lat * 4) + ',' + Math.floor(lon * 4);
+function nearestZip(lat, lon, county, ok) {
+  const k2 = Math.cos(lat * Math.PI / 180) ** 2; let best = null, bd = Infinity;
+  const pool = county && zByCounty.get(county);
+  if (pool) { for (const z of pool) { if (ok && !ok(z)) continue; const d = (z[1] - lat) ** 2 + (z[2] - lon) ** 2 * k2; if (d < bd) { bd = d; best = z; } } return best; }
+  const a = Math.floor(lat * 4), b = Math.floor(lon * 4);
+  for (let r = 0; r <= 4 && !best; r++) for (let i = a - r; i <= a + r; i++) for (let j = b - r; j <= b + r; j++) {
+    for (const z of grid.get(i + ',' + j) || []) { if (ok && !ok(z)) continue; const d = (z[1] - lat) ** 2 + (z[2] - lon) ** 2 * k2; if (d < bd) { bd = d; best = z; } }
+  }
+  return best;
+}
+function clipRing(ring, x0, y0, x1, y1) { // Sutherland–Hodgman in lon/lat
+  let out = ring;
+  const edges = [[(p) => p[0] >= x0, (a, b) => [x0, a[1] + (b[1] - a[1]) * (x0 - a[0]) / (b[0] - a[0])]],
+    [(p) => p[0] <= x1, (a, b) => [x1, a[1] + (b[1] - a[1]) * (x1 - a[0]) / (b[0] - a[0])]],
+    [(p) => p[1] >= y0, (a, b) => [a[0] + (b[0] - a[0]) * (y0 - a[1]) / (b[1] - a[1]), y0]],
+    [(p) => p[1] <= y1, (a, b) => [a[0] + (b[0] - a[0]) * (y1 - a[1]) / (b[1] - a[1]), y1]]];
+  for (const [inside, cut] of edges) {
+    const inp = out; out = []; if (!inp.length) break;
+    for (let i = 0; i < inp.length; i++) {
+      const cur = inp[i], prev = inp[(i + inp.length - 1) % inp.length];
+      if (inside(cur)) { if (!inside(prev)) out.push(cut(prev, cur)); out.push(cur); } else if (inside(prev)) out.push(cut(prev, cur));
+    }
+  }
+  return out;
+}
+
+// ---------- view math ----------
+const sc = () => 2 ** view.z;
+const toS = (lon, lat) => [(wx(lon) - view.x) * sc() + W / 2, (wy(lat) - view.y) * sc() + H / 2];
+function bounds(pad = 0) {
+  const s = sc(), x0 = view.x - (W / 2 + pad) / s, x1 = view.x + (W / 2 + pad) / s, y0 = view.y - (H / 2 + pad) / s, y1 = view.y + (H / 2 + pad) / s;
+  return { w: lonOf(x0), e: lonOf(x1), n: latOf(y0), s: latOf(y1) };
+}
+const pxPerKm = () => T * sc() / (40075 * Math.cos(latOf(view.y) * Math.PI / 180));
+const EDGE = [1281, 483, 182, 68.98, 26.07, 9.85, 3.72, 1.41, 0.53, 0.2]; // H3 mean edge (km) res 0..9
+function pickRes() { const k = pxPerKm(); let r = 3; for (let i = 3; i <= 9; i++) if (EDGE[i] * k >= (i <= 4 ? 3.2 : 6)) r = i; return r; }
+
+// ---------- hex cells ----------
+let cells = [], cellRes = 0, cellIndex = new Map(), busy = 0;
+const coarse = new Map();
+function buildCells() {
+  const res = pickRes();
+  if (res <= 4) {
+    if (!coarse.has(res)) { const keep = view.z; coarse.set(res, fillCells(res, { w: -180, e: 0, n: 72, s: 15 })); view.z = keep; }
+    [cells, cellIndex] = coarse.get(res); cellRes = res;
+  } else { [cells, cellIndex] = fillCells(res, bounds(120)); cellRes = res; }
+  $('#res').textContent = mode === 'civ' ? `Hex size ≈ ${(EDGE[res] * 2).toFixed(EDGE[res] < 1 ? 1 : 0)} km across · ${cells.length.toLocaleString()} tiles` : '';
+}
+function fillCells(res, b) {
+  const out = [], idx = new Map(), whole = b.w === -180;
+  const cap = b.w === -180 ? 1e9 : 60000;
+  for (const c of C) {
+    if (c.bb[0] > b.e || c.bb[2] < b.w || c.bb[1] > b.n || c.bb[3] < b.s) continue;
+    for (const ring of c.rings) {
+      const r = whole ? ring : clipRing(ring, b.w, b.s, b.e, b.n); if (r.length < 3) continue;
+      let ids; try { ids = h3.polygonToCells([r], res, true); } catch (e) { continue; }
+      for (const id of ids) {
+        if (idx.has(id)) continue;
+        const [lat, lon] = h3.cellToLatLng(id); const z = nearestZip(lat, lon, c.g);
+        const cell = { id, b: h3.cellToBoundary(id, true), z, c: c.g }; idx.set(id, cell); out.push(cell);
+      }
+      if (out.length > cap) break;
+    }
+    if (out.length > cap) break;
+  }
+  return [out, idx];
+}
+let tmr = 0;
+function settle() { clearTimeout(tmr); tmr = setTimeout(() => { if (mode === 'civ') buildCells(); localBreaks(); legend(); yields(); draw(); fetchOH(); }, 140); }
+
+// ---------- drawing ----------
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; cx.setTransform(DPR, 0, 0, DPR, 0, 0); settle(); draw(); }
+const dark = () => document.documentElement.dataset.theme === 'dark' || (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+
+function countyPath(c) {
+  cx.beginPath();
+  for (const ring of c.rings) { ring.forEach(([lo, la], i) => { const [x, y] = toS(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath(); }
+}
+function inView(c, b) { return !(c.bb[0] > b.e || c.bb[2] < b.w || c.bb[1] > b.n || c.bb[3] < b.s); }
+
+function draw() {
+  if (!C.length) return;
+  const b = bounds(40), civ = mode === 'civ', d = dark();
+  cx.fillStyle = civ ? '#0b2533' : (d ? '#0f2430' : '#cfe0e6'); cx.fillRect(0, 0, W, H);
+  if (civ) drawCiv(b); else drawMap(b, d);
+  drawPOI(b, civ); drawTowns(b, civ, d); drawOH();
+  $('#osm').hidden = !(mode === 'map' && view.z >= 9);
+}
+function drawCiv(b) {
+  // land base so coasts read even where a cell center falls in water
+  cx.fillStyle = '#3c4f43'; for (const c of C) if (inView(c, b)) { countyPath(c); cx.fill(); }
+  const ePx = EDGE[cellRes] * pxPerKm();
+  cx.lineWidth = ePx > 14 ? 1.2 : 0.6; cx.strokeStyle = 'rgba(10,20,25,.55)';
+  for (const cell of cells) {
+    const col = cell.z ? colorOf(lens, LENSES[lens].get(cell.z)) : null;
+    cx.beginPath(); cell.b.forEach(([lo, la], i) => { const [x, y] = toS(lo, la); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath();
+    cx.fillStyle = col || '#55605a'; cx.fill(); if (ePx > 5) cx.stroke();
+  }
+  // county lines when zoomed in
+  if (view.z >= 7) { cx.strokeStyle = 'rgba(243,212,138,.35)'; cx.lineWidth = 1; for (const c of C) if (inView(c, b)) { countyPath(c); cx.stroke(); } }
+}
+function drawMap(b, d) {
+  const zip = view.z >= 8, street = view.z >= 9;
+  if (street) drawTiles();
+  for (const c of C) {
+    if (!inView(c, b)) continue; countyPath(c);
+    if (!street) { cx.fillStyle = zip ? (d ? '#1b3340' : '#f7f4ec') : (colorOf(lens, lens === 'disaster' ? (dis.get(c.g)?.total ?? 0) : c.v[lens]) || (d ? '#24404d' : '#e5e0d4')); cx.fill(); }
+    cx.strokeStyle = d ? 'rgba(255,255,255,.18)' : 'rgba(40,50,55,.25)'; cx.lineWidth = view.z > 6 ? 1 : .4; cx.stroke();
+  }
+  if (!zip) return;
+  const k = Math.max(.8, (view.z - 7) * .7);
+  for (const z of Z) {
+    if (z[1] < b.s || z[1] > b.n || z[2] < b.w || z[2] > b.e) continue;
+    const [x, y] = toS(z[2], z[1]); const r = Math.min(30, Math.max(3, Math.sqrt((z[3] || 0) / 600) * k));
+    cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = colorOf(lens, LENSES[lens].get(z)) || '#999'; cx.globalAlpha = .85; cx.fill(); cx.globalAlpha = 1;
+    cx.strokeStyle = d ? '#0f2430' : '#fff'; cx.lineWidth = 1; cx.stroke();
+    if (view.z >= 11) { cx.fillStyle = d ? '#efe7d6' : '#1d2a30'; cx.font = '600 11px Inter,sans-serif'; cx.textAlign = 'center'; cx.fillText(z[0], x, y + r + 12); }
+  }
+}
+const POIC = { park: '#4f9d58', college: '#3f6fb0', landmark: '#c98b2b' };
+function drawPOI(b, civ) {
+  if (view.z < 7) return;
+  for (const p of M.poi) {
+    if (p[4] < b.s || p[4] > b.n || p[5] < b.w || p[5] > b.e) continue;
+    if (p[0] === 'college' && view.z < 9) continue;
+    const [x, y] = toS(p[5], p[4]); cx.fillStyle = POIC[p[0]]; cx.strokeStyle = civ ? '#0b2533' : '#fff'; cx.lineWidth = 1.5;
+    cx.beginPath();
+    if (p[0] === 'park') { cx.moveTo(x, y - 7); cx.lineTo(x + 6, y + 5); cx.lineTo(x - 6, y + 5); }
+    else if (p[0] === 'college') cx.rect(x - 5, y - 5, 10, 10);
+    else { cx.moveTo(x, y - 6); cx.lineTo(x + 6, y); cx.lineTo(x, y + 6); cx.lineTo(x - 6, y); }
+    cx.closePath(); cx.fill(); cx.stroke();
+    if (view.z >= 10) { cx.font = '500 11px Inter,sans-serif'; cx.textAlign = 'left'; cx.fillStyle = civ ? '#efe7d6' : (dark() ? '#efe7d6' : '#1d2a30'); cx.fillText(p[1].slice(0, 34), x + 9, y + 4); }
+  }
+}
+function drawTowns(b, civ, d) {
+  const taken = []; const hit = (r) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+  const cap = view.z < 5 ? 30 : view.z < 6 ? 60 : view.z < 8 ? 160 : 400;
+  let n = 0;
+  for (const t of towns) {
+    if (n >= cap) break;
+    if (t.lat < b.s || t.lat > b.n || t.lon < b.w || t.lon > b.e) continue;
+    const [x, y] = toS(t.lon, t.lat);
+    if (civ) {
+      const name = t.name, v = t.z ? fmt$(t.z[4]) : '';
+      cx.font = '700 12px Cinzel,serif'; const w1 = cx.measureText(name).width; cx.font = '600 11px Inter,sans-serif'; const w2 = v ? cx.measureText(v).width + 10 : 0;
+      const w = 22 + w1 + 8 + w2, h = 20, rx = x - w / 2, ry = y - 26, r = [rx, ry, rx + w, ry + h];
+      if (hit(r)) continue; taken.push(r); n++;
+      cx.fillStyle = '#132630'; cx.strokeStyle = '#d9a441'; cx.lineWidth = 1.5; cx.beginPath(); cx.roundRect(rx, ry, w, h, 4); cx.fill(); cx.stroke();
+      cx.fillStyle = '#d9a441'; cx.beginPath(); cx.arc(rx + 10, ry + 10, 7, 0, 7); cx.fill();
+      cx.fillStyle = '#132630'; cx.font = '700 9px Inter,sans-serif'; cx.textAlign = 'center'; cx.fillText(t.pop >= 1e6 ? Math.round(t.pop / 1e6) + 'M' : t.pop >= 1e3 ? Math.round(t.pop / 1e3) + 'K' : '', rx + 10, ry + 13);
+      cx.textAlign = 'left'; cx.fillStyle = '#f3d48a'; cx.font = '700 12px Cinzel,serif'; cx.fillText(name, rx + 21, ry + 14);
+      if (v) { cx.fillStyle = '#efe7d6'; cx.font = '600 11px Inter,sans-serif'; cx.fillText(v, rx + 21 + w1 + 8, ry + 14); }
+      cx.fillStyle = '#d9a441'; cx.beginPath(); cx.arc(x, y, 3, 0, 7); cx.fill();
+    } else {
+      cx.font = (t.pop ? '600 ' : '500 ') + (t.pop > 250000 ? 14 : 12) + 'px Inter,sans-serif';
+      const w = cx.measureText(t.name).width, r = [x + 5, y - 10, x + 9 + w, y + 4];
+      if (hit(r)) continue; taken.push(r); n++;
+      cx.fillStyle = d ? '#efe7d6' : '#1d2a30'; cx.strokeStyle = d ? '#0f2430' : '#fff'; cx.lineWidth = 3; cx.textAlign = 'left';
+      cx.beginPath(); cx.arc(x, y, 2.5, 0, 7); cx.fill(); cx.strokeText(t.name, x + 7, y + 4); cx.fillText(t.name, x + 7, y + 4);
+    }
+  }
+}
+
+// ---------- yields bar (what's on screen) ----------
+function yields() {
+  const b = bounds(0); let pop = 0, nz = 0; const vals = []; let own = 0, ownW = 0, com = 0, comW = 0;
+  for (const z of Z) {
+    if (z[1] < b.s || z[1] > b.n || z[2] < b.w || z[2] > b.e) continue;
+    nz++; const p = z[3] || 0; pop += p;
+    if (z[4] != null) vals.push([z[4], p]); if (z[5] != null) { own += z[5] * p; ownW += p; } if (z[6] != null) { com += z[6] * p; comW += p; }
+  }
+  vals.sort((a, c) => a[0] - c[0]); let acc = 0, med = null; const half = vals.reduce((s, v) => s + v[1], 0) / 2; for (const [v, p] of vals) { acc += p; if (acc >= half) { med = v; break; } }
+  const items = [['On screen', fmtN(pop) + ' people'], ['ZIPs', fmtN(nz)], ['Typical home', fmt$(med)], ['Owners', ownW ? fmtP(own / ownW) : '–'], ['Commute', comW ? (com / comW).toFixed(0) + ' min' : '–']];
+  $('#yields').innerHTML = items.map(([k, v]) => `<span><small>${esc(k)}</small><b>${esc(v)}</b></span>`).join('');
+}
+
+// ---------- legend & controls ----------
+function legend() {
+  const L = LENSES[lens], br = localBr || breaks[lens];
+  $('#legend').innerHTML = `<div class="bar">${L.ramp.map((c) => `<i style="background:${c}"></i>`).join('')}</div><div class="ends"><span>${esc(lens === 'disaster' ? '0' : L.f(br[0]))}</span><span>${esc(mode === 'map' && view.z < 8 ? 'by county' : 'by ZIP')}${localBr ? ' · scale fits this view' : ' · U.S. scale'}</span><span>${esc(L.f(br[5]).replace(/\+?$/, '+'))}</span></div><div class="ends" style="margin-top:2px"><span>Grey: no Census estimate</span></div>`;
+}
+function setLens(k) { lens = k; localBreaks(); document.querySelectorAll('#lenses button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === k)); legend(); draw(); }
+function setMode(m) { mode = m; $('#m-civ').setAttribute('aria-pressed', m === 'civ'); $('#m-map').setAttribute('aria-pressed', m === 'map'); legend(); settle(); draw(); }
+
+// ---------- interaction ----------
+const ptrs = new Map(); let drag = null, moved = 0;
+cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]); drag = { x: e.offsetX, y: e.offsetY }; moved = 0; cv.classList.add('drag'); });
+cv.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if (ptrs.size === 2) {
+    const [a, c] = [...ptrs.values()]; const other = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1];
+    const d0 = Math.hypot(prev[0] - other[0], prev[1] - other[1]), d1 = Math.hypot(a[0] - c[0], a[1] - c[1]);
+    if (d0 > 0) zoomAt((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, Math.log2(d1 / d0));
+    return;
+  }
+  const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1]; moved += Math.abs(dx) + Math.abs(dy);
+  view.x -= dx / sc(); view.y -= dy / sc(); draw(); settle();
+});
+const up = (e) => { ptrs.delete(e.pointerId); cv.classList.remove('drag'); if (!ptrs.size && moved < 6 && drag) pick(e.offsetX, e.offsetY); if (!ptrs.size) drag = null; };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); drag = null; });
+cv.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.offsetX, e.offsetY, -e.deltaY * (e.deltaMode ? 0.05 : 0.0022)); }, { passive: false });
+function zoomAt(px, py, dz) {
+  const nz = Math.max(3, Math.min(15, view.z + dz)); const s0 = sc();
+  const mx = view.x + (px - W / 2) / s0, my = view.y + (py - H / 2) / s0;
+  view.z = nz; const s1 = sc(); view.x = mx - (px - W / 2) / s1; view.y = my - (py - H / 2) / s1;
+  legend(); draw(); settle();
+}
+$('#zin').onclick = () => zoomAt(W / 2, H / 2, 1); $('#zout').onclick = () => zoomAt(W / 2, H / 2, -1);
+$('#m-civ').onclick = () => setMode('civ'); $('#m-map').onclick = () => setMode('map');
+$('#x').onclick = () => $('#panel').classList.remove('open');
+$('#oh-list').onclick = ohList;
+addEventListener('resize', resize);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function flyTo(lat, lon, z) { // short eased flight
+  const a = { ...view }, b = { x: wx(lon), y: wy(lat), z }, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700;
+  const step = (t) => { const k = dur ? Math.min(1, (t - t0) / dur) : 1, e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+    view.x = a.x + (b.x - a.x) * e; view.y = a.y + (b.y - a.y) * e; view.z = a.z + (b.z - a.z) * e; draw();
+    if (k < 1) requestAnimationFrame(step); else { legend(); settle(); } };
+  requestAnimationFrame(step);
+}
+
+// ---------- search ----------
+let placeIdx = [];
+$('#q').addEventListener('input', () => {
+  const q = $('#q').value.trim().toLowerCase(); const out = [];
+  if (/^\d{3,5}$/.test(q)) for (const z of Z) { if (z[0].startsWith(q)) out.push({ t: z[0] + ' · ' + (z[9] || ''), s: 'ZIP', lat: z[1], lon: z[2], z: 12 }); if (out.length > 7) break; }
+  else if (q.length >= 2) {
+    const [nm, st] = q.split(',').map((s) => s.trim());
+    for (const p of placeIdx) { if (p.k.startsWith(nm) && (!st || p.s.toLowerCase() === st)) out.push(p); if (out.length > 30) break; }
+    out.sort((a, c) => (c.pop || 0) - (a.pop || 0)); out.length = Math.min(out.length, 8);
+  }
+  $('#hits').innerHTML = out.map((h, i) => `<li><button data-i="${i}">${esc(h.t)} <small>${esc(h.s)}</small></button></li>`).join('');
+  $('#hits').onclick = (e) => { const bt = e.target.closest('button'); if (!bt) return; const h = out[+bt.dataset.i]; $('#hits').innerHTML = ''; $('#q').value = h.t; flyTo(h.lat, h.lon, h.z || 11.5); pickLatLon(h.lat, h.lon, true); };
+});
+$('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#hits button')?.click(); });
+document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => {
+  const g = b.dataset.go;
+  if (g === 'us') flyTo(38.6, W < 700 ? -96.5 : -101, W < 700 ? 3.2 : 4.1);
+  else if (g === 'hi') flyTo(20.75, W < 700 ? -157.4 : -158.6, W < 700 ? 6.6 : 7.2);
+  else { const [n, s] = g.split('|'); const p = placeIdx.find((x) => x.n === n && x.s === s); if (p) { flyTo(p.lat, p.lon, 11.3); pickLatLon(p.lat, p.lon, true); } }
+});
+
+// ---------- profile panel ----------
+function pick(px, py) { const h = hitOH(px, py); if (h) return ohCard(h); const s = sc(); pickLatLon(latOf(view.y + (py - H / 2) / s), lonOf(view.x + (px - W / 2) / s)); }
+function pickLatLon(lat, lon, direct) {
+  let z = null;
+  if (!direct && mode === 'civ' && cellRes) { const c = cellIndex.get(h3.latLngToCell(lat, lon, cellRes)); if (c) z = c.z; }
+  if (!z) z = nearestZip(lat, lon);
+  if (z) profile(z);
+}
+const NAT = {};
+function profile(z) {
+  const c = cById.get(z[8]), mt = c && metro.get(c.m), d = dis.get(z[8]), st = c?.s, hz = (haz.get(st) || []).slice(0, 3);
+  const near = M.poi.map((p) => [p, dist(z[1], z[2], p[4], p[5])]).filter((x) => x[1] < 25).sort((a, b) => a[1] - b[1]).slice(0, 6);
+  const row = (k, f, a, b2, n) => `<span>${esc(k)}</span><b>${esc(f(a))}</b><span>${esc(f(b2))}</span><span>${esc(f(n))}</span>`;
+  $('#pbody').innerHTML = `
+    <h2>${esc(z[9] || 'ZIP ' + z[0])}</h2>
+    <div class="sub">ZIP ${esc(z[0])} · ${esc(c ? c.n + ', ' + c.s : '')}${mt ? ' · ' + esc(mt[1]) : ''}</div>
+    <h3>Housing and daily life</h3>
+    <div class="stats"><span class="h"></span><span class="h">This ZIP</span><span class="h">County</span><span class="h">U.S.</span>
+      ${row('Median home value', fmt$, z[4], c?.v.value, NAT.value)}
+      ${row('Owner-occupied', fmtP, z[5], c?.v.own, NAT.own)}
+      ${row('Average commute', (v) => v == null ? '–' : v.toFixed(0) + ' min', z[6], c?.v.commute, NAT.commute)}
+      ${row('Broadband at home', fmtP, z[7], c?.v.broadband, NAT.broadband)}
+      ${row('Population', fmtN, z[3], c?.p, NAT.pop)}
+    </div>
+    ${mt ? `<h3>Metro growth 2020–2025</h3><ul class="list"><li><span>${esc(mt[1])}</span><span>${mt[5] > 0 ? '+' : ''}${esc(mt[5])}% · ${esc(fmtN(mt[4]))}</span></li></ul>` : ''}
+    <h3>Federal disaster declarations in ${esc(c?.n || 'county')} since 2000</h3>
+    <ul class="list">${d ? d.list.map((x) => `<li><span>${esc(x[1])}</span><span>${esc(x[2])} · last ${esc(x[3])}</span></li>`).join('') : '<li><span>None on record</span><span></span></li>'}</ul>
+    ${hz.length ? `<h3>Costliest billion-dollar disaster types in ${esc(st)}, 1980–2024</h3><ul class="list">${hz.map((h) => `<li><span>${esc(h[1])}</span><span>${esc(h[2])} events · $${esc((h[3] / 1000).toFixed(1))}B</span></li>`).join('')}</ul>` : ''}
+    ${near.length ? `<h3>Nearby</h3><ul class="list">${near.map(([p, km]) => `<li><span>${esc(p[1])}</span><span>${esc(p[0])} · ${esc((km * 0.621).toFixed(1))} mi</span></li>`).join('')}</ul>` : ''}
+    <p class="sub" style="margin-top:12px">ACS 2020–24 estimates; “$2M+” is the Census top value. Disaster counts are declarations, not damage.</p>`;
+  $('#panel').classList.add('open');
+}
+function dist(a, b, c, d) { const R = 6371, x = (d - b) * Math.PI / 180 * Math.cos((a + c) / 2 * Math.PI / 180), y = (c - a) * Math.PI / 180; return R * Math.hypot(x, y); }
+
+// ---------- boot ----------
+(async () => {
+  const files = [['/data/map/counties.json', 290e3], ['/data/map/zips.json', 900e3], ['/data/map/misc.json', 220e3], ['/data/map/places.json', 480e3]];
+  let got = 0; const total = files.reduce((s, f) => s + f[1], 0);
+  const tick = (n) => { got += n; $('#lp').value = Math.min(1, got / total); $('#lt').textContent = `Surveying the land… ${(got / 1e6).toFixed(1)} MB`; };
+  let cs, zs, ms, ps;
+  try { [cs, zs, ms, ps] = await Promise.all(files.map((f) => load(f[0], tick))); }
+  catch (e) { $('#lt').textContent = 'The map data did not load. Reload the page to try again.'; return; }
+  Z = zs; M = ms;
+  for (const z of Z) { const k = gkey(z[1], z[2]); (grid.get(k) || grid.set(k, []).get(k)).push(z); (zByCounty.get(z[8]) || zByCounty.set(z[8], []).get(z[8])).push(z); }
+  C = cs.map(([g, n, s, p, v, o, cm, bb, m, rings]) => {
+    let w = 180, so = 90, e = -180, no = -90; for (const r of rings) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > no) no = y; }
+    const c = { g, n, s, p, m, rings, bb: [w, so, e, no], v: { value: v, own: o, commute: cm, broadband: bb } }; cById.set(g, c); return c;
+  });
+  for (const m of M.metros) metro.set(m[0], m);
+  for (const x of M.disasters) { const e = dis.get(x[0]) || dis.set(x[0], { total: 0, list: [] }).get(x[0]); e.total += x[2]; e.list.push(x); }
+  for (const e of dis.values()) e.list.sort((a, b) => b[2] - a[2]);
+  for (const h of M.hazards) (haz.get(h[0]) || haz.set(h[0], []).get(h[0])).push(h);
+  for (const v of haz.values()) v.sort((a, b) => b[3] - a[3]);
+  // towns: big ones (with population) first, then every other place for close zooms
+  const pop = new Map(M.towns.map((t) => [t[0] + '|' + t[1], t[2]]));
+  placeIdx = ps.map(([n, s, lat, lon, ar]) => ({ n, s, lat, lon, ar, pop: pop.get(n + '|' + s) || 0, k: n.toLowerCase(), t: n + ', ' + s }));
+  placeIdx.sort((a, b) => b.pop - a.pop || b.ar - a.ar);
+  towns = placeIdx.map((p) => ({ name: p.n, lat: p.lat, lon: p.lon, pop: p.pop, z: null }));
+  for (const t of towns) if (t.pop) t.z = nearestZip(t.lat, t.lon, null, (z) => z[4] != null && (z[3] || 0) > 500);
+  const wavg = (i) => { let s = 0, w = 0; for (const z of Z) if (z[i] != null && z[3]) { s += z[i] * z[3]; w += z[3]; } return s / w; };
+  NAT.own = wavg(5); NAT.commute = wavg(6); NAT.broadband = wavg(7); NAT.pop = null;
+  NAT.value = (() => { const v = Z.filter((z) => z[4] != null).map((z) => [z[4], z[3] || 0]).sort((a, b) => a[0] - b[0]); const h = v.reduce((s, x) => s + x[1], 0) / 2; let a = 0; for (const [x, p] of v) { a += p; if (a >= h) return x; } })();
+  computeBreaks();
+  $('#lenses').innerHTML = Object.entries(LENSES).map(([k, L]) => `<button data-k="${k}" aria-pressed="${k === lens}">${esc(L.name)}</button>`).join('');
+  $('#lenses').onclick = (e) => { const b = e.target.closest('button'); if (b) setLens(b.dataset.k); };
+  $('#load').remove();
+  if (innerWidth < 700) view.z = 3.2; else view.x -= 150 / sc();
+  legend(); resize();
+  const qs = new URLSearchParams(location.search), qz = (qs.get('zip') || '').trim();
+  if (qs.get('view') === 'map') setMode('map');
+  const z0 = /^\d{5}$/.test(qz) && Z.find((z) => z[0] === qz);
+  if (z0) { view.x = wx(z0[2]); view.y = wy(z0[1]); view.z = 11.5; if (innerWidth >= 700) view.x -= 150 / sc(); legend(); settle(); draw(); }
+})();
+}
+</script>
+</body>
+</html>

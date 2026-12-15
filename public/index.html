@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&family=Poppins:wght@600;700&family=Nunito:wght@400;600;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=20261207j">
+  <link rel="stylesheet" href="assets/style.css?v=20261214a">
   <link rel="stylesheet" href="assets/plans.css?v=3">
   <link rel="stylesheet" href="assets/pagebuilder.css?v=20261207zh">
   <link rel="icon" href="assets/favicon-64.png" type="image/png">
@@ -822,6 +822,10 @@
           </header>
           <div class="panel-body" tabindex="0" aria-label="Open houses list">
             <button type="button" class="hs-toggle" id="hs-toggle" aria-haspopup="dialog" aria-controls="hs-dialog"><span class="hs-ico" aria-hidden="true">🏡</span><span class="hs-lines"><span class="hs-l1">Homes for sale near you</span><span class="hs-l2">Click to view</span><span class="hs-l3">Brought to you by localconnect.site</span></span></button>
+            <div class="oh-actions">
+              <a class="btn btn-small" id="oh-map-link" href="/map">Open-house map</a>
+              <button class="btn btn-small btn-quiet" type="button" id="oh-post-open" hidden>Post an open house</button>
+            </div>
             <ul class="oh-list" id="oh-list"></ul>
             <p class="about-credit" id="hv-credit" hidden>▲▼ 12-month change in typical home value: <a href="https://www.zillow.com/research/data/" target="_blank" rel="noopener">Zillow Home Value Index</a> (Zillow Research), <span id="hv-month"></span>; change over 12 months. For-sale stats from RentCast listings within 10 miles; tap a town to see its homes.</p>
           </div>
@@ -1087,6 +1091,7 @@
       <legend>Type of sale</legend>
       <label><input type="radio" name="kind" value="garage" checked> Garage or yard sale</label>
       <label><input type="radio" name="kind" value="estate"> Estate sale</label>
+      <label id="sale-kind-oh" hidden><input type="radio" name="kind" value="open_house"> Open house (agents)</label>
     </fieldset>
     <div class="sold-fields">
       <label class="span3">Title<input name="headline" maxlength="80" required placeholder="Moving sale: furniture, tools, kids’ clothes"></label>
@@ -1098,18 +1103,23 @@
       <label>Opens<input name="opens" type="time" value="08:00"></label>
       <label>Closes<input name="closes" type="time" value="14:00"></label>
       <span></span>
-      <label class="span3">What’s for sale (optional)<textarea name="details" maxlength="1500" rows="3" placeholder="Furniture, tools, toys, books… Cash or Venmo."></textarea></label>
+      <label class="oh-field" hidden>Asking price ($)<input name="price" inputmode="numeric" maxlength="11" placeholder="1,095,000"></label>
+      <label class="oh-field" hidden>Beds<input name="beds" type="number" min="0" max="50" step="1" inputmode="numeric"></label>
+      <label class="oh-field" hidden>Baths<input name="baths" type="number" min="0" max="50" step="0.5" inputmode="decimal"></label>
+      <label class="oh-field" hidden>Square feet (optional)<input name="sqft" type="number" min="100" max="100000" step="1" inputmode="numeric"></label>
+      <span class="oh-field" hidden></span><span class="oh-field" hidden></span>
+      <label class="span3"><span id="sale-details-label">What’s for sale (optional)</span><textarea name="details" maxlength="1500" rows="3" placeholder="Furniture, tools, toys, books… Cash or Venmo."></textarea></label>
     </div>
-    <label class="check-row sale-show"><input type="checkbox" name="show_address"> Show my street address right away (otherwise it appears the day before the sale)</label>
+    <label class="check-row sale-show" id="sale-show-row"><input type="checkbox" name="show_address"> Show my street address right away (otherwise it appears the day before the sale)</label>
     <label class="drop drop-wide" id="sale-drop">
       <input type="file" accept="image/*" multiple id="sale-file">
       <span class="drop-text"><b>Drag photos here</b> or tap to choose (up to 6, optional)</span>
     </label>
     <ul class="photo-grid sale-photo-grid" id="sale-photo-grid"></ul>
-    <div class="form-row"><button class="btn btn-small" type="submit">Post sale</button><span class="hint" id="sale-hint" aria-live="polite"></span></div>
+    <div class="form-row"><button class="btn btn-small" type="submit" id="sale-submit">Post sale</button><span class="hint" id="sale-hint" aria-live="polite"></span></div>
   </form>
   <section class="my-sales" aria-labelledby="my-sales-title">
-    <h3 id="my-sales-title">Your sales</h3>
+    <h3 id="my-sales-title">Your sales and open houses</h3>
     <ul class="sold-list" id="my-sales"></ul>
   </section>
 </dialog>
@@ -1125,9 +1135,11 @@
       <img id="sv-photo" alt="">
       <div class="sv-thumbs" id="sv-thumbs"></div>
     </div>
+    <p class="sv-home" id="sv-home" hidden></p>
     <p class="sv-when" id="sv-when"></p>
     <p class="sv-where" id="sv-where"></p>
     <p class="sv-details" id="sv-details"></p>
+    <p class="sv-agent" id="sv-agent" hidden></p>
     <div class="form-row sv-actions">
       <a class="btn btn-small" id="sv-directions" target="_blank" rel="noopener" hidden>Directions</a>
       <button class="btn btn-small btn-quiet" type="button" id="sv-share">Copy link</button>
@@ -1346,7 +1358,7 @@
 <script src="assets/pagebuilder.js?v=20261207zs"></script>
 <script src="assets/topstories.js?v=20261130a"></script>
 <script src="assets/digest.js?v=20261130a"></script>
-<script src="assets/sales.js?v=20261204a"></script>
+<script src="assets/sales.js?v=20261214a"></script>
 <script src="assets/voice.js?v=20261203a"></script>
 <script src="assets/share.js?v=4"></script>
 </body>
