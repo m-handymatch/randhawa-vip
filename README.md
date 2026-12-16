@@ -226,8 +226,9 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
 - Locked to `ADMIN_IPS` (or `LOCK_TO_IPS`) set on the `localconnect-m` Worker; hidden from search engines
   (noindex + `robots.txt` disallow); every page shows a small "m · second copy" badge. No access logging
   there (no `LOG_KEY`). The code for this lives in `src/worker.js` (`MIRROR_HOST`) and does nothing on the live Worker.
-- The Supabase functions that check the caller's site (local-news, local-events, health-news, garage-search,
-  weekly-digest, wellness-digest) also allow `https://m.localconnect.site`.
+- The Supabase functions only answer pages on localconnect.site, so on m. a small injected script sends
+  every `functions/v1/<name>` call to `/__fn/<name>` on m., and the Worker relays it as localconnect.site.
+  The live functions are unchanged.
 - To bring a change from m. to live: open a pull request from `m-site` into `main` and merge it.
 
 ## Preview copies (one per person)
