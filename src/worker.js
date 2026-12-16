@@ -19,12 +19,35 @@ const SITE_IS_PUBLIC = true;
 // for ADMIN_IPS (or LOCK_TO_IPS), is hidden from search engines and shows a small "m" badge.
 // On the live Worker this host never arrives, so none of this changes localconnect.site.
 const MIRROR_HOST = 'm.' + PRIMARY;
+const SUPABASE_URL_FOR_MIRROR = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 
 function mirrorBadge() {
   return '<a href="https://' + PRIMARY + '/" title="Second copy (m.localconnect.site). Data is shared with the live site. Click to open the live site." ' +
     'style="position:fixed;left:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;' +
     'background:#14284B;color:#fff;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85;' +
     'box-shadow:0 2px 8px rgba(0,0,0,.25)">m · second copy</a>';
+}
+
+// The Supabase functions only answer pages on localconnect.site, so on the mirror the page sends
+// its function calls to /__fn/<name> on its own address and this Worker passes them on.
+const FN_BASE = SUPABASE_URL_FOR_MIRROR + '/functions/v1/';
+const MIRROR_FETCH_SHIM = '<script>(function(){var B=' + JSON.stringify(FN_BASE) + ',f=window.fetch.bind(window);' +
+  'window.fetch=function(i,o){try{var u=typeof i==="string"?i:(i instanceof URL?i.href:i.url);' +
+  'if(u&&u.indexOf(B)===0){var n="/__fn/"+u.slice(B.length);if(typeof i==="string"||i instanceof URL)return f(n,o);return f(new Request(n,i),o);}}catch(e){}' +
+  'return f(i,o);};})();</script>';
+
+async function relayFunction(request, url) {
+  const target = FN_BASE + url.pathname.slice('/__fn/'.length) + url.search;
+  const headers = new Headers(request.headers);
+  headers.set('origin', 'https://' + PRIMARY);
+  headers.set('referer', 'https://' + PRIMARY + '/');
+  headers.delete('host'); headers.delete('cookie');
+  const init = { method: request.method, headers, redirect: 'manual' };
+  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = await request.arrayBuffer();
+  const res = await fetch(target, init);
+  const out = new Response(res.body, res);
+  out.headers.delete('access-control-allow-origin');
+  return out;
 }
 
 // HTML pages on the mirror get the badge and a noindex tag.
@@ -34,7 +57,7 @@ function markMirror(res) {
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
   out.headers.set('cache-control', 'no-store');
   return new HTMLRewriter()
-    .on('head', { element(el) { el.append('<meta name="robots" content="noindex, nofollow">', { html: true }); } })
+    .on('head', { element(el) { el.prepend(MIRROR_FETCH_SHIM, { html: true }); el.append('<meta name="robots" content="noindex, nofollow">', { html: true }); } })
     .on('body', { element(el) { el.append(mirrorBadge(), { html: true }); } })
     .transform(out);
 }
@@ -193,6 +216,8 @@ export default {
     if (new URL(request.url).pathname === '/robots.txt') {
       return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
+    const mUrl = new URL(request.url);
+    if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
     const res = await handle(request, env, ctx);
     // Redirects and empty replies pass through untouched.
     if (res.status === 204 || (res.status >= 300 && res.status < 400)) return res;
