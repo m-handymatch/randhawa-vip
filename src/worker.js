@@ -14,6 +14,31 @@ const PRIMARY = 'localconnect.site';
 // Set to true to open the site to everyone.
 const SITE_IS_PUBLIC = true;
 
+// m.localconnect.site: Mandeep's second copy of the whole site, built from the m-site branch by
+// its own Worker (see README, "Second copy"). It uses the live database and accounts, opens only
+// for ADMIN_IPS (or LOCK_TO_IPS), is hidden from search engines and shows a small "m" badge.
+// On the live Worker this host never arrives, so none of this changes localconnect.site.
+const MIRROR_HOST = 'm.' + PRIMARY;
+
+function mirrorBadge() {
+  return '<a href="https://' + PRIMARY + '/" title="Second copy (m.localconnect.site). Data is shared with the live site. Click to open the live site." ' +
+    'style="position:fixed;left:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;' +
+    'background:#14284B;color:#fff;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.25)">m · second copy</a>';
+}
+
+// HTML pages on the mirror get the badge and a noindex tag.
+function markMirror(res) {
+  const out = new Response(res.body, res);
+  out.headers.set('x-robots-tag', 'noindex, nofollow');
+  if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
+  out.headers.set('cache-control', 'no-store');
+  return new HTMLRewriter()
+    .on('head', { element(el) { el.append('<meta name="robots" content="noindex, nofollow">', { html: true }); } })
+    .on('body', { element(el) { el.append(mirrorBadge(), { html: true }); } })
+    .transform(out);
+}
+
 function privatePage(ip) {
   const safeIp = String(ip || 'unknown').replace(/[^0-9a-fA-F:.]/g, '');
   return '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -154,6 +179,29 @@ const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 
 export default {
   async fetch(request, env, ctx) {
+    const host = new URL(request.url).hostname.toLowerCase();
+    if (host !== MIRROR_HOST) return handle(request, env, ctx);
+    // m.localconnect.site: only Mandeep's addresses, never indexed.
+    const visitorIp = request.headers.get('CF-Connecting-IP');
+    const lock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || '').trim();
+    if (lock === '*' || !isAllowed(visitorIp, lock)) {
+      return new Response(privatePage(visitorIp), {
+        status: 403,
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' },
+      });
+    }
+    if (new URL(request.url).pathname === '/robots.txt') {
+      return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+    const res = await handle(request, env, ctx);
+    // Redirects and empty replies pass through untouched.
+    if (res.status === 204 || (res.status >= 300 && res.status < 400)) return res;
+    return markMirror(res);
+  },
+};
+
+async function handle(request, env, ctx) {
+  {
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const adminUrl = new URL(request.url);
     const adminHost = adminUrl.hostname.toLowerCase();
@@ -245,7 +293,7 @@ export default {
     if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
 
     // Public town pages, sitemap and robots.txt (main site only, not member pages).
-    if (!/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
+    if (host === MIRROR_HOST || !/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
       const town = await handleTown(request, env, ctx, url);
       if (town) return town;
       // Rough location from the visitor's connection (Cloudflare), for pages made before a ZIP is set.
@@ -271,7 +319,7 @@ export default {
       return out;
     }
     const sub = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
-    if (sub && (url.pathname === '/' || url.pathname === '/index.html')) {
+    if (sub && host !== MIRROR_HOST && (url.pathname === '/' || url.pathname === '/index.html')) {
       const page = new URL('/member.html', url);
       const res = await env.ASSETS.fetch(new Request(page, request));
       const out = new Response(res.body, res);
@@ -287,5 +335,5 @@ export default {
       return fresh;
     }
     return res;
-  },
-};
+  }
+}

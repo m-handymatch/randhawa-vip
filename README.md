@@ -216,6 +216,20 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
   push to, delete or force-push `main`. Everyone else works in their own branch and opens a pull request;
   it goes live only when Mandeep merges it.
 
+## Second copy: m.localconnect.site (Mandeep only)
+
+- A full second copy of the site, built from the `m-site` branch by its own Cloudflare Worker,
+  `localconnect-m` (production branch `m-site`, deploy command `npx wrangler deploy --name localconnect-m`,
+  custom domain `m.localconnect.site`). `main` and localconnect.site are not affected by anything pushed to `m-site`.
+- It uses the **same database and accounts** as the live site, so anything saved on m. (pages, posts,
+  sign-ups) is real and shows on localconnect.site too.
+- Locked to `ADMIN_IPS` (or `LOCK_TO_IPS`) set on the `localconnect-m` Worker; hidden from search engines
+  (noindex + `robots.txt` disallow); every page shows a small "m · second copy" badge. No access logging
+  there (no `LOG_KEY`). The code for this lives in `src/worker.js` (`MIRROR_HOST`) and does nothing on the live Worker.
+- The Supabase functions that check the caller's site (local-news, local-events, health-news, garage-search,
+  weekly-digest, wellness-digest) also allow `https://m.localconnect.site`.
+- To bring a change from m. to live: open a pull request from `m-site` into `main` and merge it.
+
 ## Preview copies (one per person)
 
 - Every branch other than `main` is built by Cloudflare into its own preview site:
