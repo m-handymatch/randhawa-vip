@@ -203,7 +203,9 @@ const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 export default {
   async fetch(request, env, ctx) {
     const host = new URL(request.url).hostname.toLowerCase();
-    if (host !== MIRROR_HOST) return handle(request, env, ctx);
+    // The localconnect-m Worker's own workers.dev addresses get the same lock as m.localconnect.site.
+    const mirrorDev = /^([a-z0-9-]+-)?localconnect-m\.[a-z0-9-]+\.workers\.dev$/.test(host);
+    if (host !== MIRROR_HOST && !mirrorDev) return handle(request, env, ctx);
     // m.localconnect.site: only Mandeep's addresses, never indexed.
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const lock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || '').trim();
