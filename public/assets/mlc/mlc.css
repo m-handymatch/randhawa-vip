@@ -47,3 +47,6 @@ body { background: #EEF3F9; }
 .mlc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483646;
   background: #14233A; color: #fff; padding: 10px 16px; border-radius: 10px; font: 600 14px/1.4 var(--body);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .3); max-width: calc(100vw - 32px); }
+
+/* The visitor bar only had Join / Sign in on the landing page; keep it for the town preview only. */
+.on-landing #guest-bar { display: none !important; }
