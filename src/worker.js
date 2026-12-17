@@ -22,12 +22,6 @@ const SITE_IS_PUBLIC = true;
 const MIRROR_DOMAIN = 'mylocalcircle.us';
 const SUPABASE_URL_FOR_MIRROR = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 
-function mirrorBadge() {
-  return '<span title="Only your own addresses can open mylocalcircle.us for now." ' +
-    'style="position:fixed;left:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;' +
-    'background:#14233A;color:#fff;padding:7px 10px;border-radius:999px;opacity:.85;' +
-    'box-shadow:0 2px 8px rgba(0,0,0,.25)">Private preview</span>';
-}
 
 // The Supabase functions only answer pages on localconnect.site, so on the mirror the page sends
 // its function calls to /__fn/<name> on its own address and this Worker passes them on.
@@ -65,7 +59,7 @@ function rebrand(html) {
     .replace(/LocalConnect/g, 'My Local Circle');
 }
 
-// HTML pages on the copy: new name and look, no sign-in, noindex and the small badge.
+// HTML pages on the copy: new name and look, no sign-in, noindex.
 async function markMirror(res) {
   const out = new Response(res.body, res);
   out.headers.set('x-robots-tag', 'noindex, nofollow');
@@ -78,7 +72,6 @@ async function markMirror(res) {
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + first) : first + html;
   html = html.includes('</head>') ? html.replace('</head>', last + '</head>') : last + html;
-  html = html.includes('</body>') ? html.replace(/<\/body>(?![\s\S]*<\/body>)/, mirrorBadge() + '</body>') : html + mirrorBadge();
   const headers = new Headers(out.headers);
   headers.delete('content-length'); headers.delete('etag'); headers.delete('content-encoding');
   headers.set('cache-control', 'no-store');

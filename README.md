@@ -225,8 +225,7 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
 - It uses the **same database and accounts** as the live site, so anything saved there (pages, posts,
   sign-ups) is real and shows on localconnect.site too.
 - Locked to `ADMIN_IPS` (or `LOCK_TO_IPS`) set on the `localconnect-m` Worker, including its workers.dev
-  address; hidden from search engines (noindex + `robots.txt` disallow); every page shows a small
-  "mylocalcircle.us · second copy" badge. No access logging there (no `LOG_KEY`). The code for this lives in
+  address; hidden from search engines (noindex + `robots.txt` disallow); no badge. No access logging there (no `LOG_KEY`). The code for this lives in
   `src/worker.js` (`MIRROR_DOMAIN`) and does nothing on the live Worker.
 - The Supabase functions only answer pages on localconnect.site, so on the copy a small injected script sends
   every `functions/v1/<name>` call to `/__fn/<name>` on the copy, and the Worker relays it as localconnect.site.
