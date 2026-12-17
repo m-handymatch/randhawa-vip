@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Neighborhood Matcher (prototype) · LocalConnect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=20261129zn">
+  <link rel="stylesheet" href="/assets/matcher.css?v=20261217a">
+  <link rel="icon" href="/assets/favicon-64.png" type="image/png">
+</head>
+<body class="member-page nm-page">
+<header class="mp-top">
+  <div class="wrap mp-top-row">
+    <a class="mp-home" href="/" aria-label="localconnect.site home"><img src="/assets/logo-192.png" width="56" height="56" alt=""><span>localconnect<span class="vip">.site</span></span></a>
+  </div>
+</header>
+
+<main id="main" class="wrap nm-wrap">
+  <div class="nm-intro">
+    <p class="nm-badge">Prototype · test data</p>
+    <h1>Neighborhood Matcher</h1>
+    <p class="nm-lead">Enter your budget and what matters to you. We rank California ZIP areas whose typical home value fits your budget, using U.S. Census survey data.</p>
+  </div>
+
+  <div class="nm-layout">
+    <section class="nm-panel nm-form-panel" aria-labelledby="nm-form-title">
+      <h2 id="nm-form-title">Your preferences</h2>
+      <form id="nm-form" novalidate>
+        <div class="nm-field">
+          <label for="nm-budget">Your budget</label>
+          <div class="nm-money"><span aria-hidden="true">$</span><input id="nm-budget" name="budget" inputmode="numeric" autocomplete="off" placeholder="1,000,000" aria-describedby="nm-budget-help nm-budget-err"></div>
+          <div class="nm-presets" role="group" aria-label="Quick budgets">
+            <button type="button" class="nm-chip" data-budget="750000">$750k</button>
+            <button type="button" class="nm-chip" data-budget="1000000">$1M</button>
+            <button type="button" class="nm-chip" data-budget="1500000">$1.5M</button>
+            <button type="button" class="nm-chip" data-budget="2000000">$2M</button>
+          </div>
+          <p class="nm-help" id="nm-budget-help">Areas whose median home value is above your budget are left out.</p>
+          <p class="nm-err" id="nm-budget-err" aria-live="polite"></p>
+        </div>
+
+        <fieldset class="nm-group">
+          <legend>Targets</legend>
+          <div class="nm-range">
+            <label for="nm-broadband">Homes with broadband internet <output for="nm-broadband" id="nm-broadband-out"></output></label>
+            <input type="range" id="nm-broadband" name="broadband" min="1" max="100" step="1">
+            <p class="nm-help">An area meeting this share gets full marks.</p>
+          </div>
+          <div class="nm-range">
+            <label for="nm-ownership">Homes lived in by their owners <output for="nm-ownership" id="nm-ownership-out"></output></label>
+            <input type="range" id="nm-ownership" name="ownership" min="1" max="100" step="1">
+          </div>
+          <div class="nm-range">
+            <label for="nm-vacancy">Empty homes, at most <output for="nm-vacancy" id="nm-vacancy-out"></output></label>
+            <input type="range" id="nm-vacancy" name="vacancy" min="0" max="15" step="0.5">
+            <p class="nm-help">At or under this gets full marks; 15% or more gets none.</p>
+          </div>
+        </fieldset>
+
+        <fieldset class="nm-group">
+          <legend>How much each one counts</legend>
+          <div class="nm-range nm-weight">
+            <label for="nm-w-aff">Affordability <output for="nm-w-aff" id="nm-w-aff-out"></output></label>
+            <input type="range" id="nm-w-aff" name="w_aff" min="0" max="100" step="5">
+          </div>
+          <div class="nm-range nm-weight">
+            <label for="nm-w-bb">Broadband <output for="nm-w-bb" id="nm-w-bb-out"></output></label>
+            <input type="range" id="nm-w-bb" name="w_bb" min="0" max="100" step="5">
+          </div>
+          <div class="nm-range nm-weight">
+            <label for="nm-w-own">Owner-occupied homes <output for="nm-w-own" id="nm-w-own-out"></output></label>
+            <input type="range" id="nm-w-own" name="w_own" min="0" max="100" step="5">
+          </div>
+          <div class="nm-range nm-weight">
+            <label for="nm-w-vac">Low vacancy <output for="nm-w-vac" id="nm-w-vac-out"></output></label>
+            <input type="range" id="nm-w-vac" name="w_vac" min="0" max="100" step="5">
+          </div>
+          <p class="nm-err" id="nm-weight-err" aria-live="polite"></p>
+        </fieldset>
+
+        <div class="nm-field nm-inline">
+          <label for="nm-limit">Show</label>
+          <select id="nm-limit" name="limit">
+            <option value="5">Top 5</option>
+            <option value="10">Top 10</option>
+            <option value="20">Top 20</option>
+            <option value="68">All matches</option>
+          </select>
+        </div>
+
+        <div class="nm-actions">
+          <button class="btn nm-go" type="submit" id="nm-go">Find neighborhoods</button>
+          <button class="linkish" type="button" id="nm-reset">Reset to defaults</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="nm-results" aria-labelledby="nm-results-title">
+      <h2 id="nm-results-title" class="sr-only">Results</h2>
+      <div id="nm-status" class="nm-status" role="status" aria-live="polite"></div>
+      <ol id="nm-list" class="nm-list"></ol>
+      <details class="nm-how">
+        <summary>How the scores work</summary>
+        <ul>
+          <li><b>Affordability</b>: how far the area's median home value is under your budget (100 = it costs nothing, 0 = it equals your budget).</li>
+          <li><b>Broadband</b> and <b>owner-occupied</b>: the area's share compared with your target, up to 100.</li>
+          <li><b>Low vacancy</b>: 100 at or under your target, falling to 0 at 15% empty homes.</li>
+          <li><b>Match</b>: the four scores averaged using your weights.</li>
+        </ul>
+        <p>Scores describe whole ZIP areas from survey estimates, not individual homes or listings. Median home values are survey figures, not asking prices. Data: U.S. Census Bureau, American Community Survey (2024).</p>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/assets/matcher.js?v=20261217a"></script>
+</body>
+</html>
