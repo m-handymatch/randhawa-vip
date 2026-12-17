@@ -216,7 +216,9 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
   push to, delete or force-push `main`. Everyone else works in their own branch and opens a pull request;
   it goes live only when Mandeep merges it.
 
-## Second copy: m.localconnect.site (Mandeep only)
+## Second copy: m.localconnect.site and mylocalcircle.us (Mandeep only)
+
+- `mylocalcircle.us` is a second address for the same copy (custom domain on `localconnect-m`); `www.mylocalcircle.us` redirects to it. Same lock, badge and noindex as m.
 
 - A full second copy of the site, built from the `m-site` branch by its own Cloudflare Worker,
   `localconnect-m` (production branch `m-site`, deploy command `npx wrangler deploy --name localconnect-m`,
