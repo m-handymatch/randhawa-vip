@@ -209,6 +209,19 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
 - **In My Page → Template:** Home services pages get a "Your trade" picker. Picking a trade only changes the label; it never changes or removes sections. "Add the … sections you don't have yet" adds the trade's missing sections before the contact form. "Start over with the … template" (with a confirmation) replaces everything with the trade's starting page.
 - **Nothing is claimed for the member:** services start empty and the editor offers one-tap suggestions; text blocks and FAQ answers start empty, so they stay hidden until written; "if you offer it" sections (emergency call-outs, specialized cleaning, car repair opening hours) start switched off.
 
+## Neighborhood Matcher prototype (Dec 17)
+
+`/neighborhood-matcher.html` (not linked anywhere, `noindex`): a buyer enters a budget, targets for broadband,
+owner-occupied homes and vacancy, and how much each counts; the page ranks California ZIP areas (ZCTAs) whose
+median home value fits the budget.
+- Files: `public/neighborhood-matcher.html`, `public/assets/matcher.js`, `public/assets/matcher.css`.
+- Data: calls `public.match_neighborhoods()` in the **development** Supabase project `localconnect-dev`
+  (`avdzjoolnxqqvpanwmck`), which reads the view `neighborhood_matcher_data` (U.S. Census ACS 2024). Town names
+  come from that project's public `zip_zcta` table. Nothing here touches the live project.
+- Uses the dev project's publishable key (safe in browser code). Never put a service-role key in the page.
+- To point it at another project, set `window.MATCHER_CONFIG = { url, key }` before `matcher.js` loads, or change
+  the two values at the top of `matcher.js`. That project needs `match_neighborhoods` callable by `anon`.
+
 ## Who can update the live site
 
 - `main` is the live site: every commit on `main` is built by Cloudflare and goes to localconnect.site.
