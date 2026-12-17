@@ -232,6 +232,12 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
   every `functions/v1/<name>` call to `/__fn/<name>` on the copy, and the Worker relays it as localconnect.site.
   The live functions are unchanged.
 - To bring a change from the copy to live: open a pull request from `m-site` into `main` and merge it.
+- **Landing page, own brand (Dec 17, 2026):** on mylocalcircle.us there is no sign-up or sign-in, the name is
+  "My Local Circle" / mylocalcircle.us and the colours are blue. The shared pages are not edited for this: the
+  Worker (`rebrand()` / `markMirror()`) swaps the wording and logo paths and adds `public/assets/mlc/`
+  (`blue.css` from `tools/bluecss.py`, `mlc.css`, `mlc.js`, blue logo images). localconnect.site never loads them,
+  so merging `m-site` into `main` stays safe. Re-run `python3 tools/bluecss.py public/assets/style.css
+  public/assets/plans.css public/assets/pagebuilder.css > public/assets/mlc/blue.css` after colour changes.
 
 ## Preview copies (one per person)
 

@@ -23,10 +23,10 @@ const MIRROR_DOMAIN = 'mylocalcircle.us';
 const SUPABASE_URL_FOR_MIRROR = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 
 function mirrorBadge() {
-  return '<a href="https://' + PRIMARY + '/" title="Second copy (mylocalcircle.us). Data is shared with the live site. Click to open the live site." ' +
+  return '<span title="Only your own addresses can open mylocalcircle.us for now." ' +
     'style="position:fixed;left:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;' +
-    'background:#14284B;color:#fff;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85;' +
-    'box-shadow:0 2px 8px rgba(0,0,0,.25)">mylocalcircle.us · second copy</a>';
+    'background:#14233A;color:#fff;padding:7px 10px;border-radius:999px;opacity:.85;' +
+    'box-shadow:0 2px 8px rgba(0,0,0,.25)">Private preview</span>';
 }
 
 // The Supabase functions only answer pages on localconnect.site, so on the mirror the page sends
@@ -52,15 +52,37 @@ async function relayFunction(request, url) {
 }
 
 // HTML pages on the mirror get the badge and a noindex tag.
-function markMirror(res) {
+// mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
+// shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
+// (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
+const MLC_VER = '20261217a';
+function rebrand(html) {
+  return html
+    .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
+    .replace(/(assets\/)(logo-192|logo-512|favicon-64|apple-touch-icon)\.png/g, '$1mlc/$2.png')
+    .replace(/yourname\.localconnect\.site/g, 'yourname.mylocalcircle.us')
+    .replace(/(?<![.\w$}-])localconnect\.site/g, 'mylocalcircle.us')
+    .replace(/LocalConnect/g, 'My Local Circle');
+}
+
+// HTML pages on the copy: new name and look, no sign-in, noindex and the small badge.
+async function markMirror(res) {
   const out = new Response(res.body, res);
   out.headers.set('x-robots-tag', 'noindex, nofollow');
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
-  out.headers.set('cache-control', 'no-store');
-  return new HTMLRewriter()
-    .on('head', { element(el) { el.prepend(MIRROR_FETCH_SHIM, { html: true }); el.append('<meta name="robots" content="noindex, nofollow">', { html: true }); } })
-    .on('body', { element(el) { el.append(mirrorBadge(), { html: true }); } })
-    .transform(out);
+  let html = rebrand(await out.text());
+  // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
+  const first = MIRROR_FETCH_SHIM + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script>';
+  const last = '<meta name="robots" content="noindex, nofollow">' +
+    '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
+    '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
+  html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + first) : first + html;
+  html = html.includes('</head>') ? html.replace('</head>', last + '</head>') : last + html;
+  html = html.includes('</body>') ? html.replace(/<\/body>(?![\s\S]*<\/body>)/, mirrorBadge() + '</body>') : html + mirrorBadge();
+  const headers = new Headers(out.headers);
+  headers.delete('content-length'); headers.delete('etag'); headers.delete('content-encoding');
+  headers.set('cache-control', 'no-store');
+  return new Response(html, { status: out.status, statusText: out.statusText, headers });
 }
 
 function privatePage(ip) {

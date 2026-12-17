@@ -1,0 +1,49 @@
+/* mylocalcircle.us only (loaded by the Worker on that address, never on localconnect.site):
+   landing page with no sign-in, blue look. Colours that the original sheets hard-code are in blue.css. */
+
+/* Brand */
+.top .brand-name span, .brand-name span { color: #7FB2F0; }
+
+/* Landing page palette */
+.hlp { --bg: #F3F6FA; --surface: #FBFCFE; --surface-2: #E9EFF7; --border: #CFDAE8; --border-strong: #7A8BA3;
+  --inverse: #14233A; --text: #14233A; --text-muted: #4A5A70; --on-accent: #FBFCFE;
+  --accent: #1D5FBF; --accent-hover: #174E9E; --accent-soft: #E1EBF8; --shadow-2: 0 10px 30px -12px rgba(20, 35, 58, .28); }
+.hlp .hl-mark { background: linear-gradient(transparent 58%, #BFD6F6 58%, #BFD6F6 92%, transparent 92%); }
+.hlp .hl-tile > .hl-ico { background: #1D5FBF; box-shadow: 0 6px 14px -4px rgba(29, 95, 191, .5); }
+.hlp button.hl-tile { background: #FBFCFE; border-color: #CFDAE8; }
+.hlp .hl-tile-thumb { background: #E7EEF8; border-color: #CFDAE8; }
+.hlp button.hl-tile:hover { border-color: #A6BCD9; }
+body { background: #EEF3F9; }
+
+/* No sign-up or sign-in on this site */
+[data-show], [data-view="auth"], #top-auth, #welcome, #auth-card, .gb-btns, .gb-join, .gb-signin,
+#lcp-fab, #top-plans, #invite-btn { display: none !important; }
+
+/* The intro film says localconnect.site, so a still mock-up of a page stands in for it */
+.mlc-film #hl-video, .mlc-film .hl-sound, .mlc-film .hl-pause, .mlc-film .hl-film-hint, .mlc-film .hl-film-close { display: none !important; }
+.mlc-mock { position: relative; aspect-ratio: 16 / 10; border-radius: 22px; overflow: hidden;
+  background: radial-gradient(120% 90% at 85% 10%, #8EC5FF 0%, rgba(142, 197, 255, 0) 55%),
+              linear-gradient(140deg, #0F2A55 0%, #1D5FBF 55%, #4FA3F7 100%);
+  box-shadow: 0 30px 60px -30px rgba(15, 42, 85, .65); display: grid; grid-template-columns: 1fr 1.05fr;
+  align-items: center; gap: 4%; padding: 7% 6%; color: #fff; }
+.mlc-mock-copy small { display: block; font: 700 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+.mlc-mock-copy strong { display: block; margin: 10px 0; font: 700 clamp(22px, 2.6vw, 34px)/1.08 var(--display); }
+.mlc-mock-copy strong em { font-style: normal; color: #FFE08A; }
+.mlc-mock-copy span { display: block; font-size: 13px; line-height: 1.45; opacity: .9; }
+.mlc-browser { background: #fff; border-radius: 12px; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .5); padding: 10px 12px 14px; color: #14233A; }
+.mlc-bar { display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+.mlc-bar i { width: 7px; height: 7px; border-radius: 50%; background: #F26B5B; }
+.mlc-bar i:nth-child(2) { background: #F5BE4F; } .mlc-bar i:nth-child(3) { background: #5CC36A; }
+.mlc-bar b { flex: 1; margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: #EEF3F9; font: 600 10.5px/1.4 var(--body); color: #33507A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlc-hero { height: 54px; border-radius: 8px; background: linear-gradient(120deg, #CFE3FB, #9CC5F4); }
+.mlc-line { height: 7px; border-radius: 4px; background: #D7E3F2; margin-top: 8px; }
+.mlc-line.w1 { width: 72%; background: #1D5FBF; height: 9px; } .mlc-line.w2 { width: 88%; } .mlc-line.w3 { width: 60%; }
+.mlc-btns { display: flex; gap: 6px; margin-top: 10px; }
+.mlc-btns span { font: 700 10px/1 var(--body); padding: 6px 10px; border-radius: 999px; background: #1D5FBF; color: #fff; }
+.mlc-btns span + span { background: #fff; color: #1D5FBF; box-shadow: inset 0 0 0 1.5px #1D5FBF; }
+@media (max-width: 640px) { .mlc-mock { grid-template-columns: 1fr; } }
+
+/* Small notice in place of the join prompts */
+.mlc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483646;
+  background: #14233A; color: #fff; padding: 10px 16px; border-radius: 10px; font: 600 14px/1.4 var(--body);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3); max-width: calc(100vw - 32px); }
