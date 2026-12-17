@@ -14,20 +14,19 @@ const PRIMARY = 'localconnect.site';
 // Set to true to open the site to everyone.
 const SITE_IS_PUBLIC = true;
 
-// m.localconnect.site: Mandeep's second copy of the whole site, built from the m-site branch by
+// mylocalcircle.us: Mandeep's second copy of the whole site, built from the m-site branch by
 // its own Worker (see README, "Second copy"). It uses the live database and accounts, opens only
-// for ADMIN_IPS (or LOCK_TO_IPS), is hidden from search engines and shows a small "m" badge.
-// On the live Worker this host never arrives, so none of this changes localconnect.site.
-const MIRROR_HOST = 'm.' + PRIMARY;
-// mylocalcircle.us serves the same second copy (www. redirects to it).
+// for ADMIN_IPS (or LOCK_TO_IPS), is hidden from search engines and shows a small badge.
+// www.mylocalcircle.us redirects to it. On the live Worker this host never arrives, so none of
+// this changes localconnect.site.
 const MIRROR_DOMAIN = 'mylocalcircle.us';
 const SUPABASE_URL_FOR_MIRROR = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 
 function mirrorBadge() {
-  return '<a href="https://' + PRIMARY + '/" title="Second copy (m.localconnect.site / mylocalcircle.us). Data is shared with the live site. Click to open the live site." ' +
+  return '<a href="https://' + PRIMARY + '/" title="Second copy (mylocalcircle.us). Data is shared with the live site. Click to open the live site." ' +
     'style="position:fixed;left:10px;bottom:10px;z-index:2147483647;font:600 12px/1 system-ui,sans-serif;' +
     'background:#14284B;color:#fff;padding:7px 10px;border-radius:999px;text-decoration:none;opacity:.85;' +
-    'box-shadow:0 2px 8px rgba(0,0,0,.25)">m · second copy</a>';
+    'box-shadow:0 2px 8px rgba(0,0,0,.25)">mylocalcircle.us · second copy</a>';
 }
 
 // The Supabase functions only answer pages on localconnect.site, so on the mirror the page sends
@@ -205,14 +204,14 @@ const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 export default {
   async fetch(request, env, ctx) {
     const host = new URL(request.url).hostname.toLowerCase();
-    // The localconnect-m Worker's own workers.dev addresses get the same lock as m.localconnect.site.
+    // The localconnect-m Worker's own workers.dev addresses get the same lock as mylocalcircle.us.
     const mirrorDev = /^([a-z0-9-]+-)?localconnect-m\.[a-z0-9-]+\.workers\.dev$/.test(host);
     if (host === 'www.' + MIRROR_DOMAIN) {
       const to = new URL(request.url); to.hostname = MIRROR_DOMAIN;
       return Response.redirect(to.toString(), 301);
     }
-    if (host !== MIRROR_HOST && host !== MIRROR_DOMAIN && !mirrorDev) return handle(request, env, ctx);
-    // m.localconnect.site: only Mandeep's addresses, never indexed.
+    if (host !== MIRROR_DOMAIN && !mirrorDev) return handle(request, env, ctx);
+    // mylocalcircle.us: only Mandeep's addresses, never indexed.
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const lock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || '').trim();
     if (lock === '*' || !isAllowed(visitorIp, lock)) {
@@ -326,7 +325,7 @@ async function handle(request, env, ctx) {
     if (url.pathname === '/api/top-stories' && request.method === 'GET') return topStories(request, ctx, url);
 
     // Public town pages, sitemap and robots.txt (main site only, not member pages).
-    if (host === MIRROR_HOST || !/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
+    if (!/^[a-z0-9-]+\.localconnect\.site$/.test(host)) {
       const town = await handleTown(request, env, ctx, url);
       if (town) return town;
       // Rough location from the visitor's connection (Cloudflare), for pages made before a ZIP is set.
@@ -352,7 +351,7 @@ async function handle(request, env, ctx) {
       return out;
     }
     const sub = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
-    if (sub && host !== MIRROR_HOST && (url.pathname === '/' || url.pathname === '/index.html')) {
+    if (sub && (url.pathname === '/' || url.pathname === '/index.html')) {
       const page = new URL('/member.html', url);
       const res = await env.ASSETS.fetch(new Request(page, request));
       const out = new Response(res.body, res);

@@ -216,22 +216,22 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
   push to, delete or force-push `main`. Everyone else works in their own branch and opens a pull request;
   it goes live only when Mandeep merges it.
 
-## Second copy: m.localconnect.site and mylocalcircle.us (Mandeep only)
-
-- `mylocalcircle.us` is a second address for the same copy (custom domain on `localconnect-m`); `www.mylocalcircle.us` redirects to it. Same lock, badge and noindex as m.
+## Second copy: mylocalcircle.us (Mandeep only)
 
 - A full second copy of the site, built from the `m-site` branch by its own Cloudflare Worker,
   `localconnect-m` (production branch `m-site`, deploy command `npx wrangler deploy --name localconnect-m`,
-  custom domain `m.localconnect.site`). `main` and localconnect.site are not affected by anything pushed to `m-site`.
-- It uses the **same database and accounts** as the live site, so anything saved on m. (pages, posts,
+  custom domains `mylocalcircle.us` and `www.mylocalcircle.us`, which redirects to the bare domain).
+  `main` and localconnect.site are not affected by anything pushed to `m-site`.
+- It uses the **same database and accounts** as the live site, so anything saved there (pages, posts,
   sign-ups) is real and shows on localconnect.site too.
-- Locked to `ADMIN_IPS` (or `LOCK_TO_IPS`) set on the `localconnect-m` Worker; hidden from search engines
-  (noindex + `robots.txt` disallow); every page shows a small "m · second copy" badge. No access logging
-  there (no `LOG_KEY`). The code for this lives in `src/worker.js` (`MIRROR_HOST`) and does nothing on the live Worker.
-- The Supabase functions only answer pages on localconnect.site, so on m. a small injected script sends
-  every `functions/v1/<name>` call to `/__fn/<name>` on m., and the Worker relays it as localconnect.site.
+- Locked to `ADMIN_IPS` (or `LOCK_TO_IPS`) set on the `localconnect-m` Worker, including its workers.dev
+  address; hidden from search engines (noindex + `robots.txt` disallow); every page shows a small
+  "mylocalcircle.us · second copy" badge. No access logging there (no `LOG_KEY`). The code for this lives in
+  `src/worker.js` (`MIRROR_DOMAIN`) and does nothing on the live Worker.
+- The Supabase functions only answer pages on localconnect.site, so on the copy a small injected script sends
+  every `functions/v1/<name>` call to `/__fn/<name>` on the copy, and the Worker relays it as localconnect.site.
   The live functions are unchanged.
-- To bring a change from m. to live: open a pull request from `m-site` into `main` and merge it.
+- To bring a change from the copy to live: open a pull request from `m-site` into `main` and merge it.
 
 ## Preview copies (one per person)
 
