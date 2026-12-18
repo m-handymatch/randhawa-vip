@@ -51,23 +51,73 @@ body { background: #EEF3F9; }
 /* The visitor bar only had Join / Sign in on the landing page; keep it for the town preview only. */
 .on-landing #guest-bar { display: none !important; }
 
-/* "Facts about <town>" in the hero spot (same size and look as the mock-up it replaced).
-   The big button inside the town card is not shown on this site. */
-.map-btn-wrap { display: none !important; }
-a.mlc-factcard { text-decoration: none; color: #fff; cursor: pointer; }
-.mlc-film, .mlc-film:hover, a.mlc-factcard:hover { transform: none !important; }
-a.mlc-factcard:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 4px; }
-.mlc-factcard .fc-sub { margin-bottom: 14px; }
-.mlc-factcard .fc-go { display: inline-block; width: max-content; padding: 8px 14px; border-radius: 999px; background: #fff; color: #1D5FBF; font-weight: 700; font-size: 13px; opacity: 1; }
-.fc-sheet { padding: 12px 14px 10px; }
-.fc-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #E3EAF3; }
-.fc-head svg { width: 28px; height: 25px; flex: none; }
-.fc-head b { font: 700 12px/1.2 var(--body); color: #33507A; letter-spacing: .02em; }
-.fc-sheet dl { margin: 0; display: grid; }
-.fc-sheet dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #EEF2F7; }
-.fc-sheet dl div:last-child { border-bottom: 0; }
-.fc-sheet dt { font: 500 12.5px/1.3 var(--body); color: #4A5A70; }
-.fc-sheet dd { margin: 0; font: 800 15px/1.2 var(--body); color: #14233A; font-variant-numeric: tabular-nums; }
-
 /* "Three things, all free" (web page, business tools, meetups) is about accounts, which this site doesn't have. */
 .hl-band:has(.hl-cards) { display: none !important; }
+
+/* ---------- Home page layout: left third (headline, ZIP, compact "Everything local"),
+   right two-thirds ("Facts about <town>", in the style of karpathy.ai/usaciv) ---------- */
+.map-btn-wrap { display: none !important; }
+.hlp .hl-hero.mlc-gone { display: none !important; }
+.hlp .mlc-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 36px; align-items: start; padding-top: 40px; padding-bottom: 48px; max-width: 1440px; }
+.mlc-left { min-width: 0; }
+.mlc-left .hl-h1 { font-size: clamp(30px, 2.9vw, 44px); line-height: 1.08; }
+.mlc-left .hl-lead { font-size: 16px; }
+.mlc-left .hl-zip { flex-wrap: wrap; }
+@media (min-width: 1000px) { .mlc-right { position: sticky; top: 16px; } }
+@media (max-width: 999px) { .hlp .mlc-split { grid-template-columns: 1fr; } }
+
+/* "Everything local", smaller, under the ZIP box */
+.hlp .mlc-town { padding: 28px 0 0; margin: 0; max-width: none; }
+.hlp .mlc-town .hl-h2 { font-size: 22px; margin-bottom: 4px; }
+.hlp .mlc-town .hl-sub { font-size: 14px; margin-bottom: 12px; }
+.hlp .mlc-town .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.hlp .mlc-town .hl-tile { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: 0; padding: 9px 10px; border-radius: 12px; text-align: left; }
+.hlp .mlc-town .hl-tile-thumb, .hlp .mlc-town .hl-tile-p, .hlp .mlc-town .hl-tile-see { display: none !important; }
+.hlp .mlc-town .hl-tile > .hl-ico { margin: 0; width: 30px; height: 30px; border-radius: 9px; flex: none; box-shadow: none; }
+.hlp .mlc-town .hl-tile > .hl-ico svg { width: 16px; height: 16px; }
+.hlp .mlc-town .hl-tile-txt { padding: 0; min-width: 0; }
+.hlp .mlc-town .hl-tile-h { font-size: 13.5px; line-height: 1.2; }
+
+/* ---------- The facts panel ---------- */
+.mlc-civ { --civ-bg: #0E1828; --civ-bg2: #132238; --civ-line: #24364F; --civ-text: #E6ECF5; --civ-mute: #8FA0B8; --civ-gold: #E9C46A;
+  background: linear-gradient(180deg, var(--civ-bg2), var(--civ-bg)); color: var(--civ-text); border: 1px solid #2B4467; border-radius: 16px;
+  box-shadow: 0 24px 60px -30px rgba(8, 18, 34, .8); padding: 20px 22px 16px; font: 14px/1.4 var(--body, system-ui, sans-serif); min-height: 420px; }
+.mlc-civ .civ-loading { color: var(--civ-mute); padding: 40px 0; text-align: center; }
+.mlc-civ h3 { margin: 18px 0 8px; font: 700 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--civ-gold); padding-bottom: 6px; border-bottom: 1px solid var(--civ-line); }
+.civ-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-left: 12px; border-left: 3px solid #3FAE6A; }
+.civ-kick { margin: 0; font: 700 11px/1.2 var(--body); letter-spacing: .16em; color: var(--civ-mute); text-transform: uppercase; }
+.civ-name { margin: 4px 0 6px; font: 700 clamp(24px, 2.4vw, 34px)/1.05 var(--display, Georgia, serif); letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+.civ-pop { margin: 0; color: var(--civ-mute); } .civ-pop b { color: #fff; font-size: 18px; }
+.civ-trend { margin: 4px 0 0; font-size: 12.5px; color: var(--civ-mute); } .civ-trend.up { color: #5FD08A; } .civ-trend.down { color: #F07A6A; }
+.civ-open { flex: none; display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--civ-gold); color: var(--civ-gold) !important; text-decoration: none; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.civ-open:hover { background: rgba(233, 196, 106, .12); }
+.civ-yields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.civ-yield { background: rgba(255, 255, 255, .03); border: 1px solid var(--civ-line); border-radius: 10px; padding: 10px 8px 9px; text-align: center; display: grid; justify-items: center; gap: 2px; }
+.civ-yico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; margin-bottom: 4px; }
+.civ-yico svg { width: 19px; height: 19px; }
+.civ-yield b { font: 800 18px/1.1 var(--body); font-variant-numeric: tabular-nums; }
+.civ-yield small { font: 700 10px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--civ-mute); }
+.civ-yield i { font-style: normal; font-size: 11px; color: var(--civ-mute); }
+.y-gold .civ-yico { background: #B8892A; } .y-gold b { color: #F0C760; }
+.y-green .civ-yico { background: #2E8B57; } .y-green b { color: #6ED699; }
+.y-blue .civ-yico { background: #2D6FCF; } .y-blue b { color: #7FB2F0; }
+.y-purple .civ-yico { background: #7A4FC4; } .y-purple b { color: #B79BF0; }
+.y-orange .civ-yico { background: #C8642B; } .y-orange b { color: #F2A06B; }
+.civ-cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 26px; }
+.civ-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.civ-table thead th { font: 600 11px/1.2 var(--body); color: var(--civ-mute); text-align: right; padding: 0 0 6px; }
+.civ-table th, .civ-table td { padding: 6px 0; border-bottom: 1px solid var(--civ-line); }
+.civ-table tbody th { text-align: left; font-weight: 500; color: var(--civ-text); white-space: nowrap; }
+.civ-table tbody th svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 7px; color: var(--civ-mute); }
+.civ-table td { text-align: right; color: var(--civ-mute); white-space: nowrap; padding-left: 8px; font-variant-numeric: tabular-nums; }
+.civ-table td.v { color: #fff; font-weight: 800; }
+.civ-table em { font-style: normal; font-size: 9px; vertical-align: 1px; } .civ-table em.good { color: #5FD08A; } .civ-table em.bad { color: #F07A6A; }
+.civ-list, .civ-bars { list-style: none; margin: 0; padding: 0; }
+.civ-list li, .civ-bars li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--civ-line); font-size: 13px; position: relative; }
+.civ-list li span:last-child, .civ-bars li span:last-child { color: var(--civ-mute); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.civ-bars li { flex-wrap: wrap; padding-bottom: 8px; }
+.civ-bars li i { flex-basis: 100%; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .06); position: relative; overflow: hidden; }
+.civ-bars li i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--civ-gold); border-radius: 2px; }
+.civ-bars li i.neg::after { background: #F07A6A; } .civ-bars li i.hz::after { background: #E07B39; }
+.civ-src { margin: 14px 0 0; font-size: 11px; color: var(--civ-mute); }
+@media (max-width: 1250px) { .civ-yields { grid-template-columns: repeat(3, minmax(0, 1fr)); } .civ-cols { grid-template-columns: 1fr; } }

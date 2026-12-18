@@ -54,14 +54,7 @@
     // The intro film shows localconnect.site: stop it and show a still mock-up instead.
     var film = document.querySelector('.hl-film'), vid = document.getElementById('hl-video');
     if (vid) { try { vid.pause(); vid.removeAttribute('autoplay'); vid.preload = 'none'; vid.play = function () { return Promise.resolve(); }; } catch (e) { /* ignore */ } }
-    if (film && !film.querySelector('.mlc-mock')) {
-      film.classList.add('mlc-film');
-      film.insertBefore(factsCard(), film.firstChild);
-      // The film frame grows big over the page on hover; the facts card that sits in it here doesn't.
-      ['mouseenter', 'mouseleave'].forEach(function (t) {
-        film.addEventListener(t, function (e) { e.stopImmediatePropagation(); }, true);
-      });
-    }
+    splitLayout();
 
     // The bar shown while previewing a town: no Join / Sign in.
     var gb = document.querySelector('#guest-bar .gb-text');
@@ -73,45 +66,116 @@
       if (what) what.textContent = 'About mylocalcircle.us';
     }
   }
-  // "Facts about <town>" fills the hero spot: a few Census facts for the visitor's ZIP (or the town the
-  // page shows) and a link to the map's fact sheet. Data: map_areas (public read), one row per ZIP.
+  // Home page layout on this site (computers): left third = headline, ZIP box and a compact
+  // "Everything local"; right two-thirds = "Facts about <town>", a fact sheet in the style of
+  // karpathy.ai/usaciv. Data: the public map tables (map_areas, map_metros, map_county_disasters,
+  // map_state_hazards, map_poi), the same Census / FEMA / NOAA figures as the map's facts panel.
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
-  function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 9.95e6 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1000) + 'K'; }
-  function factsCard() {
-    var a = document.createElement('a');
-    a.className = 'mlc-mock mlc-factcard'; a.href = '/map';
-    a.innerHTML = '<div class="mlc-mock-copy"><small>Your town, by the numbers</small>' +
-      '<strong>Facts about <em class="fc-town">your town</em></strong>' +
-      '<span class="fc-sub">Homes, commute, risks &amp; more, from the U.S. Census.</span>' +
-      '<span class="fc-go">Open the map →</span></div>' +
-      '<div class="mlc-browser fc-sheet" aria-hidden="true"><div class="fc-head"><svg viewBox="0 0 64 56"><g stroke="#0d2a3a" stroke-width="1.5"><path d="M16 4l10 6v12l-10 6-10-6V10z" fill="#3E7FD6"/><path d="M38 4l10 6v12l-10 6-10-6V10z" fill="#e9b44c"/><path d="M27 22l10 6v12l-10 6-10-6V28z" fill="#e07b39"/><path d="M49 22l10 6v12l-10 6-10-6V28z" fill="#7FB2F0"/><path d="M5 22l10 6v12l-10 6-10-6V28z" fill="#9CC5F4" transform="translate(5 0)"/></g><path d="M27 24l7 6h-2.5v6h-9v-6H20z" fill="#fff" stroke="#1D3F70" stroke-width="1.2"/></svg>' +
-      '<b class="fc-name">Your ZIP</b></div>' +
-      '<dl><div><dt>Median home value</dt><dd data-k="home">—</dd></div><div><dt>Owner-occupied</dt><dd data-k="own">—</dd></div>' +
-      '<div><dt>Average commute</dt><dd data-k="commute">—</dd></div><div><dt>Broadband at home</dt><dd data-k="bb">—</dd></div>' +
-      '<div><dt>Population</dt><dd data-k="pop">—</dd></div></dl></div>';
-    a.setAttribute('aria-label', 'Facts about your town: homes, commute, risks and more');
-    var shown = null;
-    function fill(zip, city) {
+  // U.S. figures (population-weighted over all 33,397 ZIPs, as on the map).
+  var US = { value: 337100, own: 65.6, commute: 26.6, bb: 91.0 };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(n) { return n == null ? '–' : n >= 1e6 ? '$' + (n / 1e6).toFixed(2).replace(/0$/, '').replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1000) + 'K'; }
+  function pct(n) { return n == null ? '–' : Math.round(n) + '%'; }
+  function mins(n) { return n == null ? '–' : Math.round(n) + ' min'; }
+  function num(n) { return n == null ? '–' : Number(n).toLocaleString('en-US'); }
+  function get(path) {
+    return fetch(SB + '/rest/v1/' + path, { headers: { apikey: KEY } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
+  }
+  function miles(a, b, c, d) { var R = 3958.8, x = (d - b) * Math.PI / 180 * Math.cos((a + c) / 2 * Math.PI / 180), y = (c - a) * Math.PI / 180; return R * Math.hypot(x, y); }
+  function title(s) { return String(s || '').toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }); }
+
+  var ICON = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/>',
+    car: '<path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="20" r="1"/><circle cx="16.5" cy="20" r="1"/>',
+    wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
+    people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
+  };
+  function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>'; }
+
+  function panelShell() {
+    var el = document.createElement('aside');
+    el.className = 'mlc-right mlc-civ';
+    el.setAttribute('aria-label', 'Facts about your town');
+    el.innerHTML = '<div class="civ-loading">Loading facts about your town…</div>';
+    return el;
+  }
+
+  function render(el, zip, place, d, c, metro, dis, haz, near) {
+    var town = place || title(d.name) || 'ZIP ' + zip;
+    var vsUS = function (v, us, higherGood) {
+      if (v == null || us == null) return '';
+      var up = v > us, good = higherGood ? up : !up;
+      return '<em class="' + (v === us ? '' : good ? 'good' : 'bad') + '">' + (up ? '▲' : v === us ? '' : '▼') + '</em>';
+    };
+    var tile = function (cls, ic, val, label, us) {
+      return '<div class="civ-yield ' + cls + '"><span class="civ-yico">' + svg(ic) + '</span><b>' + esc(val) + '</b><small>' + esc(label) + '</small><i>' + esc(us) + '</i></div>';
+    };
+    var row = function (ic, label, v, cv, uv, f, higherGood) {
+      return '<tr><th>' + svg(ic) + esc(label) + '</th><td class="v">' + esc(f(v)) + ' ' + vsUS(v, uv, higherGood) + '</td><td>' + esc(f(cv)) + '</td><td>' + esc(f(uv)) + '</td></tr>';
+    };
+    var maxDis = Math.max.apply(null, [1].concat(dis.map(function (x) { return x.declarations; })));
+    var maxHaz = Math.max.apply(null, [1].concat(haz.map(function (x) { return Number(x.cost_musd); })));
+    var g = metro && metro.growth_pct != null ? Number(metro.growth_pct) : null;
+    el.setAttribute('aria-label', 'Facts about ' + town);
+    el.innerHTML =
+      '<header class="civ-head"><div><p class="civ-kick">ZIP ' + esc(zip) + ' · ' + esc(d.state || '') + '</p>' +
+        '<h2 class="civ-name">Facts about ' + esc(town) + '</h2>' +
+        '<p class="civ-pop"><b>' + num(d.population) + '</b> people' + (c && c.name ? ' · ' + esc(c.name) + ', ' + esc(c.state || d.state || '') : '') + '</p>' +
+        (metro ? '<p class="civ-trend ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') + '">' + (g > 0 ? '▲ ' : g < 0 ? '▼ ' : '') + esc(Math.abs(g)) + '% since 2020 · ' + esc(metro.name) + ' metro</p>' : '') +
+      '</div><a class="civ-open" href="/map?zip=' + encodeURIComponent(zip) + '&view=map&facts=1">Open the full map →</a></header>' +
+      '<section><h3>Yields · vs the U.S.</h3><div class="civ-yields">' +
+        tile('y-gold', 'home', money(d.median_home_value), 'Home value', 'US ' + money(US.value)) +
+        tile('y-green', 'key', pct(d.owner_pct), 'Owners', 'US ' + pct(US.own)) +
+        tile('y-blue', 'car', mins(d.mean_commute_min), 'Commute', 'US ' + mins(US.commute)) +
+        tile('y-purple', 'wifi', pct(d.broadband_pct), 'Broadband', 'US ' + pct(US.bb)) +
+        tile('y-orange', 'people', num(d.population), 'People', c && c.population ? 'County ' + num(c.population) : '') +
+      '</div></section>' +
+      '<div class="civ-cols"><section><h3>Housing &amp; daily life</h3><table class="civ-table"><thead><tr><th></th><th>This ZIP</th><th>County</th><th>U.S.</th></tr></thead><tbody>' +
+        row('home', 'Median home value', d.median_home_value, c && c.median_home_value, US.value, money, false) +
+        row('key', 'Owner-occupied', d.owner_pct, c && c.owner_pct, US.own, pct, true) +
+        row('car', 'Average commute', d.mean_commute_min, c && c.mean_commute_min, US.commute, mins, false) +
+        row('wifi', 'Broadband at home', d.broadband_pct, c && c.broadband_pct, US.bb, pct, true) +
+        '<tr><th>' + svg('people') + 'Population</th><td class="v">' + num(d.population) + '</td><td>' + num(c && c.population) + '</td><td>–</td></tr>' +
+      '</tbody></table>' +
+      (near.length ? '<h3>Nearby</h3><ul class="civ-list">' + near.map(function (p) {
+        return '<li><span>' + esc(p.name) + '</span><span>' + esc(p.kind) + ' · ' + p.mi.toFixed(1) + ' mi</span></li>'; }).join('') + '</ul>' : '') +
+      '</section><section>' +
+      (metro ? '<h3>Metro growth 2020–2025</h3><ul class="civ-bars"><li><span>' + esc(metro.name) + '</span><span>' + (g > 0 ? '+' : '') + esc(g) + '% · ' + num(metro.pop_2025) + '</span>' +
+        '<i style="--w:' + Math.min(100, Math.abs(g) * 10) + '%" class="' + (g < 0 ? 'neg' : '') + '"></i></li></ul>' : '') +
+      '<h3>Disaster declarations · ' + esc(c && c.name || 'county') + ' since 2000</h3><ul class="civ-bars">' +
+        (dis.length ? dis.slice(0, 5).map(function (x) {
+          return '<li><span>' + esc(x.incident_type) + '</span><span>' + esc(x.declarations) + ' · last ' + esc(x.last_declared) + '</span><i style="--w:' + Math.round(x.declarations / maxDis * 100) + '%"></i></li>'; }).join('')
+          : '<li><span>None on record</span><span></span></li>') + '</ul>' +
+      (haz.length ? '<h3>Costliest disaster types in ' + esc(d.state) + ', 1980–2024</h3><ul class="civ-bars">' + haz.map(function (h) {
+        return '<li><span>' + esc(h.hazard) + '</span><span>' + esc(h.events) + ' events · $' + (Number(h.cost_musd) / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(Number(h.cost_musd) / maxHaz * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
+      '</section></div>' +
+      '<p class="civ-src">U.S. Census ACS 2020–24, Census population estimates, FEMA and NOAA. Disaster counts are declarations, not damage.</p>';
+  }
+
+  function factsPanel() {
+    var el = panelShell(), shown = null;
+    function fill(zip, place) {
       if (!zip || zip === shown) return; shown = zip;
-      a.href = '/map?zip=' + encodeURIComponent(zip) + '&view=map&facts=1';
-      fetch(SB + '/rest/v1/map_areas?select=name,state,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip,
-        { headers: { apikey: KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      get('map_areas?select=name,state,lat,lon,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
-        var d = rows && rows[0] || {}, town = city || d.name || zip;
-        a.querySelector('.fc-town').textContent = town;
-        a.querySelector('.fc-name').textContent = 'ZIP ' + zip + (d.state ? ' · ' + d.state : '');
-        a.setAttribute('aria-label', 'Facts about ' + town + ': homes, commute, risks and more');
-        var v = {
-          home: d.median_home_value ? money(d.median_home_value) : '—',
-          own: d.owner_pct != null ? Math.round(d.owner_pct) + '%' : '—',
-          commute: d.mean_commute_min != null ? Math.round(d.mean_commute_min) + ' min' : '—',
-          bb: d.broadband_pct != null ? Math.round(d.broadband_pct) + '%' : '—',
-          pop: d.population != null ? Number(d.population).toLocaleString('en-US') : '—',
-        };
-        a.querySelectorAll('dd[data-k]').forEach(function (dd) { dd.textContent = v[dd.getAttribute('data-k')]; });
-      }).catch(function () { a.querySelector('.fc-town').textContent = city || 'your town'; });
+        var d = rows[0];
+        if (!d) { el.innerHTML = '<div class="civ-loading">No Census figures for ZIP ' + esc(zip) + '. <a class="civ-open" href="/map">Open the map →</a></div>'; return; }
+        var c0 = d.county_geoid ? get('map_areas?select=name,state,cbsa_code,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.county&geoid=eq.' + d.county_geoid) : Promise.resolve([]);
+        var dis0 = d.county_geoid ? get('map_county_disasters?select=incident_type,declarations,last_declared&geoid=eq.' + d.county_geoid + '&order=declarations.desc,last_declared.desc') : Promise.resolve([]);
+        var haz0 = get('map_state_hazards?select=hazard,cost_musd,events&state=eq.' + encodeURIComponent(d.state || '') + '&order=cost_musd.desc&limit=4');
+        var pad = 0.45;
+        var poi0 = d.lat != null ? get('map_poi?select=kind,name,lat,lon&lat=gte.' + (d.lat - pad) + '&lat=lte.' + (d.lat + pad) + '&lon=gte.' + (d.lon - pad * 1.3) + '&lon=lte.' + (d.lon + pad * 1.3)) : Promise.resolve([]);
+        Promise.all([c0, dis0, haz0, poi0]).then(function (r) {
+          if (zip !== shown) return;
+          var c = r[0][0] || null;
+          var near = r[3].map(function (p) { return { kind: p.kind, name: p.name, mi: miles(d.lat, d.lon, p.lat, p.lon) }; })
+            .filter(function (p) { return p.mi < 15.5; }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 5);
+          var m0 = c && c.cbsa_code ? get('map_metros?select=name,pop_2025,growth_pct&cbsa_code=eq.' + c.cbsa_code) : Promise.resolve([]);
+          m0.then(function (m) { if (zip === shown) render(el, zip, place, d, c, m[0] || null, r[1], r[2], near); });
+        });
+      });
     }
-    // Follow the town the page shows (the town card's own button, hidden here), else the visitor's town.
     function follow() {
       var src = document.getElementById('map-btn'), h = document.getElementById('map-btn-h');
       var m = src && /[?&]zip=(\d{5})/.exec(src.getAttribute('href') || '');
@@ -122,9 +186,27 @@
       var src = document.getElementById('map-btn');
       if (src) new MutationObserver(follow).observe(src, { attributes: true, attributeFilter: ['href'] });
       if (!follow()) fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; })
-        .then(function (w) { if (!follow() && w && w.postal) fill(w.postal, w.city); }).catch(function () {});
+        .then(function (w) {
+          if (follow()) return;
+          if (w && w.postal) fill(w.postal, w.city);
+          else el.innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town. <a class="civ-open" href="/map">Open the map →</a></div>';
+        }).catch(function () {});
     }, 0);
-    return a;
+    return el;
+  }
+
+  function splitLayout() {
+    var lp = document.getElementById('home-lp');
+    if (!lp || lp.querySelector('.mlc-split')) return;
+    var hero = lp.querySelector('.hl-hero'), copy = hero && hero.querySelector('.hl-hero-copy'), town = lp.querySelector('.hl-town');
+    if (!hero || !copy) return;
+    var split = document.createElement('div'); split.className = 'mlc-split hl-wrap';
+    var left = document.createElement('div'); left.className = 'mlc-left';
+    left.appendChild(copy);
+    if (town) { town.classList.add('mlc-town'); left.appendChild(town); }
+    split.appendChild(left); split.appendChild(factsPanel());
+    lp.insertBefore(split, lp.firstChild);
+    hero.hidden = true; hero.classList.add('mlc-gone');
   }
 
   function start() { ready(); }
