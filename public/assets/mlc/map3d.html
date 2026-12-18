@@ -119,6 +119,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     center: [-98, 39], zoom: 3.4, pitch: 50, bearing: -12, maxPitch: 75, attributionControl: { compact: true },
     antialias: true,
   });
+  window.mlcMap = map;   // handy when checking the page
   map.dragRotate.enable(); map.touchZoomRotate.enableRotation();
   map.scrollZoom.setWheelZoomRate(1 / 900);   // gentle, like the 2D map
 
@@ -193,6 +194,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   map.on('click', function (e) {
     var f = hit(e); if (!f) return;
     focusSt = f.properties.st || focusSt; relens();
+    map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2.5, 16), pitch: Math.max(map.getPitch(), 50), duration: 1400 });   // fly down into the place
     try { parent.postMessage({ type: 'mlc-zip', zip: f.properties.zip, place: f.properties.place }, location.origin); } catch (err) { /* not inside the panel */ }
   });
 
