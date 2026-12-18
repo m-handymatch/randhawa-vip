@@ -1,3 +1,4 @@
+var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=([\w-]+)/.exec(c.src); return m ? m[1] : String(Date.now()); })();
 // mylocalcircle.us only (loaded by the Worker on that address, never on localconnect.site).
 // The site is a landing page: no sign-up or sign-in, "mylocalcircle.us" branding.
 (function () {
@@ -539,7 +540,7 @@
     var mapQuery = '', mapMode = '3d';   // 3D first; the switch goes back to the flat map
     function setMap(query, force) {
       if (query != null) mapQuery = query;
-      var url = (mapMode === '3d' ? '/assets/mlc/map3d.html?' : '/assets/mlc/civmap.html?') + mapQuery;
+      var url = (mapMode === '3d' ? '/assets/mlc/map3d.html?' : '/assets/mlc/civmap.html?') + mapQuery + '&v=' + MLC_V;   // new address each release, so browsers never keep an old map
       var old = el.querySelector('.civ-pane-map iframe');
       if (!force && old.getAttribute('data-url') === url) return;
       var f = document.createElement('iframe');     // a new frame, so the map starts at this place
