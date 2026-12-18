@@ -40,8 +40,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="base" role="group" aria-label="Map style"><button type="button" data-b="map" aria-pressed="true">Map</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button></div>
-<div id="legend"><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
+<div id="base" role="group" aria-label="Map style"><button type="button" data-b="map" aria-pressed="false">Map</button><button type="button" data-b="sat" aria-pressed="true">Satellite</button></div>
+<div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -162,8 +162,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         // buildings stand out in gold-grey at street level
         if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-color', '#C9BC8A');
         legend(); fitStart(z0);
+        try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
         var saved = null; try { saved = localStorage.getItem('mlc-base'); } catch (e) { /* storage off */ }
-        if (saved === 'sat') setBase('sat');
+        setBase(saved === 'map' ? 'map' : 'sat');   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -185,7 +186,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     legend();
   }
   // Map / Satellite
-  var base = 'map', roadPaint = {}, textPaint = {};
+  var base = '', roadPaint = {}, textPaint = {};
   function setBase(b) {
     base = b;
     document.querySelectorAll('#base button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'); });
