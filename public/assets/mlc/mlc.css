@@ -270,7 +270,10 @@ body { background: #EEF3F9; }
 
 /* "My Local Circle" above the advisor icons, in the medallions' colours */
 .cv-bar { align-items: center; }
-.cv-brand { flex-basis: 100%; margin: 2px 0 6px; font: 700 23px/1.1 Cinzel, Georgia, serif; letter-spacing: .04em;
+.cv-brand { flex-basis: 100%; margin: 2px 0 0; font: 700 23px/1.1 Cinzel, Georgia, serif; letter-spacing: .04em;
   background: linear-gradient(90deg, #8FA9E0 0%, #E0B56A 22%, #6FC7B0 42%, #E08A8A 60%, #C59BE6 78%, #A8D27A 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6)); }
+
+/* the county under the title */
+.cv-county { flex-basis: 100%; margin: 1px 0 8px; font: 700 12px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #C9A85A; }

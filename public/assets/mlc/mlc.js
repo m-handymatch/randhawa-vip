@@ -516,6 +516,7 @@
 
   function councilMount(panel, el, ctx) {
     el.innerHTML = '<div class="cv-split"><div class="cv-left"><nav class="cv-bar" aria-label="Advisors"><p class="cv-brand">My Local Circle</p>' +
+        '<p class="cv-county">' + esc(ctx.c && ctx.c.name ? ctx.c.name : 'Your county') + (ctx.d.state ? ' · ' + esc(STATE_NAMES[ctx.d.state] || ctx.d.state) : '') + '</p>' +
         '<button type="button" data-adv="council" title="Your council" aria-label="Your council">' + medal('council', '#4A5F8A', 30) + '</button>' +
         ADVISORS.map(function (a) { return '<button type="button" data-adv="' + a.id + '" title="' + esc(a.name) + '" aria-label="' + esc(a.role + ': ' + a.name) + '">' + medal(a.icon, a.tint, 30) + '</button>'; }).join('') +
       '</nav><div class="cv-view"></div></div><aside class="cv-state" aria-label="State facts"></aside></div>';
