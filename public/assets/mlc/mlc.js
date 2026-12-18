@@ -100,6 +100,7 @@
     el.innerHTML = '<div class="civ-tabs" role="tablist" aria-label="Show">' +
         '<button type="button" role="tab" id="civ-tab-map" aria-controls="civ-pane-map" aria-selected="true">Map</button>' +
         '<button type="button" role="tab" id="civ-tab-facts" aria-controls="civ-pane-facts" aria-selected="false">Facts</button>' +
+        '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="true">2D</button><button type="button" data-dim="3d" aria-pressed="false">3D</button></span>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
       '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area"></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
@@ -535,16 +536,25 @@
 
   function factsPanel() {
     var el = panelShell(), shown = null;
-    function setMap(url) {
+    var mapQuery = '', mapMode = '2d';
+    function setMap(query, force) {
+      if (query != null) mapQuery = query;
+      var url = (mapMode === '3d' ? '/assets/mlc/map3d.html?' : '/assets/mlc/civmap.html?') + mapQuery;
       var old = el.querySelector('.civ-pane-map iframe');
-      if (old.getAttribute('data-url') === url) return;
+      if (!force && old.getAttribute('data-url') === url) return;
       var f = document.createElement('iframe');     // a new frame, so the map starts at this place
-      f.title = 'Map of your area'; f.src = url; f.setAttribute('data-url', url);
+      f.title = mapMode === '3d' ? '3D map of your area' : 'Map of your area'; f.src = url; f.setAttribute('data-url', url);
       old.replaceWith(f);
     }
+    el.querySelector('.civ-dim').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-dim]'); if (!b || b.dataset.dim === mapMode) return;
+      mapMode = b.dataset.dim;
+      el.querySelectorAll('.civ-dim button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.dim === mapMode ? 'true' : 'false'); });
+      el.showTab('map'); setMap(null, true);
+    });
     function fill(zip, place, fromMap) {
       if (!zip || zip === shown) return; shown = zip;
-      if (!fromMap) setMap('/assets/mlc/civmap.html?zip=' + encodeURIComponent(zip) + '&lens=own&zoom=outside');
+      if (!fromMap) setMap('zip=' + encodeURIComponent(zip) + '&lens=own&zoom=outside');
       el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
       get('map_areas?select=name,state,lat,lon,land_sqmi,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
@@ -583,8 +593,8 @@
         .then(function (w) {
           if (follow()) return;
           if (w && w.postal) fill(w.postal, w.city);
-          else { setMap('/assets/mlc/civmap.html?lens=own&zoom=outside' + (w && w.region ? '&state=' + encodeURIComponent(w.region) : '')); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
-        }).catch(function () { setMap('/assets/mlc/civmap.html?lens=own&zoom=outside'); });
+          else { setMap('lens=own&zoom=outside' + (w && w.region ? '&state=' + encodeURIComponent(w.region) : '')); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
+        }).catch(function () { setMap('lens=own&zoom=outside'); });
     }, 0);
     return el;
   }

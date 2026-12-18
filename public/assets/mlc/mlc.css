@@ -281,3 +281,9 @@ body { background: #EEF3F9; }
 /* zoom buttons are back on the map (under the minimap), so no bar under it */
 .civ-zoombar { display: none !important; }
 .mlc-civ .civ-pane-map iframe { height: clamp(460px, calc(100vh - 150px), 820px); }
+
+/* 2D / 3D switch next to Map / Facts */
+.civ-dim { display: inline-flex; margin-left: 8px; border: 1px solid #3A5070; border-radius: 9px; overflow: hidden; }
+.mlc-civ .civ-tabs .civ-dim button { border: 0; border-radius: 0; padding: 9px 12px; background: rgba(255, 255, 255, .04); }
+.mlc-civ .civ-tabs .civ-dim button + button { border-left: 1px solid #3A5070; }
+.mlc-civ .civ-tabs .civ-dim button[aria-pressed="true"] { background: #7FB2F0; color: #0E1828; }
