@@ -383,7 +383,7 @@
         .then(function (w) {
           if (follow()) return;
           if (w && w.postal) fill(w.postal, w.city);
-          else { setMap('/assets/mlc/civmap.html?lens=own'); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
+          else { setMap('/assets/mlc/civmap.html?lens=own' + (w && w.region ? '&state=' + encodeURIComponent(w.region) : '')); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
         }).catch(function () { setMap('/assets/mlc/civmap.html?lens=own'); });
     }, 0);
     return el;
