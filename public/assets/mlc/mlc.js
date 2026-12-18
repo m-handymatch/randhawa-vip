@@ -119,7 +119,7 @@
     return el;
   }
 
-  function render(panel, zip, place, d, c, metro, dis, haz, near) {
+  function render(panel, zip, place, d, c, metro, dis, haz, near, nearAll) {
     var el = panel.querySelector('.civ-pane-facts');
     var town = place || title(d.name) || 'ZIP ' + zip;
     var vsUS = function (v, us, higherGood) {
@@ -137,7 +137,7 @@
     var maxHaz = Math.max.apply(null, [1].concat(haz.map(function (x) { return Number(x.cost_musd); })));
     var g = metro && metro.growth_pct != null ? Number(metro.growth_pct) : null;
     panel.querySelector('.civ-where').textContent = town + ' · ZIP ' + zip;
-    el.innerHTML = explorerShell() +
+    var overview =
       '<header class="civ-head"><div><p class="civ-kick">ZIP ' + esc(zip) + ' · ' + esc(d.state || '') + '</p>' +
         '<h2 class="civ-name">Facts about ' + esc(town) + '</h2>' +
         '<p class="civ-pop"><b>' + num(d.population) + '</b> people' + (c && c.name ? ' · ' + esc(c.name) + ', ' + esc(c.state || d.state || '') : '') + '</p>' +
@@ -171,14 +171,15 @@
       '</section></div>' +
       stateBlock(d.state) +
       '<p class="civ-src">U.S. Census ACS 2020–24, Census population estimates, FEMA and NOAA. Disaster counts are declarations, not damage.</p>';
-    var ctx = { zip: zip, town: town, d: d, c: c, metro: metro,
+    var hazardsHtml = '<h3>Disaster declarations · ' + esc(c && c.name || 'county') + ' since 2000</h3><ul class="civ-bars">' +
+        (dis.length ? dis.slice(0, 5).map(function (x) {
+          return '<li><span>' + esc(x.incident_type) + '</span><span>' + esc(x.declarations) + ' · last ' + esc(x.last_declared) + '</span><i style="--w:' + Math.round(x.declarations / maxDis * 100) + '%"></i></li>'; }).join('')
+          : '<li><span>None on record</span><span></span></li>') + '</ul>' +
+      (haz.length ? '<h3>Costliest disaster types in ' + esc(d.state) + ', 1980–2024</h3><ul class="civ-bars">' + haz.map(function (h) {
+        return '<li><span>' + esc(h.hazard) + '</span><span>' + esc(h.events) + ' events · $' + (Number(h.cost_musd) / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(Number(h.cost_musd) / maxHaz * 100) + '%"></i></li>'; }).join('') + '</ul>' : '');
+    var ctx = { zip: zip, town: town, d: d, c: c, metro: metro, nearAll: nearAll || near, overview: overview, hazardsHtml: hazardsHtml,
       acs: get('map_acs_extra?select=' + ACSCOLS + '&geoid=eq.Z' + zip).then(function (r) { return r[0] || {}; }) };
-    var sel = el.querySelector('.civ-ex-select');
-    if (sel) {
-      if (panel.exKey) sel.value = panel.exKey;
-      sel.addEventListener('change', function () { panel.exKey = sel.value; explorerRender(panel, ctx, sel.value); });
-      explorerRender(panel, ctx, sel.value);
-    }
+    councilMount(panel, el, ctx);
   }
 
   // ---- the state, in the style of usaciv's state card (figures and ranks from states.json) ----
@@ -334,6 +335,141 @@
     });
   }
 
+  // ---- "Your council": the Facts tab in the style of karpathy.ai/usaciv's advisors panel ----
+  var MED = {   // medallion icons (24x24, white strokes)
+    council: '<circle cx="12" cy="8" r="3.4"/><path d="M5 20a7 7 0 0 1 14 0"/><path d="M3.5 11.5a3 3 0 0 1 3-3M20.5 11.5a3 3 0 0 0-3-3"/>',
+    crown: '<path d="M4 18h16l1-10-5 4-4-6-4 6-5-4z"/><path d="M4 21h16"/>',
+    bank: '<path d="M3 9l9-5 9 5"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+    house: '<path d="M3 11l9-7 9 7"/><path d="M6 10v10h12V10"/><circle cx="12" cy="14.5" r="2.2"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.3A4.6 4.6 0 0 1 21 19"/>',
+    book: '<path d="M12 6c-2-1.4-5-2-8-1.6V19c3-.4 6 .2 8 1.6 2-1.4 5-2 8-1.6V4.4c-3-.4-6 .2-8 1.6z"/><path d="M12 6v14.6"/>',
+    wonder: '<path d="M12 3c1.5 3 4 4.6 4 8a4 4 0 0 1-8 0c0-1.7.8-3 1.8-4 .2 1.5 1 2.4 2 2.6C11.4 8 11 5.6 12 3z"/><path d="M8.5 20.5h7"/>',
+    land: '<path d="M2.5 19l6.5-9 4 5.5 2.5-3 6 6.5z"/><circle cx="17" cy="6.5" r="2"/>',
+    military: '<path d="M12 3l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 15.2 7 18l1.2-5.6L4 8.6l5.6-.6z"/>',
+  };
+  function medal(icon, tint, size) {
+    return '<span class="cv-medal" style="--tint:' + tint + ';--sz:' + (size || 52) + 'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MED[icon] + '</svg></span>';
+  }
+  var ADVISORS = [
+    { id: 'overview', sec: 'Your town', role: 'Chancellor', name: 'Overview', icon: 'crown', tint: '#3A4D7A', bg: '#1A2236',
+      d: 'Your ZIP and your state at a glance: homes, people, commute and risks.' },
+    { id: 'economy', sec: 'Wealth and work', role: 'Treasurer', name: 'Economy', icon: 'bank', tint: '#9A6A2A', bg: '#2A2116',
+      d: 'Household incomes, who is being left behind, and how the metro is growing.', figs: ['median_income', 'poverty_pct', 'uninsured_pct', 'metro'] },
+    { id: 'housing', role: 'Steward of the Hearth', name: 'Prosperity & Housing', icon: 'house', tint: '#2F7D6B', bg: '#15282A',
+      d: 'Home prices, who owns their home, and the daily commute.', figs: ['value', 'own', 'median_income', 'commute'] },
+    { id: 'people', sec: 'People and land', role: 'Keeper of the Census', name: 'People', icon: 'people', tint: '#8E3B3B', bg: '#2A1A1C',
+      d: 'Where people live, how old they are and how many were born abroad.', figs: ['pop', 'density', 'median_age', 'foreign_born_pct'] },
+    { id: 'knowledge', role: 'Royal Scholar', name: 'Knowledge', icon: 'book', tint: '#2F5C9A', bg: '#16213A',
+      d: 'Degrees, broadband and the colleges nearby.', figs: ['bachelors_pct', 'bb'], extra: 'colleges' },
+    { id: 'culture', role: 'Keeper of Wonders', name: 'Culture', icon: 'wonder', tint: '#7A3F8F', bg: '#241933',
+      d: 'Parks and landmarks nearby, and the disasters places endure.', figs: ['disasters'], extra: 'wonders' },
+    { id: 'land', role: 'Surveyor General', name: 'Land', icon: 'land', tint: '#4F7A2F', bg: '#1C2A18',
+      d: 'How much land there is, how crowded it is and how it is divided.', figs: ['land', 'density'], extra: 'division' },
+    { id: 'military', sec: 'Defense', role: 'General', name: 'Military', icon: 'military', tint: '#7A6A2A', bg: '#26231A',
+      d: 'Veterans, and the people serving in the armed forces.', figs: ['veterans', 'veterans_pct', 'armed_forces', 'armed_forces_pct'] },
+  ];
+  var FIGNAME = { median_income: 'Household income', poverty_pct: 'Poverty', uninsured_pct: 'Uninsured', metro: 'Metro growth 2020–25',
+    value: 'Home value', own: 'Homeowners', commute: 'Commute', pop: 'Population', density: 'Density', median_age: 'Median age',
+    foreign_born_pct: 'Born abroad', bachelors_pct: 'Degrees', bb: 'Broadband', disasters: 'Disaster declarations', land: 'Land area',
+    veterans: 'Veterans', veterans_pct: 'Veterans share', armed_forces: 'Armed forces', armed_forces_pct: 'Armed forces share' };
+
+  // the four values (ZIP, county + rank, state, U.S.) and the state's counties for one figure
+  function figVals(ctx, sd, za, key) {
+    var st = ctx.d.state, S = STATES && STATES.states[st];
+    var zipV = { pop: ctx.d.population, land: ctx.d.land_sqmi == null ? null : Number(ctx.d.land_sqmi), density: ctx.d.population && ctx.d.land_sqmi ? ctx.d.population / Number(ctx.d.land_sqmi) : null,
+      value: ctx.d.median_home_value, own: ctx.d.owner_pct, commute: ctx.d.mean_commute_min, bb: ctx.d.broadband_pct, disasters: null }[key];
+    if (zipV === undefined) zipV = za[key];
+    var me = sd.counties.find(function (c) { return c.geoid === ctx.d.county_geoid; }) || null;
+    var landSum = sd.counties.reduce(function (s, c) { return s + (c.land || 0); }, 0);
+    var stV = { pop: S && S.pop, land: landSum || null, density: S && landSum ? S.pop / landSum : null, value: S && S.value, own: S && S.own, commute: S && S.commute, bb: S && S.bb, disasters: S && S.dis_total }[key];
+    if (stV === undefined) stV = sd.state[key];
+    var usV = { pop: STATES ? Object.keys(STATES.states).reduce(function (s, k) { return s + STATES.states[k].pop; }, 0) : null, land: null, density: null, value: US.value, own: US.own, commute: US.commute, bb: US.bb, disasters: null }[key];
+    if (usV === undefined) usV = sd.us[key];
+    var list = sd.counties.filter(function (c) { return c[key] != null; }).sort(function (a, b) { return b[key] - a[key]; });
+    return { zip: zipV, me: me, county: me ? me[key] : null, rank: me ? list.indexOf(me) + 1 : 0, list: list, state: stV, us: usV };
+  }
+
+  function councilList() {
+    var html = '<div class="cv-intro"><p class="cv-kick">Your council</p><h2 class="cv-title">Advisors</h2>' +
+      '<p class="cv-lead">Each advisor opens a dashboard on one part of life here. Click a figure to rank this state’s counties by it.</p></div>';
+    var sec = null;
+    ADVISORS.forEach(function (a) {
+      if (a.sec && a.sec !== sec) { sec = a.sec; html += '<h3 class="cv-sec">' + esc(sec) + '</h3>'; }
+      html += '<button type="button" class="cv-card" data-adv="' + a.id + '" style="--bg:' + a.bg + ';--tint:' + a.tint + '">' + medal(a.icon, a.tint) +
+        '<span class="cv-card-txt"><small>' + esc(a.role) + '</small><b>' + esc(a.name) + '</b><span>' + esc(a.d) + '</span></span></button>';
+    });
+    return html;
+  }
+
+  function advisorView(panel, ctx, a, box) {
+    var head = '<div class="cv-advhead" style="--bg:' + a.bg + '">' + medal(a.icon, a.tint, 58) +
+      '<div><small>' + esc(a.role) + '</small><h2>' + esc(a.name) + '</h2><p>' + esc(a.d) + '</p></div>' +
+      '<button type="button" class="cv-back" data-adv="council">← Council</button></div>';
+    if (a.id === 'overview') { box.innerHTML = head + ctx.overview; return; }
+    box.innerHTML = head + '<div class="civ-loading">Asking the ' + esc(a.role.toLowerCase()) + '…</div>';
+    Promise.all([stateData(ctx.d.state), ctx.acs]).then(function (r) {
+      var sd = r[0], za = r[1] || {}, st = ctx.d.state, stName = STATE_NAMES[st] || st;
+      var rows = a.figs.map(function (key) {
+        if (key === 'metro') {
+          var m = ctx.metro, g = m && m.growth_pct != null ? Number(m.growth_pct) : null;
+          return '<div class="cv-fig cv-fig-static"><div class="cv-fig-h"><b>' + esc(FIGNAME.metro) + '</b><span>' + esc(m ? m.name + ' · ' + num(m.pop_2025) + ' people' : 'Not in a metro area') + '</span></div>' +
+            '<div class="cv-vals"><div><small>Metro</small><b class="' + (g < 0 ? 'neg' : 'pos') + '">' + (g == null ? '–' : (g > 0 ? '+' : '') + g + '%') + '</b></div></div></div>';
+        }
+        var F = EXF[key], v = figVals(ctx, sd, za, key);
+        return '<button type="button" class="cv-fig" data-fig="' + key + '"><div class="cv-fig-h"><b>' + esc(FIGNAME[key]) + '</b><span>' + esc(F.d) + '</span></div>' +
+          '<div class="cv-vals"><div><small>ZIP ' + esc(ctx.zip) + '</small><b>' + esc(F.f(v.zip)) + '</b></div>' +
+          '<div><small>' + esc(ctx.c ? ctx.c.name.replace(/ County$/, ' Co.') : 'County') + '</small><b>' + esc(F.f(v.county)) + '</b>' + (v.rank ? '<i>#' + v.rank + ' of ' + v.list.length + '</i>' : '') + '</div>' +
+          '<div><small>' + esc(stName) + '</small><b>' + esc(F.f(v.state)) + '</b></div>' +
+          '<div><small>U.S.</small><b>' + esc(F.f(v.us)) + '</b></div></div></button>';
+      }).join('');
+      var extra = '';
+      if (a.extra === 'colleges' || a.extra === 'wonders') {
+        var kinds = a.extra === 'colleges' ? ['college'] : ['park', 'landmark'];
+        var items = (ctx.nearAll || []).filter(function (p) { return kinds.indexOf(p.kind) >= 0; }).slice(0, 8);
+        extra += '<h3>' + (a.extra === 'colleges' ? 'Colleges within 15 miles' : 'Parks and landmarks within 15 miles') + '</h3>' +
+          (items.length ? '<ul class="civ-list">' + items.map(function (p) { return '<li><span>' + esc(p.name) + '</span><span>' + esc(p.kind) + ' · ' + p.mi.toFixed(1) + ' mi</span></li>'; }).join('') + '</ul>'
+            : '<p class="civ-src">None on record within 15 miles.</p>');
+      }
+      if (a.extra === 'wonders') extra += ctx.hazardsHtml;
+      if (a.extra === 'division') {
+        var S = STATES && STATES.states[st];
+        extra += '<h3>How ' + esc(stName) + ' is divided</h3><ul class="civ-list">' +
+          '<li><span>Counties</span><span>' + (S ? num(S.counties) : '–') + '</span></li>' +
+          '<li><span>ZIP codes</span><span>' + (S ? num(S.zips) : '–') + '</span></li>' +
+          '<li><span>Biggest county by land</span><span>' + esc((sd.counties.slice().sort(function (x, y) { return (y.land || 0) - (x.land || 0); })[0] || {}).name || '–') + '</span></li></ul>';
+      }
+      box.innerHTML = head + '<div class="cv-figs">' + rows + '</div><div class="cv-rankbox"></div>' + extra +
+        '<p class="civ-src">U.S. Census ACS 2020–24 and population estimates, FEMA, NOAA, NPS, NCES. Ranks are among this state’s counties, highest first.</p>';
+      var rb = box.querySelector('.cv-rankbox');
+      function rank(key) {
+        box.querySelectorAll('.cv-fig[data-fig]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fig === key ? 'true' : 'false'); });
+        var F = EXF[key], v = figVals(ctx, sd, za, key), maxV = v.list.length ? Math.max.apply(null, v.list.map(function (c) { return Math.abs(c[key]); })) || 1 : 1;
+        var shown = v.list.slice(0, 10); if (v.me && v.rank > 10) shown.push(v.me);
+        rb.innerHTML = '<h3>' + esc(stName) + ' counties by ' + esc(FIGNAME[key].toLowerCase()) + '</h3><ol class="civ-rank">' + shown.map(function (c) {
+          return '<li class="' + (c === v.me ? 'me' : '') + '"><em>' + (v.list.indexOf(c) + 1) + '</em><span>' + esc(c.name.replace(/ County$| Parish$/, '')) + '</span><b>' + esc(F.f(c[key])) + '</b><i style="--w:' + Math.round(Math.abs(c[key]) / maxV * 100) + '%"></i></li>';
+        }).join('') + '</ol>' + (v.list.length > shown.length ? '<p class="civ-src">' + (v.list.length - shown.length) + ' more counties not shown.</p>' : '');
+      }
+      box.querySelectorAll('.cv-fig[data-fig]').forEach(function (b) { b.addEventListener('click', function () { rank(b.dataset.fig); }); });
+      var first = box.querySelector('.cv-fig[data-fig]'); if (first) rank(first.dataset.fig);
+    });
+  }
+
+  function councilMount(panel, el, ctx) {
+    el.innerHTML = '<nav class="cv-bar" aria-label="Advisors">' +
+        '<button type="button" data-adv="council" title="Your council" aria-label="Your council">' + medal('council', '#4A5F8A', 30) + '</button>' +
+        ADVISORS.map(function (a) { return '<button type="button" data-adv="' + a.id + '" title="' + esc(a.name) + '" aria-label="' + esc(a.role + ': ' + a.name) + '">' + medal(a.icon, a.tint, 30) + '</button>'; }).join('') +
+      '</nav><div class="cv-view"></div>';
+    var view = el.querySelector('.cv-view');
+    function go(id) {
+      panel.cvView = id;
+      el.querySelectorAll('.cv-bar button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.adv === id ? 'true' : 'false'); });
+      if (id === 'council') { view.innerHTML = councilList(); }
+      else { var a = ADVISORS.find(function (x) { return x.id === id; }); if (a) advisorView(panel, ctx, a, view); }
+    }
+    el.onclick = function (e) { var b = e.target.closest('[data-adv]'); if (b) { e.preventDefault(); go(b.dataset.adv); } };   // replaced on each new ZIP
+    go(panel.cvView || 'council');
+  }
+
   function factsPanel() {
     var el = panelShell(), shown = null;
     function setMap(url) {
@@ -359,10 +495,11 @@
         Promise.all([c0, dis0, haz0, poi0]).then(function (r) {
           if (zip !== shown) return;
           var c = r[0][0] || null;
-          var near = r[3].map(function (p) { return { kind: p.kind, name: p.name, mi: miles(d.lat, d.lon, p.lat, p.lon) }; })
-            .filter(function (p) { return p.mi < 15.5; }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 5);
+          var nearAll = r[3].map(function (p) { return { kind: p.kind, name: p.name, mi: miles(d.lat, d.lon, p.lat, p.lon) }; })
+            .filter(function (p) { return p.mi < 15.5; }).sort(function (a, b) { return a.mi - b.mi; });
+          var near = nearAll.slice(0, 5);
           var m0 = c && c.cbsa_code ? get('map_metros?select=name,pop_2025,growth_pct&cbsa_code=eq.' + c.cbsa_code) : Promise.resolve([]);
-          Promise.all([m0, statesP]).then(function (mm) { if (zip === shown) render(el, zip, place, d, c, mm[0][0] || null, r[1], r[2], near); });
+          Promise.all([m0, statesP]).then(function (mm) { if (zip === shown) render(el, zip, place, d, c, mm[0][0] || null, r[1], r[2], near, nearAll); });
         });
       });
     }
