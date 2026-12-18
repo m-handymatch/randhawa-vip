@@ -54,8 +54,8 @@ body { background: #EEF3F9; }
 /* "Facts about <town>" in the hero spot (same size and look as the mock-up it replaced).
    The big button inside the town card is not shown on this site. */
 .map-btn-wrap { display: none !important; }
-a.mlc-factcard { text-decoration: none; color: #fff; cursor: pointer; transition: box-shadow .2s ease; }
-a.mlc-factcard:hover { box-shadow: 0 34px 64px -28px rgba(15, 42, 85, .8); }
+a.mlc-factcard { text-decoration: none; color: #fff; cursor: pointer; }
+.mlc-film, .mlc-film:hover, a.mlc-factcard:hover { transform: none !important; }
 a.mlc-factcard:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 4px; }
 .mlc-factcard .fc-sub { margin-bottom: 14px; }
 .mlc-factcard .fc-go { display: inline-block; width: max-content; padding: 8px 14px; border-radius: 999px; background: #fff; color: #1D5FBF; font-weight: 700; font-size: 13px; opacity: 1; }

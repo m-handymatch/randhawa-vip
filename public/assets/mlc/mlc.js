@@ -57,6 +57,10 @@
     if (film && !film.querySelector('.mlc-mock')) {
       film.classList.add('mlc-film');
       film.insertBefore(factsCard(), film.firstChild);
+      // The film frame grows big over the page on hover; the facts card that sits in it here doesn't.
+      ['mouseenter', 'mouseleave'].forEach(function (t) {
+        film.addEventListener(t, function (e) { e.stopImmediatePropagation(); }, true);
+      });
     }
 
     // The bar shown while previewing a town: no Join / Sign in.
