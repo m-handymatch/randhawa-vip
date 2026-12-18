@@ -137,7 +137,7 @@
     var maxHaz = Math.max.apply(null, [1].concat(haz.map(function (x) { return Number(x.cost_musd); })));
     var g = metro && metro.growth_pct != null ? Number(metro.growth_pct) : null;
     panel.querySelector('.civ-where').textContent = town + ' · ZIP ' + zip;
-    el.innerHTML =
+    el.innerHTML = explorerShell() +
       '<header class="civ-head"><div><p class="civ-kick">ZIP ' + esc(zip) + ' · ' + esc(d.state || '') + '</p>' +
         '<h2 class="civ-name">Facts about ' + esc(town) + '</h2>' +
         '<p class="civ-pop"><b>' + num(d.population) + '</b> people' + (c && c.name ? ' · ' + esc(c.name) + ', ' + esc(c.state || d.state || '') : '') + '</p>' +
@@ -171,6 +171,14 @@
       '</section></div>' +
       stateBlock(d.state) +
       '<p class="civ-src">U.S. Census ACS 2020–24, Census population estimates, FEMA and NOAA. Disaster counts are declarations, not damage.</p>';
+    var ctx = { zip: zip, town: town, d: d, c: c, metro: metro,
+      acs: get('map_acs_extra?select=' + ACSCOLS + '&geoid=eq.Z' + zip).then(function (r) { return r[0] || {}; }) };
+    var sel = el.querySelector('.civ-ex-select');
+    if (sel) {
+      if (panel.exKey) sel.value = panel.exKey;
+      sel.addEventListener('change', function () { panel.exKey = sel.value; explorerRender(panel, ctx, sel.value); });
+      explorerRender(panel, ctx, sel.value);
+    }
   }
 
   // ---- the state, in the style of usaciv's state card (figures and ranks from states.json) ----
@@ -221,6 +229,111 @@
       '</div>';
   }
 
+  // ---- Explorer: one figure for the ZIP, county, state and U.S., and the state's counties ranked ----
+  // Like the metric list on karpathy.ai/usaciv. Census extras (age, income, ...) come from map_acs_extra.
+  var EX = [
+    ['Name', [['n_county', 'County'], ['n_state', 'State'], ['n_metro', 'Metro']]],
+    ['People', [['pop', 'Population'], ['density', 'Density'], ['median_age', 'Median age'], ['foreign_born_pct', 'Born abroad']]],
+    ['Land', [['land', 'Land area']]],
+    ['Prosperity', [['median_income', 'Income'], ['value', 'Home value'], ['poverty_pct', 'Poverty'], ['own', 'Homeowners'], ['uninsured_pct', 'Uninsured']]],
+    ['Knowledge', [['bachelors_pct', 'Degrees'], ['bb', 'Broadband']]],
+    ['Daily life', [['commute', 'Commute']]],
+    ['Hazards', [['disasters', 'Disasters']]],
+    ['Military', [['veterans', 'Veterans'], ['veterans_pct', 'Veterans share'], ['armed_forces', 'Armed forces'], ['armed_forces_pct', 'Armed forces share']]],
+  ];
+  var EXF = {
+    pop: { f: num, d: 'people' }, density: { f: function (v) { return v == null ? '–' : num(Math.round(v)) + ' / sq mi'; }, d: 'people per square mile of land' },
+    median_age: { f: function (v) { return v == null ? '–' : Number(v).toFixed(1) + ' yrs'; }, d: 'median age of residents' },
+    foreign_born_pct: { f: pct1, d: 'residents born outside the U.S.' },
+    land: { f: function (v) { return v == null ? '–' : num(Math.round(v)) + ' sq mi'; }, d: 'land area' },
+    median_income: { f: function (v) { return v == null ? '–' : '$' + num(Math.round(v)); }, d: 'median household income' },
+    value: { f: money, d: 'median value of owner-occupied homes' },
+    poverty_pct: { f: pct1, d: 'people below the poverty line' },
+    own: { f: pct, d: 'occupied homes lived in by their owner' },
+    uninsured_pct: { f: pct1, d: 'people without health insurance' },
+    bachelors_pct: { f: pct1, d: 'adults 25+ with a bachelor’s degree or higher' },
+    bb: { f: pct, d: 'homes with a broadband connection' },
+    commute: { f: mins, d: 'average one-way commute' },
+    disasters: { f: function (v) { return v == null ? '–' : num(v) + ' declarations'; }, d: 'FEMA disaster declarations since 2000' },
+    veterans: { f: num, d: 'veterans (civilians 18+)' }, veterans_pct: { f: pct1, d: 'of civilians 18+ who are veterans' },
+    armed_forces: { f: num, d: 'people serving in the armed forces' }, armed_forces_pct: { f: pct2, d: 'of people 16+ in the armed forces' },
+  };
+  function pct1(v) { return v == null ? '–' : Number(v).toFixed(1) + '%'; }
+  function pct2(v) { return v == null ? '–' : Number(v).toFixed(2) + '%'; }
+  var ACSCOLS = 'geoid,median_age,foreign_born_pct,median_income,poverty_pct,uninsured_pct,bachelors_pct,veterans,veterans_pct,armed_forces,armed_forces_pct';
+  var exCache = {};          // state -> Promise of { counties: [...], state: acs row, us: acs row }
+  function stateData(st) {
+    if (exCache[st]) return exCache[st];
+    var fips = null;
+    return exCache[st] = Promise.all([
+      get('map_areas?select=geoid,name,population,land_sqmi,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.county&state=eq.' + st),
+      get('map_acs_extra?select=' + ACSCOLS + '&kind=eq.county&state=eq.' + st),
+      get('map_acs_extra?select=' + ACSCOLS + '&geoid=in.(' + st + ',US)'),
+    ]).then(function (r) {
+      var acs = new Map(r[1].map(function (a) { return [a.geoid, a]; }));
+      fips = r[0][0] ? r[0][0].geoid.slice(0, 2) : null;
+      var dis0 = fips ? get('map_county_disasters?select=geoid,declarations&geoid=like.' + fips + '*') : Promise.resolve([]);
+      return dis0.then(function (dis) {
+        var dsum = {}; dis.forEach(function (x) { dsum[x.geoid] = (dsum[x.geoid] || 0) + x.declarations; });
+        var counties = r[0].map(function (c) {
+          var a = acs.get(c.geoid) || {};
+          return Object.assign({}, a, { geoid: c.geoid, name: c.name, pop: c.population, land: c.land_sqmi == null ? null : Number(c.land_sqmi),
+            density: c.population && c.land_sqmi ? c.population / Number(c.land_sqmi) : null, value: c.median_home_value, own: c.owner_pct == null ? null : Number(c.owner_pct),
+            commute: c.mean_commute_min == null ? null : Number(c.mean_commute_min), bb: c.broadband_pct == null ? null : Number(c.broadband_pct), disasters: dsum[c.geoid] || 0 });
+        });
+        var top = {}; r[2].forEach(function (a) { top[a.geoid] = a; });
+        return { counties: counties, state: top[st] || {}, us: top.US || {} };
+      });
+    });
+  }
+  function explorerShell() {
+    var opts = EX.map(function (g) {
+      return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === 'pop' ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
+    return '<section class="civ-explore"><div class="civ-ex-head"><h3>Explore the data</h3>' +
+      '<label class="civ-ex-pick"><span>Figure</span><select class="civ-ex-select" aria-label="Figure to explore">' + opts + '</select></label></div>' +
+      '<div class="civ-ex-body" aria-live="polite"><div class="civ-loading">Loading…</div></div></section>';
+  }
+  function explorerRender(panel, ctx, key) {
+    var body = panel.querySelector('.civ-ex-body'); if (!body) return;
+    var st = ctx.d.state, S = STATES && STATES.states[st];
+    if (key.indexOf('n_') === 0) {
+      var rows = key === 'n_county' ? [['County', ctx.c ? ctx.c.name + ', ' + st : '–'], ['ZIP', ctx.zip + ' · ' + (ctx.town || '')], ['People in county', ctx.c ? num(ctx.c.population) : '–']]
+        : key === 'n_state' ? [['State', (STATE_NAMES[st] || st) + ' (' + st + ')'], ['People', S ? num(S.pop) : '–'], ['Counties · ZIPs', S ? num(S.counties) + ' · ' + num(S.zips) : '–']]
+        : [['Metro', ctx.metro ? ctx.metro.name : 'Not in a metro area'], ['People (2025)', ctx.metro ? num(ctx.metro.pop_2025) : '–'], ['Change since 2020', ctx.metro ? (ctx.metro.growth_pct > 0 ? '+' : '') + ctx.metro.growth_pct + '%' : '–']];
+      body.innerHTML = '<ul class="civ-list">' + rows.map(function (r) { return '<li><span>' + esc(r[0]) + '</span><span>' + esc(r[1]) + '</span></li>'; }).join('') + '</ul>';
+      return;
+    }
+    body.innerHTML = '<div class="civ-loading">Loading…</div>';
+    Promise.all([stateData(st), ctx.acs]).then(function (r) {
+      var sd = r[0], za = r[1] || {}, F = EXF[key];
+      var zipV = { pop: ctx.d.population, land: ctx.d.land_sqmi == null ? null : Number(ctx.d.land_sqmi), density: ctx.d.population && ctx.d.land_sqmi ? ctx.d.population / Number(ctx.d.land_sqmi) : null,
+        value: ctx.d.median_home_value, own: ctx.d.owner_pct, commute: ctx.d.mean_commute_min, bb: ctx.d.broadband_pct, disasters: null }[key];
+      if (zipV === undefined) zipV = za[key];
+      var me = sd.counties.find(function (c) { return ctx.c && c.geoid === ctx.d.county_geoid; });
+      var landSum = sd.counties.reduce(function (s, c) { return s + (c.land || 0); }, 0);
+      var stV = { pop: S && S.pop, land: landSum || null, density: S && landSum ? S.pop / landSum : null, value: S && S.value, own: S && S.own, commute: S && S.commute, bb: S && S.bb, disasters: S && S.dis_total }[key];
+      if (stV === undefined) stV = sd.state[key];
+      var usV = { pop: STATES ? Object.keys(STATES.states).reduce(function (s, k) { return s + STATES.states[k].pop; }, 0) : null, land: null, density: null, value: US.value, own: US.own, commute: US.commute, bb: US.bb, disasters: null }[key];
+      if (usV === undefined) usV = sd.us[key];
+      var list = sd.counties.filter(function (c) { return c[key] != null; }).sort(function (a, b) { return b[key] - a[key]; });
+      var myRank = me ? list.indexOf(me) + 1 : 0, maxV = list.length ? Math.max.apply(null, list.map(function (c) { return Math.abs(c[key]); })) || 1 : 1;
+      var shown = list.slice(0, 10); if (me && myRank > 10) shown.push(me);
+      body.innerHTML = '<p class="civ-ex-d">' + esc(F.d) + '</p>' +
+        '<div class="civ-ex-vals">' +
+          '<div><small>ZIP ' + esc(ctx.zip) + '</small><b>' + esc(F.f(zipV)) + '</b></div>' +
+          '<div><small>' + esc(ctx.c ? ctx.c.name : 'County') + '</small><b>' + esc(F.f(me ? me[key] : null)) + '</b>' + (myRank ? '<i>#' + myRank + ' of ' + list.length + '</i>' : '') + '</div>' +
+          '<div><small>' + esc(STATE_NAMES[st] || st) + '</small><b>' + esc(F.f(stV)) + '</b></div>' +
+          '<div><small>U.S.</small><b>' + esc(F.f(usV)) + '</b></div>' +
+        '</div>' +
+        '<h3>' + esc(STATE_NAMES[st] || st) + ' counties, highest first</h3><ol class="civ-rank">' + shown.map(function (c) {
+          var i = list.indexOf(c) + 1;
+          return '<li class="' + (c === me ? 'me' : '') + '"><em>' + i + '</em><span>' + esc(c.name.replace(/ County$| Parish$/, '')) + '</span><b>' + esc(F.f(c[key])) + '</b><i style="--w:' + Math.round(Math.abs(c[key]) / maxV * 100) + '%"></i></li>';
+        }).join('') + '</ol>' +
+        (list.length > shown.length ? '<p class="civ-src">' + (list.length - shown.length) + ' more counties not shown.</p>' : '');
+    });
+  }
+
   function factsPanel() {
     var el = panelShell(), shown = null;
     function setMap(url) {
@@ -234,7 +347,7 @@
       if (!zip || zip === shown) return; shown = zip;
       if (!fromMap) setMap('/assets/mlc/civmap.html?zip=' + encodeURIComponent(zip) + '&lens=own');
       el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
-      get('map_areas?select=name,state,lat,lon,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
+      get('map_areas?select=name,state,lat,lon,land_sqmi,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
         var d = rows[0];
         if (!d) { el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">No Census figures for ZIP ' + esc(zip) + '.</div>'; return; }

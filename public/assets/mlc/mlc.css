@@ -139,3 +139,29 @@ body { background: #EEF3F9; }
 .civ-head-state { border-left-color: var(--civ-gold); }
 .civ-bars li i.ct::after { background: #7FB2F0; }
 .mlc-civ .civ-pane-map iframe { background: #0B1726; }
+
+/* Explorer (pick a figure) at the top of the Facts tab */
+.civ-explore { margin: -4px 0 18px; padding: 12px 14px 10px; border: 1px solid #2B4467; border-radius: 12px; background: rgba(255, 255, 255, .025); }
+.civ-ex-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.civ-ex-head h3 { margin: 0; padding: 0; border: 0; }
+.civ-ex-pick { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--civ-mute); }
+.civ-ex-select { appearance: auto; background: #0F1A2B; color: #F3D48A; border: 1px solid #6B5A2E; border-radius: 7px; padding: 7px 10px; font: 600 13.5px/1.2 var(--body); min-width: 210px; }
+.civ-ex-select optgroup { color: #E6ECF5; font-weight: 700; background: #0F1A2B; }
+.civ-ex-select option { color: #E6ECF5; background: #0F1A2B; font-weight: 400; }
+.civ-ex-select:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
+.civ-ex-d { margin: 8px 0 10px; color: var(--civ-mute); font-size: 12.5px; }
+.civ-ex-vals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.civ-ex-vals div { border: 1px solid var(--civ-line); border-radius: 9px; padding: 8px 10px; display: grid; gap: 2px; min-width: 0; }
+.civ-ex-vals small { font: 700 10px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--civ-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.civ-ex-vals b { font: 800 17px/1.15 var(--body); color: #F3D48A; font-variant-numeric: tabular-nums; }
+.civ-ex-vals i { font-style: normal; font-size: 11px; color: #9FC0EE; }
+.civ-rank { list-style: none; margin: 0; padding: 0; counter-reset: none; }
+.civ-rank li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 4px; border-bottom: 1px solid var(--civ-line); font-size: 13px; }
+.civ-rank li em { font-style: normal; color: var(--civ-mute); font-size: 11.5px; text-align: right; }
+.civ-rank li b { font-variant-numeric: tabular-nums; }
+.civ-rank li i { grid-column: 2 / 4; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .06); position: relative; overflow: hidden; }
+.civ-rank li i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--civ-gold); }
+.civ-rank li.me { background: rgba(127, 178, 240, .12); border-radius: 6px; }
+.civ-rank li.me span, .civ-rank li.me b { color: #9FC0EE; font-weight: 800; }
+.civ-rank li.me i::after { background: #7FB2F0; }
+@media (max-width: 1250px) { .civ-ex-vals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
