@@ -267,3 +267,10 @@ body { background: #EEF3F9; }
 .civ-zoombar button { width: 36px; height: 32px; border-radius: 8px; border: 1px solid #6B5A2E; background: #0F1A2B; color: #F3D48A; font: 700 18px/1 var(--body); cursor: pointer; }
 .civ-zoombar button:hover { background: #172539; }
 .civ-zoombar button:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
+
+/* "My Local Circle" above the advisor icons, in the medallions' colours */
+.cv-bar { align-items: center; }
+.cv-brand { flex-basis: 100%; margin: 2px 0 6px; font: 700 23px/1.1 Cinzel, Georgia, serif; letter-spacing: .04em;
+  background: linear-gradient(90deg, #8FA9E0 0%, #E0B56A 22%, #6FC7B0 42%, #E08A8A 60%, #C59BE6 78%, #A8D27A 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .6)); }
