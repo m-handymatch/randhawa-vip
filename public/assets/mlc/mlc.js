@@ -101,7 +101,7 @@
         '<button type="button" role="tab" id="civ-tab-map" aria-controls="civ-pane-map" aria-selected="true">Map</button>' +
         '<button type="button" role="tab" id="civ-tab-facts" aria-controls="civ-pane-facts" aria-selected="false">Facts</button>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
-      '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area" src="/map?embed=1&lens=own" loading="lazy"></iframe></div>' +
+      '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area"></iframe></div>' +
       '<div class="civ-pane civ-pane-facts" id="civ-pane-facts" role="tabpanel" aria-labelledby="civ-tab-facts" hidden><div class="civ-loading">Loading facts about your town…</div></div>';
     var tabs = el.querySelectorAll('[role=tab]');
     function show(which) {
@@ -173,10 +173,16 @@
 
   function factsPanel() {
     var el = panelShell(), shown = null;
+    function setMap(url) {
+      var old = el.querySelector('.civ-pane-map iframe');
+      if (old.getAttribute('data-url') === url) return;
+      var f = document.createElement('iframe');     // a new frame, so the map starts at this place
+      f.title = 'Map of your area'; f.src = url; f.setAttribute('data-url', url);
+      old.replaceWith(f);
+    }
     function fill(zip, place) {
       if (!zip || zip === shown) return; shown = zip;
-      var frame = el.querySelector('.civ-pane-map iframe');
-      if (frame) frame.src = '/map?zip=' + encodeURIComponent(zip) + '&embed=1&lens=own';
+      setMap('/map?zip=' + encodeURIComponent(zip) + '&embed=1&lens=own');
       el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
       get('map_areas?select=name,state,lat,lon,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
@@ -210,8 +216,8 @@
         .then(function (w) {
           if (follow()) return;
           if (w && w.postal) fill(w.postal, w.city);
-          else el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>';
-        }).catch(function () {});
+          else { setMap('/map?embed=1&lens=own'); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
+        }).catch(function () { setMap('/map?embed=1&lens=own'); });
     }, 0);
     return el;
   }
