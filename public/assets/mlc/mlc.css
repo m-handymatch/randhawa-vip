@@ -89,8 +89,6 @@ body { background: #EEF3F9; }
 .civ-name { margin: 4px 0 6px; font: 700 clamp(24px, 2.4vw, 34px)/1.05 var(--display, Georgia, serif); letter-spacing: .04em; text-transform: uppercase; color: #fff; }
 .civ-pop { margin: 0; color: var(--civ-mute); } .civ-pop b { color: #fff; font-size: 18px; }
 .civ-trend { margin: 4px 0 0; font-size: 12.5px; color: var(--civ-mute); } .civ-trend.up { color: #5FD08A; } .civ-trend.down { color: #F07A6A; }
-.civ-open { flex: none; display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--civ-gold); color: var(--civ-gold) !important; text-decoration: none; font-weight: 700; font-size: 13px; white-space: nowrap; }
-.civ-open:hover { background: rgba(233, 196, 106, .12); }
 .civ-yields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .civ-yield { background: rgba(255, 255, 255, .03); border: 1px solid var(--civ-line); border-radius: 10px; padding: 10px 8px 9px; text-align: center; display: grid; justify-items: center; gap: 2px; }
 .civ-yico { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; margin-bottom: 4px; }
@@ -121,3 +119,16 @@ body { background: #EEF3F9; }
 .civ-bars li i.neg::after { background: #F07A6A; } .civ-bars li i.hz::after { background: #E07B39; }
 .civ-src { margin: 14px 0 0; font-size: 11px; color: var(--civ-mute); }
 @media (max-width: 1250px) { .civ-yields { grid-template-columns: repeat(3, minmax(0, 1fr)); } .civ-cols { grid-template-columns: 1fr; } }
+
+/* Map / Facts switch at the top of the panel; the map shows first */
+.mlc-civ .civ-tabs { display: flex; align-items: center; gap: 6px; margin: -6px -8px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--civ-line); }
+.mlc-civ .civ-tabs button { appearance: none; border: 1px solid #3A5070; background: rgba(255, 255, 255, .04); color: var(--civ-text); font: 700 13px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 9px 18px; border-radius: 9px; cursor: pointer; }
+.mlc-civ .civ-tabs button[aria-selected="true"] { background: var(--civ-gold); border-color: var(--civ-gold); color: #14233A; }
+.mlc-civ .civ-tabs button:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
+.mlc-civ .civ-where { margin-left: auto; font-size: 12.5px; color: var(--civ-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlc-civ .civ-pane[hidden] { display: none; }
+.mlc-civ .civ-pane-map { margin: 0 -8px -6px; }
+.mlc-civ .civ-pane-map iframe { display: block; width: 100%; height: clamp(460px, calc(100vh - 150px), 820px); border: 0; border-radius: 10px; background: #0E1828; }
+
+/* The map inside the panel */
+.mlc-embed #home, .mlc-embed #oh-post { display: none !important; }

@@ -96,12 +96,30 @@
   function panelShell() {
     var el = document.createElement('aside');
     el.className = 'mlc-right mlc-civ';
-    el.setAttribute('aria-label', 'Facts about your town');
-    el.innerHTML = '<div class="civ-loading">Loading facts about your town…</div>';
+    el.setAttribute('aria-label', 'Your town: map and facts');
+    el.innerHTML = '<div class="civ-tabs" role="tablist" aria-label="Show">' +
+        '<button type="button" role="tab" id="civ-tab-map" aria-controls="civ-pane-map" aria-selected="true">Map</button>' +
+        '<button type="button" role="tab" id="civ-tab-facts" aria-controls="civ-pane-facts" aria-selected="false">Facts</button>' +
+        '<span class="civ-where" aria-live="polite"></span></div>' +
+      '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area" src="/map?embed=1&lens=own" loading="lazy"></iframe></div>' +
+      '<div class="civ-pane civ-pane-facts" id="civ-pane-facts" role="tabpanel" aria-labelledby="civ-tab-facts" hidden><div class="civ-loading">Loading facts about your town…</div></div>';
+    var tabs = el.querySelectorAll('[role=tab]');
+    function show(which) {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.id === 'civ-tab-' + which ? 'true' : 'false'); });
+      el.querySelector('.civ-pane-map').hidden = which !== 'map';
+      el.querySelector('.civ-pane-facts').hidden = which !== 'facts';
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.id.replace('civ-tab-', '')); }); });
+    el.querySelector('.civ-tabs').addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var next = el.querySelector('#civ-tab-map').getAttribute('aria-selected') === 'true' ? 'facts' : 'map';
+      show(next); el.querySelector('#civ-tab-' + next).focus();
+    });
     return el;
   }
 
-  function render(el, zip, place, d, c, metro, dis, haz, near) {
+  function render(panel, zip, place, d, c, metro, dis, haz, near) {
+    var el = panel.querySelector('.civ-pane-facts');
     var town = place || title(d.name) || 'ZIP ' + zip;
     var vsUS = function (v, us, higherGood) {
       if (v == null || us == null) return '';
@@ -117,13 +135,13 @@
     var maxDis = Math.max.apply(null, [1].concat(dis.map(function (x) { return x.declarations; })));
     var maxHaz = Math.max.apply(null, [1].concat(haz.map(function (x) { return Number(x.cost_musd); })));
     var g = metro && metro.growth_pct != null ? Number(metro.growth_pct) : null;
-    el.setAttribute('aria-label', 'Facts about ' + town);
+    panel.querySelector('.civ-where').textContent = town + ' · ZIP ' + zip;
     el.innerHTML =
       '<header class="civ-head"><div><p class="civ-kick">ZIP ' + esc(zip) + ' · ' + esc(d.state || '') + '</p>' +
         '<h2 class="civ-name">Facts about ' + esc(town) + '</h2>' +
         '<p class="civ-pop"><b>' + num(d.population) + '</b> people' + (c && c.name ? ' · ' + esc(c.name) + ', ' + esc(c.state || d.state || '') : '') + '</p>' +
         (metro ? '<p class="civ-trend ' + (g > 0 ? 'up' : g < 0 ? 'down' : '') + '">' + (g > 0 ? '▲ ' : g < 0 ? '▼ ' : '') + esc(Math.abs(g)) + '% since 2020 · ' + esc(metro.name) + ' metro</p>' : '') +
-      '</div><a class="civ-open" href="/map?zip=' + encodeURIComponent(zip) + '&view=map&facts=1">Open the full map →</a></header>' +
+      '</div></header>' +
       '<section><h3>Yields · vs the U.S.</h3><div class="civ-yields">' +
         tile('y-gold', 'home', money(d.median_home_value), 'Home value', 'US ' + money(US.value)) +
         tile('y-green', 'key', pct(d.owner_pct), 'Owners', 'US ' + pct(US.own)) +
@@ -157,10 +175,13 @@
     var el = panelShell(), shown = null;
     function fill(zip, place) {
       if (!zip || zip === shown) return; shown = zip;
+      var frame = el.querySelector('.civ-pane-map iframe');
+      if (frame) frame.src = '/map?zip=' + encodeURIComponent(zip) + '&embed=1&lens=own';
+      el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
       get('map_areas?select=name,state,lat,lon,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
         var d = rows[0];
-        if (!d) { el.innerHTML = '<div class="civ-loading">No Census figures for ZIP ' + esc(zip) + '. <a class="civ-open" href="/map">Open the map →</a></div>'; return; }
+        if (!d) { el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">No Census figures for ZIP ' + esc(zip) + '.</div>'; return; }
         var c0 = d.county_geoid ? get('map_areas?select=name,state,cbsa_code,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.county&geoid=eq.' + d.county_geoid) : Promise.resolve([]);
         var dis0 = d.county_geoid ? get('map_county_disasters?select=incident_type,declarations,last_declared&geoid=eq.' + d.county_geoid + '&order=declarations.desc,last_declared.desc') : Promise.resolve([]);
         var haz0 = get('map_state_hazards?select=hazard,cost_musd,events&state=eq.' + encodeURIComponent(d.state || '') + '&order=cost_musd.desc&limit=4');
@@ -189,7 +210,7 @@
         .then(function (w) {
           if (follow()) return;
           if (w && w.postal) fill(w.postal, w.city);
-          else el.innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town. <a class="civ-open" href="/map">Open the map →</a></div>';
+          else el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>';
         }).catch(function () {});
     }, 0);
     return el;
@@ -209,6 +230,19 @@
     hero.hidden = true; hero.classList.add('mlc-gone');
   }
 
-  function start() { ready(); }
+  // /map?embed=1 (the map inside the home page panel): no "←" back link or agent link, and an
+  // optional starting lens (?lens=own etc.), chosen once the map has drawn its lens buttons.
+  function embedMap() {
+    var qs = new URLSearchParams(location.search);
+    if (!/^\/map(\.html)?$/.test(location.pathname) || qs.get('embed') !== '1') return;
+    document.documentElement.classList.add('mlc-embed');
+    var want = qs.get('lens'); if (!want) return;
+    var tries = 0, t = setInterval(function () {
+      var b = document.querySelector('#lenses button[data-k="' + want + '"]');
+      if (b || ++tries > 60) { clearInterval(t); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }
+    }, 250);
+  }
+
+  function start() { ready(); embedMap(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
