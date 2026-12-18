@@ -221,13 +221,13 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', sat ? 'none' : 'visible'); });   // photo at every zoom
     document.getElementById('legend').hidden = sat;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
-    try { localStorage.setItem('mlc-base', b); } catch (e) { /* storage off */ }
+    try { localStorage.setItem('mlc-base2', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
-  function saved0() { var v = null; try { v = localStorage.getItem('mlc-base'); } catch (e) { /* storage off */ } return v === 'map' ? 'map' : 'sat'; }
+  function saved0() { var v = null; try { v = localStorage.getItem('mlc-base2'); } catch (e) { /* storage off */ } return v === 'map' ? 'map' : 'sat'; }
   function fitStart(z0, b) {
     if (b === 'sat' && z0) { map.jumpTo({ center: [z0[2], z0[1]], zoom: 16.3, pitch: 35, bearing: 0 }); relens(); return; }   // your neighbourhood, close up
     var pts = Z.filter(function (z) { return focusSt && z.st === focusSt; });
