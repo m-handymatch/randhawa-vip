@@ -72,7 +72,7 @@
   // "Facts about <town>" fills the hero spot: a few Census facts for the visitor's ZIP (or the town the
   // page shows) and a link to the map's fact sheet. Data: map_areas (public read), one row per ZIP.
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
-  function money(n) { return n >= 995000 ? '$' + (n / 1e6).toFixed(n >= 9.95e6 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1000) + 'K'; }
+  function money(n) { return n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 9.95e6 ? 0 : 1).replace(/\.0$/, '') + 'M' : '$' + Math.round(n / 1000) + 'K'; }
   function factsCard() {
     var a = document.createElement('a');
     a.className = 'mlc-mock mlc-factcard'; a.href = '/map';
