@@ -51,7 +51,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="base" role="group" aria-label="Map style"><button type="button" data-b="map" aria-pressed="false">Map</button><button type="button" data-b="sat" aria-pressed="true">Satellite</button></div>
+<div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
@@ -198,38 +198,73 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   // Map / Satellite
   var base = '', roadPaint = {}, textPaint = {};
+  // Three looks. city: light grey map with white 3D buildings (like OSM Buildings); sat: aerial photo; map: data columns.
+  var orig = {};
+  function sp(id, prop, val, layout) {       // set a style property, remembering the style's own value
+    var k = id + '|' + prop + (layout ? '|L' : '');
+    if (!(k in orig)) orig[k] = layout ? map.getLayoutProperty(id, prop) : map.getPaintProperty(id, prop);
+    var v = val === undefined ? orig[k] : val;
+    if (layout) map.setLayoutProperty(id, prop, v); else map.setPaintProperty(id, prop, v);
+  }
   function setBase(b) {
     base = b;
     document.querySelectorAll('#base button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'); });
     if (!map.getLayer('sat')) return;
-    var sat = b === 'sat';
+    var sat = b === 'sat', city = b === 'city', data = b === 'map';
     map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
-    if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', sat ? 'none' : 'visible');
+    if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', data ? 'visible' : 'none');
     map.getStyle().layers.forEach(function (l) {
-      if (l['source-layer'] === 'transportation' && l.type === 'line') {          // roads: faint lines over the photo
-        if (!(l.id in roadPaint)) roadPaint[l.id] = map.getPaintProperty(l.id, 'line-opacity');
-        map.setPaintProperty(l.id, 'line-opacity', sat ? 0 : (roadPaint[l.id] == null ? 1 : roadPaint[l.id]));
+      var sl = l['source-layer'] || '', id = l.id;
+      if (l.type === 'background') sp(id, 'background-color', city ? '#F2F1EE' : undefined);
+      if (l.type === 'fill' && id !== 'sat') {
+        sp(id, 'fill-color', city ? (sl === 'water' ? '#C9D6E2' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#E3E9DD' : '#ECEBE6') : undefined);
+        sp(id, 'fill-pattern', city ? null : undefined);
       }
-      if (l.type === 'symbol' && /shield/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', sat ? 'none' : 'visible');   // no blank road badges on photos
-      if (l.type === 'symbol') {                                                   // names readable on photos
-        if (!(l.id in textPaint)) textPaint[l.id] = [map.getPaintProperty(l.id, 'text-color'), map.getPaintProperty(l.id, 'text-halo-color')];
-        map.setPaintProperty(l.id, 'text-color', sat ? '#FFFFFF' : textPaint[l.id][0]);
-        map.setPaintProperty(l.id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : textPaint[l.id][1]);
+      if (l.type === 'line' && sl === 'transportation') {
+        sp(id, 'line-opacity', sat ? 0 : undefined);
+        sp(id, 'line-color', city ? (/casing/.test(id) ? '#D8D6D0' : '#FFFFFF') : undefined);
+      }
+      if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', city ? '#C9D6E2' : undefined);
+      if (l.type === 'symbol') {
+        if (/shield/.test(id)) sp(id, 'visibility', sat ? 'none' : 'visible', true);              // no blank road badges on photos
+        if (sl === 'poi') sp(id, 'visibility', city ? 'none' : 'visible', true);                 // clean city look; photo pins show landmarks
+        sp(id, 'text-color', sat ? '#FFFFFF' : city ? '#5E6570' : undefined);
+        sp(id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : city ? '#FFFFFF' : undefined);
       }
     });
-    if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', sat ? 'none' : 'visible');   // the photo shows the roofs
-    cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', sat ? 'none' : 'visible'); });   // photo at every zoom
-    document.getElementById('legend').hidden = sat;
+    if (map.getLayer('building-3d')) {
+      sp('building-3d', 'visibility', sat ? 'none' : 'visible', true);                              // the photo shows the roofs
+      sp('building-3d', 'fill-extrusion-color', city ? '#FFFFFF' : '#C9BC8A');
+      sp('building-3d', 'fill-extrusion-opacity', city ? 0.96 : undefined);
+    }
+    map.setLight(city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
+    cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', data ? 'visible' : 'none'); });
+    document.getElementById('legend').hidden = !data;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
-    try { localStorage.setItem('mlc-base2', b); } catch (e) { /* storage off */ }
+    try { localStorage.setItem('mlc-base3', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
-  function saved0() { var v = null; try { v = localStorage.getItem('mlc-base2'); } catch (e) { /* storage off */ } return v === 'map' ? 'map' : 'sat'; }
+  function saved0() { var v = null; try { v = localStorage.getItem('mlc-base3'); } catch (e) { /* storage off */ } return v === 'map' || v === 'sat' ? v : 'city'; }
+  // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
   function fitStart(z0, b) {
-    if (b === 'sat' && z0) { map.jumpTo({ center: [z0[2], z0[1]], zoom: 16.3, pitch: 35, bearing: 0 }); relens(); return; }   // your neighbourhood, close up
+    if (b !== 'map' && z0) {
+      var cz = Z.filter(function (z) { return z[8] === z0[8]; });
+      var place = z0[9], inCity = Z.filter(function (z) { return z[9] === place && z.st === z0.st && z[3] > 0; });
+      var w = 0, la = 0, lo = 0; inCity.forEach(function (z) { w += z[3]; la += z[1] * z[3]; lo += z[2] * z[3]; });
+      var centre = w ? [lo / w, la / w] : [z0[2], z0[1]];
+      var lons = cz.map(function (z) { return z[2]; }), lats = cz.map(function (z) { return z[1]; });
+      map.fitBounds([[Math.min.apply(null, lons) - 0.05, Math.min.apply(null, lats) - 0.05], [Math.max.apply(null, lons) + 0.05, Math.max.apply(null, lats) + 0.05]],
+        { padding: 30, pitch: 0, bearing: 0, duration: 0 });
+      relens();
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.once('idle', function () {
+        setTimeout(function () { map.flyTo({ center: centre, zoom: 16, pitch: 55, bearing: -25, duration: reduce ? 0 : 6500, curve: 1.3, essential: true }); }, reduce ? 0 : 700);
+      });
+      return;
+    }
     var pts = Z.filter(function (z) { return focusSt && z.st === focusSt; });
     if (pts.length) {
       var lons = pts.map(function (z) { return z[2]; }).sort(function (a, b) { return a - b; }), lats = pts.map(function (z) { return z[1]; }).sort(function (a, b) { return a - b; });
