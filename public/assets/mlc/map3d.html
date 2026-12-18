@@ -13,6 +13,7 @@
 html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px/1.35 Inter, system-ui, sans-serif; color: #E6ECF5; }
 #map { position: absolute; inset: 0; }
 #legend { position: absolute; top: 10px; right: 10px; z-index: 2; width: 228px; background: rgba(14, 22, 30, .92); border: 1px solid #6B5A2E; border-radius: 8px; padding: 8px 10px 9px; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+#legend[hidden] { display: none; }
 #legend .t { font: 700 13px/1 Cinzel, serif; color: #F3D48A; }
 #legend .bar { height: 9px; margin: 8px 0 4px; border-radius: 2px; border: 1px solid #3A3320; }
 #legend .ends { display: flex; justify-content: space-between; font-size: 11px; color: #C9C2A6; }
@@ -204,6 +205,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       }
     });
     if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', sat ? 'none' : 'visible');   // the photo shows the roofs
+    cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', sat ? 'none' : 'visible'); });   // photo at every zoom
+    document.getElementById('legend').hidden = sat;
+    if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
     try { localStorage.setItem('mlc-base', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
