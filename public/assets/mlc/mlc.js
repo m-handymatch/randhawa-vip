@@ -77,5 +77,37 @@
       if (what) what.textContent = 'About mylocalcircle.us';
     }
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+  // "Facts about <town>" in the bottom-right corner (home page only). It follows the town the page shows
+  // (the town card's own button, which this site hides), or the visitor's own town before that.
+  function factsButton() {
+    if (!document.getElementById('home-lp') || document.querySelector('.mlc-facts')) return;
+    var a = document.createElement('a');
+    a.className = 'mlc-facts'; a.href = '/map';
+    a.innerHTML = '<svg viewBox="0 0 64 56" aria-hidden="true"><g stroke="#0d2a3a" stroke-width="1.5"><path d="M16 4l10 6v12l-10 6-10-6V10z" fill="#3E7FD6"/><path d="M38 4l10 6v12l-10 6-10-6V10z" fill="#e9b44c"/><path d="M27 22l10 6v12l-10 6-10-6V28z" fill="#e07b39"/><path d="M49 22l10 6v12l-10 6-10-6V28z" fill="#7FB2F0"/><path d="M5 22l10 6v12l-10 6-10-6V28z" fill="#9CC5F4" transform="translate(5 0)"/></g><path d="M27 24l7 6h-2.5v6h-9v-6H20z" fill="#fff" stroke="#1D3F70" stroke-width="1.2"/></svg>' +
+      '<span><b>Facts about your town</b><small>Homes, commute, risks &amp; more</small></span>';
+    document.body.appendChild(a);
+    var title = a.querySelector('b');
+    function set(zip, city) {
+      if (!zip) return;
+      a.href = '/map?zip=' + encodeURIComponent(zip) + '&view=map&facts=1';
+      title.textContent = 'Facts about ' + (city || zip);
+      a.setAttribute('aria-label', title.textContent + ': homes, commute, risks and more');
+    }
+    // The town card's button carries the town being shown.
+    var src = document.getElementById('map-btn'), srcH = document.getElementById('map-btn-h');
+    function follow() {
+      var m = src && /[?&]zip=(\d{5})/.exec(src.getAttribute('href') || '');
+      if (m) { set(m[1], srcH && srcH.textContent.replace(/^Facts about\s*/, '')); return true; }
+      return false;
+    }
+    if (src) new MutationObserver(follow).observe(src, { attributes: true, attributeFilter: ['href'] });
+    if (!follow()) {
+      fetch('/api/whereami').then(function (r) { return r.ok ? r.json() : {}; }).then(function (w) {
+        if (!follow() && w && w.postal) set(w.postal, w.city);
+      }).catch(function () { /* stays "your town", opens the map */ });
+    }
+  }
+
+  function start() { ready(); factsButton(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
