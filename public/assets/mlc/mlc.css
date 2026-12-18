@@ -277,3 +277,7 @@ body { background: #EEF3F9; }
 
 /* the county under the title */
 .cv-county { flex-basis: 100%; margin: 1px 0 8px; font: 700 12px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: #C9A85A; }
+
+/* zoom buttons are back on the map (under the minimap), so no bar under it */
+.civ-zoombar { display: none !important; }
+.mlc-civ .civ-pane-map iframe { height: clamp(460px, calc(100vh - 150px), 820px); }
