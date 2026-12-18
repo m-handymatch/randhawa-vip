@@ -28,12 +28,18 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #tip b { font: 700 12.5px/1.2 Cinzel, serif; color: #F3D48A; } #tip small { display: block; color: #9AA3AF; margin-top: 2px; }
 #load { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; color: #C9C2A6; font: 700 14px/1 Cinzel, serif; background: #0B1726; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+#base { position: absolute; left: 10px; bottom: 28px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+#base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
+#base button + button { border-left: 1px solid #5A4C27; }
+#base button[aria-pressed="true"] { background: #F3D48A; color: #1B1A12; }
+#base button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: -2px; }
 </style>
 </head>
 <body>
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
+<div id="base" role="group" aria-label="Map style"><button type="button" data-b="map" aria-pressed="true">Map</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button></div>
 <div id="legend"><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
@@ -136,6 +142,12 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">AWS open elevation tiles</a>' });
         map.setTerrain({ source: 'dem', exaggeration: 1.4 });
         map.addLayer({ id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#3A3A2A' } }, firstSymbol());
+        // aerial photos (USGS National Map, public domain), under the roads and names; hidden until Satellite is picked
+        map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 16,
+          tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
+          attribution: 'Aerial photos: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' });
+        var under = map.getStyle().layers.find(function (l) { return l['source-layer'] === 'transportation' || l['source-layer'] === 'building'; });
+        map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } }, under && under.id);
         // columns: coarse when far out, finer as you come in; gone at street level
         map.addSource('hexC', { type: 'geojson', data: hexes(32000) });
         map.addSource('hexF', { type: 'geojson', data: hexes(9000) });
@@ -149,6 +161,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         // buildings stand out in gold-grey at street level
         if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-color', '#C9BC8A');
         legend(); fitStart(z0);
+        var saved = null; try { saved = localStorage.getItem('mlc-base'); } catch (e) { /* storage off */ }
+        if (saved === 'sat') setBase('sat');
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -169,6 +183,31 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     cols.forEach(function (x) { map.setPaintProperty(x[0], 'fill-extrusion-color', ['case', ['all', ['!=', focusSt, ''], ['!=', ['get', 'st'], focusSt]], ['to-color', '#5B5A3E'], c.color]); map.setPaintProperty(x[0], 'fill-extrusion-height', heightExpr(lens, x[1])); });
     legend();
   }
+  // Map / Satellite
+  var base = 'map', roadPaint = {}, textPaint = {};
+  function setBase(b) {
+    base = b;
+    document.querySelectorAll('#base button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'); });
+    if (!map.getLayer('sat')) return;
+    var sat = b === 'sat';
+    map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
+    if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', sat ? 'none' : 'visible');
+    map.getStyle().layers.forEach(function (l) {
+      if (l['source-layer'] === 'transportation' && l.type === 'line') {          // roads: faint lines over the photo
+        if (!(l.id in roadPaint)) roadPaint[l.id] = map.getPaintProperty(l.id, 'line-opacity');
+        map.setPaintProperty(l.id, 'line-opacity', sat ? 0.35 : (roadPaint[l.id] == null ? 1 : roadPaint[l.id]));
+      }
+      if (l.type === 'symbol') {                                                   // names readable on photos
+        if (!(l.id in textPaint)) textPaint[l.id] = [map.getPaintProperty(l.id, 'text-color'), map.getPaintProperty(l.id, 'text-halo-color')];
+        map.setPaintProperty(l.id, 'text-color', sat ? '#FFFFFF' : textPaint[l.id][0]);
+        map.setPaintProperty(l.id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : textPaint[l.id][1]);
+      }
+    });
+    if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-opacity', sat ? 0.55 : 0.9);
+    try { localStorage.setItem('mlc-base', b); } catch (e) { /* storage off */ }
+  }
+  document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
+
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
   function fitStart(z0) {
