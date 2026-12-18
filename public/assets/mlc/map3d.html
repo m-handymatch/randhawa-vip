@@ -29,6 +29,17 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #tip b { font: 700 12.5px/1.2 Cinzel, serif; color: #F3D48A; } #tip small { display: block; color: #9AA3AF; margin-top: 2px; }
 #load { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; color: #C9C2A6; font: 700 14px/1 Cinzel, serif; background: #0B1726; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
+.pin { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+.pin[hidden] { display: none; }
+.pin img { width: 46px; height: 46px; object-fit: cover; border-radius: 50%; border: 3px solid #FFFFFF; box-shadow: 0 3px 10px rgba(0, 0, 0, .55); background: #223; }
+.pin span { margin-top: 3px; max-width: 120px; font: 700 11px/1.2 Inter, sans-serif; color: #FFFFFF; text-shadow: 0 1px 3px #000, 0 0 2px #000; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pin:hover img, .pin:focus-visible img { border-color: #F3D48A; transform: scale(1.12); }
+.pin:focus-visible { outline: none; }
+.pin-pop .maplibregl-popup-content { padding: 0 0 10px; border-radius: 10px; overflow: hidden; font: 13px/1.4 Inter, sans-serif; color: #1B1A12; }
+.pin-pop img { display: block; width: 100%; height: 150px; object-fit: cover; }
+.pin-pop b { display: block; padding: 8px 12px 0; font: 700 14px/1.25 Cinzel, serif; }
+.pin-pop p { margin: 4px 12px 0; color: #4A4A40; }
+.pin-pop a { display: inline-block; margin: 6px 12px 0; color: #1F5FB8; font-weight: 600; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
 #base button + button { border-left: 1px solid #5A4C27; }
@@ -144,9 +155,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         map.setTerrain({ source: 'dem', exaggeration: 1.4 });
         map.addLayer({ id: 'hills', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': '#3A3A2A' } }, firstSymbol());
         // aerial photos (USGS National Map, public domain), under the roads and names; hidden until Satellite is picked
-        map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 16,
-          tiles: ['https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}'],
-          attribution: 'Aerial photos: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>' });
+        map.addSource('sat', { type: 'raster', tileSize: 256, maxzoom: 19,
+          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+          attribution: 'Imagery: Esri, Maxar, Earthstar Geographics, USDA, USGS' });
         var under = map.getStyle().layers.find(function (l) { return l['source-layer'] === 'transportation' || l['source-layer'] === 'building'; });
         map.addLayer({ id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 150 } }, under && under.id);
         // columns: coarse when far out, finer as you come in; gone at street level
@@ -161,10 +172,10 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         }
         // buildings stand out in gold-grey at street level
         if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-color', '#C9BC8A');
-        legend(); fitStart(z0);
+        legend(); fitStart(z0, saved0());
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
-        var saved = null; try { saved = localStorage.getItem('mlc-base'); } catch (e) { /* storage off */ }
-        setBase(saved === 'map' ? 'map' : 'sat');   // opens on the aerial photo, like an Earth view
+        setBase(saved0());
+        photos();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -197,7 +208,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     map.getStyle().layers.forEach(function (l) {
       if (l['source-layer'] === 'transportation' && l.type === 'line') {          // roads: faint lines over the photo
         if (!(l.id in roadPaint)) roadPaint[l.id] = map.getPaintProperty(l.id, 'line-opacity');
-        map.setPaintProperty(l.id, 'line-opacity', sat ? 0.35 : (roadPaint[l.id] == null ? 1 : roadPaint[l.id]));
+        map.setPaintProperty(l.id, 'line-opacity', sat ? 0 : (roadPaint[l.id] == null ? 1 : roadPaint[l.id]));
       }
       if (l.type === 'symbol') {                                                   // names readable on photos
         if (!(l.id in textPaint)) textPaint[l.id] = [map.getPaintProperty(l.id, 'text-color'), map.getPaintProperty(l.id, 'text-halo-color')];
@@ -215,7 +226,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
-  function fitStart(z0) {
+  function saved0() { var v = null; try { v = localStorage.getItem('mlc-base'); } catch (e) { /* storage off */ } return v === 'map' ? 'map' : 'sat'; }
+  function fitStart(z0, b) {
+    if (b === 'sat' && z0) { map.jumpTo({ center: [z0[2], z0[1]], zoom: 16.3, pitch: 35, bearing: 0 }); relens(); return; }   // your neighbourhood, close up
     var pts = Z.filter(function (z) { return focusSt && z.st === focusSt; });
     if (pts.length) {
       var lons = pts.map(function (z) { return z[2]; }).sort(function (a, b) { return a - b; }), lats = pts.map(function (z) { return z[1]; }).sort(function (a, b) { return a - b; });
@@ -241,6 +254,36 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     map.easeTo({ center: e.lngLat, zoom: Math.min(map.getZoom() + 2.5, 16), pitch: Math.max(map.getPitch(), 50), duration: 1400 });   // fly down into the place
     try { parent.postMessage({ type: 'mlc-zip', zip: f.properties.zip, place: f.properties.place }, location.origin); } catch (err) { /* not inside the panel */ }
   });
+
+  // Landmarks with photos (Wikipedia, free, no key): pins appear once you are zoomed into a town
+  var pins = new Map(), pinT = 0;
+  function photos() {
+    clearTimeout(pinT);
+    pinT = setTimeout(function () {
+      if (map.getZoom() < 12) { pins.forEach(function (m) { m.getElement().hidden = true; }); return; }
+      pins.forEach(function (m) { m.getElement().hidden = false; });
+      var c = map.getCenter(), b = map.getBounds(), r = Math.min(10000, Math.max(500, Math.round(c.distanceTo(b.getNorthEast()))));
+      var u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsprimary=all&ggslimit=40' +
+        '&ggscoord=' + c.lat.toFixed(5) + '%7C' + c.lng.toFixed(5) + '&ggsradius=' + r + '&prop=pageimages%7Ccoordinates%7Cdescription&piprop=thumbnail&pithumbsize=320&pilimit=40';
+      fetch(u).then(function (x) { return x.json(); }).then(function (d) {
+        var pages = (d.query && d.query.pages) ? Object.values(d.query.pages) : [];
+        pages.forEach(function (pg) {
+          if (pins.has(pg.pageid) || !pg.thumbnail || !pg.coordinates || pins.size > 120) return;
+          if (/^(List of|.*\(disambiguation\))/.test(pg.title)) return;
+          var el = document.createElement('button');
+          el.type = 'button'; el.className = 'pin'; el.setAttribute('aria-label', pg.title);
+          el.innerHTML = '<img alt="" loading="lazy" src="' + esc(pg.thumbnail.source) + '"><span>' + esc(pg.title) + '</span>';
+          var link = 'https://en.wikipedia.org/?curid=' + pg.pageid;
+          var pop = new maplibregl.Popup({ offset: 26, maxWidth: '280px', className: 'pin-pop' }).setHTML(
+            '<img alt="" src="' + esc(pg.thumbnail.source) + '"><b>' + esc(pg.title) + '</b>' + (pg.description ? '<p>' + esc(pg.description) + '</p>' : '') +
+            '<a href="' + link + '" target="_blank" rel="noopener">Read more on Wikipedia</a>');
+          var m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([pg.coordinates[0].lon, pg.coordinates[0].lat]).setPopup(pop).addTo(map);
+          pins.set(pg.pageid, m);
+        });
+      }).catch(function () { /* no pins this time */ });
+    }, 400);
+  }
+  map.on('moveend', photos);
 
   document.getElementById('zin').onclick = function () { map.zoomIn(); };
   document.getElementById('zout').onclick = function () { map.zoomOut(); };
