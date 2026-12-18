@@ -169,7 +169,6 @@
       (haz.length ? '<h3>Costliest disaster types in ' + esc(d.state) + ', 1980–2024</h3><ul class="civ-bars">' + haz.map(function (h) {
         return '<li><span>' + esc(h.hazard) + '</span><span>' + esc(h.events) + ' events · $' + (Number(h.cost_musd) / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(Number(h.cost_musd) / maxHaz * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
       '</section></div>' +
-      stateBlock(d.state) +
       '<p class="civ-src">U.S. Census ACS 2020–24, Census population estimates, FEMA and NOAA. Disaster counts are declarations, not damage.</p>';
     var hazardsHtml = '<h3>Disaster declarations · ' + esc(c && c.name || 'county') + ' since 2000</h3><ul class="civ-bars">' +
         (dis.length ? dis.slice(0, 5).map(function (x) {
@@ -454,16 +453,73 @@
     });
   }
 
+  // Right half of the Facts tab: the state card, in the style of usaciv's state panel.
+  var FIPS_OF = { AL: '01', AZ: '04', AR: '05', CA: '06', CO: '08', CT: '09', DE: '10', DC: '11', FL: '12', GA: '13', HI: '15', ID: '16', IL: '17', IN: '18', IA: '19', KS: '20', KY: '21', LA: '22', ME: '23', MD: '24', MA: '25', MI: '26', MN: '27', MS: '28', MO: '29', MT: '30', NE: '31', NV: '32', NH: '33', NJ: '34', NM: '35', NY: '36', NC: '37', ND: '38', OH: '39', OK: '40', OR: '41', PA: '42', RI: '44', SC: '45', SD: '46', TN: '47', TX: '48', UT: '49', VT: '50', VA: '51', WA: '53', WV: '54', WI: '55', WY: '56' };
+  function stateCard(box, st) {
+    var S = STATES && STATES.states[st];
+    if (!S) { box.innerHTML = '<div class="civ-loading">No state figures here.</div>'; return; }
+    box.innerHTML = '<div class="civ-loading">Loading ' + esc(STATE_NAMES[st] || st) + '…</div>';
+    stateData(st).then(function (sd) {
+      var A = sd.state || {}, U = sd.us || {}, of = STATES.of, rk = S.rank || {};
+      var cmp = function (v, us, f, higherGood) {   // "▲ US $80,734": green when better than the U.S., red when worse
+        if (v == null || us == null) return '<span class="sc-us"></span>';
+        var up = v > us, good = higherGood == null ? null : (higherGood ? up : !up);
+        return '<span class="sc-us ' + (good == null ? '' : good ? 'good' : 'bad') + '">' + (v === us ? '' : up ? '▲ ' : '▼ ') + 'US ' + esc(f(us)) + '</span>';
+      };
+      var line = function (ic, label, v, us, f, higherGood) {
+        return '<li>' + svg(ic) + '<span class="sc-l">' + esc(label) + '</span><b>' + esc(f(v)) + '</b>' + cmp(v, us, f, higherGood) + '</li>';
+      };
+      var tile = function (cls, ic, val, label, r) {
+        return '<div class="civ-yield ' + cls + '"><span class="civ-yico">' + svg(ic) + '</span><b>' + esc(val) + '</b><small>' + esc(label) + '</small><i>#' + r + ' of ' + of + '</i></div>';
+      };
+      var maxD = Math.max.apply(null, [1].concat(S.dis.map(function (x) { return x[1]; })));
+      var maxH = Math.max.apply(null, [1].concat(S.haz.map(function (x) { return x[2]; })));
+      var short = function (p) { return p >= 1e6 ? (p / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.round(p / 1000) + 'K'; };
+      box.innerHTML =
+        '<header class="sc-head"><p class="civ-kick">State</p><h2>' + esc(STATE_NAMES[st] || st) + '</h2><p class="sc-sub">' + esc(st) + ' · FIPS ' + esc(FIPS_OF[st] || '') + '</p>' +
+          '<p class="sc-pop">' + svg('people') + '<b>' + num(S.pop) + '</b> people · ' + num(S.counties) + ' counties · ' + num(S.zips) + ' ZIPs</p>' +
+          '<p class="sc-rank">#' + rk.pop + ' of ' + of + ' by people</p></header>' +
+        '<h3 class="sc-h">Yields · rank among states</h3><div class="civ-yields sc-yields">' +
+          tile('y-gold', 'home', money(S.value), 'Home value', rk.value) +
+          tile('y-green', 'key', pct(S.own), 'Owners', rk.own) +
+          tile('y-blue', 'car', mins(S.commute), 'Commute', rk.commute) +
+          tile('y-purple', 'wifi', pct(S.bb), 'Broadband', rk.bb) +
+          tile('y-orange', 'people', short(S.pop), 'People', rk.pop) +
+        '</div>' +
+        '<h3 class="sc-h">Amenities &amp; housing</h3><ul class="sc-list">' +
+          line('people', 'Median household income', A.median_income, U.median_income, function (v) { return v == null ? '–' : '$' + num(v); }, true) +
+          line('home', 'Median home value', S.value, US.value, function (v) { return v == null ? '–' : '$' + num(v); }, null) +
+          line('key', 'Homeowners', S.own, US.own, pct1, true) +
+          line('people', 'Poverty', A.poverty_pct, U.poverty_pct, pct1, false) +
+          line('people', 'Uninsured', A.uninsured_pct, U.uninsured_pct, pct1, false) +
+          line('wifi', 'Broadband at home', S.bb, US.bb, pct1, true) +
+          line('car', 'Average commute', S.commute, US.commute, mins, false) +
+          line('people', 'Median age', A.median_age, U.median_age, function (v) { return v == null ? '–' : Number(v).toFixed(1); }, null) +
+          line('people', 'Born abroad', A.foreign_born_pct, U.foreign_born_pct, pct1, null) +
+          line('people', 'Bachelor’s or higher', A.bachelors_pct, U.bachelors_pct, pct1, true) +
+          line('people', 'Veterans', A.veterans_pct, U.veterans_pct, pct1, null) +
+        '</ul>' +
+        '<h3 class="sc-h">Disaster declarations since 2000 · ' + num(S.dis_total) + '</h3><ul class="civ-bars">' + S.dis.map(function (x) {
+          return '<li><span>' + esc(x[0]) + '</span><span>' + num(x[1]) + ' · last ' + esc(x[2]) + '</span><i style="--w:' + Math.round(x[1] / maxD * 100) + '%"></i></li>'; }).join('') + '</ul>' +
+        (S.haz.length ? '<h3 class="sc-h">Billion-dollar disasters 1980–2024 · $' + (S.haz_total[1] / 1000).toFixed(1) + 'B</h3><ul class="civ-bars">' + S.haz.map(function (h) {
+          return '<li><span>' + esc(h[0]) + '</span><span>' + num(h[1]) + ' events · $' + (h[2] / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(h[2] / maxH * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
+        (S.cities.length ? '<h3 class="sc-h">Biggest cities</h3><ul class="sc-cities">' + S.cities.map(function (c) {
+          return '<li><span>' + esc(c[0]) + '</span><b>' + short(c[1]) + '</b><i aria-hidden="true">›</i></li>'; }).join('') + '</ul>' : '') +
+        '<p class="civ-src">Sources: ACS 2020–24 5-year (Census), FEMA, NOAA. Ranks among the lower 48, D.C. and Hawaii; commute #1 = shortest.</p>';
+    });
+  }
+
   function councilMount(panel, el, ctx) {
-    el.innerHTML = '<nav class="cv-bar" aria-label="Advisors">' +
+    el.innerHTML = '<div class="cv-split"><div class="cv-left"><nav class="cv-bar" aria-label="Advisors">' +
         '<button type="button" data-adv="council" title="Your council" aria-label="Your council">' + medal('council', '#4A5F8A', 30) + '</button>' +
         ADVISORS.map(function (a) { return '<button type="button" data-adv="' + a.id + '" title="' + esc(a.name) + '" aria-label="' + esc(a.role + ': ' + a.name) + '">' + medal(a.icon, a.tint, 30) + '</button>'; }).join('') +
-      '</nav><div class="cv-view"></div>';
-    var view = el.querySelector('.cv-view');
+      '</nav><div class="cv-view"></div></div><aside class="cv-state" aria-label="State facts"></aside></div>';
+    var view = el.querySelector('.cv-view'), left = el.querySelector('.cv-left');
+    stateCard(el.querySelector('.cv-state'), ctx.d.state);
     function go(id) {
       panel.cvView = id;
       el.querySelectorAll('.cv-bar button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.adv === id ? 'true' : 'false'); });
-      el.scrollTop = 0;
+      left.scrollTop = 0;
       if (id === 'council') { view.innerHTML = councilList(); }
       else { var a = ADVISORS.find(function (x) { return x.id === id; }); if (a) advisorView(panel, ctx, a, view); }
     }

@@ -218,5 +218,45 @@ body { background: #EEF3F9; }
 @media (max-width: 1250px) { .cv-fig { grid-template-columns: 1fr; } }
 
 /* Facts is the same size as the map and scrolls inside the panel; the advisor icons stay on top */
-.mlc-civ .civ-pane-facts { height: clamp(460px, calc(100vh - 150px), 820px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px -6px; padding: 0 8px 8px; scrollbar-width: thin; scrollbar-color: #4A5A72 transparent; }
+.mlc-civ .civ-pane-facts { height: clamp(460px, calc(100vh - 150px), 820px); overflow: hidden; overscroll-behavior: contain; margin: 0 -8px -6px; padding: 0 8px 8px; scrollbar-width: thin; scrollbar-color: #4A5A72 transparent; }
 .mlc-civ .civ-pane-facts .cv-bar { position: sticky; top: 0; z-index: 2; background: #101B2C; padding-top: 4px; }
+
+/* Facts: advisors on the left half, the state card on the right half; each scrolls on its own */
+.cv-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; height: 100%; }
+.cv-left, .cv-state { min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #4A5A72 transparent; }
+.cv-left { padding-right: 6px; }
+.cv-state { border: 1px solid #2B4467; border-radius: 12px; padding: 14px 14px 10px; background: linear-gradient(180deg, #111D30, #0C1625); box-shadow: inset 3px 0 0 #3FAE6A; }
+.sc-head h2 { margin: 2px 0 0; font: 700 30px/1.05 Cinzel, Georgia, serif; color: #F6E7B8; letter-spacing: .02em; text-transform: uppercase; }
+.sc-sub { margin: 2px 0 8px; font-size: 12px; color: var(--civ-mute); }
+.sc-pop { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--civ-mute); font-size: 13px; }
+.sc-pop svg { width: 17px; height: 17px; color: #C9D6E8; } .sc-pop b { color: #fff; font-size: 19px; }
+.sc-rank { margin: 3px 0 0; font-size: 12.5px; color: #5FD08A; }
+.mlc-civ h3.sc-h { margin: 16px 0 8px; color: #D9CDA6; }
+.sc-yields { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.sc-yields .civ-yield { padding: 8px 4px 7px; }
+.sc-yields .civ-yico { width: 28px; height: 28px; } .sc-yields .civ-yico svg { width: 16px; height: 16px; }
+.sc-yields .civ-yield b { font-size: 15px; }
+.sc-yields .civ-yield small { font-size: 9px; letter-spacing: .06em; }
+.sc-list { list-style: none; margin: 0; padding: 0; }
+.sc-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--civ-line); font-size: 13px; }
+.sc-list li svg { width: 14px; height: 14px; color: var(--civ-mute); }
+.sc-list .sc-l { color: var(--civ-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-list li b { justify-self: end; color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sc-list .sc-us { grid-column: 2 / 4; justify-self: end; font-size: 11px; color: var(--civ-mute); margin-top: -2px; }
+.sc-us.good { color: #5FD08A; } .sc-us.bad { color: #F07A6A; }
+.sc-cities { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sc-cities li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid #2B4467; border-radius: 8px; background: rgba(255, 255, 255, .03); }
+.sc-cities span { flex: 1; font: 700 14px/1.2 Cinzel, Georgia, serif; color: #F6E7B8; }
+.sc-cities b { color: var(--civ-mute); font-weight: 600; font-size: 13px; }
+.sc-cities i { font-style: normal; color: var(--civ-mute); }
+/* advisor cards and dashboards in a half-width column */
+.cv-split .cv-card { padding: 11px 12px; gap: 12px; }
+.cv-split .cv-card .cv-medal { --sz: 44px !important; }
+.cv-split .cv-card-txt b { font-size: 17px; }
+.cv-split .cv-fig { grid-template-columns: 1fr; }
+.cv-split .cv-vals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cv-split .civ-yields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cv-split .civ-cols { grid-template-columns: 1fr; }
+.cv-split .cv-bar { gap: 4px; }
+.cv-split .cv-bar .cv-medal { --sz: 26px !important; }
+@media (max-width: 1100px) { .cv-split { grid-template-columns: 1fr; height: auto; } .mlc-civ .civ-pane-facts { overflow-y: auto; } .cv-left, .cv-state { height: auto; overflow: visible; } }
