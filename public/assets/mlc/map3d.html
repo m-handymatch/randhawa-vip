@@ -23,12 +23,12 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #lenses button:focus-visible, #ctl button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
 #ctl { position: absolute; left: 10px; top: 10px; z-index: 2; display: flex; gap: 6px; }
 #ctl button { min-width: 36px; height: 30px; padding: 0 9px; border-radius: 6px; border: 1px solid #5A4C27; background: rgba(14, 22, 30, .92); color: #F3D48A; font: 700 14px/1 Inter, sans-serif; cursor: pointer; }
-#hint { position: absolute; left: 10px; top: 48px; z-index: 2; font-size: 11px; color: #9AA3AF; background: rgba(14, 22, 30, .8); padding: 4px 7px; border-radius: 5px; pointer-events: none; }
+#hint { position: absolute; left: 10px; top: 86px; z-index: 2; font-size: 11px; color: #9AA3AF; background: rgba(14, 22, 30, .8); padding: 4px 7px; border-radius: 5px; pointer-events: none; }
 #tip { position: absolute; z-index: 3; pointer-events: none; background: rgba(14, 22, 30, .95); border: 1px solid #6B5A2E; border-radius: 6px; padding: 6px 9px; font-size: 12px; white-space: nowrap; transform: translate(12px, 12px); }
 #tip b { font: 700 12.5px/1.2 Cinzel, serif; color: #F3D48A; } #tip small { display: block; color: #9AA3AF; margin-top: 2px; }
 #load { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; color: #C9C2A6; font: 700 14px/1 Cinzel, serif; background: #0B1726; }
 .maplibregl-ctrl-attrib { font-size: 10px; }
-#base { position: absolute; left: 10px; bottom: 28px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+#base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
 #base button + button { border-left: 1px solid #5A4C27; }
 #base button[aria-pressed="true"] { background: #F3D48A; color: #1B1A12; }
@@ -203,7 +203,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         map.setPaintProperty(l.id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : textPaint[l.id][1]);
       }
     });
-    if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-opacity', sat ? 0.55 : 0.9);
+    if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', sat ? 'none' : 'visible');   // the photo shows the roofs
     try { localStorage.setItem('mlc-base', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
