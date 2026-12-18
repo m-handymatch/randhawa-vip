@@ -210,6 +210,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         if (!(l.id in roadPaint)) roadPaint[l.id] = map.getPaintProperty(l.id, 'line-opacity');
         map.setPaintProperty(l.id, 'line-opacity', sat ? 0 : (roadPaint[l.id] == null ? 1 : roadPaint[l.id]));
       }
+      if (l.type === 'symbol' && /shield/.test(l.id)) map.setLayoutProperty(l.id, 'visibility', sat ? 'none' : 'visible');   // no blank road badges on photos
       if (l.type === 'symbol') {                                                   // names readable on photos
         if (!(l.id in textPaint)) textPaint[l.id] = [map.getPaintProperty(l.id, 'text-color'), map.getPaintProperty(l.id, 'text-halo-color')];
         map.setPaintProperty(l.id, 'text-color', sat ? '#FFFFFF' : textPaint[l.id][0]);
