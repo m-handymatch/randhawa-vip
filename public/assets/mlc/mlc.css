@@ -216,3 +216,7 @@ body { background: #EEF3F9; }
 .cv-vals i { font-style: normal; font-size: 10.5px; color: #9FC0EE; }
 .cv-rankbox { margin-top: 6px; }
 @media (max-width: 1250px) { .cv-fig { grid-template-columns: 1fr; } }
+
+/* Facts is the same size as the map and scrolls inside the panel; the advisor icons stay on top */
+.mlc-civ .civ-pane-facts { height: clamp(460px, calc(100vh - 150px), 820px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px -6px; padding: 0 8px 8px; scrollbar-width: thin; scrollbar-color: #4A5A72 transparent; }
+.mlc-civ .civ-pane-facts .cv-bar { position: sticky; top: 0; z-index: 2; background: #101B2C; padding-top: 4px; }

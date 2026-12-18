@@ -463,6 +463,7 @@
     function go(id) {
       panel.cvView = id;
       el.querySelectorAll('.cv-bar button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.adv === id ? 'true' : 'false'); });
+      el.scrollTop = 0;
       if (id === 'council') { view.innerHTML = councilList(); }
       else { var a = ADVISORS.find(function (x) { return x.id === id; }); if (a) advisorView(panel, ctx, a, view); }
     }
