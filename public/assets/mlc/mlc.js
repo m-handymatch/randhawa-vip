@@ -100,7 +100,7 @@
     el.innerHTML = '<div class="civ-tabs" role="tablist" aria-label="Show">' +
         '<button type="button" role="tab" id="civ-tab-map" aria-controls="civ-pane-map" aria-selected="true">Map</button>' +
         '<button type="button" role="tab" id="civ-tab-facts" aria-controls="civ-pane-facts" aria-selected="false">Facts</button>' +
-        '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="true">2D</button><button type="button" data-dim="3d" aria-pressed="false">3D</button></span>' +
+        '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="false">2D</button><button type="button" data-dim="3d" aria-pressed="true">3D</button></span>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
       '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area"></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
@@ -536,7 +536,7 @@
 
   function factsPanel() {
     var el = panelShell(), shown = null;
-    var mapQuery = '', mapMode = '2d';
+    var mapQuery = '', mapMode = '3d';   // 3D first; the switch goes back to the flat map
     function setMap(query, force) {
       if (query != null) mapQuery = query;
       var url = (mapMode === '3d' ? '/assets/mlc/map3d.html?' : '/assets/mlc/civmap.html?') + mapQuery;
