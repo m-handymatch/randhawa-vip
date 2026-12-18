@@ -51,17 +51,20 @@ body { background: #EEF3F9; }
 /* The visitor bar only had Join / Sign in on the landing page; keep it for the town preview only. */
 .on-landing #guest-bar { display: none !important; }
 
-/* "Facts about <town>": a small fixed button, bottom right, on every page that has the town card.
-   No hover panel for now; the big button inside the town card is not shown here. */
+/* "Facts about <town>" in the hero spot (same size and look as the mock-up it replaced).
+   The big button inside the town card is not shown on this site. */
 .map-btn-wrap { display: none !important; }
-.mlc-facts { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; display: inline-flex; align-items: center; gap: 8px;
-  max-width: min(260px, calc(100vw - 32px)); padding: 7px 12px 7px 8px; border-radius: 12px; text-decoration: none;
-  background: #14233A; border: 1px solid #2B4467; box-shadow: 0 6px 18px rgba(13, 30, 52, .35); color: #fff; font-family: var(--body, system-ui, sans-serif); }
-.mlc-facts:hover { background: #1A2E4B; }
-.mlc-facts:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
-.mlc-facts svg { width: 26px; height: 23px; flex: none; }
-.mlc-facts span { display: grid; min-width: 0; }
-.mlc-facts b { font-size: 13px; font-weight: 800; line-height: 1.15; color: #F3D48A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mlc-facts small { font-size: 11px; line-height: 1.25; color: #C9D6E8; white-space: nowrap; }
-.mlc-facts[hidden] { display: none; }
-@media (max-width: 640px) { .mlc-facts { right: 10px; bottom: 10px; padding: 6px 10px 6px 7px; } .mlc-facts small { display: none; } }
+a.mlc-factcard { text-decoration: none; color: #fff; cursor: pointer; transition: box-shadow .2s ease; }
+a.mlc-factcard:hover { box-shadow: 0 34px 64px -28px rgba(15, 42, 85, .8); }
+a.mlc-factcard:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 4px; }
+.mlc-factcard .fc-sub { margin-bottom: 14px; }
+.mlc-factcard .fc-go { display: inline-block; width: max-content; padding: 8px 14px; border-radius: 999px; background: #fff; color: #1D5FBF; font-weight: 700; font-size: 13px; opacity: 1; }
+.fc-sheet { padding: 12px 14px 10px; }
+.fc-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #E3EAF3; }
+.fc-head svg { width: 28px; height: 25px; flex: none; }
+.fc-head b { font: 700 12px/1.2 var(--body); color: #33507A; letter-spacing: .02em; }
+.fc-sheet dl { margin: 0; display: grid; }
+.fc-sheet dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 0; border-bottom: 1px solid #EEF2F7; }
+.fc-sheet dl div:last-child { border-bottom: 0; }
+.fc-sheet dt { font: 500 12.5px/1.3 var(--body); color: #4A5A70; }
+.fc-sheet dd { margin: 0; font: 800 15px/1.2 var(--body); color: #14233A; font-variant-numeric: tabular-nums; }
