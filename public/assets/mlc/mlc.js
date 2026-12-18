@@ -110,6 +110,7 @@
       el.querySelector('.civ-pane-facts').hidden = which !== 'facts';
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.id.replace('civ-tab-', '')); }); });
+    el.showTab = show;
     el.querySelector('.civ-tabs').addEventListener('keydown', function (e) {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       var next = el.querySelector('#civ-tab-map').getAttribute('aria-selected') === 'true' ? 'facts' : 'map';
@@ -168,7 +169,56 @@
       (haz.length ? '<h3>Costliest disaster types in ' + esc(d.state) + ', 1980–2024</h3><ul class="civ-bars">' + haz.map(function (h) {
         return '<li><span>' + esc(h.hazard) + '</span><span>' + esc(h.events) + ' events · $' + (Number(h.cost_musd) / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(Number(h.cost_musd) / maxHaz * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
       '</section></div>' +
+      stateBlock(d.state) +
       '<p class="civ-src">U.S. Census ACS 2020–24, Census population estimates, FEMA and NOAA. Disaster counts are declarations, not damage.</p>';
+  }
+
+  // ---- the state, in the style of usaciv's state card (figures and ranks from states.json) ----
+  var STATES = null, STATE_NAMES = { AL: 'Alabama', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming' };
+  var statesP = fetch('/assets/mlc/states.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { STATES = j; return j; }).catch(function () { return null; });
+  function big(n) { return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : num(n); }
+  function stateBlock(st) {
+    var S = STATES && STATES.states[st]; if (!S) return '';
+    var of = STATES.of, rk = S.rank || {};
+    var tile = function (cls, ic, val, label, r, us) {
+      return '<div class="civ-yield ' + cls + '"><span class="civ-yico">' + svg(ic) + '</span><b>' + esc(val) + '</b><small>' + esc(label) + '</small>' +
+        '<i>' + (r ? '#' + r + ' of ' + of : '') + (us ? ' · US ' + esc(us) : '') + '</i></div>';
+    };
+    var row = function (ic, label, v, uv, f, r) {
+      return '<tr><th>' + svg(ic) + esc(label) + '</th><td class="v">' + esc(f(v)) + '</td><td>' + (r ? '#' + r : '–') + '</td><td>' + esc(uv == null ? '–' : f(uv)) + '</td></tr>';
+    };
+    var maxD = Math.max.apply(null, [1].concat(S.dis.map(function (x) { return x[1]; })));
+    var maxH = Math.max.apply(null, [1].concat(S.haz.map(function (x) { return x[2]; })));
+    var maxC = S.cities.length ? S.cities[0][1] : 1;
+    return '<div class="civ-state">' +
+      '<header class="civ-head civ-head-state"><div><p class="civ-kick">State · ' + esc(st) + '</p>' +
+        '<h2 class="civ-name">' + esc(STATE_NAMES[st] || st) + '</h2>' +
+        '<p class="civ-pop"><b>' + num(S.pop) + '</b> people · ' + num(S.counties) + ' counties · ' + num(S.zips) + ' ZIPs</p>' +
+        '<p class="civ-trend">#' + rk.pop + ' of ' + of + ' by people (lower 48, D.C. and Hawaii)</p></div></header>' +
+      '<section><h3>Yields · rank among states</h3><div class="civ-yields">' +
+        tile('y-gold', 'home', money(S.value), 'Home value', rk.value) +
+        tile('y-green', 'key', pct(S.own), 'Owners', rk.own) +
+        tile('y-blue', 'car', mins(S.commute), 'Commute', rk.commute) +
+        tile('y-purple', 'wifi', pct(S.bb), 'Broadband', rk.bb) +
+        tile('y-orange', 'people', big(S.pop), 'People', rk.pop) +
+      '</div></section>' +
+      '<div class="civ-cols"><section><h3>Amenities &amp; housing</h3><table class="civ-table"><thead><tr><th></th><th>State</th><th>Rank</th><th>U.S.</th></tr></thead><tbody>' +
+        row('home', 'Median home value', S.value, US.value, money, rk.value) +
+        row('key', 'Owner-occupied', S.own, US.own, pct, rk.own) +
+        row('car', 'Average commute', S.commute, US.commute, mins, rk.commute) +
+        row('wifi', 'Broadband at home', S.bb, US.bb, pct, rk.bb) +
+        '<tr><th>' + svg('people') + 'Population</th><td class="v">' + big(S.pop) + '</td><td>#' + rk.pop + '</td><td>–</td></tr>' +
+      '</tbody></table>' +
+      (S.cities.length ? '<h3>Biggest cities</h3><ul class="civ-bars">' + S.cities.map(function (c) {
+        return '<li><span>' + esc(c[0]) + '</span><span>' + num(c[1]) + '</span><i class="ct" style="--w:' + Math.round(c[1] / maxC * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
+      '</section><section>' +
+      '<h3>Disaster declarations since 2000 · ' + num(S.dis_total) + '</h3><ul class="civ-bars">' + (S.dis.length ? S.dis.map(function (x) {
+        return '<li><span>' + esc(x[0]) + '</span><span>' + num(x[1]) + ' · last ' + esc(x[2]) + '</span><i style="--w:' + Math.round(x[1] / maxD * 100) + '%"></i></li>'; }).join('') : '<li><span>None on record</span><span></span></li>') + '</ul>' +
+      (S.haz.length ? '<h3>Billion-dollar disasters 1980–2024 · $' + (S.haz_total[1] / 1000).toFixed(1) + 'B</h3><ul class="civ-bars">' + S.haz.map(function (h) {
+        return '<li><span>' + esc(h[0]) + '</span><span>' + num(h[1]) + ' events · $' + (h[2] / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(h[2] / maxH * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
+      '</section></div>' +
+      '<p class="civ-src">State figures are people-weighted over its ZIPs (ACS 2020–24). Ranks: 1 = most people, highest home value, most owners, shortest commute, most broadband. NOAA costs are CPI-adjusted; a disaster can touch several states.</p>' +
+      '</div>';
   }
 
   function factsPanel() {
@@ -180,9 +230,9 @@
       f.title = 'Map of your area'; f.src = url; f.setAttribute('data-url', url);
       old.replaceWith(f);
     }
-    function fill(zip, place) {
+    function fill(zip, place, fromMap) {
       if (!zip || zip === shown) return; shown = zip;
-      setMap('/map?zip=' + encodeURIComponent(zip) + '&embed=1&lens=own');
+      if (!fromMap) setMap('/assets/mlc/civmap.html?zip=' + encodeURIComponent(zip) + '&lens=own');
       el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
       get('map_areas?select=name,state,lat,lon,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
         if (zip !== shown) return;
@@ -199,7 +249,7 @@
           var near = r[3].map(function (p) { return { kind: p.kind, name: p.name, mi: miles(d.lat, d.lon, p.lat, p.lon) }; })
             .filter(function (p) { return p.mi < 15.5; }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 5);
           var m0 = c && c.cbsa_code ? get('map_metros?select=name,pop_2025,growth_pct&cbsa_code=eq.' + c.cbsa_code) : Promise.resolve([]);
-          m0.then(function (m) { if (zip === shown) render(el, zip, place, d, c, m[0] || null, r[1], r[2], near); });
+          Promise.all([m0, statesP]).then(function (mm) { if (zip === shown) render(el, zip, place, d, c, mm[0][0] || null, r[1], r[2], near); });
         });
       });
     }
@@ -209,6 +259,10 @@
       if (m) { fill(m[1], h && h.textContent.replace(/^Facts about\s*/, '')); return true; }
       return false;
     }
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zip' || !/^\d{5}$/.test(e.data.zip)) return;
+      shown = null; fill(e.data.zip, e.data.place, true); el.showTab('facts');
+    });
     setTimeout(function () {
       var src = document.getElementById('map-btn');
       if (src) new MutationObserver(follow).observe(src, { attributes: true, attributeFilter: ['href'] });
@@ -216,8 +270,8 @@
         .then(function (w) {
           if (follow()) return;
           if (w && w.postal) fill(w.postal, w.city);
-          else { setMap('/map?embed=1&lens=own'); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
-        }).catch(function () { setMap('/map?embed=1&lens=own'); });
+          else { setMap('/assets/mlc/civmap.html?lens=own'); el.querySelector('.civ-pane-facts').innerHTML = '<div class="civ-loading">Enter a ZIP code to see facts about your town.</div>'; }
+        }).catch(function () { setMap('/assets/mlc/civmap.html?lens=own'); });
     }, 0);
     return el;
   }

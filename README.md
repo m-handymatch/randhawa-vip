@@ -237,6 +237,10 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
   (`blue.css` from `tools/bluecss.py`, `mlc.css`, `mlc.js`, blue logo images). localconnect.site never loads them,
   so merging `m-site` into `main` stays safe. Re-run `python3 tools/bluecss.py public/assets/style.css
   public/assets/plans.css public/assets/pagebuilder.css > public/assets/mlc/blue.css` after colour changes.
+- **Home page panel (copy only):** Map tab = `public/assets/mlc/civmap.html` (hex map in the style of
+  karpathy.ai/usaciv, drawn from `public/data/map/*.json`); Facts tab = ZIP facts from the public `map_*` tables
+  plus a state section from `public/assets/mlc/states.json` (re-run `python3 tools/mlc_states.py` when the map
+  data changes).
 
 ## Preview copies (one per person)
 

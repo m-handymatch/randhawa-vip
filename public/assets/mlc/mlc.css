@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap');
 /* mylocalcircle.us only (loaded by the Worker on that address, never on localconnect.site):
    landing page with no sign-in, blue look. Colours that the original sheets hard-code are in blue.css. */
 
@@ -86,7 +87,7 @@ body { background: #EEF3F9; }
 .mlc-civ h3 { margin: 18px 0 8px; font: 700 11px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--civ-gold); padding-bottom: 6px; border-bottom: 1px solid var(--civ-line); }
 .civ-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-left: 12px; border-left: 3px solid #3FAE6A; }
 .civ-kick { margin: 0; font: 700 11px/1.2 var(--body); letter-spacing: .16em; color: var(--civ-mute); text-transform: uppercase; }
-.civ-name { margin: 4px 0 6px; font: 700 clamp(24px, 2.4vw, 34px)/1.05 var(--display, Georgia, serif); letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+.civ-name { margin: 4px 0 6px; font: 700 clamp(24px, 2.4vw, 34px)/1.05 Cinzel, var(--display, Georgia, serif); letter-spacing: .03em; text-transform: uppercase; color: #fff; }
 .civ-pop { margin: 0; color: var(--civ-mute); } .civ-pop b { color: #fff; font-size: 18px; }
 .civ-trend { margin: 4px 0 0; font-size: 12.5px; color: var(--civ-mute); } .civ-trend.up { color: #5FD08A; } .civ-trend.down { color: #F07A6A; }
 .civ-yields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -132,3 +133,9 @@ body { background: #EEF3F9; }
 
 /* The map inside the panel */
 .mlc-embed #home, .mlc-embed #oh-post { display: none !important; }
+
+/* The state, under the ZIP facts */
+.civ-state { margin-top: 22px; padding-top: 18px; border-top: 2px solid #2B4467; }
+.civ-head-state { border-left-color: var(--civ-gold); }
+.civ-bars li i.ct::after { background: #7FB2F0; }
+.mlc-civ .civ-pane-map iframe { background: #0B1726; }
