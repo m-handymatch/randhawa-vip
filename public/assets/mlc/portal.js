@@ -539,6 +539,12 @@
         '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=32" width="16" height="16" alt="" loading="lazy" referrerpolicy="no-referrer">' + esc(l.label) + '</a>';
     }).join('');
     var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add links') + '</button>' : '';
+    if (!L.length) {
+      // nothing added yet: the whole box is one button that opens the links editor
+      return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links aria-label="Add your links">' +
+        '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>My links</b></span>' +
+        '<span class="pt-links-row"><span class="pt-chip-add" aria-hidden="true"><span class="p">+</span>Add links</span></span></button>';
+    }
     return '<nav class="pt-links' + (L.length ? '' : ' empty') + '" aria-label="My links">' +
       '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>My links</b></span>' +
       '<span class="pt-links-row">' + chips + add + '</span></nav>';

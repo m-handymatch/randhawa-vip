@@ -421,3 +421,10 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-w.markets .pt-x3 { padding: 9px 14px; gap: 12px; border-radius: 12px; }
 .pt-w.markets .pt-x3 .e { width: auto; height: auto; background: none; font-size: 22px; border-radius: 0; }
 .pt-w.markets .pt-x3 b { font-size: 15px; }
+
+/* both top boxes read as buttons */
+.pt-links-btn { cursor: pointer; font: inherit; color: inherit; text-align: left; transition: transform .15s, box-shadow .15s; }
+.pt-links-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(30, 63, 120, .18); }
+.pt-links-btn:hover .pt-chip-add, .pt-claimbox:hover .go { filter: brightness(1.06); box-shadow: 0 6px 16px rgba(47, 111, 219, .35); }
+.pt-links-btn:active, .pt-claimbox:active { transform: translateY(0); }
+.pt-links-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
