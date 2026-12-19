@@ -350,11 +350,11 @@ header.top .wrap { flex-wrap: wrap; }
 #mlc-alertbar .ab-btn:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--ac) 60%, transparent); box-shadow: inset 3px 0 0 var(--ac), 0 10px 26px rgba(0, 0, 0, .32), 0 0 0 1px color-mix(in srgb, var(--ac) 30%, transparent); }
 #mlc-alertbar .ab-btn[aria-expanded="true"] { border-color: var(--ac); box-shadow: inset 3px 0 0 var(--ac), 0 0 0 2px color-mix(in srgb, var(--ac) 45%, transparent); }
 #mlc-alertbar .ab-btn:focus-visible { outline: 3px solid #F3D48A; outline-offset: 2px; }
-#mlc-alertbar .ab-top { display: flex; align-items: center; gap: 8px; }
+#mlc-alertbar .ab-top { display: flex; align-items: center; gap: 7px; }
 #mlc-alertbar .ab-ico { position: relative; display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; color: var(--ac);
   background: color-mix(in srgb, var(--ac) 18%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 40%, transparent); transition: color .4s, background .4s; }
 #mlc-alertbar .ab-btn.urgent .ab-ico::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--ac); animation: abPulse 1.8s ease-out infinite; }
-#mlc-alertbar .ab-lbl { font: 700 13px/1.1 Inter, sans-serif; letter-spacing: .07em; text-transform: uppercase; color: #CFE0FA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mlc-alertbar .ab-lbl { font: 700 12px/1.1 Inter, sans-serif; letter-spacing: .035em; text-transform: uppercase; color: #CFE0FA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mlc-alertbar .ab-n { margin-left: auto; min-width: 22px; padding: 3px 7px; border-radius: 999px; background: var(--ac); color: #0B1526; font: 800 12px/1 Inter, sans-serif; text-align: center; transition: background .4s; }
 #mlc-alertbar .ab-tick { position: relative; display: block; height: 34px; overflow: hidden; }
 #mlc-alertbar .ab-line { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }

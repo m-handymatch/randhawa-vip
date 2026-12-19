@@ -863,7 +863,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function tA(x, pre) { return { t: x.title, s: (pre ? pre + ' · ' : '') + (x.expires ? 'ends ' + short(x.expires) : x.by || ''), sev: sevA(x) }; }
   function tG(x) { var w = x.areas || x.states || []; return { t: x.title, s: x.n + (x.n === 1 ? ' alert' : ' alerts') + (w.length ? ' · ' + w.slice(0, 3).join(', ') + (w.length > 3 ? '…' : '') : ''), sev: sevA(x) }; }
   function tF(f) { return { t: f.name, s: [f.acres != null ? Math.round(f.acres).toLocaleString('en-US') + ' acres' : '', f.contained != null ? f.contained + '% contained' : '', f.area || ''].filter(Boolean).join(' · '), sev: 'amber' }; }
-  function tQ(q) { return { t: 'M' + Number(q.mag).toFixed(1) + ' earthquake' + (q.tsunami ? ' · tsunami alert' : ''), s: (q.mi != null ? q.mi + ' mi away · ' : '') + (q.place || ''), sev: sevQ(q) }; }
+  function tQ(q) { return { t: 'M' + Number(q.mag).toFixed(1) + ' earthquake', s: (q.tsunami ? 'Tsunami alert · ' : '') + (q.mi != null ? q.mi + ' mi away · ' : '') + (q.place || ''), sev: sevQ(q) }; }
   function tD(e) { var c = e.country || '', n = c.split(',').length; return { t: e.type + (c ? ' · ' + (n > 3 ? n + ' countries' : c) : ''), s: e.name || e.detail || '', sev: e.level === 'Red' ? 'red' : 'amber' }; }
   function ticker(k, d) {
     var out = [];
