@@ -265,7 +265,7 @@
       return '<a class="pt-chip" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(l.url) + '">' + svg(I.links) + esc(l.label) + '</a>';
     }).join('');
     if (!chips && !canEdit()) return '';
-    return '<nav class="pt-links" aria-label="My links"><span class="pt-links-h">My links</span>' + (chips || '<button type="button" class="pt-chip pt-chip-add" data-edit>+ Add your links</button>') + '</nav>';
+    return '<nav class="pt-links" aria-label="My links"><span class="pt-links-h">My links</span>' + (chips || '<button type="button" class="pt-chip pt-chip-add" data-edit data-to-links>+ Add your links</button>') + '</nav>';
   }
   function renderHero() {
     var h = $('#pt-hero'), place = S.place || '';
@@ -350,7 +350,14 @@
 
   document.addEventListener('click', function (e) {
     var t = e.target.closest('button, a'); if (!t) return;
-    if (t.hasAttribute('data-edit')) return startEdit();
+    if (t.hasAttribute('data-edit')) {
+      startEdit();
+      if (t.hasAttribute('data-to-links')) {
+        if (!S.draft.links.length) { S.draft.links.push({ label: '', url: '' }); renderGrid(); }
+        var lw = $('.pt-w.links'); if (lw) { lw.scrollIntoView({ behavior: 'smooth', block: 'center' }); var inp = lw.querySelector('input'); if (inp) inp.focus({ preventScroll: true }); }
+      }
+      return;
+    }
     if (t.hasAttribute('data-done')) return finishZipEdit();
     if (t.hasAttribute('data-cancel')) { S.editing = false; render(); return; }
     if (t.hasAttribute('data-save')) return savePage();
