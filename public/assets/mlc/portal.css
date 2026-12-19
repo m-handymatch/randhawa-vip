@@ -495,3 +495,5 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @container (max-width: 200px) { .pt-cl-rot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .pt-cl-rot b { transition: none; } }
+.pt-claimbox .go .y { display: none; }
+.pt-claimbox .go { padding-right: 11px; }
