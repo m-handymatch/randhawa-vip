@@ -57,6 +57,10 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 .pin-pop .facts { margin: 6px 12px 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; }
 .pin-pop .facts dt { color: #6A6658; } .pin-pop .facts dd { margin: 0; font-weight: 600; }
 .pin-pop .noimg { padding-top: 10px; }
+.pin-pop .ad { margin: 6px 0 0; }
+.pin-pop .ad .addr { margin: 0 12px; font-size: 12.5px; line-height: 1.35; color: #2F2E28; font-weight: 600; }
+.pin-pop .ad .gm { display: inline-flex; align-items: center; gap: 5px; margin: 6px 12px 0; padding: 5px 10px; border-radius: 6px; background: #1A73E8; color: #FFFFFF !important; font-weight: 700; font-size: 12px; text-decoration: none; }
+.pin-pop .ad .gm:hover, .pin-pop .ad .gm:focus-visible { background: #1557B0; outline: none; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
 #base button + button { border-left: 1px solid #5A4C27; }
@@ -391,7 +395,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           var link = 'https://en.wikipedia.org/?curid=' + pg.pageid;
           var pop = new maplibregl.Popup({ offset: 26, maxWidth: '280px', className: 'pin-pop' }).setHTML(
             '<img alt="" src="' + esc(pg.thumbnail.source) + '"><b>' + esc(pg.title) + '</b>' + (pg.description ? '<p>' + esc(pg.description) + '</p>' : '') +
-            '<a href="' + link + '" target="_blank" rel="noopener">Read more on Wikipedia</a>');
+            '<div class="ad"></div><a href="' + link + '" target="_blank" rel="noopener">Read more on Wikipedia</a>');
+          (function (pop, lon, lat, nm) { pop.on('open', function () { var bx = pop.getElement().querySelector('.ad'); if (bx && !bx.dataset.done) { bx.dataset.done = 1; addressInto(bx, lon, lat, nm); } }); })(pop, pg.coordinates[0].lon, pg.coordinates[0].lat, pg.title.replace(/ \(.*\)$/, ''));
           var m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([pg.coordinates[0].lon, pg.coordinates[0].lat]).setPopup(pop).addTo(map);
           pins.set(pg.pageid, m); el.setAttribute('aria-label', pg.title);
         });
@@ -399,6 +404,34 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }, 400);
   }
   map.on('moveend', photos);
+
+  // ---- Street address for a spot, and a link to open it in Google Maps ----
+  var ST = { Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR' };
+  var addrCache = {};
+  function gmaps(q) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); }
+  // fills <div class="ad"> with the address and a Google Maps link; name (optional) makes Google find the place itself
+  function addressInto(box, lng, lat, name) {
+    if (!box) return;
+    var ll = lat.toFixed(6) + ',' + lng.toFixed(6);
+    var link = function (q) { return '<a class="gm" href="' + esc(gmaps(q)) + '" target="_blank" rel="noopener">Open in Google Maps</a>'; };
+    box.innerHTML = '<div class="addr">Finding the address…</div>' + link(name ? name + ' ' + ll : ll);
+    var key = lat.toFixed(5) + ',' + lng.toFixed(5);
+    var done = function (a) {
+      if (!box.isConnected) return;
+      box.innerHTML = (a ? '<div class="addr">' + esc(a) + '</div>' : '') + link(name && a ? name + ', ' + a : a || (name ? name + ' ' + ll : ll));
+    };
+    if (key in addrCache) return done(addrCache[key]);
+    fetch('https://photon.komoot.io/reverse?lon=' + lng.toFixed(6) + '&lat=' + lat.toFixed(6) + '&limit=1&lang=en')
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var p = d && d.features && d.features[0] && d.features[0].properties, a = '';
+        if (p) {
+          var line1 = [p.housenumber, p.street].filter(Boolean).join(' ');
+          var st = ST[p.state] || p.state || '';
+          a = [line1, p.city || p.district || p.county, [st, p.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+        }
+        addrCache[key] = a; done(a);
+      }).catch(function () { done(''); });
+  }
 
   // ---- Colleges, National Historic Landmarks and national parks from the site's own data ----
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/', SBK = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
@@ -439,9 +472,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           if (p.kind === 'park') dl = info.unit_type ? '<dt>Kind</dt><dd>' + esc(info.unit_type) + '</dd>' : '';
           var link = p.kind === 'college' ? safeUrl(info.url) : (p.kind === 'park' && /^[A-Za-z]{4}$/.test(info.code || '') ? 'https://www.nps.gov/' + info.code.toLowerCase() + '/' : '');
           var html = '<b>' + esc(p.name) + '</b><div class="meta">' + esc(KIND[p.kind]) + (p.city ? ' · ' + esc(p.city) + ', ' + esc(p.state) : '') + '</div>' +
-            (dl ? '<dl class="facts">' + dl + '</dl>' : '') + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + (p.kind === 'park' ? 'Park website' : 'College website') + '</a>' : '') + '<div class="wk"></div>';
+            (dl ? '<dl class="facts">' + dl + '</dl>' : '') + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">' + (p.kind === 'park' ? 'Park website' : 'College website') + '</a>' : '') + '<div class="ad"></div><div class="wk"></div>';
           var pop = new maplibregl.Popup({ offset: 18, maxWidth: '290px', className: 'pin-pop' }).setHTML(html);
-          pop.on('open', function () { var c = pop.getElement().querySelector('.maplibregl-popup-content'); c.classList.add('noimg'); var box = c.querySelector('.wk'); if (box && !box.dataset.done) { box.dataset.done = 1; wikiSummary(p.name, box); } });
+          pop.on('open', function () { var c = pop.getElement().querySelector('.maplibregl-popup-content'); c.classList.add('noimg'); var box = c.querySelector('.wk'); if (box && !box.dataset.done) { box.dataset.done = 1; wikiSummary(p.name, box); addressInto(c.querySelector('.ad'), p.lon, p.lat, p.name); } });
           pois.set(p.id, new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).setPopup(pop).addTo(map));
           el.setAttribute('aria-label', p.name + ' (' + KIND[p.kind] + ')');
         });
@@ -487,8 +520,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       });
       if (near) {
         var bp = near.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = near.geometry.coordinates;
-        here.setLngLat(ll).setHTML('<b>' + esc(bname) + '</b><div class="meta">Bank</div>' +
-          '<a href="https://www.openstreetmap.org/?mlat=' + ll[1].toFixed(5) + '&mlon=' + ll[0].toFixed(5) + '#map=19/' + ll[1].toFixed(5) + '/' + ll[0].toFixed(5) + '" target="_blank" rel="noopener">Open in OpenStreetMap</a>').addTo(map);
+        here.setLngLat(ll).setHTML('<b>' + esc(bname) + '</b><div class="meta">Bank</div><div class="ad"></div>').addTo(map);
+        addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
         return;
       }
     }
@@ -500,15 +533,16 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }
     var best = null, bd = Infinity, la = e.lngLat.lat, lo = e.lngLat.lng, k = Math.cos(la * Math.PI / 180);
     for (var i = 0; i < Z.length; i++) { var z = Z[i], dy = z[1] - la, dx = (z[2] - lo) * k, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = z; } }
-    if (!best || bd > 0.04) { if (h) here.setLngLat(e.lngLat).setHTML('<dl class="facts noimg">' + h + '</dl>').addTo(map); return; }
+    if (!best || bd > 0.04) { here.setLngLat(e.lngLat).setHTML('<div class="ad noimg"></div>' + (h ? '<dl class="facts">' + h + '</dl>' : '')).addTo(map); addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat); return; }
     var f = function (k2, v) { return v == null ? '' : LENSES[k2].f(v); };
     h += '<dt>People</dt><dd>' + Number(best[3] || 0).toLocaleString('en-US') + '</dd>';
     if (best[4] != null) h += '<dt>Home value</dt><dd>' + f('value', best[4]) + ' median</dd>';
     if (best[5] != null) h += '<dt>Homeowners</dt><dd>' + f('own', best[5]) + '</dd>';
     if (best[6] != null) h += '<dt>Commute</dt><dd>' + f('commute', best[6]) + '</dd>';
     if (best[7] != null) h += '<dt>Broadband</dt><dd>' + f('bb', best[7]) + '</dd>';
-    here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + ' · click a pin for its photo</div><dl class="facts">' + h + '</dl>' +
+    here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + ' · click a pin for its photo</div><div class="ad"></div><dl class="facts">' + h + '</dl>' +
       '<a href="#" data-zip="' + esc(best[0]) + '">Show this ZIP\'s facts below the map</a>').addTo(map);
+    addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat);
     var a = here.getElement().querySelector('[data-zip]');
     a.onclick = function (ev) { ev.preventDefault(); try { parent.postMessage({ type: 'mlc-zip', zip: best[0], place: best[9] }, location.origin); } catch (err) { /* not in the panel */ } };
   });
