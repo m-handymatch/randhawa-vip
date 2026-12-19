@@ -381,7 +381,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
             '<img alt="" src="' + esc(pg.thumbnail.source) + '"><b>' + esc(pg.title) + '</b>' + (pg.description ? '<p>' + esc(pg.description) + '</p>' : '') +
             '<a href="' + link + '" target="_blank" rel="noopener">Read more on Wikipedia</a>');
           var m = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([pg.coordinates[0].lon, pg.coordinates[0].lat]).setPopup(pop).addTo(map);
-          pins.set(pg.pageid, m);
+          pins.set(pg.pageid, m); el.setAttribute('aria-label', pg.title);
         });
       }).catch(function () { /* no pins this time */ });
     }, 400);
@@ -431,6 +431,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           var pop = new maplibregl.Popup({ offset: 18, maxWidth: '290px', className: 'pin-pop' }).setHTML(html);
           pop.on('open', function () { var c = pop.getElement().querySelector('.maplibregl-popup-content'); c.classList.add('noimg'); var box = c.querySelector('.wk'); if (box && !box.dataset.done) { box.dataset.done = 1; wikiSummary(p.name, box); } });
           pois.set(p.id, new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).setPopup(pop).addTo(map));
+          el.setAttribute('aria-label', p.name + ' (' + KIND[p.kind] + ')');
         });
       }).catch(function () { /* no places this time */ });
     }, 450);
@@ -438,7 +439,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   map.on('moveend', loadPoi);
 
   // ---- Geotagged photos from Wikimedia Commons (credited to their photographers) ----
-  var shots = new Map(), shotT = 0;
+  var shots = new Map(), shotT = 0, spots = new Set();
   function strip(h) { var d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').trim(); }
   function loadShots() {
     clearTimeout(shotT);
@@ -453,6 +454,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           var ii = pg.imageinfo && pg.imageinfo[0];
           if (shots.has(pg.pageid) || !ii || !ii.thumburl || !pg.coordinates || shots.size > 160) return;
           if (!/\.(jpe?g|png|webp)$/i.test(pg.title)) return;
+          var spot = (pg.coordinates[0].lat * 3600).toFixed(0) + ',' + (pg.coordinates[0].lon * 3600).toFixed(0);
+          if (spots.has(spot)) return; spots.add(spot);
           var md = ii.extmetadata || {}, who = strip(md.Artist && md.Artist.value).slice(0, 80), lic = strip(md.LicenseShortName && md.LicenseShortName.value);
           var title = strip(md.ObjectName && md.ObjectName.value) || pg.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' ');
           var el = document.createElement('button');
@@ -463,6 +466,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
             '<div class="meta">Photo' + (who ? ' by ' + esc(who) : '') + (lic ? ' · ' + esc(lic) : '') + '</div>' +
             '<a href="' + esc(ii.descriptionurl || ('https://commons.wikimedia.org/?curid=' + pg.pageid)) + '" target="_blank" rel="noopener">See it on Wikimedia Commons</a>');
           shots.set(pg.pageid, new maplibregl.Marker({ element: el }).setLngLat([pg.coordinates[0].lon, pg.coordinates[0].lat]).setPopup(pop).addTo(map));
+          el.setAttribute('aria-label', 'Photo: ' + title);
         });
       }).catch(function () { /* no photos this time */ });
     }, 550);

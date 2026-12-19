@@ -295,3 +295,9 @@ body { background: #EEF3F9; }
 .mlc-civ .civ-pane-facts:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
 .mlc-civ .civ-pane-facts .cv-split { height: calc(100% - 64px); }
 @media (max-width: 1100px) { .mlc-civ .civ-pane-facts .cv-split { height: auto; } }
+
+/* Facts box: tighter type, smaller footprint (Dec 18) */
+.mlc-civ .civ-pane-facts { height: clamp(340px, 58vh, 600px); padding: 8px; }
+.mlc-civ .civ-pane-facts > * { zoom: .82; }
+.mlc-civ .civ-pane-facts .cv-split { height: calc((100% - 50px) / .82); gap: 10px; }
+@media (max-width: 1100px) { .mlc-civ .civ-pane-facts .cv-split { height: auto; } }
