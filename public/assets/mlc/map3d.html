@@ -348,6 +348,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     return v === 'map' || v === 'sat' || v === 'glow' ? v : 'city';
   }
   // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
+  // After a long flight over mountains the map can keep a stale ground height (camera ends up far too high): re-read it
+  function fixGround() { var tr = map.getTerrain && map.getTerrain(); if (tr) { map.setTerrain(null); map.setTerrain(tr); } }
   function fitStart(z0, b) {
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (b !== 'map' && z0 && !FLAT && !still) {
@@ -364,12 +366,13 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           if (!intro) return;
           map.flyTo({ center: [z0[2], z0[1]], zoom: 11, pitch: 45, bearing: -15, duration: 6000, curve: 1.6, essential: true });
           map.once('moveend', function () {
-            endIntro();
+            endIntro(); fixGround();
             var lab = [];
             try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], z0[9]] }); } catch (e) { /* no label data */ }
             lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
             var to = lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]];
             map.flyTo({ center: to, zoom: b === 'glow' ? 15.4 : 16.6, pitch: b === 'glow' ? 66 : 72, bearing: -25, duration: 4000, curve: 1.2, essential: true });
+            map.once('moveend', fixGround);
           });
         }, 1800);
       });
