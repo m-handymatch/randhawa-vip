@@ -394,12 +394,14 @@ header.top .wrap { max-width: none; }
 @keyframes mlcKickShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @media (prefers-reduced-motion: reduce) { .hl-kicker.mlc-kick, .mlc-live::after, .mlc-tick-line.in, .mlc-tick-line.out { animation: none; } }
 
-/* Home: portal link under the ZIP box */
-.mlc-portal-cta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0 4px; }
-.mlc-portal-cta .mlc-pc-main { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: 12px; background: #1E3F78; color: #fff; text-decoration: none; font: 700 14.5px/1.2 'Public Sans', sans-serif; box-shadow: 0 6px 16px rgba(30, 63, 120, .25); }
+/* Home: portal link under the ZIP box (both buttons the same width) */
+.mlc-portal-cta { display: grid; grid-template-columns: max-content; justify-content: start; gap: 8px; margin: 10px 0 4px; }
+.mlc-portal-cta a { display: flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: 14px; text-decoration: none; font: 700 14.5px/1.2 'Public Sans', sans-serif; }
+.mlc-portal-cta .mlc-pc-main { background: #1E3F78; color: #fff; border: 1px solid #1E3F78; box-shadow: 0 6px 16px rgba(30, 63, 120, .25); }
 .mlc-portal-cta .mlc-pc-main small { font-weight: 500; color: #BFD4F2; }
 .mlc-portal-cta .mlc-pc-main:hover { background: #2B5BA8; }
-.mlc-portal-cta .mlc-pc-claim { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: 12px; background: #F3D48A; color: #3B2C05; text-decoration: none;
-  font: 700 14.5px/1.2 'Public Sans', sans-serif; border: 1px solid #E2BC5E; box-shadow: 0 6px 16px rgba(201, 150, 40, .25); }
-.mlc-portal-cta .mlc-pc-claim small { font-weight: 500; color: #7A5D17; }
-.mlc-portal-cta .mlc-pc-claim:hover { background: #F7DE9F; }
+/* same look as the map's Landmarks / Banks pills */
+.mlc-portal-cta .mlc-pc-claim { background: rgba(14, 22, 30, .92); color: #F3D48A; border: 1px solid #F3D48A; box-shadow: 0 6px 16px rgba(14, 22, 30, .22); }
+.mlc-portal-cta .mlc-pc-claim small { font-weight: 500; color: #C9B27A; }
+.mlc-portal-cta .mlc-pc-claim:hover { background: #1B2A3A; }
+.mlc-portal-cta a:focus-visible { outline: 3px solid #2F6FDB; outline-offset: 2px; }
