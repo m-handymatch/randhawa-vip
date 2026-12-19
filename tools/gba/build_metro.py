@@ -89,10 +89,13 @@ def buildings(path, bbox, out, stats):
             h = np.full(len(g), np.nan)
         stats["missing_height"] += int(np.isnan(h).sum())
         h = np.where(np.isnan(h), 6.0, h)                        # no height: draw as a two-storey building
-        gj = shapely.to_geojson(shapely.set_precision(g, 1e-7))
+        ok = ~shapely.is_empty(g)                                 # tippecanoe rounds coordinates itself
+        g, h = g[ok], h[ok]
+        gj = shapely.to_geojson(g)
         for geo, hh in zip(gj, h):
             out.write('{"type":"Feature","properties":{"h":%.1f},"geometry":%s}\n' % (hh, geo))
         stats["kept"] += len(g)
+        stats["seen"] += 0
 
 
 def main():
