@@ -422,6 +422,7 @@
     else if (w.t === 'news') {
       var tabs = [['local', 'Local'], ['us', 'USA'], ['world', 'World']];
       if (S.place && /^San Jose,/.test(S.place)) tabs.push(['police', 'Police']);
+      else if (!S.place) d.facts.then(function (f) { if (f && f.name === 'San Jose' && f.state === 'CA') { S.place = f.name + ', ' + f.state; bodyFor(w, el); } }).catch(function () {});
       var src = tabs.some(function (o) { return o[0] === w.src; }) ? w.src : 'local';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
