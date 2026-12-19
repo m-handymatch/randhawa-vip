@@ -61,7 +61,7 @@ async function mlcAlerts(request, ctx, url) {
       const p = f.properties || {};
       return { type: TYPE[p.eventtype] || p.eventtype, name: p.name || p.eventname || p.description, country: p.country, level: p.alertlevel,
         from: p.fromdate, to: p.todate, detail: p.severitydata && p.severitydata.severitytext, link: p.url && (p.url.report || p.url.details) };
-    }).sort((a, b) => (b.from || '').localeCompare(a.from || '')).slice(0, 25) : [];
+    }).sort((a, b) => ((a.type === 'Drought') - (b.type === 'Drought')) || ((b.level === 'Red') - (a.level === 'Red')) || (b.from || '').localeCompare(a.from || '')).slice(0, 25) : [];
     const quakes = q.status === 'fulfilled' ? (q.value.features || []).map((f) => ({ mag: f.properties.mag, place: f.properties.place, time: new Date(f.properties.time).toISOString(),
       tsunami: !!f.properties.tsunami, link: f.properties.url })).slice(0, 15) : [];
     return send({ events, quakes, sources: { gdacs: g.status, usgs: q.status }, at: new Date().toISOString() }, 900);
@@ -139,7 +139,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219x';
+const MLC_VER = '20261219y';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')

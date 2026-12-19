@@ -849,10 +849,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (!global) h = '<p class="ab-load">Loading world events…</p>';
       else if (global.error) h = '<p class="ab-load">World events could not be loaded right now.</p>';
       else {
-        h = '<header class="ab-head"><h2>Global events</h2><p>Major disasters around the world, last 14 days</p></header><h3>Orange and red alerts <span>' + ((global.events || []).length || 'None') + '</span></h3><ul>' +
+        h = '<header class="ab-head"><h2>Global events</h2><p>Major disasters active around the world (droughts listed last)</p></header><h3>Orange and red alerts <span>' + ((global.events || []).length || 'None') + '</span></h3><ul>' +
           (global.events || []).map(function (e) {
             var link = safeLink(e.link);
-            return '<li class="ab-item"><div class="ab-it"><span class="ab-lvl ' + esc((e.level || '').toLowerCase()) + '">' + esc(e.level || '') + '</span><b>' + esc(e.type) + (e.country ? ' · ' + esc(e.country) : '') + '</b><time>' + esc(when(e.from)) + '</time></div>' +
+            return '<li class="ab-item"><div class="ab-it"><span class="ab-lvl ' + esc((e.level || '').toLowerCase()) + '">' + esc(e.level || '') + '</span><b>' + esc(e.type) + (e.country ? ' · ' + esc(e.country.split(',').length > 3 ? e.country.split(',').length + ' countries' : e.country) : '') + '</b><time>' + esc(when(e.from)) + '</time></div>' +
               (e.name ? '<p>' + esc(e.name) + '</p>' : '') + (e.detail ? '<p class="ab-meta">' + esc(e.detail) + '</p>' : '') + (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">Report</a></p>' : '') + '</li>';
           }).join('') + '</ul>' +
           '<h3>Significant earthquakes this week <span>' + ((global.quakes || []).length || 'None') + '</span></h3><ul>' + (global.quakes || []).map(function (q) {
