@@ -211,6 +211,70 @@
   }
   $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
 
+  // ---------- Discover other places: a town, a ZIP code or a state ----------
+  var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+    HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+    MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+    OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+    WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
+  function stateOf(q) {
+    var u = q.trim().toUpperCase(); if (STATES[u] && q.trim().length === 2) return u;
+    var l = q.trim().toLowerCase(); for (var k in STATES) if (STATES[k].toLowerCase() === l) return k; return null;
+  }
+  function placeRows(rows, sub) {
+    if (!rows.length) return '<p class="pt-empty">No places found. Try a town name, a 5-digit ZIP code or a state.</p>';
+    return (sub ? '<p class="pt-small">' + sub + '</p>' : '') + '<ul class="pt-places">' + rows.map(function (r) {
+      return '<li><a href="/' + esc(r.zip) + '"><b>' + esc(r.town) + ', ' + esc(r.state) + '</b><span>ZIP ' + esc(r.zip) + (r.more ? ' · +' + r.more + ' more ZIP' + (r.more > 1 ? 's' : '') : '') +
+        (r.pop ? ' · ' + num(r.pop) + ' people' : '') + '</span><i aria-hidden="true">→</i></a></li>';
+    }).join('') + '</ul>';
+  }
+  // one row per town: its most populous ZIP, plus how many other ZIPs it has
+  function byTown(list, max) {
+    var seen = {}, out = [];
+    list.forEach(function (a) {
+      var k = a.name + '|' + a.state;
+      if (seen[k]) { seen[k].more++; return; }
+      seen[k] = { town: a.name, state: a.state, zip: String(a.geoid).replace(/^Z/, ''), pop: a.population, more: 0 }; out.push(seen[k]);
+    });
+    return out.slice(0, max || 15);
+  }
+  function areas(filter, limit) {
+    return getJSON(SB + '/rest/v1/map_areas?select=geoid,name,state,population&kind=eq.zcta&' + filter + '&order=population.desc.nullslast&limit=' + (limit || 60), SBH);
+  }
+  function openDiscover() {
+    var opts = Object.keys(STATES).sort(function (a, b) { return STATES[a].localeCompare(STATES[b]); }).map(function (k) { return '<option value="' + k + '">' + esc(STATES[k]) + '</option>'; }).join('');
+    openDlg('🧭', 'Discover other places', 'Jump to any town’s portal by name, ZIP code or state',
+      '<form class="pt-disc" data-disc-form><label for="pt-disc-q">Town, ZIP code or state</label><div class="pt-disc-row"><input id="pt-disc-q" autocomplete="off" placeholder="e.g. Santa Cruz, 10001 or Texas"><button class="pt-btn pt-btn-main">Search</button></div>' +
+      '<label for="pt-disc-st">Or browse a state</label><select id="pt-disc-st"><option value="">Choose a state…</option>' + opts + '</select></form><div id="pt-disc-out" aria-live="polite"></div>');
+    var q = $('#pt-disc-q'), out = $('#pt-disc-out'), timer = null, n = 0;
+    function run() {
+      var v = q.value.trim(), mine = ++n;
+      if (!v) { out.innerHTML = ''; return; }
+      if (/^\d{5}$/.test(v)) {
+        areas('geoid=eq.Z' + v, 1).then(function (r) { if (mine !== n) return; out.innerHTML = r.length ? placeRows(byTown(r)) : '<p class="pt-empty">No ZIP code ' + esc(v) + ' found.</p>'; }).catch(err); return;
+      }
+      if (/^\d{1,4}$/.test(v)) { out.innerHTML = '<p class="pt-small">Keep typing: ZIP codes have 5 digits.</p>'; return; }
+      var st = stateOf(v);
+      if (st) { showState(st); return; }
+      if (v.length < 2) return;
+      var town = v.replace(/,.*$/, '').trim(), stPart = (v.split(',')[1] || '').trim(), st2 = stPart ? stateOf(stPart) : null;
+      areas('name=ilike.' + encodeURIComponent(town.replace(/[*%(),]/g, '') + '*') + (st2 ? '&state=eq.' + st2 : ''), 80).then(function (r) {
+        if (mine !== n) return; out.innerHTML = placeRows(byTown(r, 15));
+      }).catch(err);
+    }
+    function err() { out.innerHTML = '<p class="pt-empty">Search isn’t available right now. Please try again.</p>'; }
+    q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 280); });
+    $('[data-disc-form]').addEventListener('submit', function (e) { e.preventDefault(); var v = q.value.trim(); if (/^\d{5}$/.test(v)) { location.href = '/' + v; return; } run(); });
+    $('#pt-disc-st').addEventListener('change', function () { if (this.value) { q.value = ''; showState(this.value); } });
+    q.focus();
+  }
+  function showState(st) {
+    var out = $('#pt-disc-out'); if (!out) return;
+    out.innerHTML = '<p class="pt-empty">Loading ' + esc(STATES[st] || st) + '…</p>';
+    areas('state=eq.' + st, 400).then(function (r) { out.innerHTML = placeRows(byTown(r, 24), 'Largest towns in ' + esc(STATES[st] || st) + ', by population'); },
+      function () { out.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+
   function openGuide(kind) {
     S.data.facts.then(function (f) {
       if (!f || !window.LCGems) { toast('This guide isn’t available right now.'); return; }
@@ -559,7 +623,7 @@
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<b>Your own page</b><span class="go"><span class="p" aria-hidden="true">+</span>Claim<span class="y"> yours</span></span></button></div>' +
-        '<div class="pt-mid-r"><form class="pt-zipform" data-zipform><label for="pt-zipgo" class="pt-zip-lbl">Discover other places</label><input id="pt-zipgo" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="ZIP code"><button class="pt-btn">Go</button></form>' +
+        '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
         '<button type="button" class="pt-btn" data-edit>Customize your page</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
       return;
@@ -659,6 +723,8 @@
     if (t.hasAttribute('data-save')) return savePage();
     if (t.hasAttribute('data-reset')) { S.draft = { widgets: JSON.parse(JSON.stringify(DEFAULT)), links: S.draft.links }; renderGrid(); return; }
     if (t.hasAttribute('data-claim')) return openClaim();
+    if (t.hasAttribute('data-discover')) return openDiscover();
+    if (t.dataset.goState) return showState(t.dataset.goState);
     if (t.dataset.open === 'markets') return openMarkets();
     if (t.dataset.open === 'events') return openEvents();
     if (t.dataset.open === 'garage') return openSales('garage');
