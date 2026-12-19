@@ -238,6 +238,7 @@
     document.body.classList.toggle('editing', S.editing);
     var html = '';
     for (var i = 0; i < L.length; i++) {
+      if (!S.editing && L[i].t === 'links') continue;   // shown in the top area instead
       html += renderWidget(L[i], i);
     }
     g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
@@ -256,12 +257,22 @@
   }
 
   // ---------- hero ----------
+  // My links sit in the top area, between the title and the buttons
+  function heroLinks() {
+    if (S.editing || !S.widgets.some(function (w) { return w.t === 'links'; })) return '';
+    var L = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
+    var chips = L.map(function (l) {
+      return '<a class="pt-chip" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(l.url) + '">' + svg(I.links) + esc(l.label) + '</a>';
+    }).join('');
+    if (!chips && !canEdit()) return '';
+    return '<nav class="pt-links" aria-label="My links"><span class="pt-links-h">My links</span>' + (chips || '<button type="button" class="pt-chip pt-chip-add" data-edit>+ Add your links</button>') + '</nav>';
+  }
   function renderHero() {
     var h = $('#pt-hero'), place = S.place || '';
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
       h.innerHTML = '<div><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
-        '<p class="pt-sub">Your own page of local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>' +
+        '<p class="pt-sub">Local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>' + heroLinks() +
         '<div class="pt-actions">' + (S.editing
           ? '<button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button>'
           : '<form class="pt-zipform" data-zipform><label class="sr" for="pt-zipgo" style="position:absolute;left:-9999px">ZIP code</label><input id="pt-zipgo" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Other ZIP" aria-label="Show another ZIP code"><button class="pt-btn">Go</button></form>' +
@@ -282,7 +293,7 @@
       return;
     }
     h.innerHTML = '<div><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
-      (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
+      (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' + heroLinks() +
       '<div class="pt-actions"><button type="button" class="pt-btn" data-share>Share</button>' + (S.key ? '<button type="button" class="pt-btn pt-btn-main" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
       (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
