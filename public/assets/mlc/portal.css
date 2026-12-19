@@ -320,3 +320,12 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 /* compact weather */
 .pt-w.weather .pt-w-b { padding-top: 8px; }
 .pt-w.weather .wx-days li { padding: 2px 0; }
+
+/* Markets card holds the things-to-do buttons too */
+.pt-w.markets .pt-w-b { display: flex; flex-direction: column; gap: 8px; }
+.pt-w.markets .pt-gbtns { flex: 4; grid-auto-rows: 1fr; }
+.pt-w.markets .pt-xbtns { flex: 3; height: auto; }
+.pt-subh { margin: 6px 0 0; font: 800 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+/* links box: size to its content */
+.pt-links { max-width: none; }
+.pt-mid-r { flex-wrap: nowrap; }

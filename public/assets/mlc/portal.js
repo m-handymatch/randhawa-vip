@@ -10,8 +10,8 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  // Alerts and links sit in the top area; the cards fill four columns: weather/things to do · news · markets/facts · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'explore' }, { t: 'facts' }, { t: 'links' }];
+  // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'facts' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -200,6 +200,21 @@
     }).join('') + '</ul>';
   }
 
+  function exploreHTML() {
+    return '<div class="pt-xbtns">' +
+      '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
+      '<a class="pt-x3 x-eat" data-eat target="_blank" rel="noopener" href="#"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Top tables on Google Maps</small></span><i aria-hidden="true">↗</i></a>' +
+      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button></div>';
+  }
+  function fillExplore(b) {
+    S.data.facts.then(function (f) {
+      if (!f) return;
+      var n = b.querySelector('[data-near]'), e = b.querySelector('[data-eat]');
+      if (n) n.textContent = 'Notable spots near ' + f.name;
+      if (e) e.href = 'https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + f.name + ', ' + f.state);
+    }).catch(function () {});
+  }
+
   // ---------- the widgets ----------
   // rows: height in grid rows (one row is about 170px)
   var W = {
@@ -207,14 +222,14 @@
     alerts: { name: 'Alerts near you', rows: 1, sub: '' },
     news: { name: 'News', rows: 4, sub: '' },
     stories: { name: 'Top stories', rows: 2, sub: '' },
-    markets: { name: 'Markets, events & sales', rows: 2, sub: '' },
+    markets: { name: 'Markets, events & things to do', rows: 4, sub: '' },
     explore: { name: 'Things to do', rows: 2, bare: true },
     homes: { name: 'Open houses', rows: 4, sub: '' },
     facts: { name: 'Town facts', rows: 2, sub: 'Census' },
     links: { name: 'My links', rows: 2, sub: '', one: true },
     note: { name: 'Note', rows: 1, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'explore', 'homes', 'facts', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'facts', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -307,21 +322,13 @@
         '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
-        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>';
+        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>' +
+        (S.widgets.some(function (x) { return x.t === 'explore'; }) ? '' : '<h3 class="pt-subh">Things to do</h3>' + exploreHTML());
+      fillExplore(b);
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
     }
-    else if (w.t === 'explore') {
-      b.innerHTML = '<div class="pt-xbtns">' +
-        '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
-        '<a class="pt-x3 x-eat" data-eat target="_blank" rel="noopener" href="#"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Top tables on Google Maps</small></span><i aria-hidden="true">↗</i></a>' +
-        '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button></div>';
-      d.facts.then(function (f) {
-        if (!f) return;
-        b.querySelector('[data-near]').textContent = 'Notable spots near ' + f.name;
-        b.querySelector('[data-eat]').href = 'https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + f.name + ', ' + f.state);
-      }).catch(function () {});
-    }
+    else if (w.t === 'explore') { b.innerHTML = exploreHTML(); fillExplore(b); }
     else if (w.t === 'homes') {
       fill(b, Promise.all([d.homes, d.facts]), function (r) {
         var x = r[0], f = r[1], rows = homesRows(x);
@@ -460,7 +467,7 @@
       return '<a class="pt-chip" href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(host) + '">' +
         '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=32" width="16" height="16" alt="" loading="lazy" referrerpolicy="no-referrer">' + esc(l.label) + '</a>';
     }).join('');
-    var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add your links') + '</button>' : '';
+    var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add links') + '</button>' : '';
     return '<nav class="pt-links' + (L.length ? '' : ' empty') + '" aria-label="My links">' +
       '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><span><b>My links</b>' + (L.length ? '' : '<small>Your go-to sites, one click away</small>') + '</span></span>' +
       '<span class="pt-links-row">' + chips + add + '</span></nav>';
