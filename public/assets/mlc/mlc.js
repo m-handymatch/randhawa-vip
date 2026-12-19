@@ -808,7 +808,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function loadLocal(zip) {
     if (!zip || zip === zipNow) return; zipNow = zip; local = { loading: true };
     if (open === 'local') render();
-    fetch('/api/mlc-alerts?zip=' + encodeURIComponent(zip)).then(function (r) { return r.json(); }).then(function (d) {
+    fetch('/api/mlc-alerts?zip=' + encodeURIComponent(zip) + '&f=2').then(function (r) { return r.json(); }).then(function (d) {
       if (zip !== zipNow) return; local = d;
       var A = d.alerts || {}, n = 0; SECTIONS.forEach(function (s) { n += (A[s[0]] || []).length; });
       var urgent = (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; });
@@ -816,7 +816,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }).catch(function () { local = { error: true }; if (open === 'local') render(); });
   }
   function loadGlobal() {
-    fetch('/api/mlc-alerts?scope=global').then(function (r) { return r.json(); }).then(function (d) {
+    fetch('/api/mlc-alerts?scope=global&f=2').then(function (r) { return r.json(); }).then(function (d) {
       global = d; var U = d.us || {}, W = d.world || {};
       var n = (U.weather || []).length + (U.fires || []).length + (U.quakes || []).length + (U.disasters || []).length + (W.disasters || []).length + (W.quakes || []).length;
       count(btnG, n, (U.weather || []).some(function (x) { return x.severity === 'Extreme'; }) || (W.disasters || []).concat(U.disasters || []).some(function (e) { return e.level === 'Red'; }));

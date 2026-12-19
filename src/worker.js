@@ -38,7 +38,9 @@ const SB_PUB = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
 async function getJSON(u, headers, ms = 9000) {
   const r = await fetch(u, { headers: headers || ALERT_UA, signal: AbortSignal.timeout(ms), cf: { cacheTtl: 120 } });
   if (!r.ok) throw new Error(`${new URL(u).host} ${r.status}`);
-  return r.json();
+  if (r.status === 204) return { features: [] };
+  const t = await r.text();
+  return t.trim() ? JSON.parse(t) : { features: [] };
 }
 // CAP / SAME event codes from local authorities
 const CRIME = new Set(['LEW', 'CAE', 'BLU', 'CDW', 'SPW']);
@@ -182,7 +184,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219za';
+const MLC_VER = '20261219zb';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
