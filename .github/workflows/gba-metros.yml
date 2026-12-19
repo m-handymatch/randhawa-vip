@@ -23,7 +23,7 @@ on:
 concurrency: { group: gba-metros, cancel-in-progress: false }
 
 env:
-  R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}      # the account ID, or the whole S3 address: both work
   AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
   AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
   AWS_DEFAULT_REGION: auto
@@ -35,10 +35,15 @@ jobs:
     outputs:
       metros: ${{ steps.list.outputs.metros }}
     steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "::add-mask::$ACC"
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - name: Check R2 settings
         run: |
-          [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$BUCKET" ] && [ "$R2_ENDPOINT" != "https://.r2.cloudflarestorage.com" ] \
+          [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$BUCKET" ] && [ -n "$R2_ACCOUNT" ] \
             || { echo "::error::Add secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and variable R2_BUCKET"; exit 1; }
           aws s3 ls "s3://$BUCKET/" --endpoint-url "$R2_ENDPOINT" > /dev/null && echo "R2 bucket reachable"
       - id: list
@@ -65,6 +70,11 @@ jobs:
       matrix:
         cbsa: ${{ fromJson(needs.plan.outputs.metros) }}
     steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "::add-mask::$ACC"
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - name: Already built?
         id: have
@@ -97,6 +107,11 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "::add-mask::$ACC"
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
       - name: Write gba/index.json (every metro built so far)
         run: |
           mkdir meta && aws s3 cp "s3://$BUCKET/gba/metros/" meta/ --recursive --exclude "*" --include "*.json" --endpoint-url "$R2_ENDPOINT"
