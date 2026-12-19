@@ -817,7 +817,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }
   function loadGlobal() {
     fetch('/api/mlc-alerts?scope=global').then(function (r) { return r.json(); }).then(function (d) {
-      global = d; count(btnG, (d.events || []).length + (d.quakes || []).length, (d.events || []).some(function (e) { return e.level === 'Red'; }));
+      global = d; var U = d.us || {}, W = d.world || {};
+      var n = (U.weather || []).length + (U.fires || []).length + (U.quakes || []).length + (U.disasters || []).length + (W.disasters || []).length + (W.quakes || []).length;
+      count(btnG, n, (U.weather || []).some(function (x) { return x.severity === 'Extreme'; }) || (W.disasters || []).concat(U.disasters || []).some(function (e) { return e.level === 'Red'; }));
       if (open === 'global') render();
     }).catch(function () { global = { error: true }; if (open === 'global') render(); });
   }
@@ -849,18 +851,34 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (!global) h = '<p class="ab-load">Loading world events…</p>';
       else if (global.error) h = '<p class="ab-load">World events could not be loaded right now.</p>';
       else {
-        h = '<header class="ab-head"><h2>Global events</h2><p>Major disasters active around the world (droughts listed last)</p></header><h3>Orange and red alerts <span>' + ((global.events || []).length || 'None') + '</span></h3><ul>' +
-          (global.events || []).map(function (e) {
-            var link = safeLink(e.link);
-            return '<li class="ab-item"><div class="ab-it"><span class="ab-lvl ' + esc((e.level || '').toLowerCase()) + '">' + esc(e.level || '') + '</span><b>' + esc(e.type) + (e.country ? ' · ' + esc(e.country.split(',').length > 3 ? e.country.split(',').length + ' countries' : e.country) : '') + '</b><time>' + esc(when(e.from)) + '</time></div>' +
-              (e.name ? '<p>' + esc(e.name) + '</p>' : '') + (e.detail ? '<p class="ab-meta">' + esc(e.detail) + '</p>' : '') + (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">Report</a></p>' : '') + '</li>';
-          }).join('') + '</ul>' +
-          '<h3>Significant earthquakes this week <span>' + ((global.quakes || []).length || 'None') + '</span></h3><ul>' + (global.quakes || []).map(function (q) {
-            var link = safeLink(q.link);
-            return '<li class="ab-item"><div class="ab-it"><b>M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + '</b>' + (q.tsunami ? '<span class="ab-tag sev">tsunami alert</span>' : '') + '<time>' + esc(when(q.time)) + '</time></div>' +
-              (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">USGS details</a></p>' : '') + '</li>';
-          }).join('') + '</ul>' +
-          '<p class="ab-src">Global Disaster Alert and Coordination System (GDACS, UN and European Commission) and U.S. Geological Survey.</p>';
+        var U = global.us || {}, W = global.world || {};
+        function sec(title, list, fn) { return '<h3>' + esc(title) + ' <span>' + (list && list.length ? list.length : 'None right now') + '</span></h3>' + (list && list.length ? '<ul>' + list.map(fn).join('') + '</ul>' : ''); }
+        function dis(e) {
+          var link = safeLink(e.link), c = e.country || '', nc = c.split(',').length;
+          return '<li class="ab-item"><div class="ab-it"><span class="ab-lvl ' + esc((e.level || '').toLowerCase()) + '">' + esc(e.level || '') + '</span><b>' + esc(e.type) + (c ? ' · ' + esc(nc > 3 ? nc + ' countries' : c) : '') + '</b><time>' + esc(when(e.updated || e.from)) + '</time></div>' +
+            (e.name ? '<p>' + esc(e.name) + '</p>' : '') + (e.detail ? '<p class="ab-meta">' + esc(e.detail) + '</p>' : '') + (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">Report</a></p>' : '') + '</li>';
+        }
+        function eq(q) {
+          var link = safeLink(q.link);
+          return '<li class="ab-item"><div class="ab-it"><b>M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + '</b>' + (q.tsunami ? '<span class="ab-tag sev">tsunami alert</span>' : '') + '<time>' + esc(when(q.time)) + '</time></div>' +
+            (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">USGS details</a></p>' : '') + '</li>';
+        }
+        function wx(x) {
+          var st = x.states || [];
+          return '<li class="ab-item"><div class="ab-it"><b>' + esc(x.title) + '</b>' + (x.severity === 'Extreme' ? '<span class="ab-tag sev">Extreme</span>' : '') + '<time>' + esc(when(x.sent)) + '</time></div>' +
+            '<p class="ab-meta">' + x.n + (x.n === 1 ? ' alert' : ' alerts') + (st.length ? ' · ' + esc(st.length > 8 ? st.slice(0, 8).join(', ') + ' +' + (st.length - 8) + ' more' : st.join(', ')) : '') + '</p>' +
+            (x.example ? '<p>' + esc(x.example) + '</p>' : '') + '</li>';
+        }
+        function fire(f) {
+          return '<li class="ab-item"><div class="ab-it"><b>' + esc(f.name) + '</b><time>' + esc(when(f.from)) + '</time></div><p>' +
+            esc([f.acres != null ? Math.round(f.acres).toLocaleString('en-US') + ' acres' : '', f.contained != null ? f.contained + '% contained' : '', f.area].filter(Boolean).join(' · ')) + '</p></li>';
+        }
+        h = '<header class="ab-head"><h2>Global events</h2><p>Breaking events only: started or updated in the last 3 days</p></header>' +
+          '<h4 class="ab-zone">United States</h4>' +
+          sec('Weather & emergency warnings', U.weather, wx) + sec('New large wildfires', U.fires, fire) + sec('Earthquakes M4.5+', U.quakes, eq) +
+          ((U.disasters || []).length ? sec('Major disasters', U.disasters, dis) : '') +
+          '<h4 class="ab-zone">World</h4>' + sec('Major disasters', W.disasters, dis) + sec('Strong earthquakes', W.quakes, eq) +
+          '<p class="ab-src">U.S.: National Weather Service warnings, National Interagency Fire Center (new fires of 300+ acres), U.S. Geological Survey. World: GDACS (UN and European Commission) orange and red alerts, USGS. Long-running events such as droughts are left out. Checked ' + esc(when(global.at)) + '.</p>';
       }
     }
     panel.innerHTML = '<button type="button" class="ab-x" aria-label="Close">×</button>' + h;

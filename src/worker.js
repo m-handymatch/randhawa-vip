@@ -43,6 +43,63 @@ async function getJSON(u, headers, ms = 9000) {
 // CAP / SAME event codes from local authorities
 const CRIME = new Set(['LEW', 'CAE', 'BLU', 'CDW', 'SPW']);
 const FIRE_CODES = new Set(['FRW']);
+// Breaking events only: sudden-onset, started or updated in the last 3 days. U.S. first, then world.
+const US_PLACE = /(, (AK|AL|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY|PR)$)|Alaska|California|Hawaii|Nevada|Washington|Oregon|Puerto Rico|Utah|Idaho|Montana|Wyoming|Texas|Oklahoma|Arkansas|Tennessee|Missouri|Aleutian|U\.S\. Virgin|Guam/;
+const NWS_BREAKING = ['Tornado Warning', 'Tornado Emergency', 'Flash Flood Emergency', 'Hurricane Warning', 'Typhoon Warning', 'Tropical Storm Warning', 'Storm Surge Warning',
+  'Tsunami Warning', 'Blizzard Warning', 'Ice Storm Warning', 'Extreme Wind Warning', 'Winter Storm Warning', 'Extreme Heat Warning', 'Excessive Heat Warning', 'Extreme Cold Warning',
+  'Earthquake Warning', 'Volcano Warning', 'Fire Warning', 'Evacuation Immediate', 'Civil Emergency Message', 'Civil Danger Warning', 'Nuclear Power Plant Warning',
+  'Radiological Hazard Warning', 'Hazardous Materials Warning', 'Shelter In Place Warning', 'Law Enforcement Warning', 'Child Abduction Emergency', 'Dust Storm Warning', 'Avalanche Warning', 'Flash Flood Warning'];
+async function mlcGlobal() {
+  const now = Date.now(), cut = now - 3 * 864e5, d = (x) => new Date(x).toISOString().slice(0, 10);
+  const ts = new Date(cut).toISOString().slice(0, 19).replace('T', ' ');
+  const [g, q, nws, fires] = await Promise.allSettled([
+    getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;WF&alertlevel=Orange;Red&fromdate=${d(now - 10 * 864e5)}&todate=${d(now)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }),
+    getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson'),
+    getJSON(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${encodeURIComponent(NWS_BREAKING.join(','))}`, null, 12000),
+    getJSON(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(`IncidentTypeCategory='WF' AND IncidentSize>=300 AND FireDiscoveryDateTime>=TIMESTAMP '${ts}'`)}&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,POOCounty,POOState&orderByFields=IncidentSize%20DESC&resultRecordCount=15&f=json`),
+  ]);
+  const TYPE = { EQ: 'Earthquake', TC: 'Tropical cyclone', FL: 'Flood', VO: 'Volcano', WF: 'Wildfire' };
+  const us = { weather: [], fires: [], quakes: [], disasters: [] }, world = { disasters: [], quakes: [] };
+  if (g.status === 'fulfilled') for (const f of g.value.features || []) {
+    const p = f.properties || {};
+    const last = Date.parse(p.todate || p.fromdate), first = Date.parse(p.fromdate);
+    if (!(last >= cut) || !(first >= now - 10 * 864e5)) continue;          // still active and recent
+    const e = { type: TYPE[p.eventtype] || p.eventtype, name: p.name || p.eventname, country: p.country, level: p.alertlevel, from: p.fromdate, updated: p.todate,
+      detail: p.severitydata && p.severitydata.severitytext, link: p.url && (p.url.report || p.url.details) };
+    (/United States/i.test(p.country || '') ? us.disasters : world.disasters).push(e);
+  }
+  if (q.status === 'fulfilled') for (const f of q.value.features || []) {
+    const p = f.properties || {};
+    if (p.time < cut) continue;
+    const e = { mag: p.mag, place: p.place, time: new Date(p.time).toISOString(), tsunami: !!p.tsunami, alert: p.alert, link: p.url };
+    if (US_PLACE.test(p.place || '')) us.quakes.push(e);
+    else if (p.mag >= 6 || p.sig >= 600 || p.tsunami || p.alert) world.quakes.push(e);
+  }
+  if (nws.status === 'fulfilled') {
+    const by = new Map();
+    for (const f of nws.value.features || []) {
+      const p = f.properties || {};
+      if (Date.parse(p.sent) < cut) continue;
+      const states = new Set(((p.geocode && p.geocode.UGC) || []).map((u) => u.slice(0, 2)));
+      const k = p.event, x = by.get(k) || { title: k, n: 0, states: new Set(), sent: p.sent, severity: p.severity, example: p.headline };
+      x.n++; states.forEach((s) => x.states.add(s));
+      if (p.sent > x.sent) { x.sent = p.sent; x.example = p.headline; }
+      if (p.severity === 'Extreme') x.severity = 'Extreme';
+      by.set(k, x);
+    }
+    us.weather = [...by.values()].map((x) => ({ ...x, states: [...x.states].sort() }))
+      .sort((a, b) => (NWS_BREAKING.indexOf(a.title) - NWS_BREAKING.indexOf(b.title)) || b.n - a.n);
+  }
+  if (fires.status === 'fulfilled') us.fires = (fires.value.features || []).map((f) => {
+    const a = f.attributes || {};
+    return { name: (a.IncidentName || 'Wildfire') + ' fire', acres: a.IncidentSize, contained: a.PercentContained, from: a.FireDiscoveryDateTime ? new Date(a.FireDiscoveryDateTime).toISOString() : null,
+      area: [a.POOCounty, a.POOState && a.POOState.replace(/^US-/, '')].filter(Boolean).join(', ') };
+  });
+  world.disasters.sort((a, b) => ((b.level === 'Red') - (a.level === 'Red')) || (b.updated || '').localeCompare(a.updated || ''));
+  world.quakes.sort((a, b) => b.mag - a.mag); us.quakes.sort((a, b) => b.mag - a.mag);
+  return { us, world, sources: { gdacs: g.status, usgs: q.status, nws: nws.status, nifc: fires.status }, at: new Date().toISOString() };
+}
+
 async function mlcAlerts(request, ctx, url) {
   const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
   const hit = await cache.match(key); if (hit) return hit;
@@ -50,22 +107,8 @@ async function mlcAlerts(request, ctx, url) {
     const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } });
     ctx.waitUntil(cache.put(key, res.clone())); return res;
   };
-  if (url.searchParams.get('scope') === 'global') {
-    const to = new Date(), from = new Date(Date.now() - 14 * 864e5), d = (x) => x.toISOString().slice(0, 10);
-    const [g, q] = await Promise.allSettled([
-      getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red&fromdate=${d(from)}&todate=${d(to)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }),
-      getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson'),
-    ]);
-    const TYPE = { EQ: 'Earthquake', TC: 'Tropical cyclone', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
-    const events = g.status === 'fulfilled' ? (g.value.features || []).map((f) => {
-      const p = f.properties || {};
-      return { type: TYPE[p.eventtype] || p.eventtype, name: p.name || p.eventname || p.description, country: p.country, level: p.alertlevel,
-        from: p.fromdate, to: p.todate, detail: p.severitydata && p.severitydata.severitytext, link: p.url && (p.url.report || p.url.details) };
-    }).sort((a, b) => ((a.type === 'Drought') - (b.type === 'Drought')) || ((b.level === 'Red') - (a.level === 'Red')) || (b.from || '').localeCompare(a.from || '')).slice(0, 25) : [];
-    const quakes = q.status === 'fulfilled' ? (q.value.features || []).map((f) => ({ mag: f.properties.mag, place: f.properties.place, time: new Date(f.properties.time).toISOString(),
-      tsunami: !!f.properties.tsunami, link: f.properties.url })).slice(0, 15) : [];
-    return send({ events, quakes, sources: { gdacs: g.status, usgs: q.status }, at: new Date().toISOString() }, 900);
-  }
+  if (url.searchParams.get('scope') === 'global') return send(await mlcGlobal(), 600);
+
   const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
   if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
   const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
@@ -139,7 +182,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219y';
+const MLC_VER = '20261219z';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
