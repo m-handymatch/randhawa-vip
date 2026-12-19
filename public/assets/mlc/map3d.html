@@ -45,7 +45,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #show button { appearance: none; border: 1px solid #5A4C27; border-radius: 14px; padding: 6px 11px; background: rgba(14, 22, 30, .9); color: #9AA3AF; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; }
 #show button[aria-pressed="true"] { color: #F3D48A; border-color: #F3D48A; }
 #show button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
-.hidepins-wiki .pin, .hidepins-photo .ph, .hidepins-poi .poi { display: none !important; }
+.hidepins-wiki .pin, .hidepins-poi .poi { display: none !important; }
 .ph { appearance: none; border: 2px solid #FFFFFF; padding: 0; width: 34px; height: 34px; border-radius: 7px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); background: #223; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ph:hover, .ph:focus-visible { border-color: #F3D48A; outline: none; transform: scale(1.15); }
@@ -68,7 +68,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="photo" aria-pressed="true">Photos</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button></div>
+<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
@@ -226,8 +226,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         legend(); fitStart(z0, saved0());
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
         setBase(saved0());
-        photos(); loadPoi(); loadShots();
-        document.body.classList.toggle('hidepins-photo', map.getZoom() < 14);   // opens on the aerial photo, like an Earth view
+        photos(); loadPoi(); addBanks();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -438,50 +437,33 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   map.on('moveend', loadPoi);
 
-  // ---- Geotagged photos from Wikimedia Commons (credited to their photographers) ----
-  var shots = new Map(), shotT = 0, spots = new Set();
-  function strip(h) { var d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').trim(); }
-  function loadShots() {
-    clearTimeout(shotT);
-    shotT = setTimeout(function () {
-      if (map.getZoom() < 14) return;            // photos only once you are in close
-      var c = map.getCenter(), r = Math.min(10000, Math.max(300, Math.round(c.distanceTo(map.getBounds().getNorthEast()))));
-      var u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggsnamespace=6&ggslimit=40' +
-        '&ggscoord=' + c.lat.toFixed(5) + '%7C' + c.lng.toFixed(5) + '&ggsradius=' + r + '&prop=imageinfo%7Ccoordinates&iiprop=url%7Cextmetadata&iiurlwidth=360';
-      fetch(u).then(function (x) { return x.json(); }).then(function (d) {
-        var pages = (d.query && d.query.pages) ? Object.values(d.query.pages) : [];
-        pages.forEach(function (pg) {
-          var ii = pg.imageinfo && pg.imageinfo[0];
-          if (shots.has(pg.pageid) || !ii || !ii.thumburl || !pg.coordinates || shots.size > 160) return;
-          if (!/\.(jpe?g|png|webp)$/i.test(pg.title)) return;
-          var spot = (pg.coordinates[0].lat * 3600).toFixed(0) + ',' + (pg.coordinates[0].lon * 3600).toFixed(0);
-          if (spots.has(spot)) return; spots.add(spot);
-          var md = ii.extmetadata || {}, who = strip(md.Artist && md.Artist.value).slice(0, 80), lic = strip(md.LicenseShortName && md.LicenseShortName.value);
-          var title = strip(md.ObjectName && md.ObjectName.value) || pg.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/_/g, ' ');
-          var el = document.createElement('button');
-          el.type = 'button'; el.className = 'ph'; el.setAttribute('aria-label', 'Photo: ' + title);
-          el.innerHTML = '<img alt="" loading="lazy" src="' + esc(ii.thumburl) + '">';
-          var pop = new maplibregl.Popup({ offset: 20, maxWidth: '300px', className: 'pin-pop' }).setHTML(
-            '<img alt="' + esc(title) + '" src="' + esc(ii.thumburl) + '"><b>' + esc(title.slice(0, 90)) + '</b>' +
-            '<div class="meta">Photo' + (who ? ' by ' + esc(who) : '') + (lic ? ' · ' + esc(lic) : '') + '</div>' +
-            '<a href="' + esc(ii.descriptionurl || ('https://commons.wikimedia.org/?curid=' + pg.pageid)) + '" target="_blank" rel="noopener">See it on Wikimedia Commons</a>');
-          shots.set(pg.pageid, new maplibregl.Marker({ element: el }).setLngLat([pg.coordinates[0].lon, pg.coordinates[0].lat]).setPopup(pop).addTo(map));
-          el.setAttribute('aria-label', 'Photo: ' + title);
-        });
-      }).catch(function () { /* no photos this time */ });
-    }, 550);
+  // ---- Banks (OpenStreetMap, from the map's own data) ----
+  function addBanks() {
+    var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
+    var isBank = ['any', ['==', ['get', 'class'], 'bank'], ['==', ['get', 'subclass'], 'bank']];
+    map.addLayer({ id: 'banks', type: 'circle', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: isBank,
+      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 8], 'circle-color': '#1F7A5A', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2, 'circle-pitch-alignment': 'viewport' } });
+    map.addLayer({ id: 'bank-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15, filter: isBank,
+      layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true },
+      paint: { 'text-color': '#16573F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
+    map.on('mouseenter', 'banks', function () { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'banks', function () { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'banks', function (e) {
+      var p = e.features[0].properties, name = p['name:en'] || p.name || 'Bank';
+      new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }).setLngLat(e.features[0].geometry.coordinates)
+        .setHTML('<b>' + esc(name) + '</b><div class="meta">Bank' + (p.subclass && p.subclass !== 'bank' ? ' · ' + esc(p.subclass.replace(/_/g, ' ')) : '') + '</div>' +
+          '<a href="https://www.openstreetmap.org/search?query=' + encodeURIComponent(name) + '#map=18/' + e.lngLat.lat.toFixed(5) + '/' + e.lngLat.lng.toFixed(5) + '" target="_blank" rel="noopener">Open in OpenStreetMap</a>')
+        .addTo(map);
+    });
   }
-  map.on('moveend', loadShots);
-  map.on('zoom', function () {        // keep the map readable when zoomed out
-    document.body.classList.toggle('hidepins-photo', map.getZoom() < 14 || !show.photo);
-  });
 
   // show / hide each kind of pin
-  var show = { wiki: true, photo: true, poi: true };
+  var show = { wiki: true, bank: true, poi: true };
   document.getElementById('show').addEventListener('click', function (e) {
     var b = e.target.closest('[data-l]'); if (!b) return;
     show[b.dataset.l] = !show[b.dataset.l]; b.setAttribute('aria-pressed', show[b.dataset.l] ? 'true' : 'false');
-    document.body.classList.toggle('hidepins-' + b.dataset.l, !show[b.dataset.l] || (b.dataset.l === 'photo' && map.getZoom() < 14));
+    if (b.dataset.l === 'bank') { ['banks', 'bank-names'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show.bank ? 'visible' : 'none'); }); return; }
+    document.body.classList.toggle('hidepins-' + b.dataset.l, !show[b.dataset.l]);
   });
 
   // ---- Click anywhere: what is here (building height, and that ZIP's figures) ----
@@ -490,6 +472,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
+    if (map.getLayer('banks') && map.queryRenderedFeatures(e.point, { layers: ['banks'] }).length) return;   // a bank opens its own card
     var h = '', bl = map.getLayer('building-3d') && map.getLayoutProperty('building-3d', 'visibility') !== 'none'
       ? map.queryRenderedFeatures(e.point, { layers: ['building-3d'] }) : [];
     if (bl.length) {

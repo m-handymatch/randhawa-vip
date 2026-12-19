@@ -105,11 +105,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area"></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
       '<section class="civ-pane civ-pane-facts" id="civ-pane-facts" aria-label="Facts about your town" tabindex="0"><div class="civ-loading">Loading facts about your town…</div></section>';
-    // The map's bottom lines up with the bottom of the "Wellness" tile on the left (wide screens only).
+    // The map's bottom lines up with the "Weather and alerts" / "Homes" row on the left (wide screens only).
     function fitMap() {
       var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
       if (window.innerWidth < 1000) { f.style.height = ''; return; }
-      var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Wellness\s*$/.test(t.innerText || t.textContent); })[0];
+      var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Homes\s*$/.test(t.innerText || t.textContent); })[0];   // ends level with the Weather and alerts / Homes row
       if (!tile) return;
       var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
       f.style.height = Math.max(380, h) + 'px';
