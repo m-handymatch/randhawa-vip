@@ -158,6 +158,59 @@
         '<p class="pt-small">Listings from RentCast. Each opens on Zillow in a new tab.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
+  // Map of the area around the ZIP with every saved listing as a pin (MapLibre, OpenFreeMap streets)
+  var mlLoad = null;
+  function loadMapLibre() {
+    if (window.maplibregl) return Promise.resolve();
+    if (!mlLoad) mlLoad = new Promise(function (ok, bad) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc);
+    });
+    return mlLoad;
+  }
+  var homeMap = null;
+  function openHomeMap() {
+    var b = openDlg('🗺️', 'Open-house map', 'Loading…', '<div class="pt-hmap" id="pt-hmap" role="region" aria-label="Map of homes for sale"></div><p class="pt-small pt-hmap-key"><i class="k1"></i>under $750K <i class="k2"></i>$750K–$1.5M <i class="k3"></i>over $1.5M · Click a pin for details.</p>');
+    $('#pt-dlg').classList.add('pt-wide');
+    Promise.all([S.data.homes, S.data.facts, loadMapLibre()]).then(function (r) {
+      var x = r[0], f = r[1], rows = homesRows(x).filter(function (h) { return h.lat != null && h.lon != null; }), st = f ? f.state : '';
+      $('#pt-dlg-sub').textContent = rows.length + ' homes for sale within ' + (x.miles || 10) + ' miles of ZIP ' + S.zip + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
+      if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; }
+      var center = f ? [f.lon, f.lat] : rows.length ? [rows[0].lon, rows[0].lat] : [-98.5, 39.8];
+      homeMap = new maplibregl.Map({ container: 'pt-hmap', style: 'https://tiles.openfreemap.org/styles/liberty', center: center, zoom: 11.5, attributionControl: { compact: true } });
+      homeMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+      homeMap.on('load', function () {
+        homeMap.addSource('homes', { type: 'geojson', data: { type: 'FeatureCollection', features: rows.map(function (h, i) {
+          return { type: 'Feature', geometry: { type: 'Point', coordinates: [h.lon, h.lat] }, properties: { i: i, price: h.price } };
+        }) } });
+        homeMap.addLayer({ id: 'homes', type: 'circle', source: 'homes', paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 14, 8],
+          'circle-color': ['step', ['get', 'price'], '#2E9E5B', 750000, '#2F6FDB', 1500000, '#8E44AD'],
+          'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
+        if (f) {
+          homeMap.addSource('zip', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon, f.lat] }, properties: {} } });
+          homeMap.addLayer({ id: 'zip', type: 'circle', source: 'zip', paint: { 'circle-radius': 9, 'circle-color': '#F3D48A', 'circle-stroke-color': '#13294B', 'circle-stroke-width': 3 } });
+        }
+        if (rows.length) {
+          var bb = new maplibregl.LngLatBounds(); rows.forEach(function (h) { bb.extend([h.lon, h.lat]); }); if (f) bb.extend([f.lon, f.lat]);
+          homeMap.fitBounds(bb, { padding: 40, maxZoom: 14, duration: 0 });
+        }
+        homeMap.on('mouseenter', 'homes', function () { homeMap.getCanvas().style.cursor = 'pointer'; });
+        homeMap.on('mouseleave', 'homes', function () { homeMap.getCanvas().style.cursor = ''; });
+        homeMap.on('click', 'homes', function (e) {
+          var h = rows[e.features[0].properties.i]; if (!h) return;
+          var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
+          var html = '<div class="pt-pop"><b>' + esc(money(h.price)) + '</b><span>' + esc([h.address, h.unit].filter(Boolean).join(' ')) + ', ' + esc(townOf(h)) + '</span>' +
+            '<span class="meta">' + esc([h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? num(h.sqft) + ' sq ft' : '', h.type, h.days != null ? h.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span>' +
+            '<a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow">Photos on Zillow ↗</a></div>';
+          new maplibregl.Popup({ offset: 10, maxWidth: '280px' }).setLngLat(e.features[0].geometry.coordinates).setHTML(html).addTo(homeMap);
+        });
+      });
+      if (!rows.length) $('#pt-dlg-sub').textContent = 'No saved listings for this area yet. The map shows ZIP ' + S.zip + '.';
+    }, function () { b.innerHTML = '<p class="pt-empty">The map couldn’t be loaded right now.</p>'; });
+  }
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
+
   function openGuide(kind) {
     S.data.facts.then(function (f) {
       if (!f || !window.LCGems) { toast('This guide isn’t available right now.'); return; }
@@ -334,7 +387,7 @@
         var x = r[0], f = r[1], rows = homesRows(x);
         sub.textContent = f ? 'Around ' + f.name : '';
         var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale near you</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
-          '<a class="pt-btn pt-btn-sm pt-ohmap" href="' + esc(HOME) + '/map">Open-house map</a>';
+          '<button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
         rows.forEach(function (h) { var k = townOf(h); (by[k] = by[k] || []).push(h); });
@@ -586,6 +639,7 @@
     if (t.dataset.open === 'garage') return openSales('garage');
     if (t.dataset.open === 'estate') return openSales('estate');
     if (t.dataset.open === 'homes') return openHomes(null);
+    if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
     if (t.dataset.guide) return openGuide(t.dataset.guide);

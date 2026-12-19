@@ -329,3 +329,14 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 /* links box: size to its content */
 .pt-links { max-width: none; }
 .pt-mid-r { flex-wrap: nowrap; }
+
+/* Open-house map */
+.pt-big.pt-wide { width: min(1100px, calc(100vw - 24px)); }
+.pt-hmap { height: min(64vh, 620px); border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+.pt-hmap-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.pt-hmap-key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #C5D3E6; margin-left: 8px; }
+.pt-hmap-key .k1 { background: #2E9E5B; } .pt-hmap-key .k2 { background: #2F6FDB; } .pt-hmap-key .k3 { background: #8E44AD; }
+.pt-pop { display: grid; gap: 3px; font: 13px/1.35 var(--body); color: var(--ink); }
+.pt-pop b { font: 700 18px/1.1 var(--display); color: #1E3F78; }
+.pt-pop .meta { color: var(--ink-soft); font-size: 12px; }
+.pt-pop a { font-weight: 700; margin-top: 2px; }
