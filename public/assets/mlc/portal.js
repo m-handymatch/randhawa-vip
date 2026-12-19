@@ -862,8 +862,6 @@
     var old = box.querySelector('.pt-tick-line:not(.out)');
     if (old && anim) { old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, 420); } else box.innerHTML = '';
     box.appendChild(line);
-    var dots = TK.items.length > 1 ? '<span class="pt-tick-n" aria-hidden="true">' + ((TK.i % TK.items.length) + 1) + ' / ' + TK.items.length + '</span>' : '';
-    var n = box.querySelector('.pt-tick-n'); if (n) n.remove(); if (dots) box.insertAdjacentHTML('beforeend', dots);
   }
   function buildTicker(zip) {
     TK.zip = zip; TK.items = []; TK.i = 0; clearInterval(TK.timer);
