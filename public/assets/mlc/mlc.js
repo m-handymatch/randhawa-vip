@@ -315,7 +315,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
             econRow(J[c.geoid], G[c.geoid], c.population));
         });
         var top = {}; r[2].forEach(function (a) { top[a.geoid] = a; });
-        var S = STATES && STATES.states[st], usPop = STATES ? Object.keys(STATES.states).reduce(function (s, k) { return s + STATES.states[k].pop; }, 0) : null;
+        var S = STATES && STATES.states[st], usPop = 334186793;   // 50 states + D.C., ACS 2020–24 (same basis as the county and state figures)
         return { counties: counties, state: Object.assign({}, top[st] || {}, econRow(J[fips], G[fips], S && S.pop)),
           us: Object.assign({}, top.US || {}, econRow(J.US, G.US, null)), usPop: usPop };
       });
