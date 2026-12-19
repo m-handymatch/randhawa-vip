@@ -10,7 +10,7 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'news' }, { t: 'map' }, { t: 'facts' }, { t: 'sun' }, { t: 'quakes' }, { t: 'events' }, { t: 'links' }];
+  var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'quakes' }, { t: 'news' }, { t: 'facts' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -83,15 +83,12 @@
     weather: { name: 'Weather', wide: false, sub: 'National Weather Service' },
     alerts: { name: 'Alerts near you', sub: 'Your spot · last 3 days' },
     news: { name: 'Local news', sub: '' },
-    events: { name: 'Events', sub: '' },
-    map: { name: 'Map', wide: true, sub: '3D · drag to move' },
     facts: { name: 'Town facts', sub: 'Census 2020–24' },
-    sun: { name: 'Sun & daylight', sub: '' },
     quakes: { name: 'Quakes & wildfires', sub: '50 miles · 3 days' },
     links: { name: 'My links', sub: '', one: true },
     note: { name: 'Note', sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'events', 'map', 'facts', 'sun', 'quakes', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'quakes', 'news', 'facts', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -231,7 +228,13 @@
   function renderGrid() {
     var g = $('#pt-grid'), L = list();
     document.body.classList.toggle('editing', S.editing);
-    g.innerHTML = L.length ? L.map(renderWidget).join('') : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
+    var html = '';
+    for (var i = 0; i < L.length; i++) {
+      // Quakes & wildfires sits right under Alerts when it follows it
+      if (!S.editing && L[i].t === 'alerts' && L[i + 1] && L[i + 1].t === 'quakes') { html += '<div class="pt-stack">' + renderWidget(L[i], i) + renderWidget(L[i + 1], i + 1) + '</div>'; i++; }
+      else html += renderWidget(L[i], i);
+    }
+    g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
     g.querySelectorAll('.pt-w').forEach(function (el) { bodyFor(L[+el.dataset.i], el); });
     renderTray();
   }

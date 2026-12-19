@@ -180,3 +180,4 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .links-list a svg { width: 16px; height: 16px; flex: none; color: var(--blue); }
+.pt-stack { display: grid; gap: 18px; align-content: start; }
