@@ -462,3 +462,5 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 
 .pt-intro { flex: 1 1 440px; min-width: 0; }
 .pt-tick { width: 100%; }
+.pt-move { gap: 8px; font-weight: 700; color: #1E3F78; border-color: #C9D9F2; }
+.pt-move svg { color: #2F6FDB; }
