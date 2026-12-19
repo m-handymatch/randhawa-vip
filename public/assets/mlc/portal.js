@@ -620,13 +620,14 @@
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
       var intro = '<div class="pt-intro"><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
-        '<p class="pt-sub">Local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>';
+        '<div class="pt-tick" id="pt-tick" aria-label="What’s happening around ' + esc(place || 'your town') + '"><span class="pt-tick-line"><b class="k-wx">Live</b><span>Gathering what’s happening around you…</span></span></div></div>';
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<b>Your own page</b><span class="go"><span class="p" aria-hidden="true">+</span>Claim<span class="y"> yours</span></span></button></div>' +
         '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
         '<button type="button" class="pt-btn" data-edit>Customize your page</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
+      showTick(false);
       return;
     }
     var p = S.editing ? S.draft : S.page;
@@ -844,10 +845,74 @@
   // ---------- start ----------
   var VER = (function () { var s = document.currentScript, m = s && /[?&]v=([\w-]+)/.exec(s.src); return m ? m[1] : String(Date.now()); })();
 
+  // ---------- the ticker under the town name: a snapshot of everything on the page ----------
+  var TK = { items: [], i: 0, hold: false, timer: null, zip: null };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function showTick(anim) {
+    var box = document.getElementById('pt-tick'); if (!box || !TK.items.length) return;
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      box.addEventListener('mouseenter', function () { TK.hold = true; }); box.addEventListener('mouseleave', function () { TK.hold = false; });
+      box.addEventListener('focusin', function () { TK.hold = true; }); box.addEventListener('focusout', function () { TK.hold = false; });
+    }
+    var it = TK.items[TK.i % TK.items.length], line = document.createElement('span');
+    line.className = 'pt-tick-line' + (anim ? ' in' : '');
+    var u = safeUrl(it.href);
+    line.innerHTML = '<b class="k-' + it.k + '">' + esc(it.tag) + '</b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(it.text) + '</a>' : '<span>' + esc(it.text) + '</span>');
+    var old = box.querySelector('.pt-tick-line:not(.out)');
+    if (old && anim) { old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, 420); } else box.innerHTML = '';
+    box.appendChild(line);
+    var dots = TK.items.length > 1 ? '<span class="pt-tick-n" aria-hidden="true">' + ((TK.i % TK.items.length) + 1) + ' / ' + TK.items.length + '</span>' : '';
+    var n = box.querySelector('.pt-tick-n'); if (n) n.remove(); if (dots) box.insertAdjacentHTML('beforeend', dots);
+  }
+  function buildTicker(zip) {
+    TK.zip = zip; TK.items = []; TK.i = 0; clearInterval(TK.timer);
+    var d = S.data, add = function (list) { if (TK.zip !== zip) return; TK.items = TK.items.concat(list.filter(Boolean)); if (TK.items.length && !document.querySelector('#pt-tick .pt-tick-line .k-wx + span:only-of-type')) showTick(false); };
+    var cut = function (t, n) { t = String(t || '').replace(/\s+-\s+[^-]+$/, ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+    var first = true;
+    function push(list) { var had = TK.items.length; add(list); if (first && TK.items.length && !had) { first = false; showTick(false); } }
+    d.wx.then(function (x) {
+      var h = (x.hourly || [])[0], days = x.days || [];
+      push([h ? { k: 'wx', tag: 'Now', text: h.temp + '° and ' + String(h.short || '').toLowerCase() + ' in ' + x.place } : null,
+        days[1] ? { k: 'wx', tag: days[0].day ? days[1].name : days[1].name, text: days[1].temp + '°, ' + String(days[1].short || '').toLowerCase() } : null]);
+    }).catch(function () {});
+    Promise.all([d.alerts.catch(function () { return {}; }), d.county.catch(function () { return {}; })]).then(function (r) {
+      var A = (r[0] && r[0].alerts) || {}, out = [];
+      ['weather', 'fire', 'crime', 'county', 'city', 'advisories'].forEach(function (k) { (A[k] || []).slice(0, 2).forEach(function (a) {
+        out.push({ k: 'al', tag: 'Alert', text: a.title + (a.expires ? ' until ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') }); }); });
+      ((r[1] && r[1].quakes) || []).slice(0, 1).forEach(function (q) { out.push({ k: 'al', tag: 'Quake', text: 'M' + Number(q.mag).toFixed(1) + ', ' + q.mi + ' miles away · ' + q.place, href: q.link }); });
+      if (!out.length) out.push({ k: 'ok', tag: 'Alerts', text: 'No alerts, wildfires or earthquakes near you right now' });
+      push(out);
+    });
+    d.news.then(function (x) { push((x.articles || []).slice(0, 3).map(function (a) { return { k: 'nw', tag: 'Local news', text: cut(a.title, 90), href: a.link }; })); }).catch(function () {});
+    getJSON('/api/top-stories?edition=us').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'USA', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
+    getJSON('/api/top-stories?edition=world').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'World', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
+    d.markets.then(function (L) { if (L.length) push([{ k: 'mk', tag: 'Markets', text: L.length + ' farmers market' + (L.length > 1 ? 's' : '') + ' within 8 miles · closest: ' + L[0].name }]); }).catch(function () {});
+    d.events.then(function (x) { var e = x.events || []; if (e.length) push([{ k: 'mk', tag: 'Events', text: e.length + ' upcoming · next: ' + cut(e[0].title, 70) }]); }).catch(function () {});
+    Promise.all([d.homes, d.facts]).then(function (r) {
+      var rows = homesRows(r[0]), f = r[1]; if (!rows.length || !f) return;
+      var here = rows.filter(function (h) { return townOf(h).toLowerCase() === f.name.toLowerCase(); });
+      var L = here.length ? here : rows, m = median(L.map(function (h) { return h.price; }));
+      push([{ k: 'hm', tag: 'Homes', text: L.length + ' for sale in ' + (here.length ? f.name : 'the area') + ' · median ' + money(m) }]);
+    }).catch(function () {});
+    d.facts.then(function (f) {
+      if (!f) return;
+      push([{ k: 'fx', tag: 'Town', text: num(f.population) + ' people in ZIP ' + zip + (f.median_home_value ? ' · typical home $' + num(f.median_home_value) : '') }]);
+      if (f.name === 'San Jose' && f.state === 'CA') getJSON('/api/mlc-police?city=san-jose').then(function (x) {
+        if (x && x.total) push([{ k: 'al', tag: 'Police', text: num(x.total) + ' calls on ' + new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + (x.top && x.top[0] ? ' · most common: ' + x.top[0].type.toLowerCase() : '') }]);
+      }).catch(function () {});
+    }).catch(function () {});
+    if (!reduceMotion) TK.timer = setInterval(function () {
+      if (TK.hold || document.hidden || TK.items.length < 2 || S.editing) return;
+      TK.i = (TK.i + 1) % TK.items.length; showTick(true);
+    }, 4200);
+  }
+
   function setZip(zip) {
     S.zip = zip; window.__mlcZip = zip;
     document.dispatchEvent(new CustomEvent('mlc-zip-change', { detail: zip }));
     fetchZipData(zip);
+    if (S.mode === 'zip') buildTicker(zip);
     S.data.facts.then(function (f) { if (f) { S.place = f.name + ', ' + f.state; renderHero(); } }).catch(function () {});
     render();
   }
