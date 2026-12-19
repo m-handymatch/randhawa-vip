@@ -219,6 +219,11 @@ median home value fits the budget.
   (`avdzjoolnxqqvpanwmck`), which reads the view `neighborhood_matcher_data` (U.S. Census ACS 2024). Town names
   come from that project's public `zip_zcta` table. Nothing here touches the live project.
 - Uses the dev project's publishable key (safe in browser code). Never put a service-role key in the page.
+- **On mylocalcircle.us it uses the live project** (`pipzvzxcfvsxyiwmqpyv`): the Worker sets `window.MATCHER_CONFIG` on
+  mirror pages. The live copy (`public.neighborhood_matcher_data`, `public.match_neighborhoods()`, migrations
+  `neighborhood_matcher_live` and `neighborhood_matcher_no_rounding`) has the same 68 test ZIP areas and returns
+  results identical to the development function (checked Dec 19 on four searches). The opens in the portal's
+  Open houses card ("Find your neighborhood"), credited to Riddhant.
 - To point it at another project, set `window.MATCHER_CONFIG = { url, key }` before `matcher.js` loads, or change
   the two values at the top of `matcher.js`. That project needs `match_neighborhoods` callable by `anon`.
 

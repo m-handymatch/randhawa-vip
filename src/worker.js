@@ -340,7 +340,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zzm';
+const MLC_VER = '20261219zzn';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -361,7 +361,9 @@ async function markMirror(res) {
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
   let html = rebrand(await out.text());
   // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
-  const first = MIRROR_FETCH_SHIM + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script>';
+  // Neighborhood Matcher (Riddhant's) reads the live project here; its own file still names the development one.
+  const matcherCfg = '<script>window.MATCHER_CONFIG={url:"https://pipzvzxcfvsxyiwmqpyv.supabase.co",key:"sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN"};</script>';
+  const first = MIRROR_FETCH_SHIM + matcherCfg + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script>';
   const last = '<meta name="robots" content="noindex, nofollow">' +
     '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
