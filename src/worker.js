@@ -308,7 +308,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zq';
+const MLC_VER = '20261219zr';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -513,6 +513,14 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-alerts' && request.method === 'GET') {
       try { return await mlcAlerts(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (isSub) {
+      // Name pages only need the shared scripts, styles and data files; anything else goes to the main address.
+      if (request.method === 'GET' && /^\/(assets|data)\//.test(mUrl.pathname)) {
+        const a = await env.ASSETS.fetch(request);
+        const o = new Response(a.body, a); o.headers.set('x-robots-tag', 'noindex, nofollow'); return o;
+      }
+      return Response.redirect('https://' + MIRROR_DOMAIN + mUrl.pathname + mUrl.search, 302);
     }
     const res = await handle(request, env, ctx);
     // Redirects and empty replies pass through untouched.
