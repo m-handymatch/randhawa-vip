@@ -802,7 +802,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }
   function quakeItem(q) {
     var link = safeLink(q.link);
-    return '<li class="ab-item"><div class="ab-it"><b>M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + '</b>' + (q.tsunami ? '<span class="ab-tag sev">tsunami alert</span>' : '') + '<time>' + esc(when(q.time)) + '</time></div>' +
+    return '<li class="ab-item"><div class="ab-it"><b>M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + '</b>' + (q.tsunami && q.mag >= 7 ? '<a class="ab-tag sev" href="https://www.tsunami.gov/" target="_blank" rel="noopener">tsunami notice</a>' : '') + '<time>' + esc(when(q.time)) + '</time></div>' +
       '<p class="ab-meta">' + (q.mi != null ? esc(q.mi) + ' miles away' + (link ? ' · ' : '') : '') + (link ? '<a href="' + esc(link) + '" target="_blank" rel="noopener">USGS details</a>' : '') + '</p></li>';
   }
   function disasterItem(e) {
@@ -859,11 +859,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (x.level === 'Orange' || /watch|advisory|fire|flag/i.test(x.title || '')) return 'amber';
     return 'blue';
   }
-  function sevQ(q) { return q.mag >= 6 || q.tsunami ? 'red' : q.mag >= 4.5 ? 'amber' : 'blue'; }
+  function tsu(q) { return q.tsunami && q.mag >= 7; }   // USGS flag only means 'offshore'; flag it for big quakes only
+  function sevQ(q) { return q.mag >= 6 || tsu(q) ? 'red' : q.mag >= 4.5 ? 'amber' : 'blue'; }
   function tA(x, pre) { return { t: x.title, s: (pre ? pre + ' · ' : '') + (x.expires ? 'ends ' + short(x.expires) : x.by || ''), sev: sevA(x) }; }
   function tG(x) { var w = x.areas || x.states || []; return { t: x.title, s: x.n + (x.n === 1 ? ' alert' : ' alerts') + (w.length ? ' · ' + w.slice(0, 3).join(', ') + (w.length > 3 ? '…' : '') : ''), sev: sevA(x) }; }
   function tF(f) { return { t: f.name, s: [f.acres != null ? Math.round(f.acres).toLocaleString('en-US') + ' acres' : '', f.contained != null ? f.contained + '% contained' : '', f.area || ''].filter(Boolean).join(' · '), sev: 'amber' }; }
-  function tQ(q) { return { t: 'M' + Number(q.mag).toFixed(1) + ' earthquake', s: (q.tsunami ? 'Tsunami alert · ' : '') + (q.mi != null ? q.mi + ' mi away · ' : '') + (q.place || ''), sev: sevQ(q) }; }
+  function tQ(q) { return { t: 'M' + Number(q.mag).toFixed(1) + ' earthquake', s: (tsu(q) ? 'Tsunami notice · ' : '') + (q.mi != null ? q.mi + ' mi away · ' : '') + (q.place || ''), sev: sevQ(q) }; }
   function tD(e) { var c = e.country || '', n = c.split(',').length; return { t: e.type + (c ? ' · ' + (n > 3 ? n + ' countries' : c) : ''), s: e.name || e.detail || '', sev: e.level === 'Red' ? 'red' : 'amber' }; }
   function ticker(k, d) {
     var out = [];
