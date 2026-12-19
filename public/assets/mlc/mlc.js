@@ -269,7 +269,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     disasters: { f: function (v) { return v == null ? '–' : num(v) + ' declarations'; }, d: 'FEMA disaster declarations since 2000' },
     veterans: { f: num, d: 'veterans (civilians 18+)' }, veterans_pct: { f: pct1, d: 'of civilians 18+ who are veterans' },
     armed_forces: { f: num, d: 'people serving in the armed forces' }, armed_forces_pct: { f: pct2, d: 'of people 16+ in the armed forces' },
+    employment: { f: num, d: 'jobs, average over 2025 (where people work)' },
+    avg_weekly_wage: { f: function (v) { return v == null ? '–' : '$' + num(v) + '/wk'; }, d: 'average weekly wage, 2025' },
+    job_growth: { f: signPct, d: 'change in jobs, 2024 to 2025' },
+    establishments: { f: num, d: 'business establishments, 2025' },
+    gdp: { f: bigMoney, d: 'GDP, 2025 (current dollars)' },
+    gdp_growth: { f: signPct, d: 'GDP change, 2024 to 2025 (current dollars)' },
+    gdp_pc: { f: function (v) { return v == null ? '–' : '$' + num(Math.round(v)); }, d: 'GDP per resident, 2025' },
   };
+  function signPct(v) { return v == null ? '–' : (v > 0 ? '+' : '') + Number(v).toFixed(1) + '%'; }
+  function bigMoney(v) { if (v == null) return '–'; v = Number(v); return v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : '$' + Math.round(v / 1e6) + 'M'; }
+  function econRow(j, g, pop) {                // jobs + GDP rows -> figure values
+    var o = {};
+    if (j) { o.employment = j.employment; o.avg_weekly_wage = j.avg_weekly_wage; o.job_growth = j.emp_change_pct == null ? null : Number(j.emp_change_pct); o.establishments = j.establishments; }
+    if (g) { o.gdp = g.gdp_k == null ? null : g.gdp_k * 1000; o.gdp_growth = g.gdp_k && g.gdp_prev_k ? (g.gdp_k / g.gdp_prev_k - 1) * 100 : null;
+      o.gdp_pc = g.gdp_k && pop ? g.gdp_k * 1000 / pop : null; o.gdp_top = g.top || []; o.gdp_year = g.year; }
+    return o;
+  }
   function pct1(v) { return v == null ? '–' : Number(v).toFixed(1) + '%'; }
   function pct2(v) { return v == null ? '–' : Number(v).toFixed(2) + '%'; }
   var ACSCOLS = 'geoid,median_age,foreign_born_pct,median_income,poverty_pct,uninsured_pct,bachelors_pct,veterans,veterans_pct,armed_forces,armed_forces_pct';
@@ -285,16 +301,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var acs = new Map(r[1].map(function (a) { return [a.geoid, a]; }));
       fips = r[0][0] ? r[0][0].geoid.slice(0, 2) : null;
       var dis0 = fips ? get('map_county_disasters?select=geoid,declarations&geoid=like.' + fips + '*') : Promise.resolve([]);
-      return dis0.then(function (dis) {
+      var job0 = fips ? get('map_jobs?select=geoid,employment,avg_weekly_wage,emp_change_pct,establishments&or=(geoid.like.' + fips + '*,geoid.eq.US)') : Promise.resolve([]);
+      var gdp0 = fips ? get('map_gdp?select=geoid,year,gdp_k,gdp_prev_k,top&or=(geoid.like.' + fips + '*,geoid.eq.US)') : Promise.resolve([]);
+      return Promise.all([dis0, job0, gdp0]).then(function (rr) {
+        var dis = rr[0], J = {}, G = {};
+        rr[1].forEach(function (x) { J[x.geoid] = x; }); rr[2].forEach(function (x) { G[x.geoid] = x; });
         var dsum = {}; dis.forEach(function (x) { dsum[x.geoid] = (dsum[x.geoid] || 0) + x.declarations; });
         var counties = r[0].map(function (c) {
           var a = acs.get(c.geoid) || {};
           return Object.assign({}, a, { geoid: c.geoid, name: c.name, pop: c.population, land: c.land_sqmi == null ? null : Number(c.land_sqmi),
             density: c.population && c.land_sqmi ? c.population / Number(c.land_sqmi) : null, value: c.median_home_value, own: c.owner_pct == null ? null : Number(c.owner_pct),
-            commute: c.mean_commute_min == null ? null : Number(c.mean_commute_min), bb: c.broadband_pct == null ? null : Number(c.broadband_pct), disasters: dsum[c.geoid] || 0 });
+            commute: c.mean_commute_min == null ? null : Number(c.mean_commute_min), bb: c.broadband_pct == null ? null : Number(c.broadband_pct), disasters: dsum[c.geoid] || 0 },
+            econRow(J[c.geoid], G[c.geoid], c.population));
         });
         var top = {}; r[2].forEach(function (a) { top[a.geoid] = a; });
-        return { counties: counties, state: top[st] || {}, us: top.US || {} };
+        var S = STATES && STATES.states[st], usPop = STATES ? Object.keys(STATES.states).reduce(function (s, k) { return s + STATES.states[k].pop; }, 0) : null;
+        return { counties: counties, state: Object.assign({}, top[st] || {}, econRow(J[fips], G[fips], S && S.pop)),
+          us: Object.assign({}, top.US || {}, econRow(J.US, G.US, null)), usPop: usPop };
       });
     });
   }
@@ -357,6 +380,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     wonder: '<path d="M12 3c1.5 3 4 4.6 4 8a4 4 0 0 1-8 0c0-1.7.8-3 1.8-4 .2 1.5 1 2.4 2 2.6C11.4 8 11 5.6 12 3z"/><path d="M8.5 20.5h7"/>',
     land: '<path d="M2.5 19l6.5-9 4 5.5 2.5-3 6 6.5z"/><circle cx="17" cy="6.5" r="2"/>',
     military: '<path d="M12 3l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 15.2 7 18l1.2-5.6L4 8.6l5.6-.6z"/>',
+    factory: '<path d="M3 20V10l5 3v-3l5 3V5h4v15"/><path d="M2.5 20h19"/><path d="M7 16.5h2M12 16.5h2"/>',
+    plane: '<path d="M10.5 21l1.4-5.6L5 13.2v-2l7.2 1.2L15 4.5h2l-.9 8.2 4.9 1v1.9l-5.2-.3-1.3 5.7z"/>',
   };
   function medal(icon, tint, size) {
     return '<span class="cv-medal" style="--tint:' + tint + ';--sz:' + (size || 52) + 'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + MED[icon] + '</svg></span>';
@@ -366,6 +391,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       d: 'Your ZIP and your state at a glance: homes, people, commute and risks.' },
     { id: 'economy', sec: 'Wealth and work', role: 'Treasurer', name: 'Economy', icon: 'bank', tint: '#9A6A2A', bg: '#2A2116',
       d: 'Household incomes, who is being left behind, and how the metro is growing.', figs: ['median_income', 'poverty_pct', 'uninsured_pct', 'metro'] },
+    { id: 'work', role: 'Guildmaster', name: 'Jobs & Industry', icon: 'factory', tint: '#A0522D', bg: '#2A1C16',
+      d: 'Jobs and wages where you live, how big the local economy is and what drives it.', figs: ['employment', 'avg_weekly_wage', 'job_growth', 'gdp', 'gdp_growth', 'gdp_pc'], extra: 'industry' },
     { id: 'housing', role: 'Steward of the Hearth', name: 'Prosperity & Housing', icon: 'house', tint: '#2F7D6B', bg: '#15282A',
       d: 'Home prices, who owns their home, and the daily commute.', figs: ['value', 'own', 'median_income', 'commute'] },
     { id: 'people', sec: 'People and land', role: 'Keeper of the Census', name: 'People', icon: 'people', tint: '#8E3B3B', bg: '#2A1A1C',
@@ -376,13 +403,16 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       d: 'Parks and landmarks nearby, and the disasters places endure.', figs: ['disasters'], extra: 'wonders' },
     { id: 'land', role: 'Surveyor General', name: 'Land', icon: 'land', tint: '#4F7A2F', bg: '#1C2A18',
       d: 'How much land there is, how crowded it is and how it is divided.', figs: ['land', 'density'], extra: 'division' },
+    { id: 'travel', sec: 'Getting around', role: 'Harbormaster', name: 'Airports & Travel', icon: 'plane', tint: '#2F7A9A', bg: '#152430',
+      d: 'The commute, and the airports within reach with how many people fly from them.', figs: ['commute'], extra: 'airports' },
     { id: 'military', sec: 'Defense', role: 'General', name: 'Military', icon: 'military', tint: '#7A6A2A', bg: '#26231A',
       d: 'Veterans, and the people serving in the armed forces.', figs: ['veterans', 'veterans_pct', 'armed_forces', 'armed_forces_pct'] },
   ];
   var FIGNAME = { median_income: 'Household income', poverty_pct: 'Poverty', uninsured_pct: 'Uninsured', metro: 'Metro growth 2020–25',
     value: 'Home value', own: 'Homeowners', commute: 'Commute', pop: 'Population', density: 'Density', median_age: 'Median age',
     foreign_born_pct: 'Born abroad', bachelors_pct: 'Degrees', bb: 'Broadband', disasters: 'Disaster declarations', land: 'Land area',
-    veterans: 'Veterans', veterans_pct: 'Veterans share', armed_forces: 'Armed forces', armed_forces_pct: 'Armed forces share' };
+    veterans: 'Veterans', veterans_pct: 'Veterans share', armed_forces: 'Armed forces', armed_forces_pct: 'Armed forces share',
+    employment: 'Jobs', avg_weekly_wage: 'Average wage', job_growth: 'Job growth', establishments: 'Businesses', gdp: 'GDP', gdp_growth: 'GDP growth', gdp_pc: 'GDP per resident' };
 
   // the four values (ZIP, county + rank, state, U.S.) and the state's counties for one figure
   function figVals(ctx, sd, za, key) {
@@ -390,6 +420,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var zipV = { pop: ctx.d.population, land: ctx.d.land_sqmi == null ? null : Number(ctx.d.land_sqmi), density: ctx.d.population && ctx.d.land_sqmi ? ctx.d.population / Number(ctx.d.land_sqmi) : null,
       value: ctx.d.median_home_value, own: ctx.d.owner_pct, commute: ctx.d.mean_commute_min, bb: ctx.d.broadband_pct, disasters: null }[key];
     if (zipV === undefined) zipV = za[key];
+    var countyOnly = ['employment', 'avg_weekly_wage', 'job_growth', 'establishments', 'gdp', 'gdp_growth', 'gdp_pc'].indexOf(key) >= 0;
     var me = sd.counties.find(function (c) { return c.geoid === ctx.d.county_geoid; }) || null;
     var landSum = sd.counties.reduce(function (s, c) { return s + (c.land || 0); }, 0);
     var stV = { pop: S && S.pop, land: landSum || null, density: S && landSum ? S.pop / landSum : null, value: S && S.value, own: S && S.own, commute: S && S.commute, bb: S && S.bb, disasters: S && S.dis_total }[key];
@@ -397,7 +428,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var usV = { pop: STATES ? Object.keys(STATES.states).reduce(function (s, k) { return s + STATES.states[k].pop; }, 0) : null, land: null, density: null, value: US.value, own: US.own, commute: US.commute, bb: US.bb, disasters: null }[key];
     if (usV === undefined) usV = sd.us[key];
     var list = sd.counties.filter(function (c) { return c[key] != null; }).sort(function (a, b) { return b[key] - a[key]; });
-    return { zip: zipV, me: me, county: me ? me[key] : null, rank: me ? list.indexOf(me) + 1 : 0, list: list, state: stV, us: usV };
+    if (countyOnly) zipV = null;
+    return { zip: zipV, countyOnly: countyOnly, me: me, county: me ? me[key] : null, rank: me ? list.indexOf(me) + 1 : 0, list: list, state: stV, us: usV };
   }
 
   function councilList() {
@@ -410,6 +442,24 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<span class="cv-card-txt"><small>' + esc(a.role) + '</small><b>' + esc(a.name) + '</b><span>' + esc(a.d) + '</span></span></button>';
     });
     return html;
+  }
+
+  var HUB = { L: 'large hub', M: 'medium hub', S: 'small hub', N: 'non-hub' };
+  function airportsInto(box, lat, lon) {
+    if (!box || lat == null) return;
+    var pad = 1.5;
+    get('map_airports?select=code,name,city,state,lat,lon,hub,year,enplanements,enplanements_prev&lat=gte.' + (lat - pad) + '&lat=lte.' + (lat + pad) +
+        '&lon=gte.' + (lon - pad * 1.3) + '&lon=lte.' + (lon + pad * 1.3) + '&enplanements=gte.2500').then(function (rows) {
+      var list = rows.map(function (a) { a.mi = miles(lat, lon, a.lat, a.lon); return a; }).filter(function (a) { return a.mi <= 100; })
+        .sort(function (a, b) { return a.mi - b.mi; }).slice(0, 8);
+      if (!list.length) { box.innerHTML = '<p class="civ-src">No airports with scheduled passenger service within 100 miles.</p>'; return; }
+      var maxE = Math.max.apply(null, list.map(function (a) { return a.enplanements || 0; })) || 1;
+      box.innerHTML = '<ul class="civ-bars">' + list.map(function (a) {
+        var ch = a.enplanements && a.enplanements_prev ? (a.enplanements / a.enplanements_prev - 1) * 100 : null;
+        return '<li><span>' + esc(a.code) + ' · ' + esc(a.name) + '</span><span>' + num(a.enplanements) + ' boardings' + (ch == null ? '' : ' · ' + signPct(ch)) +
+          ' · ' + a.mi.toFixed(0) + ' mi' + (HUB[a.hub] ? ' · ' + HUB[a.hub] : '') + '</span><i style="--w:' + Math.max(2, Math.round((a.enplanements || 0) / maxE * 100)) + '%"></i></li>';
+      }).join('') + '</ul>';
+    }).catch(function () { box.innerHTML = '<p class="civ-src">Airports could not be loaded.</p>'; });
   }
 
   function advisorView(panel, ctx, a, box) {
@@ -428,7 +478,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         }
         var F = EXF[key], v = figVals(ctx, sd, za, key);
         return '<button type="button" class="cv-fig" data-fig="' + key + '"><div class="cv-fig-h"><b>' + esc(FIGNAME[key]) + '</b><span>' + esc(F.d) + '</span></div>' +
-          '<div class="cv-vals"><div><small>ZIP ' + esc(ctx.zip) + '</small><b>' + esc(F.f(v.zip)) + '</b></div>' +
+          '<div class="cv-vals">' + (v.countyOnly ? '' : '<div><small>ZIP ' + esc(ctx.zip) + '</small><b>' + esc(F.f(v.zip)) + '</b></div>') +
           '<div><small>' + esc(ctx.c ? ctx.c.name.replace(/ County$/, ' Co.') : 'County') + '</small><b>' + esc(F.f(v.county)) + '</b>' + (v.rank ? '<i>#' + v.rank + ' of ' + v.list.length + '</i>' : '') + '</div>' +
           '<div><small>' + esc(stName) + '</small><b>' + esc(F.f(v.state)) + '</b></div>' +
           '<div><small>U.S.</small><b>' + esc(F.f(v.us)) + '</b></div></div></button>';
@@ -442,6 +492,16 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
             : '<p class="civ-src">None on record within 15 miles.</p>');
       }
       if (a.extra === 'wonders') extra += ctx.hazardsHtml;
+      if (a.extra === 'industry') {
+        var me = sd.counties.find(function (c) { return c.geoid === ctx.d.county_geoid; }) || {}, topS = me.gdp_top || [];
+        extra += '<h3>What drives ' + esc(ctx.c ? ctx.c.name : 'the county') + '’s economy' + (me.gdp_year ? ' · ' + me.gdp_year : '') + '</h3>' +
+          (topS.length ? '<ul class="civ-bars">' + topS.map(function (t) {
+            return '<li><span>' + esc(t.name) + '</span><span>' + esc(bigMoney(t.k * 1000)) + (t.pct != null ? ' · ' + t.pct + '%' : '') + '</span><i style="--w:' + Math.min(100, Math.round((t.pct || 0) * 2.5)) + '%"></i></li>'; }).join('') + '</ul>'
+            : '<p class="civ-src">Sector detail is withheld for this county.</p>');
+      }
+      if (a.extra === 'airports') {
+        extra += '<h3>Airports within 100 miles</h3><div class="cv-air"><div class="civ-loading">Finding airports…</div></div>';
+      }
       if (a.extra === 'division') {
         var S = STATES && STATES.states[st];
         extra += '<h3>How ' + esc(stName) + ' is divided</h3><ul class="civ-list">' +
@@ -450,7 +510,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<li><span>Biggest county by land</span><span>' + esc((sd.counties.slice().sort(function (x, y) { return (y.land || 0) - (x.land || 0); })[0] || {}).name || '–') + '</span></li></ul>';
       }
       box.innerHTML = head + '<div class="cv-figs">' + rows + '</div><div class="cv-rankbox"></div>' + extra +
-        '<p class="civ-src">U.S. Census ACS 2020–24 and population estimates, FEMA, NOAA, NPS, NCES. Ranks are among this state’s counties, highest first.</p>';
+        '<p class="civ-src">' + (a.id === 'work' ? 'Jobs and wages: BLS Quarterly Census of Employment and Wages, 2025 annual averages (by where people work). GDP: BEA, county GDP by industry, 2025. Figures are for the county.'
+          : a.id === 'travel' ? 'Commute: Census ACS 2020–24. Airports: FAA passenger boardings (enplanements), calendar 2025; locations from OurAirports.'
+          : 'U.S. Census ACS 2020–24 and population estimates, FEMA, NOAA, NPS, NCES.') + ' Ranks are among this state’s counties, highest first.</p>';
+      if (a.extra === 'airports') airportsInto(box.querySelector('.cv-air'), ctx.d.lat, ctx.d.lon);
       var rb = box.querySelector('.cv-rankbox');
       function rank(key) {
         box.querySelectorAll('.cv-fig[data-fig]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fig === key ? 'true' : 'false'); });
@@ -511,13 +574,22 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           line('people', 'Bachelor’s or higher', A.bachelors_pct, U.bachelors_pct, pct1, true) +
           line('people', 'Veterans', A.veterans_pct, U.veterans_pct, pct1, null) +
         '</ul>' +
+        '<h3 class="sc-h">Work &amp; economy · 2025</h3><ul class="sc-list">' +
+          line('people', 'Jobs', A.employment, U.employment, num, null) +
+          line('people', 'Average weekly wage', A.avg_weekly_wage, U.avg_weekly_wage, function (v) { return v == null ? '–' : '$' + num(v); }, true) +
+          line('people', 'Job growth vs 2024', A.job_growth, U.job_growth, signPct, true) +
+          line('home', 'GDP', A.gdp, U.gdp, bigMoney, null) +
+          line('home', 'GDP per resident', A.gdp_pc, sd.usPop && U.gdp ? U.gdp / sd.usPop : null, function (v) { return v == null ? '–' : '$' + num(Math.round(v)); }, true) +
+        '</ul>' +
+        ((A.gdp_top || []).length ? '<ul class="civ-bars">' + A.gdp_top.map(function (t) {
+          return '<li><span>' + esc(t.name) + '</span><span>' + esc(bigMoney(t.k * 1000)) + (t.pct != null ? ' · ' + t.pct + '% of GDP' : '') + '</span><i style="--w:' + Math.min(100, Math.round((t.pct || 0) * 3)) + '%"></i></li>'; }).join('') + '</ul>' : '') +
         '<h3 class="sc-h">Disaster declarations since 2000 · ' + num(S.dis_total) + '</h3><ul class="civ-bars">' + S.dis.map(function (x) {
           return '<li><span>' + esc(x[0]) + '</span><span>' + num(x[1]) + ' · last ' + esc(x[2]) + '</span><i style="--w:' + Math.round(x[1] / maxD * 100) + '%"></i></li>'; }).join('') + '</ul>' +
         (S.haz.length ? '<h3 class="sc-h">Billion-dollar disasters 1980–2024 · $' + (S.haz_total[1] / 1000).toFixed(1) + 'B</h3><ul class="civ-bars">' + S.haz.map(function (h) {
           return '<li><span>' + esc(h[0]) + '</span><span>' + num(h[1]) + ' events · $' + (h[2] / 1000).toFixed(1) + 'B</span><i class="hz" style="--w:' + Math.round(h[2] / maxH * 100) + '%"></i></li>'; }).join('') + '</ul>' : '') +
         (S.cities.length ? '<h3 class="sc-h">Biggest cities</h3><ul class="sc-cities">' + S.cities.map(function (c) {
           return '<li><span>' + esc(c[0]) + '</span><b>' + short(c[1]) + '</b><i aria-hidden="true">›</i></li>'; }).join('') + '</ul>' : '') +
-        '<p class="civ-src">Sources: ACS 2020–24 5-year (Census), FEMA, NOAA. Ranks among the lower 48, D.C. and Hawaii; commute #1 = shortest.</p>';
+        '<p class="civ-src">Sources: ACS 2020–24 5-year (Census), BLS QCEW 2025, BEA GDP by county 2025, FEMA, NOAA. Ranks among the lower 48, D.C. and Hawaii; commute #1 = shortest.</p>';
     });
   }
 

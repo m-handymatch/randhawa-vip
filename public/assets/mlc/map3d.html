@@ -47,13 +47,13 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #show button { appearance: none; border: 1px solid #5A4C27; border-radius: 14px; padding: 6px 11px; background: rgba(14, 22, 30, .9); color: #9AA3AF; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; }
 #show button[aria-pressed="true"] { color: #F3D48A; border-color: #F3D48A; }
 #show button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
-.hidepins-wiki .pin, .hidepins-poi .poi { display: none !important; }
+.hidepins-wiki .pin, .hidepins-poi .poi, .hidepins-air .air { display: none !important; }
 .ph { appearance: none; border: 2px solid #FFFFFF; padding: 0; width: 34px; height: 34px; border-radius: 7px; overflow: hidden; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); background: #223; }
 .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ph:hover, .ph:focus-visible { border-color: #F3D48A; outline: none; transform: scale(1.15); }
 .poi { appearance: none; border: 2px solid #FFFFFF; width: 30px; height: 30px; border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); }
 .poi svg { width: 16px; height: 16px; fill: #FFFFFF; }
-.poi.college { background: #3B6FB6; } .poi.landmark { background: #9A5B2E; } .poi.park { background: #3E7D4A; }
+.poi.college { background: #3B6FB6; } .poi.air { background: #2F7A9A; } .poi.air.big { width: 38px; height: 38px; } .poi.air.big svg { width: 21px; height: 21px; } .poi.landmark { background: #9A5B2E; } .poi.park { background: #3E7D4A; }
 .poi:hover, .poi:focus-visible { outline: none; border-color: #F3D48A; transform: scale(1.12); }
 .pin-pop .meta { margin: 4px 12px 0; font-size: 12px; color: #6A6658; }
 .pin-pop .facts { margin: 6px 12px 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12.5px; }
@@ -74,7 +74,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button></div>
+<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><label class="lsel">Columns show <select id="lenses" aria-label="Figure the columns and shading show"></select></label></div>
 <div id="tip" hidden></div>
@@ -270,7 +270,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         if (z0) selectArea(z0[0], z0[8]);
         fitStart(z0, saved0());                                       // may play the night-sky opening first
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
-        photos(); loadPoi(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
+        photos(); loadPoi(); loadAirports(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -667,6 +667,36 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   map.on('moveend', loadPoi);
 
+  // ---- Airports with passenger service (FAA boardings, calendar 2025) ----
+  var airs = new Map(), airT = 0, HUBN = { L: 'Large hub', M: 'Medium hub', S: 'Small hub', N: 'Non-hub' };
+  var PLANE = '<svg viewBox="0 0 24 24"><path d="M10.5 21l1.4-5.6L5 13.2v-2l7.2 1.2L15 4.5h2l-.9 8.2 4.9 1v1.9l-5.2-.3-1.3 5.7z"/></svg>';
+  function loadAirports() {
+    clearTimeout(airT);
+    airT = setTimeout(function () {
+      if (map.getZoom() < 7) return;
+      var b = map.getBounds();
+      fetch(SB + 'map_airports?select=code,name,city,state,lat,lon,hub,year,enplanements,enplanements_prev&enplanements=gte.2500' +
+        '&lat=gte.' + b.getSouth().toFixed(3) + '&lat=lte.' + b.getNorth().toFixed(3) + '&lon=gte.' + b.getWest().toFixed(3) + '&lon=lte.' + b.getEast().toFixed(3),
+        { headers: { apikey: SBK, Authorization: 'Bearer ' + SBK } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        rows.forEach(function (a) {
+          if (airs.has(a.code) || a.lat == null) return;
+          var el = document.createElement('button');
+          el.type = 'button'; el.className = 'poi air' + (a.hub === 'L' || a.hub === 'M' ? ' big' : ''); el.innerHTML = PLANE;
+          var ch = a.enplanements && a.enplanements_prev ? (a.enplanements / a.enplanements_prev - 1) * 100 : null;
+          var pop = new maplibregl.Popup({ offset: 20, maxWidth: '290px', className: 'pin-pop' }).setHTML(
+            '<b>' + esc(a.name) + ' (' + esc(a.code) + ')</b><div class="meta">' + esc(HUBN[a.hub] || 'Airport') + (a.city ? ' · ' + esc(a.city) + ', ' + esc(a.state) : '') + '</div>' +
+            '<dl class="facts"><dt>Boardings ' + (a.year || '') + '</dt><dd>' + Number(a.enplanements || 0).toLocaleString('en-US') + '</dd>' +
+            (ch == null ? '' : '<dt>vs year before</dt><dd>' + (ch > 0 ? '+' : '') + ch.toFixed(1) + '%</dd>') + '</dl>' +
+            '<div class="ad"></div><p class="meta">Passenger boardings: FAA</p>');
+          pop.on('open', function () { var c = pop.getElement().querySelector('.maplibregl-popup-content'); c.classList.add('noimg'); var bx = c.querySelector('.ad'); if (bx && !bx.dataset.done) { bx.dataset.done = 1; addressInto(bx, a.lon, a.lat, a.name); } });
+          airs.set(a.code, new maplibregl.Marker({ element: el }).setLngLat([a.lon, a.lat]).setPopup(pop).addTo(map));
+          el.setAttribute('aria-label', a.name + ' airport');
+        });
+      }).catch(function () { /* no airports this time */ });
+    }, 500);
+  }
+  map.on('moveend', loadAirports);
+
   // ---- Banks (OpenStreetMap, from the map's own data) ----
   function addBanks() {
     var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
@@ -681,7 +711,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
 
   // show / hide each kind of pin
-  var show = { wiki: true, bank: true, poi: true, gba: true };
+  var show = { wiki: true, bank: true, poi: true, gba: true, air: true };
   document.getElementById('show').addEventListener('click', function (e) {
     var b = e.target.closest('[data-l]'); if (!b) return;
     show[b.dataset.l] = !show[b.dataset.l]; b.setAttribute('aria-pressed', show[b.dataset.l] ? 'true' : 'false');
