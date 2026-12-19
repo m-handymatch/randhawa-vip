@@ -448,13 +448,6 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       paint: { 'text-color': '#16573F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
     map.on('mouseenter', 'banks', function () { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'banks', function () { map.getCanvas().style.cursor = ''; });
-    map.on('click', 'banks', function (e) {
-      var p = e.features[0].properties, name = p['name:en'] || p.name || 'Bank';
-      new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }).setLngLat(e.features[0].geometry.coordinates)
-        .setHTML('<b>' + esc(name) + '</b><div class="meta">Bank' + (p.subclass && p.subclass !== 'bank' ? ' · ' + esc(p.subclass.replace(/_/g, ' ')) : '') + '</div>' +
-          '<a href="https://www.openstreetmap.org/search?query=' + encodeURIComponent(name) + '#map=18/' + e.lngLat.lat.toFixed(5) + '/' + e.lngLat.lng.toFixed(5) + '" target="_blank" rel="noopener">Open in OpenStreetMap</a>')
-        .addTo(map);
-    });
   }
 
   // show / hide each kind of pin
@@ -472,7 +465,15 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
-    if (map.getLayer('banks') && map.queryRenderedFeatures(e.point, { layers: ['banks'] }).length) return;   // a bank opens its own card
+    if (map.getLayer('banks') && show.bank) {                       // a bank (searched a little around the click: dots are small)
+      var pt = e.point, bk = map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['banks'] });
+      if (bk.length) {
+        var bp = bk[0].properties, bname = bp['name:en'] || bp.name || 'Bank', ll = bk[0].geometry.coordinates;
+        here.setLngLat(ll).setHTML('<b>' + esc(bname) + '</b><div class="meta">Bank</div>' +
+          '<a href="https://www.openstreetmap.org/?mlat=' + ll[1].toFixed(5) + '&mlon=' + ll[0].toFixed(5) + '#map=19/' + ll[1].toFixed(5) + '/' + ll[0].toFixed(5) + '" target="_blank" rel="noopener">Open in OpenStreetMap</a>').addTo(map);
+        return;
+      }
+    }
     var h = '', bl = map.getLayer('building-3d') && map.getLayoutProperty('building-3d', 'visibility') !== 'none'
       ? map.queryRenderedFeatures(e.point, { layers: ['building-3d'] }) : [];
     if (bl.length) {
