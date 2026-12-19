@@ -69,7 +69,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
 <div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button></div>
-<div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
+<div id="base" role="group" aria-label="Map style"><button type="button" data-b="glow" aria-pressed="true">Glow</button><button type="button" data-b="city" aria-pressed="false">3D City</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
@@ -211,6 +211,14 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
               paint: { 'text-color': '#8A6F45', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.4 } });
           } catch (e) { /* contours are optional */ }
         }
+        if (!FLAT) {                         // Glow: cyan light along every shoreline
+          map.addLayer({ id: 'glow-coast-wide', type: 'line', source: 'openmaptiles', 'source-layer': 'water', layout: { visibility: 'none' },
+            paint: { 'line-color': '#22D3EE', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 3, 12, 9], 'line-blur': ['interpolate', ['linear'], ['zoom'], 4, 3, 12, 8], 'line-opacity': 0.45 } }, firstSymbol());
+          map.addLayer({ id: 'glow-coast', type: 'line', source: 'openmaptiles', 'source-layer': 'water', layout: { visibility: 'none' },
+            paint: { 'line-color': '#9AF6FF', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.8, 12, 1.6], 'line-opacity': 0.95 } }, firstSymbol());
+          map.addLayer({ id: 'glow-borders', type: 'line', source: 'openmaptiles', 'source-layer': 'boundary', filter: ['<=', ['get', 'admin_level'], 4], layout: { visibility: 'none' },
+            paint: { 'line-color': '#38BDF8', 'line-width': 1.2, 'line-blur': 1.5, 'line-opacity': 0.6, 'line-dasharray': [3, 2] } }, firstSymbol());
+        }
         // columns: coarse when far out, finer as you come in; gone at street level
         map.addSource('hexC', { type: 'geojson', data: hexes(32000) });
         map.addSource('hexF', { type: 'geojson', data: hexes(9000) });
@@ -261,55 +269,59 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     base = b;
     document.querySelectorAll('#base button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'); });
     if (!map.getLayer('sat')) return;
-    var sat = b === 'sat', city = b === 'city', data = b === 'map', topo = b === 'topo';
+    var sat = b === 'sat', city = b === 'city', data = b === 'map', topo = b === 'topo', glow = b === 'glow';
+    ['glow-coast-wide', 'glow-coast', 'glow-borders'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', glow ? 'visible' : 'none'); });
     map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
     if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', data || topo ? 'visible' : 'none');
     ['contour-lines', 'contour-labels'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', topo ? 'visible' : 'none'); });
     if (map.getLayer('hills')) map.setPaintProperty('hills', 'hillshade-exaggeration', topo ? 0.5 : 0.35);
     map.getStyle().layers.forEach(function (l) {
       var sl = l['source-layer'] || '', id = l.id;
-      if (l.type === 'background') sp(id, 'background-color', city ? '#F2F1EE' : undefined);
+      if (l.type === 'background') sp(id, 'background-color', glow ? '#06101F' : city ? '#F2F1EE' : undefined);
       if (l.type === 'fill' && id !== 'sat') {
-        sp(id, 'fill-color', city ? (sl === 'water' ? '#C9D6E2' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#E3E9DD' : '#ECEBE6') : undefined);
-        sp(id, 'fill-pattern', city ? null : undefined);
+        sp(id, 'fill-color', glow ? (sl === 'water' ? '#071A33' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#0A1C2A' : '#0A1628') : city ? (sl === 'water' ? '#C9D6E2' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#E3E9DD' : '#ECEBE6') : undefined);
+        sp(id, 'fill-pattern', city || glow ? null : undefined);
+        sp(id, 'fill-outline-color', glow ? 'rgba(0,0,0,0)' : undefined);
       }
       if (l.type === 'line' && sl === 'transportation') {
-        sp(id, 'line-opacity', sat ? 0 : undefined);
-        sp(id, 'line-color', city ? (/casing/.test(id) ? '#D8D6D0' : '#FFFFFF') : undefined);
+        sp(id, 'line-opacity', sat ? 0 : glow ? (/casing/.test(id) ? 0 : 0.5) : undefined);
+        sp(id, 'line-color', glow ? '#1FB6D9' : city ? (/casing/.test(id) ? '#D8D6D0' : '#FFFFFF') : undefined);
       }
-      if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', city ? '#C9D6E2' : undefined);
+      if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', glow ? '#22D3EE' : city ? '#C9D6E2' : undefined);
+      if (l.type === 'line' && sl === 'boundary') sp(id, 'line-opacity', glow ? 0 : undefined);
+      if (l.type === 'line' && sl !== 'transportation' && sl !== 'waterway' && sl !== 'boundary' && !/^glow|^contour/.test(id)) sp(id, 'line-opacity', glow ? 0.15 : undefined);
       if (l.type === 'symbol') {
-        if (/shield/.test(id)) sp(id, 'visibility', sat ? 'none' : 'visible', true);              // no blank road badges on photos
-        if (sl === 'poi') sp(id, 'visibility', city ? 'none' : 'visible', true);                 // clean city look; photo pins show landmarks
-        sp(id, 'text-color', sat ? '#FFFFFF' : city ? '#5E6570' : undefined);
-        sp(id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : city ? '#FFFFFF' : undefined);
+        if (/shield/.test(id)) sp(id, 'visibility', sat || glow ? 'none' : 'visible', true);              // no blank road badges on photos
+        if (sl === 'poi') sp(id, 'visibility', city || glow ? 'none' : 'visible', true);                 // clean city look; photo pins show landmarks
+        sp(id, 'text-color', sat ? '#FFFFFF' : glow ? '#BDEFFF' : city ? '#5E6570' : undefined);
+        sp(id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : glow ? 'rgba(6,16,31,0.9)' : city ? '#FFFFFF' : undefined);
       }
     });
     if (map.getLayer('building-3d')) {
       sp('building-3d', 'visibility', sat || FLAT ? 'none' : 'visible', true);                     // photo shows roofs; 2D shows footprints and house numbers
-      sp('building-3d', 'fill-extrusion-color', city ? ['to-color',
+      sp('building-3d', 'fill-extrusion-color', glow ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#7A4A0E', 10, '#C98418', 30, '#F2AE34', 80, '#FFD873', 200, '#FFF1B8'] : city ? ['to-color',
         ['match', ['coalesce', ['get', 'colour'], ''], 'black', '#55606B', 'mediumblue', '#5C7FB5', 'white', '#F7F5F0', ['coalesce', ['get', 'colour'], '']],
         ['step', ['coalesce', ['get', 'render_height'], 5], '#EFE3D0', 8, '#E6D2B5', 16, '#D9D3C7', 35, '#B9CADB', 70, '#93AEC9']] : '#C9BC8A');
-      sp('building-3d', 'fill-extrusion-opacity', city ? 0.96 : undefined);
+      sp('building-3d', 'fill-extrusion-opacity', glow ? 0.97 : city ? 0.96 : undefined);
     }
-    map.setLight(city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
+    map.setLight(glow ? { anchor: 'viewport', position: [1.2, 200, 25], color: '#FFE2A8', intensity: 0.65 } : city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
     cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', data ? 'visible' : 'none'); });
     if (!FLAT && map.setSky) {               // soft sky and haze at the horizon when tilted
-      try { map.setSky(sat ? { 'sky-color': '#9CC0E6', 'horizon-color': '#D9E6F2', 'fog-color': '#C7D5E2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 }
+      try { map.setSky(glow ? { 'sky-color': '#0B1A33', 'horizon-color': '#1E5A86', 'fog-color': '#06101F', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 } : sat ? { 'sky-color': '#9CC0E6', 'horizon-color': '#D9E6F2', 'fog-color': '#C7D5E2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 }
                            : { 'sky-color': '#BCD5EE', 'horizon-color': '#EEF2F6', 'fog-color': '#F2F1EE', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.75, 'fog-ground-blend': 0.8 }); } catch (e) { /* older engine */ }
     }
     document.getElementById('legend').hidden = !data;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
-    try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base3', b); } catch (e) { /* storage off */ }
+    try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base4', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
   function saved0() {
-    var v = null; try { v = localStorage.getItem(FLAT ? 'mlc-base2d' : 'mlc-base3'); } catch (e) { /* storage off */ }
+    var v = null; try { v = localStorage.getItem(FLAT ? 'mlc-base2d' : 'mlc-base4'); } catch (e) { /* storage off */ }
     if (FLAT) return v === 'sat' ? 'sat' : 'topo';
-    return v === 'map' || v === 'sat' ? v : 'city';
+    return v === 'map' || v === 'sat' || v === 'city' ? v : 'glow';
   }
   // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
   function fitStart(z0, b) {
