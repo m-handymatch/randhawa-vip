@@ -50,7 +50,7 @@ jobs:
           ms = [m["cbsa"] for m in json.load(open("tools/gba/metros.json"))]
           only = [c.strip() for c in os.environ.get("ONLY", "").split(",") if c.strip()]
           if not only and os.path.exists("tools/gba/only.txt"):   # set on the branch to build a few metros first
-              only = [c.strip() for c in open("tools/gba/only.txt").read().replace("\n", ",").split(",") if c.strip()]
+              only = [c.strip() for line in open("tools/gba/only.txt") if not line.startswith("#") for c in line.split(",") if c.strip()]
           if only: ms = [c for c in ms if c in only]
           print("metros=" + json.dumps(ms))
           PY
