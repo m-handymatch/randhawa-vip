@@ -49,14 +49,16 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219t';
+const MLC_VER = '20261219u';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
     .replace(/(assets\/)(logo-192|logo-512|favicon-64|apple-touch-icon)\.png/g, '$1mlc/$2.png')
     .replace(/yourname\.localconnect\.site/g, 'yourname.mylocalcircle.us')
     .replace(/(?<![.\w$}-])localconnect\.site/g, 'mylocalcircle.us')
-    .replace(/LocalConnect/g, 'My Local Circle');
+    .replace(/LocalConnect/g, 'My Local Circle')
+    // mylocalcircle.us headline
+    .replace('Your town, your <span class="hl-mark">free</span> web page, your neighbors.', 'Your town, your <span class="hl-mark">own</span> page, your own toys &amp; widgets.');
 }
 
 // HTML pages on the copy: new name and look, no sign-in, noindex.
