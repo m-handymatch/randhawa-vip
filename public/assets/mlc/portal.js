@@ -83,7 +83,7 @@
     map: { name: 'Map', wide: true, sub: '3D · drag to move' },
     facts: { name: 'Town facts', sub: 'Census 2020–24' },
     sun: { name: 'Sun & daylight', sub: '' },
-    quakes: { name: 'Earthquakes & wildfires', sub: 'Within 50 miles · 3 days' },
+    quakes: { name: 'Quakes & wildfires', sub: '50 miles · 3 days' },
     links: { name: 'My links', sub: '', one: true },
     note: { name: 'Note', sub: '', max: 4 }
   };
@@ -177,7 +177,7 @@
       var it = [[num(f.population), 'people'], [f.median_home_value ? '$' + num(f.median_home_value) : '—', 'typical home value'],
         [f.owner_pct != null ? Math.round(f.owner_pct) + '%' : '—', 'own their home'], [f.mean_commute_min != null ? Math.round(f.mean_commute_min) + ' min' : '—', 'average commute'],
         [f.broadband_pct != null ? Math.round(f.broadband_pct) + '%' : '—', 'homes with broadband'], [dens != null ? num(dens) : '—', 'people per sq mi']];
-      return '<div class="facts">' + it.map(function (x) { return '<div class="fact"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
+      return '<div class="facts-grid">' + it.map(function (x) { return '<div class="fact"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>';
     });
     else if (w.t === 'sun') fill(b, Promise.all([d.facts, d.wx.catch(function () { return {}; })]), function (r) {
       var f = r[0], tz = (r[1] && r[1].tz) || undefined; if (!f) return '<p class="pt-empty">No location for this ZIP code.</p>';

@@ -67,14 +67,14 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-tray .pt-row { gap: 8px; }
 
 /* Widget grid */
-.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-items: start; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); grid-auto-flow: row dense; gap: 18px; align-items: start; }
 .pt-w { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 40, 75, .05), 0 8px 24px rgba(20, 40, 75, .06); overflow: hidden; }
 .pt-w.wide { grid-column: span 2; }
 .pt-w-h { display: flex; align-items: center; gap: 10px; padding: 13px 16px 10px; }
 .pt-w-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--blue-soft); color: var(--blue); flex: none; }
 .pt-w-ico svg { width: 18px; height: 18px; }
-.pt-w-h h2 { margin: 0; font: 700 18px/1.2 var(--display); }
-.pt-w-h .pt-w-sub { margin-left: auto; font-size: 12px; color: var(--ink-soft); text-align: right; }
+.pt-w-h h2 { margin: 0; font: 700 18px/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pt-w-h .pt-w-sub { margin-left: auto; max-width: 48%; font-size: 12px; line-height: 1.3; color: var(--ink-soft); text-align: right; }
 .pt-w-b { padding: 2px 16px 16px; }
 .pt-w-ctl { display: none; position: absolute; top: 10px; right: 10px; gap: 4px; z-index: 2; }
 .editing .pt-w-ctl { display: flex; }
@@ -116,7 +116,7 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .al-ok { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: #E6F6EE; color: #17643F; font-weight: 600; }
 
 /* Facts */
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.facts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fact { padding: 10px 12px; border-radius: 12px; background: #F4F7FC; }
 .fact b { display: block; font: 700 22px/1.1 var(--display); }
 .fact span { font-size: 12.5px; color: var(--ink-soft); }
@@ -179,3 +179,4 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
   .pt-w.map iframe { height: 340px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.links-list a svg { width: 16px; height: 16px; flex: none; color: var(--blue); }
