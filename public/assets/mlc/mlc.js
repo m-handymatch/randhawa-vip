@@ -689,6 +689,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     });
     function fill(zip, place, fromMap) {
       if (!zip || zip === shown) return; shown = zip;
+      window.__mlcZip = zip; document.dispatchEvent(new CustomEvent('mlc-zip-change', { detail: zip }));
       if (!fromMap) setMap('zip=' + encodeURIComponent(zip) + '&lens=own&zoom=outside');
       el.querySelector('.civ-where').textContent = (place ? place + ' · ' : '') + 'ZIP ' + zip;
       get('map_areas?select=name,state,lat,lon,land_sqmi,county_geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct&kind=eq.zcta&geoid=eq.Z' + zip).then(function (rows) {
@@ -763,4 +764,108 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
   function start() { ready(); embedMap(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+// ---- Header: Local alerts and Global events (mylocalcircle.us only) ----
+(function () {
+  'use strict';
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function when(t) {
+    if (!t) return ''; var d = new Date(t); if (isNaN(d)) return '';
+    var h = (Date.now() - d) / 36e5;
+    if (h < 0) return 'until ' + d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min ago' : h < 48 ? Math.round(h) + ' h ago' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function safeLink(u) { return /^https:\/\/[\w.-]+\//.test(u || '') ? u : ''; }
+  var SECTIONS = [['advisories', 'Local advisories'], ['county', 'County alerts'], ['city', 'City alerts'], ['weather', 'Weather alerts'], ['crime', 'Crime & safety alerts'], ['fire', 'Fire alerts']];
+  var bar, btnL, btnG, panel, local = null, global = null, open = null, zipNow = null;
+
+  function mount() {
+    var wrap = document.querySelector('header.top .wrap'); if (!wrap || document.getElementById('mlc-alertbar')) return;
+    bar = document.createElement('div'); bar.id = 'mlc-alertbar';
+    bar.innerHTML = '<button type="button" class="ab-btn" data-p="local" aria-expanded="false" aria-controls="mlc-alertpanel"><span class="ab-ico" aria-hidden="true">⚠</span>Local alerts<b class="ab-n" hidden></b></button>' +
+      '<button type="button" class="ab-btn" data-p="global" aria-expanded="false" aria-controls="mlc-alertpanel"><span class="ab-ico" aria-hidden="true">🌐</span>Global events<b class="ab-n" hidden></b></button>';
+    wrap.appendChild(bar);
+    btnL = bar.querySelector('[data-p="local"]'); btnG = bar.querySelector('[data-p="global"]');
+    panel = document.createElement('section'); panel.id = 'mlc-alertpanel'; panel.hidden = true; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Alerts');
+    document.body.appendChild(panel);
+    bar.addEventListener('click', function (e) { var b = e.target.closest('.ab-btn'); if (b) toggle(b.dataset.p); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && open) { var b = open === 'local' ? btnL : btnG; close(); b.focus(); } });
+    document.addEventListener('click', function (e) { if (open && !panel.contains(e.target) && !bar.contains(e.target)) close(); });
+    window.addEventListener('resize', place);
+    loadGlobal();
+    if (window.__mlcZip) loadLocal(window.__mlcZip);
+  }
+  function place() { if (!open) return; var r = bar.getBoundingClientRect(); panel.style.top = (r.bottom + window.scrollY + 8) + 'px'; panel.style.right = Math.max(12, window.innerWidth - r.right) + 'px'; }
+  function close() { open = null; panel.hidden = true; [btnL, btnG].forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
+  function toggle(which) {
+    if (open === which) return close();
+    open = which; panel.hidden = false;
+    btnL.setAttribute('aria-expanded', which === 'local' ? 'true' : 'false'); btnG.setAttribute('aria-expanded', which === 'global' ? 'true' : 'false');
+    place(); render();
+  }
+  function count(btn, n, urgent) { var b = btn.querySelector('.ab-n'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; btn.classList.toggle('urgent', !!urgent); }
+  function loadLocal(zip) {
+    if (!zip || zip === zipNow) return; zipNow = zip; local = { loading: true };
+    if (open === 'local') render();
+    fetch('/api/mlc-alerts?zip=' + encodeURIComponent(zip)).then(function (r) { return r.json(); }).then(function (d) {
+      if (zip !== zipNow) return; local = d;
+      var A = d.alerts || {}, n = 0; SECTIONS.forEach(function (s) { n += (A[s[0]] || []).length; });
+      var urgent = (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; });
+      count(btnL, n, urgent); if (open === 'local') render();
+    }).catch(function () { local = { error: true }; if (open === 'local') render(); });
+  }
+  function loadGlobal() {
+    fetch('/api/mlc-alerts?scope=global').then(function (r) { return r.json(); }).then(function (d) {
+      global = d; count(btnG, (d.events || []).length + (d.quakes || []).length, (d.events || []).some(function (e) { return e.level === 'Red'; }));
+      if (open === 'global') render();
+    }).catch(function () { global = { error: true }; if (open === 'global') render(); });
+  }
+  function item(x) {
+    var link = safeLink(x.link);
+    return '<li class="ab-item"><div class="ab-it"><b>' + esc(x.title) + '</b>' + (x.statewide ? '<span class="ab-tag">statewide</span>' : '') +
+      (x.severity && /Severe|Extreme/.test(x.severity) ? '<span class="ab-tag sev">' + esc(x.severity) + '</span>' : '') + '<time>' + esc(when(x.sent)) + '</time></div>' +
+      (x.headline && x.headline !== x.title ? '<p>' + esc(x.headline) + '</p>' : '') +
+      (x.area ? '<p class="ab-meta">' + esc(x.area) + '</p>' : '') +
+      (x.text ? '<details><summary>Details</summary><p>' + esc(x.text) + '</p>' + (x.instruction ? '<p><b>What to do:</b> ' + esc(x.instruction) + '</p>' : '') + '</details>' : '') +
+      '<p class="ab-meta">' + esc(x.by || '') + (x.expires ? ' · ends ' + esc(new Date(x.expires).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '') +
+      (link ? ' · <a href="' + esc(link) + '" target="_blank" rel="noopener">More</a>' : '') + '</p></li>';
+  }
+  function render() {
+    if (!open) return;
+    var h;
+    if (open === 'local') {
+      if (!local || local.loading) h = '<p class="ab-load">Checking alerts for your area…</p>';
+      else if (local.error || !local.alerts) h = '<p class="ab-load">Alerts could not be loaded right now.</p>';
+      else {
+        h = '<header class="ab-head"><h2>Local alerts</h2><p>' + esc(local.place || '') + ', ' + esc(local.state || '') + ' · ZIP ' + esc(local.zip) + '</p></header>';
+        SECTIONS.forEach(function (s) {
+          var L = local.alerts[s[0]] || [];
+          h += '<h3>' + esc(s[1]) + ' <span>' + (L.length || 'None right now') + '</span></h3>' + (L.length ? '<ul>' + L.map(item).join('') + '</ul>' : '');
+        });
+        h += '<p class="ab-src">Weather and advisories: National Weather Service. Fires: National Interagency Fire Center (wildfires within 100 miles). County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Checked ' + esc(when(local.at)) + '.</p>';
+      }
+    } else {
+      if (!global) h = '<p class="ab-load">Loading world events…</p>';
+      else if (global.error) h = '<p class="ab-load">World events could not be loaded right now.</p>';
+      else {
+        h = '<header class="ab-head"><h2>Global events</h2><p>Major disasters around the world, last 14 days</p></header><h3>Orange and red alerts <span>' + ((global.events || []).length || 'None') + '</span></h3><ul>' +
+          (global.events || []).map(function (e) {
+            var link = safeLink(e.link);
+            return '<li class="ab-item"><div class="ab-it"><span class="ab-lvl ' + esc((e.level || '').toLowerCase()) + '">' + esc(e.level || '') + '</span><b>' + esc(e.type) + (e.country ? ' · ' + esc(e.country) : '') + '</b><time>' + esc(when(e.from)) + '</time></div>' +
+              (e.name ? '<p>' + esc(e.name) + '</p>' : '') + (e.detail ? '<p class="ab-meta">' + esc(e.detail) + '</p>' : '') + (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">Report</a></p>' : '') + '</li>';
+          }).join('') + '</ul>' +
+          '<h3>Significant earthquakes this week <span>' + ((global.quakes || []).length || 'None') + '</span></h3><ul>' + (global.quakes || []).map(function (q) {
+            var link = safeLink(q.link);
+            return '<li class="ab-item"><div class="ab-it"><b>M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + '</b>' + (q.tsunami ? '<span class="ab-tag sev">tsunami alert</span>' : '') + '<time>' + esc(when(q.time)) + '</time></div>' +
+              (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">USGS details</a></p>' : '') + '</li>';
+          }).join('') + '</ul>' +
+          '<p class="ab-src">Global Disaster Alert and Coordination System (GDACS, UN and European Commission) and U.S. Geological Survey.</p>';
+      }
+    }
+    panel.innerHTML = '<button type="button" class="ab-x" aria-label="Close">×</button>' + h;
+    panel.querySelector('.ab-x').onclick = close;
+  }
+  document.addEventListener('mlc-zip-change', function (e) { if (bar) loadLocal(e.detail); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

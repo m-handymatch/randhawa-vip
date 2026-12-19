@@ -31,6 +31,96 @@ const MIRROR_FETCH_SHIM = '<script>(function(){var B=' + JSON.stringify(FN_BASE)
   'if(u&&u.indexOf(B)===0){var n="/__fn/"+u.slice(B.length);if(typeof i==="string"||i instanceof URL)return f(n,o);return f(new Request(n,i),o);}}catch(e){}' +
   'return f(i,o);};})();</script>';
 
+// ---- mylocalcircle.us: local alerts and global events (public feeds, cached at the edge) ----
+const ALERT_UA = { 'User-Agent': '(mylocalcircle.us, alerts panel)', Accept: 'application/geo+json, application/json' };
+const SB_REST = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/';
+const SB_PUB = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
+async function getJSON(u, headers, ms = 9000) {
+  const r = await fetch(u, { headers: headers || ALERT_UA, signal: AbortSignal.timeout(ms), cf: { cacheTtl: 120 } });
+  if (!r.ok) throw new Error(`${new URL(u).host} ${r.status}`);
+  return r.json();
+}
+// CAP / SAME event codes from local authorities
+const CRIME = new Set(['LEW', 'CAE', 'BLU', 'CDW', 'SPW']);
+const FIRE_CODES = new Set(['FRW']);
+async function mlcAlerts(request, ctx, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const send = (obj, ttl) => {
+    const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } });
+    ctx.waitUntil(cache.put(key, res.clone())); return res;
+  };
+  if (url.searchParams.get('scope') === 'global') {
+    const to = new Date(), from = new Date(Date.now() - 14 * 864e5), d = (x) => x.toISOString().slice(0, 10);
+    const [g, q] = await Promise.allSettled([
+      getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=Orange;Red&fromdate=${d(from)}&todate=${d(to)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }),
+      getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson'),
+    ]);
+    const TYPE = { EQ: 'Earthquake', TC: 'Tropical cyclone', FL: 'Flood', VO: 'Volcano', DR: 'Drought', WF: 'Wildfire' };
+    const events = g.status === 'fulfilled' ? (g.value.features || []).map((f) => {
+      const p = f.properties || {};
+      return { type: TYPE[p.eventtype] || p.eventtype, name: p.name || p.eventname || p.description, country: p.country, level: p.alertlevel,
+        from: p.fromdate, to: p.todate, detail: p.severitydata && p.severitydata.severitytext, link: p.url && (p.url.report || p.url.details) };
+    }).sort((a, b) => (b.from || '').localeCompare(a.from || '')).slice(0, 25) : [];
+    const quakes = q.status === 'fulfilled' ? (q.value.features || []).map((f) => ({ mag: f.properties.mag, place: f.properties.place, time: new Date(f.properties.time).toISOString(),
+      tsunami: !!f.properties.tsunami, link: f.properties.url })).slice(0, 15) : [];
+    return send({ events, quakes, sources: { gdacs: g.status, usgs: q.status }, at: new Date().toISOString() }, 900);
+  }
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  if (!z) return send({ error: 'unknown ZIP' }, 3600);
+  const lat = Number(z.lat).toFixed(4), lon = Number(z.lon).toFixed(4), county = z.county_geoid || '', st = county.slice(0, 2);
+  const since = new Date(Date.now() - 3 * 864e5).toISOString();
+  const [nws, fires, ipaws] = await Promise.allSettled([
+    getJSON(`https://api.weather.gov/alerts/active?point=${lat},${lon}`),
+    getJSON(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&geometry=${lon}%2C${lat}&geometryType=esriGeometryPoint&inSR=4326&distance=100&units=esriSRUnit_StatuteMile&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,POOCounty,POOState&returnGeometry=true&outSR=4326&f=json`),
+    getJSON(`https://www.fema.gov/api/open/v1/IpawsArchivedAlerts?$filter=sent%20gt%20%27${since}%27%20and%20sender%20ne%20%27w-nws.webmaster@noaa.gov%27&$orderby=sent%20desc&$top=1000`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }, 12000),
+  ]);
+  const out = { advisories: [], county: [], city: [], weather: [], crime: [], fire: [] };
+  if (nws.status === 'fulfilled') for (const f of nws.value.features || []) {
+    const p = f.properties || {};
+    const item = { title: p.event, headline: p.headline, area: p.areaDesc, severity: p.severity, sent: p.sent, expires: p.expires || p.ends,
+      by: p.senderName, text: (p.description || '').slice(0, 600), instruction: (p.instruction || '').slice(0, 400), link: p['@id'] && p['@id'].replace('https://api.weather.gov/alerts/', 'https://alerts.weather.gov/search?id=') };
+    if (/red flag|fire/i.test(p.event || '')) out.fire.push(item);
+    else if (/advisory|statement|outlook|air quality/i.test(p.event || '') || p.severity === 'Minor') out.advisories.push(item);
+    else out.weather.push(item);
+  }
+  if (fires.status === 'fulfilled') for (const f of fires.value.features || []) {
+    const a = f.attributes || {}, g = f.geometry || {};
+    const mi = g.y != null ? Math.round(3958.8 * Math.hypot((g.x - lon) * Math.PI / 180 * Math.cos(lat * Math.PI / 180), (g.y - lat) * Math.PI / 180)) : null;
+    out.fire.push({ title: (a.IncidentName || 'Wildfire') + ' fire', headline: [a.IncidentSize != null ? Math.round(a.IncidentSize).toLocaleString('en-US') + ' acres' : '', a.PercentContained != null ? a.PercentContained + '% contained' : '', mi != null ? mi + ' miles away' : ''].filter(Boolean).join(' · '),
+      area: [a.POOCounty, a.POOState && a.POOState.replace(/^US-/, '')].filter(Boolean).join(', '), sent: a.FireDiscoveryDateTime ? new Date(a.FireDiscoveryDateTime).toISOString() : null, by: 'National Interagency Fire Center', mi });
+  }
+  if (ipaws.status === 'fulfilled') {
+    const SAME = '0' + county, STATEWIDE = '0' + st + '000';
+    for (const a of ipaws.value.IpawsArchivedAlerts || []) {
+      if (a.status !== 'Actual' || a.msgType === 'Cancel') continue;
+      for (const i of a.info || []) {
+        if (i.language && !/^en/i.test(i.language)) continue;
+        const codes = (i.area || []).flatMap((ar) => (ar.geocode || []).filter((g) => g.valueName === 'SAME').map((g) => g.value));
+        const here = codes.includes(SAME), state = codes.includes(STATEWIDE);
+        if (!here && !state) continue;
+        const code = ((i.eventCode || []).find((c) => c.valueName === 'SAME') || {}).value || '';
+        if (i.expires && Date.parse(i.expires) < Date.now() - 864e5) continue;
+        const item = { title: i.event || i.headline, headline: i.headline, area: (i.area || []).map((x) => x.areaDesc).join('; ').slice(0, 200), sent: a.sent, expires: i.expires,
+          by: i.senderName || a.sender, text: (i.description || '').slice(0, 600), instruction: (i.instruction || '').slice(0, 400), statewide: !here };
+        if (CRIME.has(code) || /amber|abduct|police|law enforcement|shooter|suspect|missing/i.test(i.event + ' ' + i.headline)) out.crime.push(item);
+        else if (FIRE_CODES.has(code) || /fire|evacuat.*fire/i.test(i.event || '')) out.fire.push(item);
+        else if (!here) continue;
+        else if (/city|town|village|police department|\bpd\b|borough/i.test(item.by || '')) out.city.push(item);
+        else out.county.push(item);
+        break;
+      }
+    }
+  }
+  const seen = new Set();
+  for (const k of Object.keys(out)) out[k] = out[k].filter((x) => { const h = k + (x.headline || x.title) + (x.sent || ''); if (seen.has(h)) return false; seen.add(h); return true; }).slice(0, 12);
+  out.fire.sort((a, b) => (a.mi ?? -1) - (b.mi ?? -1));
+  return send({ zip, place: z.name, state: z.state, county, alerts: out,
+    sources: { nws: nws.status, fires: fires.status, ipaws: ipaws.status }, at: new Date().toISOString() }, 300);
+}
+
 async function relayFunction(request, url) {
   const target = FN_BASE + url.pathname.slice('/__fn/'.length) + url.search;
   const headers = new Headers(request.headers);
@@ -49,7 +139,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219v';
+const MLC_VER = '20261219w';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -242,6 +332,9 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
+    if (mUrl.pathname === '/api/mlc-alerts' && request.method === 'GET') {
+      try { return await mlcAlerts(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
     const res = await handle(request, env, ctx);
     // Redirects and empty replies pass through untouched.
     if (res.status === 204 || (res.status >= 300 && res.status < 400)) return res;
