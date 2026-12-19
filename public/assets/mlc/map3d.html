@@ -466,9 +466,14 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
     if (map.getLayer('banks') && show.bank) {                       // a bank (searched a little around the click: dots are small)
-      var pt = e.point, bk = map.queryRenderedFeatures([[pt.x - 12, pt.y - 12], [pt.x + 12, pt.y + 12]], { layers: ['banks'] });
-      if (bk.length) {
-        var bp = bk[0].properties, bname = bp['name:en'] || bp.name || 'Bank', ll = bk[0].geometry.coordinates;
+      // the hit test skips circles on 3D terrain, so find the nearest bank on screen ourselves
+      var pt = e.point, near = null, nd = 16 * 16;
+      map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: ['any', ['==', ['get', 'class'], 'bank'], ['==', ['get', 'subclass'], 'bank']] }).forEach(function (ft) {
+        var c = ft.geometry.coordinates, sp2 = map.project(c), dx = sp2.x - pt.x, dy = sp2.y - pt.y, dd = dx * dx + dy * dy;
+        if (dd < nd) { nd = dd; near = ft; }
+      });
+      if (near) {
+        var bp = near.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = near.geometry.coordinates;
         here.setLngLat(ll).setHTML('<b>' + esc(bname) + '</b><div class="meta">Bank</div>' +
           '<a href="https://www.openstreetmap.org/?mlat=' + ll[1].toFixed(5) + '&mlon=' + ll[0].toFixed(5) + '#map=19/' + ll[1].toFixed(5) + '/' + ll[0].toFixed(5) + '" target="_blank" rel="noopener">Open in OpenStreetMap</a>').addTo(map);
         return;
