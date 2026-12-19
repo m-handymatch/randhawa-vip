@@ -814,7 +814,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   // ---------- the five buttons ----------
   var LOCAL_SECTIONS = [['advisories', 'Local advisories'], ['county', 'County alerts'], ['city', 'City alerts'], ['weather', 'Weather alerts'], ['crime', 'Crime & safety alerts'], ['fire', 'Fire alerts']];
   var B = {
-    local: { short: 'Local', label: 'Local alerts', ico: 'alert', title: 'Local alerts',
+    local: { short: 'Local alerts', label: 'Local alerts', ico: 'alert', title: 'Local alerts',
       sub: function (d) { return esc(d.place || '') + ', ' + esc(d.state || '') + ' · ZIP ' + esc(d.zip); },
       lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }); },
       urgent: function (d) { var A = d.alerts || {}; return (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; }); },

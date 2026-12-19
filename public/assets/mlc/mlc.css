@@ -338,7 +338,8 @@ header.top .wrap { position: relative; }
 
 /* Header alert cards: Local alerts · County · State · USA · Global events */
 @media (min-width: 901px) { header.top .wrap { flex-wrap: nowrap; } }
-#mlc-alertbar { flex: 1 1 640px; max-width: 640px; margin-left: auto; align-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+header.top .wrap { max-width: none; }
+#mlc-alertbar { flex: 1 1 880px; max-width: 880px; margin-left: auto; align-self: center; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 #mlc-alertbar .ab-btn { --ac: #7FB2F0; position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 7px 9px 6px 11px; text-align: left; cursor: pointer;
   border-radius: 12px; border: 1px solid rgba(160, 196, 255, .22); color: #EAF2FF; font: 500 13px/1.25 Inter, system-ui, sans-serif; overflow: hidden;
   background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 16%, transparent), rgba(255, 255, 255, .03) 60%), rgba(9, 20, 40, .55);
@@ -353,7 +354,7 @@ header.top .wrap { position: relative; }
 #mlc-alertbar .ab-ico { position: relative; display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; color: var(--ac);
   background: color-mix(in srgb, var(--ac) 18%, transparent); border: 1px solid color-mix(in srgb, var(--ac) 40%, transparent); transition: color .4s, background .4s; }
 #mlc-alertbar .ab-btn.urgent .ab-ico::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--ac); animation: abPulse 1.8s ease-out infinite; }
-#mlc-alertbar .ab-lbl { min-width: 0; font: 700 10.5px/1.1 Inter, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #CFE0FA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#mlc-alertbar .ab-lbl { min-width: 0; font: 700 11px/1.1 Inter, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #CFE0FA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mlc-alertbar .ab-n { margin-left: auto; min-width: 18px; padding: 2px 5px; border-radius: 999px; background: var(--ac); color: #0B1526; font: 800 10.5px/1.1 Inter, sans-serif; text-align: center; transition: background .4s; }
 #mlc-alertbar .ab-tick { position: relative; display: block; height: 17px; overflow: hidden; }
 #mlc-alertbar .ab-line { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
