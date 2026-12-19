@@ -18,7 +18,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 #legend .bar { height: 9px; margin: 8px 0 4px; border-radius: 2px; border: 1px solid #3A3320; }
 #legend .ends { display: flex; justify-content: space-between; font-size: 11px; color: #C9C2A6; }
 #legend .d { font-size: 11px; color: #9AA3AF; margin-top: 3px; }
-#lenses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; margin-top: 8px; }
+.lsel { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 11px; color: #C9C2A6; }
+#lenses { flex: 1; min-width: 0; appearance: auto; background: #171E26; color: #F3D48A; border: 1px solid #5A4C27; border-radius: 5px; padding: 5px 6px; font: 600 12px/1.2 Inter, sans-serif; }
 #lenses button { appearance: none; border: 1px solid #3F3824; background: #171E26; color: #D8D2B8; font: 600 11px/1 Inter, sans-serif; padding: 6px 4px; border-radius: 5px; cursor: pointer; }
 #lenses button[aria-pressed="true"] { background: #F3D48A; color: #1B1A12; border-color: #F3D48A; }
 #lenses button:focus-visible, #ctl button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
@@ -75,7 +76,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="hint">Right-drag to tilt and turn</div>
 <div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
-<div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
+<div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><label class="lsel">Columns show <select id="lenses" aria-label="Figure the columns and shading show"></select></label></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -91,9 +92,16 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     value: { name: 'Home value', d: 'median value of owner-occupied homes', i: 4, f: function (v) { return v >= 1e6 ? '$' + (v / 1e6).toFixed(1) + 'M' : '$' + Math.round(v / 1000) + 'K'; } },
     commute: { name: 'Commute', d: 'average one-way minutes to work', i: 6, f: function (v) { return Math.round(v) + ' min'; } },
     bb: { name: 'Broadband', d: 'homes with a broadband connection', i: 7, f: function (v) { return Math.round(v) + '%'; } },
+    income: { name: 'Household income', d: 'median household income', i: 10, f: function (v) { return '$' + Math.round(v / 1000) + 'K'; } },
+    poverty: { name: 'Poverty', d: 'people below the poverty line', i: 11, f: function (v) { return v.toFixed(1) + '%'; } },
+    uninsured: { name: 'Uninsured', d: 'people without health insurance', i: 12, f: function (v) { return v.toFixed(1) + '%'; } },
+    college: { name: 'College degree', d: 'adults 25+ with a bachelor\u2019s degree or higher', i: 13, f: function (v) { return Math.round(v) + '%'; } },
+    age: { name: 'Median age', d: 'median age of residents', i: 14, f: function (v) { return v.toFixed(1) + ' yrs'; } },
+    foreign: { name: 'Born abroad', d: 'residents born outside the U.S.', i: 15, f: function (v) { return Math.round(v) + '%'; } },
+    veterans: { name: 'Veterans', d: 'adults who are military veterans', i: 16, f: function (v) { return v.toFixed(1) + '%'; } },
   };
   var FLAT = qs.get('mode') === '2d';   // 2D: flat topographic street map
-  var lens = LENSES[qs.get('lens')] ? qs.get('lens') : 'own', scaleOf = {}, Z = [], stOf = new Map();
+  var lens = LENSES[qs.get('lens')] ? qs.get('lens') : 'own', scaleOf = {}, Z = [], ZI = new Map(), stOf = new Map(), ctyName = new Map(), ctyGeo = new Map();
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // Web Mercator (metres) and back
@@ -154,10 +162,10 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     document.getElementById('lg-d').textContent = 'Column height and colour: ' + L.d;
     document.getElementById('lg-bar').style.background = 'linear-gradient(90deg,' + RAMP.join(',') + ')';
     document.getElementById('lg-lo').textContent = '≤ ' + L.f(sc[0]); document.getElementById('lg-mid').textContent = L.f(sc[1]); document.getElementById('lg-hi').textContent = '≥ ' + L.f(sc[2]);
-    document.querySelectorAll('#lenses button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === lens ? 'true' : 'false'); });
+    lensBox.value = lens;
   }
   var lensBox = document.getElementById('lenses');
-  lensBox.innerHTML = Object.keys(LENSES).map(function (k) { return '<button type="button" data-k="' + k + '">' + LENSES[k].name + '</button>'; }).join('');
+  lensBox.innerHTML = Object.keys(LENSES).map(function (k) { return '<option value="' + k + '">' + LENSES[k].name + '</option>'; }).join('');
 
   var map = new maplibregl.Map({
     container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty',
@@ -173,10 +181,15 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   } else { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); }
   map.scrollZoom.setWheelZoomRate(1 / 900);   // gentle, like the 2D map
 
-  Promise.all(['/data/map/zips.json', '/data/map/counties.json'].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); }))
+  Promise.all(['/data/map/zips.json', '/data/map/counties.json', '/data/map/acs_zip.json'].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); }))
     .then(function (d) {
-      d[1].forEach(function (c) { stOf.set(c[0], c[2]); });
-      d[0].forEach(function (z) { var m = merc(z[1], z[2]); z.mx = m[0]; z.my = m[1]; z.st = stOf.get(z[8]) || ''; Z.push(z); });
+      d[1].forEach(function (c) { stOf.set(c[0], c[2]); ctyName.set(c[0], c[1]); if (c[9]) ctyGeo.set(c[0], c[9]); });
+      var acs = new Map(); d[2].forEach(function (a) { acs.set(a[0], a); });
+      d[0].forEach(function (z) {
+        var m = merc(z[1], z[2]); z.mx = m[0]; z.my = m[1]; z.st = stOf.get(z[8]) || '';
+        var a = acs.get(z[0]); for (var j = 1; j <= 7; j++) z[9 + j] = a ? a[j] : null;     // income .. veterans at 10..16
+        Z.push(z); ZI.set(z[0], z);
+      });
       Object.keys(LENSES).forEach(function (k) { scaleOf[k] = quantiles(k); });
       var z0 = /^\d{5}$/.test(startZip) && Z.find(function (z) { return z[0] === startZip; });
       if (z0 && !focusSt) focusSt = z0.st;
@@ -230,6 +243,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         map.addSource('hexC', { type: 'geojson', data: hexes(32000) });
         map.addSource('hexF', { type: 'geojson', data: hexes(9000) });
         addCols('colsC', 'hexC', 0, 6.2, 260000);
+        addOutlineLayers();
         if (!FLAT) {                         // Glow from far out: cities rise as towers of light, on a faint grid
           var towers = hexes(16000, 0.62); towers.features = towers.features.filter(function (f) { return f.properties.pop >= 15000; });
           map.addSource('cityT', { type: 'geojson', data: towers });
@@ -244,7 +258,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
           map.addLayer({ id: 'glow-grid', type: 'line', source: 'grid', maxzoom: 9, layout: { visibility: 'none' },
             paint: { 'line-color': '#38BDF8', 'line-width': 0.8, 'line-opacity': 0.28 } }, firstSymbol());
         }
-        addCols('colsF', 'hexF', 5.8, 10.5, 70000);
+        addCols('colsF', 'hexF', 5.8, 10.2, 70000);
         // the visitor's ZIP
         if (z0) {
           map.addSource('home', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: [z0[2], z0[1]] } } });
@@ -253,6 +267,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         // buildings stand out in gold-grey at street level
         if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-color', '#C9BC8A');
         legend(); setBase(saved0(), true);
+        if (z0) selectArea(z0[0], z0[8]);
         fitStart(z0, saved0());                                       // may play the night-sky opening first
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
         photos(); loadPoi(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
@@ -272,6 +287,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   var cols = [];
   function relens() {
+    if (map.getLayer && map.getLayer('zip-choro')) map.setPaintProperty('zip-choro', 'fill-color', colorExpr(lens).color);
     var c = colorExpr(lens);
     cols.forEach(function (x) { map.setPaintProperty(x[0], 'fill-extrusion-color', ['case', ['all', ['!=', focusSt, ''], ['!=', ['get', 'st'], focusSt]], ['to-color', '#5B5A3E'], c.color]); map.setPaintProperty(x[0], 'fill-extrusion-height', heightExpr(lens, x[1])); });
     legend();
@@ -330,6 +346,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     map.setLight(glow ? { anchor: 'viewport', position: [1.3, 200, 20], color: '#FFE2A8', intensity: 0.45 } : city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
     cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', data ? 'visible' : 'none'); });
     if (GBA.metros.length) gbaShow();
+    outlineStyle();
     if (!FLAT && map.setSky) {               // soft sky and haze at the horizon when tilted
       try { map.setSky(glow ? { 'sky-color': '#0B1A33', 'horizon-color': '#1E5A86', 'fog-color': '#06101F', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 } : sat ? { 'sky-color': '#9CC0E6', 'horizon-color': '#D9E6F2', 'fog-color': '#C7D5E2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 }
                            : { 'sky-color': '#BCD5EE', 'horizon-color': '#EEF2F6', 'fog-color': '#F2F1EE', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.75, 'fog-ground-blend': 0.8 }); } catch (e) { /* older engine */ }
@@ -340,7 +357,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
-  lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
+  lensBox.addEventListener('change', function () { lens = lensBox.value; relens(); });
 
   function saved0() {
     var v = null; try { v = localStorage.getItem(FLAT ? 'mlc-base2d' : 'mlc-base5'); } catch (e) { /* storage off */ }
@@ -452,6 +469,83 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }, 400);
   }
   map.on('moveend', photos);
+
+  // ---- ZIP code and county outlines; the clicked (or your) ZIP and county are highlighted ----
+  var zipFeats = new Map(), zipCells = new Set(), ctyShown = new Set(), selZip = '', selCty = '';
+  function depth(a) { var n = 0; while (Array.isArray(a)) { n++; a = a[0]; } return n; }
+  function asMulti(c) { return depth(c) === 4 ? c : [c]; }                 // polygon -> multipolygon
+  function bboxOf(mp) { var b = [180, 90, -180, -90]; mp.forEach(function (poly) { poly[0].forEach(function (pt) { if (pt[0] < b[0]) b[0] = pt[0]; if (pt[1] < b[1]) b[1] = pt[1]; if (pt[0] > b[2]) b[2] = pt[0]; if (pt[1] > b[3]) b[3] = pt[1]; }); }); return b; }
+  function inRing(r, x, y) { var c = false; for (var i = 0, j = r.length - 1; i < r.length; j = i++) { if (((r[i][1] > y) !== (r[j][1] > y)) && (x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0])) c = !c; } return c; }
+  function inMulti(mp, x, y) { return mp.some(function (poly) { if (!inRing(poly[0], x, y)) return false; for (var h = 1; h < poly.length; h++) if (inRing(poly[h], x, y)) return false; return true; }); }
+  function zipAt(x, y) {
+    var hit = null;
+    zipFeats.forEach(function (f, zip) { var b = f.bbox; if (!hit && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inMulti(f.geometry.coordinates, x, y)) hit = zip; });
+    return hit;
+  }
+  function zipProps(zip) { var z = ZI.get(zip), p = { zip: zip }; if (z) Object.keys(LENSES).forEach(function (k) { var v = z[LENSES[k].i]; if (v != null) p[k] = v; }); return p; }
+  function firstBuilding() { var l = map.getStyle().layers.find(function (x) { return x['source-layer'] === 'building'; }); return l ? l.id : firstSymbol(); }
+  function addOutlineLayers() {
+    var fc = { type: 'FeatureCollection', features: [] }, below = firstBuilding();
+    map.addSource('zips', { type: 'geojson', data: fc });
+    map.addSource('ctys', { type: 'geojson', data: fc });
+    map.addLayer({ id: 'zip-choro', type: 'fill', source: 'zips', minzoom: 9.5, layout: { visibility: 'none' }, paint: { 'fill-color': '#888', 'fill-opacity': 0.6 } }, below);
+    map.addLayer({ id: 'zip-selfill', type: 'fill', source: 'zips', filter: ['==', ['get', 'zip'], ''], paint: { 'fill-color': '#E8A317', 'fill-opacity': 0.08 } }, below);
+    map.addLayer({ id: 'cty-line', type: 'line', source: 'ctys', paint: { 'line-color': '#7E5DB8', 'line-width': 1.6, 'line-opacity': 0.65, 'line-dasharray': [4, 3] } }, below);
+    map.addLayer({ id: 'zip-line', type: 'line', source: 'zips', minzoom: 9, paint: { 'line-color': '#5C7CB0', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 1.4], 'line-opacity': 0.6 } }, below);
+    map.addLayer({ id: 'cty-sel', type: 'line', source: 'ctys', filter: ['==', ['get', 'geoid'], ''], paint: { 'line-color': '#7E5DB8', 'line-width': 3, 'line-opacity': 0.9 } }, below);
+    map.addLayer({ id: 'zip-sel', type: 'line', source: 'zips', filter: ['==', ['get', 'zip'], ''], paint: { 'line-color': '#E8A317', 'line-width': 3.2, 'line-opacity': 0.95 } }, below);
+    var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
+    map.addLayer({ id: 'zip-label', type: 'symbol', source: 'zips', minzoom: 11.5,
+      layout: { 'text-field': ['concat', 'ZIP ', ['get', 'zip']], 'text-font': font, 'text-size': 11, 'text-padding': 20 },
+      paint: { 'text-color': '#3D5A8A', 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.4 } });
+    map.on('moveend', loadOutlines); loadOutlines();
+  }
+  function selectArea(zip, cty) {
+    selZip = zip || ''; selCty = cty || '';
+    if (!map.getLayer('zip-sel')) return;
+    map.setFilter('zip-sel', ['==', ['get', 'zip'], selZip]); map.setFilter('zip-selfill', ['==', ['get', 'zip'], selZip]);
+    map.setFilter('cty-sel', ['==', ['get', 'geoid'], selCty]);
+  }
+  function loadOutlines() {
+    var b = map.getBounds();
+    // counties: every county with a ZIP in view (outlines come with the map's own county file)
+    var add = false;
+    if (map.getZoom() >= 6) Z.forEach(function (z) { if (!ctyShown.has(z[8]) && ctyGeo.has(z[8]) && b.contains([z[2], z[1]])) { ctyShown.add(z[8]); add = true; } });
+    if (selCty && !ctyShown.has(selCty) && ctyGeo.has(selCty)) { ctyShown.add(selCty); add = true; }
+    if (add) map.getSource('ctys').setData({ type: 'FeatureCollection', features: Array.from(ctyShown).map(function (g) {
+      return { type: 'Feature', properties: { geoid: g, name: ctyName.get(g) || '' }, geometry: { type: 'MultiPolygon', coordinates: asMulti(ctyGeo.get(g)) } }; }) });
+    // ZIPs: loaded by 1-degree square from the site's database, once each
+    if (map.getZoom() < 8.5) return;
+    var cells = [];
+    for (var la = Math.floor(b.getSouth() - 0.3); la <= Math.floor(b.getNorth() + 0.3); la++)
+      for (var lo = Math.floor(b.getWest() - 0.3); lo <= Math.floor(b.getEast() + 0.3); lo++) cells.push(la + ',' + lo);
+    if (cells.length > 16) return;
+    cells.forEach(function (c) {
+      if (zipCells.has(c)) return; zipCells.add(c);
+      var pr = c.split(',');
+      fetch(SB + 'map_zip_shapes?select=geoid,coords&cell_lat=eq.' + pr[0] + '&cell_lon=eq.' + pr[1], { headers: { apikey: SBK, Authorization: 'Bearer ' + SBK } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (rows) {
+          rows.forEach(function (r) {
+            var zip = String(r.geoid).replace(/^Z/, ''); if (zipFeats.has(zip) || !Array.isArray(r.coords)) return;
+            var mp = asMulti(r.coords);
+            zipFeats.set(zip, { type: 'Feature', properties: zipProps(zip), geometry: { type: 'MultiPolygon', coordinates: mp }, bbox: bboxOf(mp) });
+          });
+          map.getSource('zips').setData({ type: 'FeatureCollection', features: Array.from(zipFeats.values()) });
+        }).catch(function () { zipCells.delete(c); });
+    });
+  }
+  function outlineStyle() {
+    if (!map.getLayer('zip-line')) return;
+    var dark = base === 'glow' || base === 'sat';
+    map.setPaintProperty('zip-line', 'line-color', base === 'glow' ? '#38BDF8' : base === 'sat' ? '#FFFFFF' : base === 'map' ? '#2B2A20' : '#5C7CB0');
+    map.setPaintProperty('zip-line', 'line-opacity', base === 'sat' ? 0.75 : 0.6);
+    map.setPaintProperty('cty-line', 'line-color', dark ? '#C4A8FF' : '#7E5DB8');
+    map.setPaintProperty('cty-sel', 'line-color', dark ? '#C4A8FF' : '#7E5DB8');
+    map.setPaintProperty('zip-label', 'text-color', dark ? '#E6F1FF' : '#3D5A8A');
+    map.setPaintProperty('zip-label', 'text-halo-color', dark ? 'rgba(6,16,31,0.85)' : 'rgba(255,255,255,0.9)');
+    map.setLayoutProperty('zip-choro', 'visibility', base === 'map' ? 'visible' : 'none');
+    map.setPaintProperty('zip-choro', 'fill-color', colorExpr(lens).color);
+  }
 
   // ---- GlobalBuildingAtlas buildings for the largest 100 metros (map files on Cloudflare R2) ----
   // GBA_URL is the public address of the R2 bucket; empty = atlas off, OpenStreetMap buildings everywhere.
@@ -622,8 +716,12 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       var m = +(bl[0].properties.h || bl[0].properties.render_height) || 0;
       if (m) h += '<dt>Building</dt><dd>about ' + Math.round(m * 3.28084) + ' ft tall (' + Math.max(1, Math.round(m / 3.3)) + ' floor' + (Math.round(m / 3.3) > 1 ? 's' : '') + ')</dd>';
     }
-    var best = null, bd = Infinity, la = e.lngLat.lat, lo = e.lngLat.lng, k = Math.cos(la * Math.PI / 180);
-    for (var i = 0; i < Z.length; i++) { var z = Z[i], dy = z[1] - la, dx = (z[2] - lo) * k, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = z; } }
+    var la = e.lngLat.lat, lo = e.lngLat.lng, inside = zipAt(lo, la), best = inside ? ZI.get(inside) : null, bd = 0;
+    if (!best) {                                   // outline not loaded (far out): nearest ZIP centre
+      bd = Infinity; var k = Math.cos(la * Math.PI / 180);
+      for (var i = 0; i < Z.length; i++) { var z = Z[i], dy = z[1] - la, dx = (z[2] - lo) * k, d2 = dx * dx + dy * dy; if (d2 < bd) { bd = d2; best = z; } }
+    }
+    if (best && bd <= 0.04) selectArea(best[0], best[8]);
     if (!best || bd > 0.04) { here.setLngLat(e.lngLat).setHTML('<div class="ad noimg"></div>' + (h ? '<dl class="facts">' + h + '</dl>' : '')).addTo(map); addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat); return; }
     var f = function (k2, v) { return v == null ? '' : LENSES[k2].f(v); };
     h += '<dt>People</dt><dd>' + Number(best[3] || 0).toLocaleString('en-US') + '</dd>';
@@ -631,7 +729,14 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     if (best[5] != null) h += '<dt>Homeowners</dt><dd>' + f('own', best[5]) + '</dd>';
     if (best[6] != null) h += '<dt>Commute</dt><dd>' + f('commute', best[6]) + '</dd>';
     if (best[7] != null) h += '<dt>Broadband</dt><dd>' + f('bb', best[7]) + '</dd>';
-    here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + ' · click a pin for its photo</div><div class="ad"></div><dl class="facts">' + h + '</dl>' +
+    if (best[10] != null) h += '<dt>Household income</dt><dd>' + f('income', best[10]) + ' median</dd>';
+    if (best[11] != null) h += '<dt>Poverty</dt><dd>' + f('poverty', best[11]) + '</dd>';
+    if (best[12] != null) h += '<dt>Uninsured</dt><dd>' + f('uninsured', best[12]) + '</dd>';
+    if (best[13] != null) h += '<dt>College degree</dt><dd>' + f('college', best[13]) + '</dd>';
+    if (best[14] != null) h += '<dt>Median age</dt><dd>' + f('age', best[14]) + '</dd>';
+    if (best[15] != null) h += '<dt>Born abroad</dt><dd>' + f('foreign', best[15]) + '</dd>';
+    if (best[16] != null) h += '<dt>Veterans</dt><dd>' + f('veterans', best[16]) + '</dd>';
+    here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + (ctyName.get(best[8]) ? ' · ' + esc(ctyName.get(best[8])) : '') + '</div><div class="ad"></div><dl class="facts">' + h + '</dl>' +
       '<a href="#" data-zip="' + esc(best[0]) + '">Show this ZIP\'s facts below the map</a>').addTo(map);
     addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat);
     var a = here.getElement().querySelector('[data-zip]');
