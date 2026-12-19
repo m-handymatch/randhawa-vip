@@ -620,14 +620,13 @@
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
       var intro = '<div class="pt-intro"><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
-        '<div class="pt-tick" id="pt-tick" aria-label="What’s happening around ' + esc(place || 'your town') + '"><span class="pt-tick-line"><b class="k-wx">Live</b><span>Gathering what’s happening around you…</span></span></div></div>';
+        marqueeHTML() + '</div>';
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<b>Your own page</b><span class="go"><span class="p" aria-hidden="true">+</span>Claim<span class="y"> yours</span></span></button></div>' +
         '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
         '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
-      showTick(false);
       return;
     }
     var p = S.editing ? S.draft : S.page;
@@ -845,7 +844,42 @@
   // ---------- start ----------
   var VER = (function () { var s = document.currentScript, m = s && /[?&]v=([\w-]+)/.exec(s.src); return m ? m[1] : String(Date.now()); })();
 
-  // ---------- the ticker under the town name: a snapshot of everything on the page ----------
+  // ---------- the moving ticker under the town name: the names of everything the portal offers ----------
+  function marqueeItems() {
+    var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
+    return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🇺🇸', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
+      sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
+      ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'My links', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
+      ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
+  }
+  function marqueeHTML() {
+    var one = marqueeItems().map(function (x) { return '<button type="button" class="mq-i" data-mq="' + x[2] + '"><span aria-hidden="true">' + x[0] + '</span>' + esc(x[1]) + '</button>'; }).join('<i class="mq-dot" aria-hidden="true">•</i>');
+    // the list twice, so the loop is seamless; the copy is hidden from screen readers
+    return '<nav class="pt-mq" aria-label="Everything on this portal"><div class="pt-mq-track"><div class="pt-mq-set">' + one + '<i class="mq-dot" aria-hidden="true">•</i></div>' +
+      '<div class="pt-mq-set" aria-hidden="true">' + one.replace(/<button /g, '<button tabindex="-1" ') + '<i class="mq-dot" aria-hidden="true">•</i></div></div></nav>';
+  }
+  function marqueeGo(k) {
+    var card = function (sel) { var el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pt-flash'); setTimeout(function () { el.classList.remove('pt-flash'); }, 1600); } return el; };
+    if (/^news-/.test(k)) { var src = k.slice(5), btn = document.querySelector('.pt-w.news [data-src="' + src + '"]'); if (btn) btn.click(); card('.pt-w.news'); return; }
+    if (k === 'alerts') return card('.pt-heroal') || card('.pt-w.alerts');
+    if (k === 'weather' || k === 'facts') return card('.pt-w.' + k);
+    if (k === 'homes') return card('.pt-w.homes');
+    if (k === 'links') return card('.pt-links');
+    if (k === 'alertbar') { var lb = document.querySelector('#mlc-alertbar [data-p="county"]'); if (lb) lb.click(); return; }
+    if (k === 'markets') return openMarkets();
+    if (k === 'events') return openEvents();
+    if (k === 'garage' || k === 'estate') return openSales(k);
+    if (k === 'homemap') return openHomeMap();
+    if (k === 'claim') return openClaim();
+    if (k === 'discover') return openDiscover();
+    if (k === 'guide-see') return openGuide('see');
+    if (k === 'guide-quirky') return openGuide('quirky');
+    if (k === 'matcher') { var mb = document.querySelector('[data-open="matcher"]'); if (mb) mb.click(); return; }
+    if (k === 'eat') { S.data.facts.then(function (f) { if (f) window.open('https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + f.name + ', ' + f.state), '_blank', 'noopener'); }); }
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest('[data-mq]'); if (b) { e.preventDefault(); marqueeGo(b.dataset.mq); } });
+  // (older snapshot ticker, no longer shown)
   var TK = { items: [], i: 0, hold: false, timer: null, zip: null };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function showTick(anim) {
@@ -910,7 +944,6 @@
     S.zip = zip; window.__mlcZip = zip;
     document.dispatchEvent(new CustomEvent('mlc-zip-change', { detail: zip }));
     fetchZipData(zip);
-    if (S.mode === 'zip') buildTicker(zip);
     S.data.facts.then(function (f) { if (f) { S.place = f.name + ', ' + f.state; renderHero(); } }).catch(function () {});
     render();
   }
