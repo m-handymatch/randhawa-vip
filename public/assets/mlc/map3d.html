@@ -339,7 +339,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       if (l.type === 'line' && sl !== 'transportation' && sl !== 'waterway' && sl !== 'boundary' && !/^glow|^contour/.test(id)) sp(id, 'line-opacity', glow ? 0.15 : undefined);
       if (l.type === 'symbol') {
         if (/shield/.test(id)) sp(id, 'visibility', sat || glow ? 'none' : 'visible', true);              // no blank road badges on photos
-        if (sl === 'poi') sp(id, 'visibility', city || glow ? 'none' : 'visible', true);                 // clean city look; photo pins show landmarks
+        if (sl === 'poi' && !/^bank/.test(id)) sp(id, 'visibility', city || glow ? 'none' : 'visible', true);   // our bank symbols stay                 // clean city look; photo pins show landmarks
         sp(id, 'text-color', sat ? '#FFFFFF' : glow ? '#BDEFFF' : city ? '#5E6570' : undefined);
         sp(id, 'text-halo-color', sat ? 'rgba(0,0,0,0.75)' : glow ? 'rgba(6,16,31,0.9)' : city ? '#FFFFFF' : undefined);
       }
