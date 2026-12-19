@@ -8,7 +8,7 @@
 Each building is counted in the ZIP its centre falls in. Per ZIP we keep sums that add up across
 tiles: buildings, footprint area, floor area (footprint x floors, 3 m a floor), buildings with
 4+ floors and 10+ floors, and buildings with a footprint of 5,000 m2 or more.
-Data: GlobalBuildingAtlas (Zhu et al., TUM), CC BY-NC 4.0.
+Data: GlobalBuildingAtlas (Zhu et al., TUM), CC BY-NC 4.0. Runs on GitHub: .github/workflows/gba-zipstats.yml.
 """
 import argparse
 import glob
