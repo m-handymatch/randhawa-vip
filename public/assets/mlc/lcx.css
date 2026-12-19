@@ -1,0 +1,118 @@
+/* ---------- The guide pop-ups ---------- */
+.lcx { width: min(880px, calc(100vw - 20px)); max-height: calc(100vh - 28px); padding: 0; border: 0; border-radius: 24px; background: #F7F8FB; color: var(--ink); overflow: hidden; box-shadow: 0 30px 80px -20px rgba(15, 23, 42, .55); }
+.lcx[open] { display: flex; flex-direction: column; animation: lcx-in .28s cubic-bezier(.2, .8, .2, 1); }
+.lcx::backdrop { background: rgba(15, 23, 42, .55); backdrop-filter: blur(4px); }
+@keyframes lcx-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+.lcx-hero { position: relative; display: flex; align-items: center; gap: 16px; padding: 24px 26px 22px; color: #fff; overflow: hidden; flex: none; }
+.lcx-see .lcx-hero { background: linear-gradient(120deg, #1E6B47, #0E8A7A 60%, #2BB39A); }
+.lcx-eat .lcx-hero { background: linear-gradient(120deg, #E0612E, #D9366B 65%, #F08A4B); }
+.lcx-quirky .lcx-hero { background: linear-gradient(120deg, #4C34C4, #A23CC8 65%, #E46FB2); }
+.lcx-hero::before, .lcx-hero::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .13); }
+.lcx-hero::before { width: 220px; height: 220px; right: -60px; top: -110px; }
+.lcx-hero::after { width: 120px; height: 120px; right: 120px; bottom: -80px; }
+.lcx-emoji { position: relative; z-index: 1; flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 20px; background: rgba(255, 255, 255, .22); font-size: 36px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.lcx-head { position: relative; z-index: 1; min-width: 0; }
+.lcx-kicker { margin: 0 0 2px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.lcx-title { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 32px; font-weight: 600; line-height: 1.1; color: #fff; }
+.lcx-close { position: relative; z-index: 1; margin-left: auto; align-self: flex-start; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .2); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+.lcx-close:hover { background: rgba(255, 255, 255, .35); }
+.lcx-body { padding: 22px 24px 8px; overflow-y: auto; flex: 1 1 auto; }
+.lcx-foot { margin: 0; padding: 12px 24px 18px; font-size: 12.5px; color: #64748B; flex: none; }
+.lcx-foot a { color: inherit; }
+.lcx-msg { margin: 8px 0 18px; font-size: 16px; color: #475569; }
+.lcx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.lcx-card { position: relative; display: flex; gap: 14px; padding: 16px; border-radius: 18px; background: #fff; color: inherit !important; text-decoration: none; box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 6px 18px -10px rgba(15, 23, 42, .25); transition: transform .18s ease, box-shadow .18s ease; animation: lcx-card .4s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes lcx-card { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.lcx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(15, 23, 42, .06), 0 16px 30px -14px rgba(15, 23, 42, .35); }
+.lcx-skel { min-height: 118px; background: linear-gradient(90deg, #EEF1F5 25%, #F8FAFC 50%, #EEF1F5 75%); background-size: 200% 100%; animation: lcx-shimmer 1.2s linear infinite; box-shadow: none; }
+@keyframes lcx-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.lcx-num { position: absolute; top: -8px; left: -8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 15px; box-shadow: 0 4px 10px -3px rgba(15, 23, 42, .4); }
+.lcx-see .lcx-num { background: linear-gradient(135deg, #1E6B47, #0E8A7A); }
+.lcx-eat .lcx-num { background: linear-gradient(135deg, #E0612E, #D9366B); }
+.lcx-quirky .lcx-num { background: linear-gradient(135deg, #4C34C4, #A23CC8); }
+.lcx-rank:nth-child(1) .lcx-num { width: 36px; height: 36px; font-size: 17px; background: linear-gradient(135deg, #F5B301, #E07B00); }
+.lcx-tile { flex: none; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; font-size: 30px; }
+.lcx-see .lcx-tile { background: #E3F3EC; }
+.lcx-eat .lcx-tile { background: #FDE9E1; }
+.lcx-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.lcx-name { font-weight: 800; font-size: 16.5px; line-height: 1.25; color: #0F172A; }
+.lcx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.lcx-stars { padding: 2px 8px; border-radius: 999px; background: #FFF4D6; color: #A15C00; font-weight: 800; font-size: 13px; }
+.lcx-count { font-size: 13px; color: #64748B; }
+.lcx-chip { padding: 2px 9px; border-radius: 999px; background: #EEF1F5; color: #475569; font-size: 12px; font-weight: 600; }
+.lcx-price { background: #E7F6EE; color: #1E6B47; }
+.lcx-meta { font-size: 13px; color: #64748B; }
+.lcx-go { margin-top: 2px; font-size: 13px; font-weight: 700; }
+.lcx-see .lcx-go { color: #1E6B47; }
+.lcx-eat .lcx-go { color: #C93A55; }
+.lcx-card:hover .lcx-go { text-decoration: underline; }
+/* Quirky culture: photo cards in sections */
+.lcx-sec + .lcx-sec { margin-top: 22px; }
+.lcx-sec-title { margin: 0 0 12px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; font-weight: 600; color: #0F172A; }
+.lcx-gem { flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.lcx-pic { display: block; height: 150px; background: #EDE9FE; }
+.lcx-pic img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.lcx-gem:hover .lcx-pic img { transform: scale(1.05); }
+.lcx-pic-none { display: grid; place-items: center; font-size: 46px; background: linear-gradient(135deg, #EDE9FE, #FCE7F3); }
+.lcx-see .lcx-pic-none { background: linear-gradient(135deg, #E3F3EC, #D7F0EA); }
+.lcx-gem .lcx-info { padding: 14px 16px 16px; }
+.lcx-text { font-size: 14px; line-height: 1.5; color: #334155; }
+.lcx-src { background: #F1F5F9; }
+@media (max-width: 640px) {
+  .lcx { border-radius: 20px; }
+  .lcx-hero { padding: 18px 16px; gap: 12px; }
+  .lcx-emoji { width: 48px; height: 48px; font-size: 26px; border-radius: 14px; }
+  .lcx-title { font-size: 24px; }
+  .lcx-body { padding: 18px 14px 6px; }
+  .lcx-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .lcx[open], .lcx-card { animation: none; } .lcx-card:hover, .explore-btn:hover { transform: none; } }
+.lcx-close:focus { outline: none; }
+.lcx-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+/* ---------- Combined guide from the About card: Top 6 (tabs) + hidden gems ---------- */
+.lcx-all .lcx-hero { background: linear-gradient(120deg, #14284B, #1E4F6B 45%, #1E6B47 80%, #2BB39A); }
+.lcx-all .lcx-emoji { background: linear-gradient(135deg, rgba(245, 179, 1, .55), rgba(224, 123, 0, .45)); }
+.lcx-top { padding: 18px; border-radius: 20px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 10px 26px -16px rgba(15, 23, 42, .3); }
+.lcx-top .lcx-card { background: #F8FAFC; box-shadow: none; border: 1px solid #E8EDF3; }
+.lcx-top .lcx-card:hover { box-shadow: 0 12px 24px -14px rgba(15, 23, 42, .35); }
+.lcx-top-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.lcx-top-head .lcx-sec-title { margin: 0; }
+.lcx-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #EEF1F5; }
+.lcx-tab { border: 0; padding: 8px 16px; border-radius: 999px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: #475569; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s; }
+.lcx-tab:hover { color: #0F172A; }
+.lcx-top-see .lcx-tab.is-on { background: linear-gradient(120deg, #1E6B47, #0E8A7A); color: #fff; box-shadow: 0 4px 12px -4px rgba(30, 107, 71, .6); }
+.lcx-top-eat .lcx-tab.is-on { background: linear-gradient(120deg, #E0612E, #D9366B); color: #fff; box-shadow: 0 4px 12px -4px rgba(217, 54, 107, .55); }
+.lcx-top-see .lcx-num { background: linear-gradient(135deg, #1E6B47, #0E8A7A); }
+.lcx-top-eat .lcx-num { background: linear-gradient(135deg, #E0612E, #D9366B); }
+.lcx-top .lcx-rank:nth-child(1) .lcx-num { background: linear-gradient(135deg, #F5B301, #E07B00); }
+.lcx-top-see .lcx-tile { background: #E3F3EC; }
+.lcx-top-eat .lcx-tile { background: #FDE9E1; }
+.lcx-top-see .lcx-go { color: #1E6B47; }
+.lcx-top-eat .lcx-go { color: #C93A55; }
+.lcx-note { margin: 12px 0 0; font-size: 12.5px; color: #64748B; }
+.lcx-note a { color: inherit; }
+.lcx-gems { margin-top: 28px; }
+.lcx-big { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 600; color: #0F172A; }
+.lcx-lede { margin: 2px 0 16px; color: #64748B; font-size: 15px; }
+.lcx-all .lcx-sec + .lcx-sec { margin-top: 22px; }
+.lcx-all .lcx-gems .lcx-sec-title { font-size: 20px; }
+.lcx-all .lcx-pic-none { background: linear-gradient(135deg, #E0EAFF, #E3F3EC); }
+@media (max-width: 640px) { .lcx-top { padding: 14px; } .lcx-tab { padding: 7px 12px; font-size: 13px; } }
+.lcx-join { text-align: center; padding: 10px 0; }
+.lcx-join-btn { margin-top: 10px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--leaf); color: #fff; font: 700 15px/1 var(--body); cursor: pointer; }
+.lcx-join-btn:hover { background: #297D44; }
+.lcx-dentist .lcx-hero { background: linear-gradient(120deg, #0E7490, #22A6C4 65%, #5CC8DE); }
+.lcx-eye .lcx-hero { background: linear-gradient(120deg, #5B21B6, #8B5CF6 65%, #B79CF5); }
+.lcx-chiro .lcx-hero { background: linear-gradient(120deg, #9A4A08, #D97706 65%, #F0A84B); }
+.lcx-dentist .lcx-num { background: linear-gradient(135deg, #0E7490, #22A6C4); }
+.lcx-eye .lcx-num { background: linear-gradient(135deg, #5B21B6, #8B5CF6); }
+.lcx-chiro .lcx-num { background: linear-gradient(135deg, #9A4A08, #D97706); }
+.lcx-dentist .lcx-tile { background: #DDF3F8; }
+.lcx-eye .lcx-tile { background: #EDE7FC; }
+.lcx-chiro .lcx-tile { background: #FCEFDC; }
+.lcx-dentist .lcx-go { color: #0E7490; }
+.lcx-eye .lcx-go { color: #6D28D9; }
+.lcx-chiro .lcx-go { color: #B45309; }
+.lcx-emoji-img { width: 100%; height: 100%; display: block; border-radius: 14px; }
+.lcx-tile-img { width: 100%; height: 100%; display: block; border-radius: inherit; }
+.lcx-chiro .lcx-tile { padding: 0; overflow: hidden; }

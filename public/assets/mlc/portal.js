@@ -10,7 +10,8 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'news' }, { t: 'facts' }, { t: 'links' }];
+  // Laid out for four columns: weather/alerts/explore · news/stories · markets/facts · open houses
+  var DEFAULT = [{ t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'alerts' }, { t: 'stories' }, { t: 'facts' }, { t: 'explore' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -44,7 +45,11 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     quakes: '<path d="M2.5 12h4l2-5 3 10 3-8 2 3h5"/>',
     links: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
-    note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>'
+    note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>',
+    stories: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/>',
+    markets: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',
+    explore: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    homes: '<path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/>'
   };
   function svg(p, cls) { return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
 
@@ -78,16 +83,103 @@
     return { rise: ms(Jt - w), set: ms(Jt + w), noon: ms(Jt) };
   }
 
+  function milesBetween(aLat, aLon, bLat, bLon) {
+    var r = Math.PI / 180, dLat = (bLat - aLat) * r, dLon = (bLon - aLon) * r;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * 3958.8 * Math.asin(Math.sqrt(h));
+  }
+  function money(n) { return n == null ? '' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : '$' + Math.round(n / 1e3) + 'K'; }
+  function median(a) { a = a.filter(function (x) { return x != null && isFinite(x); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+  function pct(a, p) { a = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null; }
+
+  // ---------- the big dialog (markets, homes) ----------
+  function openDlg(ico, title, sub, html) {
+    var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
+    $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
+    if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+    return $('#pt-dlg-body');
+  }
+  $('#pt-dlg').addEventListener('click', function (e) { if (e.target.closest('[data-dlg-close]') || e.target === e.currentTarget) e.currentTarget.close(); });
+
+  function placeName(f) { return f ? f.name + ', ' + f.state : 'your town'; }
+
+  function openMarkets() {
+    var b = openDlg('🥕', 'Farmers markets', 'Within 8 miles · USDA Local Food Directory', '<p class="pt-empty">Loading…</p>');
+    S.data.markets.then(function (L) {
+      b.innerHTML = L.length ? '<ul class="pt-list pt-biglist">' + L.map(function (m) {
+        var map = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ' ' + (m.addr || ''));
+        return '<li><a href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(m.name) + '</a><span class="meta">' + esc([m.addr, m.mi != null ? m.mi.toFixed(1) + ' mi' : '', m.ebt ? 'takes SNAP/EBT' : '', m.organic ? 'organic' : ''].filter(Boolean).join(' · ')) + '</span>' +
+          (m.about ? '<p class="pt-small">' + esc(m.about.length > 220 ? m.about.slice(0, 219) + '…' : m.about) + '</p>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="pt-empty">No farmers markets listed within 8 miles.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+  function openEvents() {
+    var b = openDlg('🎉', 'Local events', '', '<p class="pt-empty">Loading…</p>');
+    S.data.events.then(function (x) {
+      var e = x.events || [];
+      $('#pt-dlg-sub').textContent = 'Near ' + ((x.places || [])[0] || 'you');
+      b.innerHTML = e.length ? '<ul class="pt-list pt-biglist">' + e.map(function (v) {
+        var u = safeUrl(v.link), when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (v.when || '');
+        return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(v.title) + '</a>' : '<b>' + esc(v.title) + '</b>') + '<span class="meta">' + esc([when, v.venue, v.address].filter(Boolean).join(' · ')) + '</span></li>';
+      }).join('') + '</ul>' : '<p class="pt-empty">No upcoming events are listed here yet.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+  function openSales(kind) {
+    S.data.facts.then(function (f) {
+      var city = f ? f.name : '', st = f ? f.state : '', where = city + ', ' + st;
+      var links = kind === 'estate'
+        ? [['EstateSales.net', 'Estate sales in ' + city + ', with photos, dates and addresses', 'https://www.estatesales.net/' + st + '/' + encodeURIComponent(city.replace(/ /g, '-')) + '/' + S.zip],
+           ['Search the web', 'Estate sales near ' + where + ' this weekend', 'https://www.google.com/search?q=' + encodeURIComponent('estate sales near ' + where + ' this weekend')]]
+        : [['Search the web', 'Garage and yard sales near ' + where + ' this weekend', 'https://www.google.com/search?q=' + encodeURIComponent('garage sales near ' + where + ' this weekend')],
+           ['Craigslist', 'Garage & moving sales posted around ' + city, 'https://www.google.com/search?q=' + encodeURIComponent('site:craigslist.org garage sale ' + city + ' ' + st)],
+           ['EstateSales.net', 'Some garage and moving sales are listed here too', 'https://www.estatesales.net/' + st + '/' + encodeURIComponent(city.replace(/ /g, '-')) + '/' + S.zip]];
+      openDlg(kind === 'estate' ? '🛋️' : '🏷️', kind === 'estate' ? 'Estate sales' : 'Garage sales', 'Near ' + where + ' · opens in a new tab',
+        '<ul class="pt-golist">' + links.map(function (l) { return '<li><a href="' + esc(l[2]) + '" target="_blank" rel="noopener"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span><i aria-hidden="true">→</i></a></li>'; }).join('') + '</ul>');
+    });
+  }
+  function homesRows(x) {
+    return (x.listings || []).filter(function (h) { return h && h.price; });
+  }
+  function openHomes(town) {
+    var b = openDlg('🏡', 'Homes for sale near you', '', '<p class="pt-empty">Loading…</p>');
+    Promise.all([S.data.homes, S.data.facts]).then(function (r) {
+      var x = r[0], f = r[1], all = homesRows(x), st = f ? f.state : '';
+      var rows = town ? all.filter(function (h) { return String(h.city || '').toLowerCase() === town.toLowerCase(); }) : all;
+      rows = rows.slice().sort(function (a, c) { return (a.days == null ? 1e9 : a.days) - (c.days == null ? 1e9 : c.days); });
+      $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
+      if (!rows.length) { b.innerHTML = '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
+      b.innerHTML = (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') + '<ul class="pt-homes">' + rows.slice(0, 80).map(function (h) {
+        var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
+        return '<li><a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow" title="Photos and details on Zillow">' +
+          '<span class="hp">' + esc(money(h.price)) + '</span><span class="ha">' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</span>' +
+          '<span class="meta">' + esc([h.city, [h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? num(h.sqft) + ' sq ft' : ''].filter(Boolean).join(' · '), h.type, h.days != null ? h.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span></a></li>';
+      }).join('') + '</ul>' + (rows.length > 80 ? '<p class="pt-small">Showing the 80 newest of ' + rows.length + '.</p>' : '') +
+        '<p class="pt-small">Listings from RentCast. Each opens on Zillow in a new tab.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+  function openGuide(kind) {
+    S.data.facts.then(function (f) {
+      if (!f || !window.LCGems) { toast('This guide isn’t available right now.'); return; }
+      // Visitors get Wikipedia's notable spots (no paid search runs for them)
+      window.LCGems.open(kind, { city: f.name, state: f.state, lat: f.lat, lon: f.lon, key: 'Z' + S.zip });
+    });
+  }
+
   // ---------- the widgets ----------
+  // rows: height in grid rows (one row is about 170px)
   var W = {
-    weather: { name: 'Weather', wide: false, sub: 'National Weather Service' },
-    alerts: { name: 'Alerts near you', sub: 'Weather, fire, safety, quakes' },
-    news: { name: 'Local news', sub: '' },
-    facts: { name: 'Town facts', sub: 'Census 2020–24' },
-    links: { name: 'My links', sub: '', one: true },
-    note: { name: 'Note', sub: '', max: 4 }
+    weather: { name: 'Weather', rows: 2, sub: '' },
+    alerts: { name: 'Alerts near you', rows: 1, sub: '' },
+    news: { name: 'Local news', rows: 2, sub: '' },
+    stories: { name: 'Top stories', rows: 2, sub: '' },
+    markets: { name: 'Markets, events & sales', rows: 2, sub: '' },
+    explore: { name: 'Things to do', rows: 1, bare: true },
+    homes: { name: 'Open houses', rows: 4, sub: '' },
+    facts: { name: 'Town facts', rows: 2, sub: 'Census 2020–24' },
+    links: { name: 'My links', rows: 2, sub: '', one: true },
+    note: { name: 'Note', rows: 1, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'facts', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'stories', 'markets', 'explore', 'homes', 'facts', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -100,6 +192,22 @@
     d.events = getJSON('/__fn/local-events?zip=' + zip, SBH);
     d.facts = getJSON(SB + '/rest/v1/map_areas?select=name,state,population,median_home_value,owner_pct,mean_commute_min,broadband_pct,land_sqmi,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, SBH)
       .then(function (r) { return r[0] || null; });
+    d.stories = {};
+    // Homes for sale: only listings a member's search already saved (visitors never start a paid search)
+    d.homes = fetch('/__fn/home-listings', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, SBH), body: JSON.stringify({ zip: zip }) })
+      .then(function (r) { return r.json(); });
+    // Farmers markets near the ZIP's centre (USDA directory, saved in 1-degree tiles)
+    d.markets = d.facts.then(function (f) {
+      if (!f) return [];
+      var R = 8, pad = R / 69, keys = {};
+      [-pad, pad].forEach(function (dy) { [-pad, pad].forEach(function (dx) { keys[Math.floor(f.lat + dy) + '_' + Math.floor(f.lon + dx / Math.cos(f.lat * Math.PI / 180))] = 1; }); });
+      return Promise.all(Object.keys(keys).map(function (k) { return fetch('/data/farmers-markets/' + k + '.json').then(function (r) { return r.ok ? r.json() : { markets: [] }; }).then(function (j) { return j.markets || []; }, function () { return []; }); }))
+        .then(function (tiles) {
+          var seen = {}, out = [];
+          [].concat.apply([], tiles).forEach(function (m) { if (seen[m.id]) return; seen[m.id] = 1; var mi = milesBetween(f.lat, f.lon, m.lat, m.lon); if (mi <= R) { m.mi = mi; out.push(m); } });
+          return out.sort(function (a, b) { return a.mi - b.mi; });
+        });
+    });
     Object.keys(d).forEach(function (k) { if (d[k] && d[k].catch) d[k].catch(function () { /* each widget shows its own error */ }); });
   }
 
@@ -111,12 +219,12 @@
   function renderWidget(w, i) {
     var def = W[w.t]; if (!def) return '';
     var title = w.t === 'note' && w.title ? w.title : def.name;
-    return '<article class="pt-w ' + esc(w.t) + (def.wide ? ' wide' : '') + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
+    return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + (def.rows || 2) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
       '<div class="pt-w-ctl" role="group" aria-label="' + esc(title) + ' controls">' +
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
       '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' +
-      '<div class="pt-w-h"><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2><span class="pt-w-sub" data-sub>' + esc(def.sub) + '</span></div>' +
+      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2><span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 
@@ -128,11 +236,11 @@
       sub.textContent = x.place + ', ' + x.state;
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: days[0].name, lo: days[0].temp, short: days[0].short, day: false });
-      for (; i < days.length && pairs.length < 6; i += 2) pairs.push({ name: days[i].name, hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
-      return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div><div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? ' · wind ' + esc(now.wind) : '') + '</p></div></div>' : '') +
-        '<div class="wx-hours" role="list" aria-label="Next 12 hours">' + h.slice(1, 13).map(function (p) {
-          var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined });
-          return '<div class="wx-h" role="listitem"><span>' + esc(t) + '</span>' + wxIcon(p.short, p.day).replace('class="wx-ico"', '') + '<b>' + esc(p.temp) + '°</b>' + (p.pop ? '<span class="pop">' + esc(p.pop) + '%</span>' : '<span>&nbsp;</span>') + '</div>';
+      for (; i < days.length && pairs.length < 4; i += 2) pairs.push({ name: days[i].name, hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
+      return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<br>Wind ' + esc(now.wind) : '') + '</p></div>' : '') +
+        '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
+          var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
+          return '<div class="wx-h" role="listitem"><span>' + esc(t) + '</span>' + wxIcon(p.short, p.day).replace('class="wx-ico"', '') + '<b>' + esc(p.temp) + '°</b></div>';
         }).join('') + '</div>' +
         '<ul class="wx-days">' + pairs.map(function (p) {
           return '<li><span>' + esc(p.name) + '</span>' + wxIcon(p.short, p.day).replace('class="wx-ico"', '') + '<span class="s">' + esc(p.short) + (p.pop ? ' · ' + esc(p.pop) + '%' : '') + '</span><span>' +
@@ -153,12 +261,72 @@
         all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '<b>' + t + '</b>') +
           '<span class="meta">Earthquake · ' + esc(q.mi) + ' mi away · ' + esc(q.place) + ' · ' + esc(ago(q.time)) + '</span></span></li>' });
       });
-      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div><p class="pt-small">Checked ' + esc(ago(x.at)) + '.</p>';
+      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div>';
       all.sort(function (a, b2) { return a.rank - b2.rank; });
-      return '<ul class="pt-list">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>' +
-        (all.length > 8 ? '<p class="pt-small">+' + (all.length - 8) + ' more</p>' : '') +
-        '<p class="pt-small"><button type="button" class="pt-btn pt-btn-sm" data-open-alerts>See all alerts</button> Fires within 100 miles, earthquakes M2.5+ within 50 miles, last 3 days.</p>';
+      sub.innerHTML = '<button type="button" class="pt-mini" data-open-alerts>See all</button>';
+      return '<ul class="pt-list pt-al">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>';
     });
+    else if (w.t === 'stories') {
+      var ed = w.ed === 'us' ? 'us' : 'world';
+      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Edition"><button type="button" data-ed="world" aria-pressed="' + (ed === 'world') + '">World</button><button type="button" data-ed="us" aria-pressed="' + (ed === 'us') + '">U.S.</button></span>';
+      if (!d.stories[ed]) d.stories[ed] = getJSON('/api/top-stories?edition=' + ed);
+      fill(b, d.stories[ed], function (x) {
+        var st = (x.stories || []).slice(0, 15);
+        if (!st.length) return '<p class="pt-empty">No stories right now.</p>';
+        return '<ul class="pt-list">' + st.map(function (n) {
+          var u = safeUrl(n.link), also = (n.also || []).slice(0, 3).filter(function (a) { return safeUrl(a.link); });
+          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') +
+            '<span class="meta">' + esc([n.source, n.published ? ago(n.published) : ''].filter(Boolean).join(' · ')) + '</span>' +
+            (also.length ? '<span class="meta also">Also from ' + also.map(function (a) { return '<a href="' + esc(safeUrl(a.link)) + '" target="_blank" rel="noopener nofollow">' + esc(String(a.source || '').replace(/ [-–] .*$/, '')) + '</a>'; }).join(', ') + '</span>' : '') + '</li>';
+        }).join('') + '</ul>';
+      });
+    }
+    else if (w.t === 'markets') {
+      sub.textContent = '';
+      b.innerHTML = '<div class="pt-gbtns">' +
+        '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
+        '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
+        '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
+        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>';
+      d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
+      d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
+      d.facts.then(function (f) { if (f) sub.textContent = 'Near ' + f.name; }).catch(function () {});
+    }
+    else if (w.t === 'explore') {
+      b.innerHTML = '<div class="pt-xbtns">' +
+        '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
+        '<a class="pt-x3 x-eat" data-eat target="_blank" rel="noopener" href="#"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Top tables on Google Maps</small></span><i aria-hidden="true">↗</i></a>' +
+        '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button></div>';
+      d.facts.then(function (f) {
+        if (!f) return;
+        b.querySelector('[data-near]').textContent = 'Notable spots near ' + f.name;
+        b.querySelector('[data-eat]').href = 'https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + f.name + ', ' + f.state);
+      }).catch(function () {});
+    }
+    else if (w.t === 'homes') {
+      fill(b, Promise.all([d.homes, d.facts]), function (r) {
+        var x = r[0], f = r[1], rows = homesRows(x);
+        sub.textContent = f ? 'Around ' + f.name : '';
+        var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale near you</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
+          '<a class="pt-btn pt-btn-sm pt-ohmap" href="' + esc(HOME) + '/map">Open-house map</a>';
+        if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
+        var by = {};
+        rows.forEach(function (h) { var k = String(h.city || 'Other'); (by[k] = by[k] || []).push(h); });
+        var towns = Object.keys(by).sort(function (a, c) { return by[c].length - by[a].length; }).slice(0, 10);
+        var lo0 = pct(rows.map(function (h) { return h.price; }), 0.02), hi0 = pct(rows.map(function (h) { return h.price; }), 0.98);
+        return head + towns.map(function (t) {
+          var L = by[t], pr = L.map(function (h) { return h.price; }), m = median(pr), lo = Math.min.apply(null, pr), hi = Math.max.apply(null, pr);
+          var ppsf = median(L.map(function (h) { return h.sqft ? h.price / h.sqft : null; })), days = median(L.map(function (h) { return h.days; }));
+          var q1 = pct(pr, 0.25), q3 = pct(pr, 0.75), span = Math.max(1, hi0 - lo0);
+          var x1 = Math.max(0, Math.min(100, (q1 - lo0) / span * 100)), x2 = Math.max(x1 + 3, Math.min(100, (q3 - lo0) / span * 100));
+          return '<div class="pt-town"><h3>' + esc(t) + '</h3><button type="button" class="pt-tstat" data-town="' + esc(t) + '" title="See the ' + L.length + ' homes for sale in ' + esc(t) + '">' +
+            '<span class="l1"><b>' + L.length + ' for sale</b> · median <b>' + esc(money(m)) + '</b></span>' +
+            '<span class="l2">' + esc([ppsf ? '$' + num(Math.round(ppsf)) + '/sq ft' : '', days != null ? Math.round(days) + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span>' +
+            '<span class="bar" aria-hidden="true"><i style="left:' + x1.toFixed(1) + '%;width:' + (x2 - x1).toFixed(1) + '%"></i></span>' +
+            '<span class="rg">' + esc(lo === hi ? money(lo) : money(lo) + ' – ' + money(hi)) + '</span></button></div>';
+        }).join('') + '<p class="pt-small">Bar: the middle half of prices. Listings from RentCast' + (x.fetched_at ? ', updated ' + esc(ago(x.fetched_at)) : '') + '.</p>';
+      });
+    }
     else if (w.t === 'news') fill(b, d.news, function (x) {
       var a = (x.articles || []).slice(0, 7);
       if (x.location) sub.textContent = x.location.city + ', ' + x.location.state;
@@ -363,6 +531,19 @@
     if (t.hasAttribute('data-save')) return savePage();
     if (t.hasAttribute('data-reset')) { S.draft = { widgets: JSON.parse(JSON.stringify(DEFAULT)), links: S.draft.links }; renderGrid(); return; }
     if (t.hasAttribute('data-claim')) return openClaim();
+    if (t.dataset.open === 'markets') return openMarkets();
+    if (t.dataset.open === 'events') return openEvents();
+    if (t.dataset.open === 'garage') return openSales('garage');
+    if (t.dataset.open === 'estate') return openSales('estate');
+    if (t.dataset.open === 'homes') return openHomes(null);
+    if (t.dataset.town) return openHomes(t.dataset.town);
+    if (t.hasAttribute('data-homes-all')) return openHomes(null);
+    if (t.dataset.guide) return openGuide(t.dataset.guide);
+    if (t.dataset.ed) {
+      var wi = +t.closest('.pt-w').dataset.i, L0 = list(), wd = L0[wi]; if (!wd || wd.ed === t.dataset.ed || (!wd.ed && t.dataset.ed === 'world')) return;
+      wd.ed = t.dataset.ed; if (S.mode === 'zip' && !S.editing) store(LS_LAYOUT, { widgets: S.widgets, links: S.links });
+      var el2 = t.closest('.pt-w'); bodyFor(wd, el2); return;
+    }
     if (t.hasAttribute('data-open-alerts')) { var lb = document.querySelector('#mlc-alertbar [data-p="local"]'); if (lb) { lb.click(); lb.scrollIntoView({ block: 'nearest' }); } return; }
     if (t.dataset.add) {
       var L = S.draft.widgets; if (L.length >= 16) return;
