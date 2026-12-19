@@ -360,3 +360,5 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-w.facts .fact { padding: 7px 10px; }
 .pt-w.facts .fact b { font-size: 19px; }
 .pt-w.facts .fact span { font-size: 12px; }
+.pt-w.news .pt-seg button { padding: 4px 9px; }
+.pt-w.news .pt-w-sub { max-width: none; }

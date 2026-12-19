@@ -408,7 +408,7 @@
     }
     else if (w.t === 'news') {
       var src = w.src === 'world' || w.src === 'us' ? w.src : 'local';
-      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + [['local', 'Local'], ['world', 'World'], ['us', 'U.S.']].map(function (o) {
+      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + [['local', 'Local'], ['us', 'USA'], ['world', 'World']].map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</span>';
       if (src === 'local') fill(b, d.news, function (x) {
