@@ -344,3 +344,5 @@ header.top .wrap { position: relative; }
 #mlc-alertpanel .ab-zone { margin: 16px 0 0; padding: 6px 10px; border-radius: 8px; background: #17294A; color: #F3D48A; font: 700 13px/1.2 Inter, sans-serif; letter-spacing: .04em; }
 #mlc-alertpanel .ab-h2 { margin: 0; font: 700 20px/1.2 Cinzel, Georgia, serif; color: #F3D48A; }
 @media (max-width: 1100px) { #mlc-alertbar .ab-btn { padding: 8px 10px; font-size: 13px; } }
+@media (min-width: 761px) { header.top .wrap { flex-wrap: nowrap; } #mlc-alertbar { flex: 0 1 auto; min-width: 0; } }
+#mlc-alertpanel { box-sizing: border-box; }

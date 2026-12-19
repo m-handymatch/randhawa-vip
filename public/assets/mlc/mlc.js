@@ -865,13 +865,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     load('world', '/api/mlc-alerts?scope=global&f=2', function (d) { data.usa = d; done('usa'); });
     if (window.__mlcZip) setZip(window.__mlcZip);
   }
-  function place() { if (!open) return; var r = btn[open].getBoundingClientRect(); var w = Math.min(560, window.innerWidth - 24);
-    panel.style.top = (r.bottom + window.scrollY + 8) + 'px'; panel.style.left = Math.max(12, Math.min(r.left + window.scrollX, window.innerWidth - w - 12)) + 'px'; }
+  function place() { if (!open) return; var r = btn[open].getBoundingClientRect(); var w = panel.offsetWidth || Math.min(560, window.innerWidth - 24), vw = document.documentElement.clientWidth;
+    panel.style.top = (r.bottom + window.scrollY + 8) + 'px'; panel.style.left = Math.max(12, Math.min(r.left + window.scrollX, vw - w - 12)) + 'px'; }
   function close() { open = null; panel.hidden = true; ORDER.forEach(function (k) { btn[k].setAttribute('aria-expanded', 'false'); }); }
   function toggle(k) {
     if (open === k) return close();
     open = k; panel.hidden = false; ORDER.forEach(function (j) { btn[j].setAttribute('aria-expanded', j === k ? 'true' : 'false'); });
-    place(); render();
+    render(); place();
   }
   function done(k) {
     var d = data[k], b = btn[k].querySelector('.ab-n');
