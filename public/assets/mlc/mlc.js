@@ -811,3 +811,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
+// ---- Home page: link to the visitor's portal and to claiming a page ----
+(function () {
+  'use strict';
+  function put(zip) {
+    var hint = document.getElementById('hl-zip-hint'); if (!hint || !/^\d{5}$/.test(zip || '')) return;
+    var el = document.getElementById('mlc-portal-cta');
+    if (!el) { el = document.createElement('p'); el.id = 'mlc-portal-cta'; el.className = 'mlc-portal-cta'; hint.parentNode.insertBefore(el, hint.nextSibling); }
+    el.innerHTML = '<a class="mlc-pc-main" href="/' + zip + '">Open your portal <span aria-hidden="true">→</span> <small>mylocalcircle.us/' + zip + '</small></a>' +
+      '<a class="mlc-pc-claim" href="/' + zip + '#claim">Claim your own page</a>';
+  }
+  document.addEventListener('mlc-zip-change', function (e) { put(e.detail); });
+  // a ZIP typed in the box updates the link too
+  document.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('#hl-zip') && /^\d{5}$/.test(e.target.value)) put(e.target.value); });
+  function boot() { if (window.__mlcZip) put(window.__mlcZip); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
