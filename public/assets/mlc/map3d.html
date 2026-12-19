@@ -216,11 +216,14 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
             map.setPaintProperty('building', 'fill-color', '#E3DCD0'); map.setPaintProperty('building', 'fill-outline-color', '#C9BFAF');
             map.setPaintProperty('building', 'fill-opacity', 1);
           }
-          var hf = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
-          map.addLayer({ id: 'housenumbers', type: 'symbol', source: 'openmaptiles', 'source-layer': 'housenumber', minzoom: 17,
-            layout: { 'text-field': ['get', 'housenumber'], 'text-font': hf, 'text-size': ['interpolate', ['linear'], ['zoom'], 17, 9.5, 19, 12], 'text-padding': 2 },
-            paint: { 'text-color': '#6E675A', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 1.2 } });
         }
+        // house numbers (2D and 3D); in 3D they float above the buildings
+        var hf = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
+        map.addLayer({ id: 'housenumbers', type: 'symbol', source: 'openmaptiles', 'source-layer': 'housenumber', minzoom: FLAT ? 17 : 16,
+          layout: { 'text-field': ['get', 'housenumber'], 'text-font': hf, 'text-padding': FLAT ? 2 : 4,
+            'text-size': FLAT ? ['interpolate', ['linear'], ['zoom'], 17, 9.5, 19, 12] : ['interpolate', ['linear'], ['zoom'], 16, 9.5, 18, 12.5] },
+          paint: { 'text-color': '#6E675A', 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': FLAT ? 1.2 : 1.6,
+            'text-opacity': FLAT ? 1 : ['interpolate', ['linear'], ['zoom'], 16, 0.75, 17, 1] } });
         if (FLAT && window.mlcontour) {      // elevation contour lines in feet, from the same free elevation tiles
           try {
             var dem = new mlcontour.DemSource({ url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', encoding: 'terrarium', maxzoom: 13, worker: true });
