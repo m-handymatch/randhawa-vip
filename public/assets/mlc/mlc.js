@@ -105,6 +105,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area"></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
       '<section class="civ-pane civ-pane-facts" id="civ-pane-facts" aria-label="Facts about your town" tabindex="0"><div class="civ-loading">Loading facts about your town…</div></section>';
+    // The map's bottom lines up with the bottom of the "Wellness" tile on the left (wide screens only).
+    function fitMap() {
+      var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
+      if (window.innerWidth < 1000) { f.style.height = ''; return; }
+      var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Wellness\s*$/.test(t.textContent); })[0];
+      if (!tile) return;
+      var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
+      f.style.height = Math.max(380, h) + 'px';
+    }
+    el.fitMap = fitMap;
+    window.addEventListener('resize', fitMap);
+    try { new ResizeObserver(fitMap).observe(document.body); } catch (e) { /* older browser: resize still works */ }
+    setTimeout(fitMap, 300); setTimeout(fitMap, 1500);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMap);
     el.showTab = function (which) {                 // kept for callers: 'facts' brings the facts box into view
       if (which !== 'facts') return;
       var box = el.querySelector('.civ-pane-facts'), r = box.getBoundingClientRect();
@@ -537,6 +551,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = document.createElement('iframe');     // a new frame, so the map starts at this place
       f.title = mapMode === '3d' ? '3D map of your area' : 'Street and topographic map of your area'; f.src = url; f.setAttribute('data-url', url);
       old.replaceWith(f);
+      if (el.fitMap) el.fitMap();
     }
     el.querySelector('.civ-dim').addEventListener('click', function (e) {
       var b = e.target.closest('[data-dim]'); if (!b || b.dataset.dim === mapMode) return;
