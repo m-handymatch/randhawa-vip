@@ -10,8 +10,8 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  // Alerts and links sit in the top area; the cards fill four columns: weather/explore · news/stories · markets/facts · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'stories' }, { t: 'facts' }, { t: 'explore' }, { t: 'links' }];
+  // Alerts and links sit in the top area; the cards fill four columns: weather/things to do · news · markets/facts · open houses
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'explore' }, { t: 'facts' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -189,21 +189,32 @@
     });
   }
 
+  function storiesHTML(x) {
+    var st = (x.stories || []).slice(0, 15);
+    if (!st.length) return '<p class="pt-empty">No stories right now.</p>';
+    return '<ul class="pt-list">' + st.map(function (n) {
+      var u = safeUrl(n.link), also = (n.also || []).slice(0, 3).filter(function (a) { return safeUrl(a.link); });
+      return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') +
+        '<span class="meta">' + esc([n.source, n.published ? ago(n.published) : ''].filter(Boolean).join(' · ')) + '</span>' +
+        (also.length ? '<span class="meta also">Also from ' + also.map(function (a) { return '<a href="' + esc(safeUrl(a.link)) + '" target="_blank" rel="noopener nofollow">' + esc(String(a.source || '').replace(/ [-–] .*$/, '')) + '</a>'; }).join(', ') + '</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+
   // ---------- the widgets ----------
   // rows: height in grid rows (one row is about 170px)
   var W = {
-    weather: { name: 'Weather', rows: 3, sub: '' },
+    weather: { name: 'Weather', rows: 2, sub: '' },
     alerts: { name: 'Alerts near you', rows: 1, sub: '' },
-    news: { name: 'Local news', rows: 2, sub: '' },
+    news: { name: 'News', rows: 4, sub: '' },
     stories: { name: 'Top stories', rows: 2, sub: '' },
     markets: { name: 'Markets, events & sales', rows: 2, sub: '' },
-    explore: { name: 'Things to do', rows: 1, bare: true },
+    explore: { name: 'Things to do', rows: 2, bare: true },
     homes: { name: 'Open houses', rows: 4, sub: '' },
     facts: { name: 'Town facts', rows: 2, sub: 'Census' },
     links: { name: 'My links', rows: 2, sub: '', one: true },
     note: { name: 'Note', rows: 1, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'stories', 'markets', 'explore', 'homes', 'facts', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'explore', 'homes', 'facts', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -259,8 +270,8 @@
       if (!now && !days.length) return '<p class="pt-empty">No forecast right now.</p>';
       sub.textContent = x.place + ', ' + x.state;
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
-      if (i === 1) pairs.push({ name: days[0].name, lo: days[0].temp, short: days[0].short, day: false });
-      for (; i < days.length && pairs.length < 7; i += 2) pairs.push({ name: days[i].name, hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
+      if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
+      for (; i < days.length && pairs.length < 4; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
       return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<br>Wind ' + esc(now.wind) : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
@@ -276,7 +287,10 @@
       var ed = w.ed === 'us' ? 'us' : 'world';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Edition"><button type="button" data-ed="world" aria-pressed="' + (ed === 'world') + '">World</button><button type="button" data-ed="us" aria-pressed="' + (ed === 'us') + '">U.S.</button></span>';
       if (!d.stories[ed]) d.stories[ed] = getJSON('/api/top-stories?edition=' + ed);
-      fill(b, d.stories[ed], function (x) {
+      fill(b, d.stories[ed], storiesHTML);
+    }
+    else if (w.t === '__unused__') {
+      fill(b, Promise.resolve({}), function (x) {
         var st = (x.stories || []).slice(0, 15);
         if (!st.length) return '<p class="pt-empty">No stories right now.</p>';
         return '<ul class="pt-list">' + st.map(function (n) {
@@ -332,15 +346,21 @@
         }).join('') + '<p class="pt-small">Bar: the middle half of prices. Listings from RentCast' + (x.fetched_at ? ', updated ' + esc(ago(x.fetched_at)) : '') + '.</p>';
       });
     }
-    else if (w.t === 'news') fill(b, d.news, function (x) {
-      var a = (x.articles || []).slice(0, 7);
-      if (x.location) sub.textContent = x.location.city + ', ' + x.location.state;
-      if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
-      return '<ul class="pt-list">' + a.map(function (n) {
-        var u = safeUrl(n.link);
-        return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
-      }).join('') + '</ul>';
-    });
+    else if (w.t === 'news') {
+      var src = w.src === 'world' || w.src === 'us' ? w.src : 'local';
+      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + [['local', 'Local'], ['world', 'World'], ['us', 'U.S.']].map(function (o) {
+        return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</span>';
+      if (src === 'local') fill(b, d.news, function (x) {
+        var a = (x.articles || []).slice(0, 12);
+        if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
+        return '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + '</p><ul class="pt-list">' + a.map(function (n) {
+          var u = safeUrl(n.link);
+          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
+        }).join('') + '</ul>';
+      });
+      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
+    }
     else if (w.t === 'events') fill(b, d.events, function (x) {
       var e = (x.events || []).slice(0, 7);
       if (!e.length) return '<p class="pt-empty">No upcoming events are listed for ' + esc((x.places || [])[0] || 'this area') + ' yet.</p>';
@@ -562,6 +582,11 @@
     if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
     if (t.dataset.guide) return openGuide(t.dataset.guide);
+    if (t.dataset.src) {
+      var ni = +t.closest('.pt-w').dataset.i, NL = list(), nw = NL[ni]; if (!nw || (nw.src || 'local') === t.dataset.src) return;
+      nw.src = t.dataset.src; if (S.mode === 'zip' && !S.editing) store(LS_LAYOUT, { widgets: S.widgets, links: S.links });
+      bodyFor(nw, t.closest('.pt-w')); return;
+    }
     if (t.dataset.ed) {
       var wi = +t.closest('.pt-w').dataset.i, L0 = list(), wd = L0[wi]; if (!wd || wd.ed === t.dataset.ed || (!wd.ed && t.dataset.ed === 'world')) return;
       wd.ed = t.dataset.ed; if (S.mode === 'zip' && !S.editing) store(LS_LAYOUT, { widgets: S.widgets, links: S.links });

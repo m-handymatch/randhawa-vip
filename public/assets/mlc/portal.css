@@ -312,3 +312,11 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
   .pt-hero > .pt-owner, .pt-hero > .pt-editbar { grid-column: 1 / -1; }
 }
 @media (max-width: 1100px) { .pt-heroal { flex-basis: 100%; } }
+
+/* top-area fixes */
+.pt-chip-add { white-space: nowrap; }
+.pt-claim { align-self: center; white-space: nowrap; }
+.pt-news-where { margin: 0 0 4px; }
+/* compact weather */
+.pt-w.weather .pt-w-b { padding-top: 8px; }
+.pt-w.weather .wx-days li { padding: 2px 0; }
