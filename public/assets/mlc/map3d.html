@@ -411,7 +411,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   // ---- GlobalBuildingAtlas buildings for the largest 100 metros (map files on Cloudflare R2) ----
   // GBA_URL is the public address of the R2 bucket; empty = atlas off, OpenStreetMap buildings everywhere.
   // ?gba=/path/ (same site only) points at test files.
-  var GBA_URL = '';
+  var GBA_URL = 'https://tiles.mylocalcircle.us/';
   var gbaTest = qs.get('gba');
   var GBA = { base: (gbaTest && /^\/[\w\/.-]*$/.test(gbaTest) ? gbaTest : GBA_URL).replace(/([^\/])$/, '$1/'), metros: [], active: null, use: true };
   function gbaColor() {
