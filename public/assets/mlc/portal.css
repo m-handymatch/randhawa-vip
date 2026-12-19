@@ -183,14 +183,26 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-stack { display: grid; gap: 18px; align-content: start; }
 
 /* My links in the top area */
-.pt-links { flex: 1 1 260px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; align-self: center; min-width: 0; }
-.pt-links-h { font: 800 11px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-right: 2px; }
-.pt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink);
-  font: 600 13.5px/1.2 var(--body); text-decoration: none; cursor: pointer; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(20, 40, 75, .06); }
-.pt-chip svg { width: 14px; height: 14px; flex: none; color: var(--blue); }
-.pt-chip:hover { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
-.pt-chip-add { border-style: dashed; color: var(--ink-soft); background: transparent; box-shadow: none; }
-@media (max-width: 760px) { .pt-links { justify-content: flex-start; flex-basis: 100%; } }
+.pt-links { flex: 0 1 auto; display: flex; align-items: center; gap: 14px; align-self: center; min-width: 0; max-width: 640px; margin: 0 auto;
+  padding: 10px 12px 10px 14px; border-radius: 16px; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #9CC3FF, #8EE3D3, #F3D48A) border-box;
+  border: 1.5px solid transparent; box-shadow: 0 6px 20px rgba(30, 63, 120, .10); }
+.pt-links-h { display: flex; align-items: center; gap: 9px; flex: none; }
+.pt-links-h .i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #2F6FDB, #13A89E); color: #fff; box-shadow: 0 4px 10px rgba(47, 111, 219, .3); }
+.pt-links-h .i svg { width: 18px; height: 18px; }
+.pt-links-h b { display: block; font: 700 16px/1.1 var(--display); color: var(--ink); }
+.pt-links-h small { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.pt-links-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
+.pt-chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border-radius: 999px; border: 1px solid var(--line); background: #F7FAFE; color: var(--ink);
+  font: 600 13.5px/1.2 var(--body); text-decoration: none; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .15s, box-shadow .15s, border-color .15s; }
+.pt-chip img { width: 16px; height: 16px; border-radius: 4px; flex: none; background: #fff; }
+.pt-chip:hover { border-color: var(--blue); background: #fff; color: var(--blue); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(47, 111, 219, .18); }
+.pt-chip-add { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(120deg, #2F6FDB, #13A89E); color: #fff; font: 700 13.5px/1.2 var(--body); box-shadow: 0 4px 12px rgba(47, 111, 219, .28); transition: transform .15s, box-shadow .15s; }
+.pt-chip-add .p { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .25); font-size: 17px; line-height: 1; }
+.pt-chip-add:hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(47, 111, 219, .35); }
+.pt-links:not(.empty) .pt-chip-add { padding: 6px; }
+.pt-links:not(.empty) .pt-chip-add .p { width: 20px; height: 20px; }
+@media (max-width: 760px) { .pt-links { max-width: none; width: 100%; flex-wrap: wrap; } }
 
 /* compact alerts */
 .pt-al li { padding: 6px 0; font-size: 13.5px; }

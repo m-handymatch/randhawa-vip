@@ -429,12 +429,18 @@
   function heroLinks() {
     if (S.editing || !S.widgets.some(function (w) { return w.t === 'links'; })) return '';
     var L = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
+    if (!L.length && !canEdit()) return '';
     var chips = L.map(function (l) {
-      return '<a class="pt-chip" href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(l.url) + '">' + svg(I.links) + esc(l.label) + '</a>';
+      var u = safeUrl(l.url), host = u.replace(/^https:\/\//, '').split('/')[0];
+      return '<a class="pt-chip" href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(host) + '">' +
+        '<img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) + '&sz=32" width="16" height="16" alt="" loading="lazy" referrerpolicy="no-referrer">' + esc(l.label) + '</a>';
     }).join('');
-    if (!chips && !canEdit()) return '';
-    return '<nav class="pt-links" aria-label="My links"><span class="pt-links-h">My links</span>' + (chips || '<button type="button" class="pt-chip pt-chip-add" data-edit data-to-links>+ Add your links</button>') + '</nav>';
+    var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add your links') + '</button>' : '';
+    return '<nav class="pt-links' + (L.length ? '' : ' empty') + '" aria-label="My links">' +
+      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><span><b>My links</b>' + (L.length ? '' : '<small>Your go-to sites, one click away</small>') + '</span></span>' +
+      '<span class="pt-links-row">' + chips + add + '</span></nav>';
   }
+
   function renderHero() {
     var h = $('#pt-hero'), place = S.place || '';
     if (S.mode === 'zip') {
