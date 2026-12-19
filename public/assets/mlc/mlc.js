@@ -540,11 +540,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var mapQuery = '', mapMode = '3d';   // 3D first; the switch goes back to the flat map
     function setMap(query, force) {
       if (query != null) mapQuery = query;
-      var url = (mapMode === '3d' ? '/assets/mlc/map3d.html?' : '/assets/mlc/civmap.html?') + mapQuery + '&v=' + MLC_V;   // new address each release, so browsers never keep an old map
+      var url = '/assets/mlc/map3d.html?' + (mapMode === '3d' ? '' : 'mode=2d&') + mapQuery + '&v=' + MLC_V;   // new address each release, so browsers never keep an old map
       var old = el.querySelector('.civ-pane-map iframe');
       if (!force && old.getAttribute('data-url') === url) return;
       var f = document.createElement('iframe');     // a new frame, so the map starts at this place
-      f.title = mapMode === '3d' ? '3D map of your area' : 'Map of your area'; f.src = url; f.setAttribute('data-url', url);
+      f.title = mapMode === '3d' ? '3D map of your area' : 'Street and topographic map of your area'; f.src = url; f.setAttribute('data-url', url);
       old.replaceWith(f);
     }
     el.querySelector('.civ-dim').addEventListener('click', function (e) {
