@@ -340,10 +340,11 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zzl';
+const MLC_VER = '20261219zzm';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
+    .replace(/localconnect<span class="vip">\.site<\/span>/g, 'mylocalcircle<span class="vip">.us</span>')
     .replace(/(assets\/)(logo-192|logo-512|favicon-64|apple-touch-icon)\.png/g, '$1mlc/$2.png')
     .replace(/yourname\.localconnect\.site/g, 'yourname.mylocalcircle.us')
     .replace(/(?<![.\w$}-])localconnect\.site/g, 'mylocalcircle.us')

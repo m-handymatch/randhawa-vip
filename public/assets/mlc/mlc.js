@@ -1,3 +1,5 @@
+// Inside the portal's pop-up, pages drop their own header
+if (window.self !== window.top && /^\/neighborhood-matcher/.test(location.pathname)) document.documentElement.classList.add('mlc-embed');
 var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=([\w-]+)/.exec(c.src); return m ? m[1] : String(Date.now()); })();
 // mylocalcircle.us only (loaded by the Worker on that address, never on localconnect.site).
 // The site is a landing page: no sign-up or sign-in, "mylocalcircle.us" branding.

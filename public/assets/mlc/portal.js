@@ -659,7 +659,7 @@
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.open === 'matcher') {
-      openDlg('🧭', 'Find your neighborhood', 'California ZIP areas ranked by your budget and priorities · prototype',
+      openDlg('🧭', 'Find your neighborhood', 'Built by Riddhant · California ZIP areas ranked by your budget and priorities · prototype',
         '<iframe class="pt-nm-frame" title="Neighborhood matcher" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>');
       $('#pt-dlg').classList.add('pt-wide'); return;
     }

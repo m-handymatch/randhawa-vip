@@ -405,3 +405,7 @@ header.top .wrap { max-width: none; }
 .mlc-portal-cta .mlc-pc-claim small { font-weight: 500; color: #C9B27A; }
 .mlc-portal-cta .mlc-pc-claim:hover { background: #1B2A3A; }
 .mlc-portal-cta a:focus-visible { outline: 3px solid #2F6FDB; outline-offset: 2px; }
+
+/* Neighborhood matcher inside the portal pop-up */
+html.mlc-embed .mp-top { display: none; }
+html.mlc-embed body { background: #fff; }
