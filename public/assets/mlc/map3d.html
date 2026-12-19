@@ -115,7 +115,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     return out;
   }
   // Hex columns at one size (metres, Mercator): value = people-weighted, leaning on the U.S. middle for tiny places
-  function hexes(size) {
+  function hexes(size, shrink) {
+    shrink = shrink || 0.93;
     var bins = new Map();
     Z.forEach(function (z) { var h = hexRound(z.mx, z.my, size), key = h[0] + ',' + h[1], b = bins.get(key); if (!b) bins.set(key, b = { q: h[0], r: h[1], zips: [] }); b.zips.push(z); });
     var feats = [];
@@ -129,7 +130,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       });
       props.zip = top[0]; props.place = top[9]; props.st = Object.keys(st).sort(function (a, c) { return st[c] - st[a]; })[0] || '';
       var cx = size * SQ3 * (b.q + b.r / 2), cy = size * 1.5 * b.r, ring = [];
-      for (var i2 = 0; i2 < 7; i2++) { var a = (60 * (i2 % 6) - 30) * Math.PI / 180; ring.push(unmerc(cx + Math.cos(a) * size * 0.93, cy + Math.sin(a) * size * 0.93)); }
+      for (var i2 = 0; i2 < 7; i2++) { var a = (60 * (i2 % 6) - 30) * Math.PI / 180; ring.push(unmerc(cx + Math.cos(a) * size * shrink, cy + Math.sin(a) * size * shrink)); }
       feats.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring] } });
     });
     return { type: 'FeatureCollection', features: feats };
@@ -229,6 +230,20 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         map.addSource('hexC', { type: 'geojson', data: hexes(32000) });
         map.addSource('hexF', { type: 'geojson', data: hexes(9000) });
         addCols('colsC', 'hexC', 0, 6.2, 260000);
+        if (!FLAT) {                         // Glow from far out: cities rise as towers of light, on a faint grid
+          var towers = hexes(16000, 0.48); towers.features = towers.features.filter(function (f) { return f.properties.pop >= 15000; });
+          map.addSource('cityT', { type: 'geojson', data: towers });
+          map.addLayer({ id: 'glow-cities', type: 'fill-extrusion', source: 'cityT', maxzoom: 10.5, layout: { visibility: 'none' },
+            paint: { 'fill-extrusion-height': ['*', ['sqrt', ['get', 'pop']], 140], 'fill-extrusion-base': 0,
+              'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'pop'], 15000, '#7A4E12', 150000, '#D98E1C', 600000, '#FFC24A', 2000000, '#FFF1B8'],
+              'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, firstSymbol());
+          var grid = [];
+          for (var gx = -170; gx <= -50; gx += 5) grid.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[gx, 5], [gx, 75]] } });
+          for (var gy = 5; gy <= 75; gy += 5) { var ln = []; for (var gx2 = -170; gx2 <= -50; gx2 += 2) ln.push([gx2, gy]); grid.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: ln } }); }
+          map.addSource('grid', { type: 'geojson', data: { type: 'FeatureCollection', features: grid } });
+          map.addLayer({ id: 'glow-grid', type: 'line', source: 'grid', maxzoom: 9, layout: { visibility: 'none' },
+            paint: { 'line-color': '#38BDF8', 'line-width': 0.8, 'line-opacity': 0.28 } }, firstSymbol());
+        }
         addCols('colsF', 'hexF', 5.8, 10.5, 70000);
         // the visitor's ZIP
         if (z0) {
@@ -237,9 +252,9 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         }
         // buildings stand out in gold-grey at street level
         if (map.getLayer('building-3d')) map.setPaintProperty('building-3d', 'fill-extrusion-color', '#C9BC8A');
-        legend(); fitStart(z0, saved0());
+        legend(); setBase(saved0(), true);
+        fitStart(z0, saved0());                                       // may play the night-sky opening first
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
-        setBase(saved0());
         photos(); loadPoi(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
@@ -271,13 +286,13 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     var v = val === undefined ? orig[k] : val;
     if (layout) map.setLayoutProperty(id, prop, v); else map.setPaintProperty(id, prop, v);
   }
-  function setBase(b) {
+  function setBase(b, noSave) {
     base = b;
     document.querySelectorAll('#base button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.b === b ? 'true' : 'false'); });
     if (!map.getLayer('sat')) return;
     var sat = b === 'sat', city = b === 'city', data = b === 'map', topo = b === 'topo', glow = b === 'glow';
     if (map.getLayer('bank-names')) { map.setPaintProperty('bank-names', 'text-color', glow || sat ? '#9AF6FF' : '#16573F'); map.setPaintProperty('bank-names', 'text-halo-color', glow || sat ? 'rgba(6,16,31,0.9)' : '#FFFFFF'); }
-    ['glow-coast-wide', 'glow-coast', 'glow-borders'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', glow ? 'visible' : 'none'); });
+    ['glow-coast-wide', 'glow-coast', 'glow-borders', 'glow-cities', 'glow-grid'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', glow ? 'visible' : 'none'); });
     map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
     if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', data || topo ? 'visible' : 'none');
     ['contour-lines', 'contour-labels'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', topo ? 'visible' : 'none'); });
@@ -320,7 +335,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }
     document.getElementById('legend').hidden = !data;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
-    try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base5', b); } catch (e) { /* storage off */ }
+    if (!noSave) try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base5', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
@@ -333,6 +348,32 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
   function fitStart(z0, b) {
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (b !== 'map' && z0 && !FLAT && !still) {
+      // Opening: North America by night (glowing coasts, cities as towers of light), then down into the city in the chosen look
+      var intro = true;
+      var endIntro = function () { if (!intro) return; intro = false; setBase(b, true); };
+      setBase('glow', true);
+      map.jumpTo({ center: [z0[2] + (-97 - z0[2]) * 0.55, 37.5], zoom: 3.15, pitch: 48, bearing: -8 });
+      relens();
+      ['dragstart', 'wheel', 'touchstart', 'mousedown'].forEach(function (ev) { map.once(ev, function (e) { if (e && e.originalEvent) endIntro(); }); });
+      map.on('zoom', function onZ() { if (map.getZoom() > 8.5) { endIntro(); map.off('zoom', onZ); } });
+      map.once('idle', function () {
+        setTimeout(function () {
+          if (!intro) return;
+          map.flyTo({ center: [z0[2], z0[1]], zoom: 11, pitch: 45, bearing: -15, duration: 6000, curve: 1.6, essential: true });
+          map.once('moveend', function () {
+            endIntro();
+            var lab = [];
+            try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], z0[9]] }); } catch (e) { /* no label data */ }
+            lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
+            var to = lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]];
+            map.flyTo({ center: to, zoom: b === 'glow' ? 15.4 : 16.6, pitch: b === 'glow' ? 66 : 72, bearing: -25, duration: 4000, curve: 1.2, essential: true });
+          });
+        }, 1800);
+      });
+      return;
+    }
     if (b !== 'map' && z0) {
       var cz = Z.filter(function (z) { return z[8] === z0[8]; });
       var place = z0[9];
