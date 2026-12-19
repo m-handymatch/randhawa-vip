@@ -483,3 +483,15 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-chip-add.pt-plus { padding: 6px; }
 .pt-links-btn .pt-links-h b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-links-btn .pt-links-h { min-width: 0; }
+
+/* Your own page box: rotating example addresses */
+.pt-cl-rot { position: relative; flex: 1; min-width: 0; height: 20px; margin-right: 6px; overflow: hidden; }
+.pt-cl-rot b { position: absolute; left: 0; right: 0; top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 15px/20px var(--display); opacity: 0; transform: translateY(70%); transition: opacity .45s ease, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.pt-cl-rot b.on { opacity: 1; transform: none; }
+.pt-cl-rot b em { font-style: normal; color: #D9762B; }
+.pt-cl-rot b:not(:first-child) { font: 700 14px/20px var(--body); color: #7A8699; }
+.pt-cl-rot b:not(:first-child) em { font-weight: 800; }
+.pt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container (max-width: 200px) { .pt-cl-rot { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pt-cl-rot b { transition: none; } }
