@@ -231,11 +231,11 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         map.addSource('hexF', { type: 'geojson', data: hexes(9000) });
         addCols('colsC', 'hexC', 0, 6.2, 260000);
         if (!FLAT) {                         // Glow from far out: cities rise as towers of light, on a faint grid
-          var towers = hexes(16000, 0.48); towers.features = towers.features.filter(function (f) { return f.properties.pop >= 15000; });
+          var towers = hexes(16000, 0.62); towers.features = towers.features.filter(function (f) { return f.properties.pop >= 15000; });
           map.addSource('cityT', { type: 'geojson', data: towers });
           map.addLayer({ id: 'glow-cities', type: 'fill-extrusion', source: 'cityT', maxzoom: 10.5, layout: { visibility: 'none' },
-            paint: { 'fill-extrusion-height': ['*', ['sqrt', ['get', 'pop']], 140], 'fill-extrusion-base': 0,
-              'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'pop'], 15000, '#7A4E12', 150000, '#D98E1C', 600000, '#FFC24A', 2000000, '#FFF1B8'],
+            paint: { 'fill-extrusion-height': ['*', ['sqrt', ['get', 'pop']], 420], 'fill-extrusion-base': 0,
+              'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'pop'], 15000, '#A8681A', 120000, '#F0A23A', 500000, '#FFD266', 1500000, '#FFF4C4'],
               'fill-extrusion-opacity': 0.95, 'fill-extrusion-vertical-gradient': true } }, firstSymbol());
           var grid = [];
           for (var gx = -170; gx <= -50; gx += 5) grid.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [[gx, 5], [gx, 75]] } });
@@ -300,6 +300,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     map.getStyle().layers.forEach(function (l) {
       var sl = l['source-layer'] || '', id = l.id;
       if (l.type === 'background') sp(id, 'background-color', glow ? '#06101F' : city ? '#F2F1EE' : undefined);
+      if (l.type === 'raster' && id !== 'sat') sp(id, 'visibility', glow ? 'none' : 'visible', true);   // relief picture off at night
       if (l.type === 'fill' && id !== 'sat') {
         sp(id, 'fill-color', glow ? (sl === 'water' ? '#071A33' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#0A1C2A' : '#0A1628') : city ? (sl === 'water' ? '#C9D6E2' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#E3E9DD' : '#ECEBE6') : undefined);
         sp(id, 'fill-pattern', city || glow ? null : undefined);
