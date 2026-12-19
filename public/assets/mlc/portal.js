@@ -267,10 +267,10 @@
   }
 
   function exploreHTML() {
-    return '<div class="pt-xbtns">' +
+    return '' +
       '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
       '<a class="pt-x3 x-eat" data-eat target="_blank" rel="noopener" href="#"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Top tables on Google Maps</small></span><i aria-hidden="true">↗</i></a>' +
-      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button></div>';
+      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>';
   }
   function fillExplore(b) {
     S.data.facts.then(function (f) {
@@ -388,13 +388,13 @@
         '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
-        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>' +
-        (S.widgets.some(function (x) { return x.t === 'explore'; }) ? '' : '<h3 class="pt-subh">Things to do</h3>' + exploreHTML());
+        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button>' +
+        (S.widgets.some(function (x) { return x.t === 'explore'; }) ? '' : exploreHTML()) + '</div>';
       fillExplore(b);
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
     }
-    else if (w.t === 'explore') { b.innerHTML = exploreHTML(); fillExplore(b); }
+    else if (w.t === 'explore') { b.innerHTML = '<div class="pt-xbtns">' + exploreHTML() + '</div>'; fillExplore(b); }
     else if (w.t === 'homes') {
       fill(b, Promise.all([d.homes, d.facts]), function (r) {
         var x = r[0], f = r[1], rows = homesRows(x);
