@@ -412,3 +412,6 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 @media (min-width: 1101px) {
   .pt-hero { grid-template-columns: minmax(240px, 1fr) minmax(480px, auto) minmax(300px, 380px); }
 }
+@media (min-width: 1101px) {
+  .pt-hero { grid-template-columns: minmax(240px, 1fr) minmax(580px, auto) minmax(300px, 360px); }
+}
