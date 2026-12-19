@@ -269,18 +269,18 @@
   }
 
   // ---------- the widgets ----------
-  // rows: height in grid rows (one row is about 170px)
+  // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
-    weather: { name: 'Weather', rows: 2, sub: '' },
-    alerts: { name: 'Alerts near you', rows: 1, sub: '' },
-    news: { name: 'News', rows: 4, sub: '' },
-    stories: { name: 'Top stories', rows: 2, sub: '' },
-    markets: { name: 'Markets, events & things to do', rows: 4, sub: '' },
-    explore: { name: 'Things to do', rows: 2, bare: true },
-    homes: { name: 'Open houses', rows: 4, sub: '' },
-    facts: { name: 'Town facts', rows: 2, sub: 'Census' },
-    links: { name: 'My links', rows: 2, sub: '', one: true },
-    note: { name: 'Note', rows: 1, sub: '', max: 4 }
+    weather: { name: 'Weather', rows: 7, sub: '' },
+    alerts: { name: 'Alerts near you', rows: 5, sub: '' },
+    news: { name: 'News', rows: 15, sub: '' },
+    stories: { name: 'Top stories', rows: 10, sub: '' },
+    markets: { name: 'Markets, events & things to do', rows: 15, sub: '' },
+    explore: { name: 'Things to do', rows: 6, bare: true },
+    homes: { name: 'Open houses', rows: 15, sub: '' },
+    facts: { name: 'Town facts', rows: 8, sub: 'Census' },
+    links: { name: 'My links', rows: 8, sub: '', one: true },
+    note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
   var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'facts', 'links', 'note'];
 
@@ -322,7 +322,7 @@
   function renderWidget(w, i) {
     var def = W[w.t]; if (!def) return '';
     var title = w.t === 'note' && w.title ? w.title : def.name;
-    return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + (def.rows || 2) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
+    return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + (def.rows || 8) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
       '<div class="pt-w-ctl" role="group" aria-label="' + esc(title) + ' controls">' +
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
@@ -339,7 +339,7 @@
       sub.textContent = x.place + ', ' + x.state;
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
-      for (; i < days.length && pairs.length < 4; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
+      for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
       return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<br>Wind ' + esc(now.wind) : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
@@ -522,7 +522,7 @@
     }).join('');
     var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add links') + '</button>' : '';
     return '<nav class="pt-links' + (L.length ? '' : ' empty') + '" aria-label="My links">' +
-      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><span><b>My links</b>' + (L.length ? '' : '<small>Your go-to sites, one click away</small>') + '</span></span>' +
+      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>My links</b></span>' +
       '<span class="pt-links-row">' + chips + add + '</span></nav>';
   }
 
@@ -533,7 +533,7 @@
       var intro = '<div class="pt-intro"><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
         '<p class="pt-sub">Local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>';
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
-      h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r">' + heroLinks() + '<button type="button" class="pt-btn pt-btn-gold pt-claim" data-claim>Claim your own page</button></div>' +
+      h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-btn pt-btn-gold pt-claim" data-claim>Claim your own page</button></div>' +
         '<div class="pt-mid-r"><form class="pt-zipform" data-zipform><label for="pt-zipgo" style="position:absolute;left:-9999px">ZIP code</label><input id="pt-zipgo" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Other ZIP" aria-label="Show another ZIP code"><button class="pt-btn">Go</button></form>' +
         '<button type="button" class="pt-btn" data-edit>Customize</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
@@ -554,7 +554,7 @@
     }
     h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
-      '<div class="pt-mid"><div class="pt-mid-r">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
+      '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
       '<div class="pt-mid-r"><button type="button" class="pt-btn" data-share>Share</button></div></div>' + heroAlerts() +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
