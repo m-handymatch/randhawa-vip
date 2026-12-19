@@ -1,0 +1,71 @@
+# Building figures per ZIP code from the GlobalBuildingAtlas (lower 48), for the mylocalcircle.us facts.
+# Runs when the gba-zipstats branch is pushed. Writes gba/zip_stats.json to the R2 bucket.
+name: GlobalBuildingAtlas ZIP figures
+
+on:
+  push:
+    branches: [gba-zipstats]
+    paths: ['tools/gba/zip_stats.py', '.github/workflows/gba-zipstats.yml']
+
+concurrency: { group: gba-zipstats, cancel-in-progress: false }
+
+jobs:
+  shapes:
+    runs-on: ubuntu-24.04
+    outputs:
+      tiles: ${{ steps.t.outputs.tiles }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ZIP outlines from the site's database
+        run: python3 tools/gba/zip_stats.py shapes --out zips.geojsonl && gzip -k zips.geojsonl && ls -la zips.geojsonl*
+      - id: t
+        run: echo "tiles=$(python3 tools/gba/zip_stats.py tiles)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: zips, path: zips.geojsonl.gz, retention-days: 3 }
+
+  tile:
+    needs: shapes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        name: ${{ fromJson(needs.shapes.outputs.tiles) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pyarrow shapely numpy
+      - uses: actions/download-artifact@v4
+        with: { name: zips }
+      - name: Count buildings per ZIP
+        run: |
+          gunzip zips.geojsonl.gz
+          python3 tools/gba/zip_stats.py tile "${{ matrix.name }}" --zips zips.geojsonl --out "part.json" --src "$RUNNER_TEMP/tiles"
+      - uses: actions/upload-artifact@v4
+        with: { name: "part-${{ matrix.name }}", path: part.json, retention-days: 3 }
+
+  merge:
+    needs: tile
+    runs-on: ubuntu-24.04
+    env:
+      R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      BUCKET: ${{ vars.R2_BUCKET }}
+    steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "::add-mask::$ACC"
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'part-*', path: parts }
+      - name: Merge and upload
+        run: |
+          python3 tools/gba/zip_stats.py merge parts --out zip_stats.json
+          ls -la zip_stats.json
+          aws s3 cp zip_stats.json "s3://$BUCKET/gba/zip_stats.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "max-age=300"
