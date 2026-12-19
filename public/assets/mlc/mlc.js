@@ -109,7 +109,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     function fitMap() {
       var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
       if (window.innerWidth < 1000) { f.style.height = ''; return; }
-      var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Wellness\s*$/.test(t.textContent); })[0];
+      var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Wellness\s*$/.test(t.innerText || t.textContent); })[0];
       if (!tile) return;
       var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
       f.style.height = Math.max(380, h) + 'px';
