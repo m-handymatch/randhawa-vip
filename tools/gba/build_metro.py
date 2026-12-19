@@ -95,7 +95,6 @@ def buildings(path, bbox, out, stats):
         for geo, hh in zip(gj, h):
             out.write('{"type":"Feature","properties":{"h":%.1f},"geometry":%s}\n' % (hh, geo))
         stats["kept"] += len(g)
-        stats["seen"] += 0
 
 
 def main():

@@ -252,3 +252,15 @@ Home services pages (`page_type` `pro`) can name a trade: handyman, car repair, 
 - The edge functions with an origin allowlist (local-news, local-events, wellness-digest, health-news,
   garage-search) also accept `https://*-randhawa-vip.man-592.workers.dev`.
 - To go live: open a pull request from your branch into `main`; only Mandeep can merge it (or push to `main`).
+
+## 3D buildings for the top 100 metros (mylocalcircle.us)
+
+The 3D map on mylocalcircle.us uses GlobalBuildingAtlas buildings (TUM, CC BY-NC 4.0, non-commercial)
+inside the 100 largest U.S. metros and OpenStreetMap buildings elsewhere.
+
+- `tools/gba/metros.json`: the metros, their map boxes and the 5x5-degree atlas tiles each needs.
+- `tools/gba/build_metro.py <CBSA>`: makes one metro's PMTiles file (layer `b`, height in `h`).
+- `.github/workflows/gba-metros.yml`: builds them on GitHub and uploads to the R2 bucket
+  `mylocalcircle-maps` (served at https://tiles.mylocalcircle.us/gba/...). Push the `gba-build`
+  branch to run it; metros already in R2 are skipped. `tools/gba/only.txt` limits a run to listed CBSAs.
+  Needs secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and variable R2_BUCKET.
