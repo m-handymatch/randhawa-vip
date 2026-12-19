@@ -81,7 +81,7 @@ async function mlcAlerts(request, ctx, url) {
   if (nws.status === 'fulfilled') for (const f of nws.value.features || []) {
     const p = f.properties || {};
     const item = { title: p.event, headline: p.headline, area: p.areaDesc, severity: p.severity, sent: p.sent, expires: p.expires || p.ends,
-      by: p.senderName, text: (p.description || '').slice(0, 600), instruction: (p.instruction || '').slice(0, 400), link: p['@id'] && p['@id'].replace('https://api.weather.gov/alerts/', 'https://alerts.weather.gov/search?id=') };
+      by: p.senderName, text: (p.description || '').slice(0, 600), instruction: (p.instruction || '').slice(0, 400), link: `https://forecast.weather.gov/MapClick.php?lat=${lat}&lon=${lon}` };
     if (/red flag|fire/i.test(p.event || '')) out.fire.push(item);
     else if (/advisory|statement|outlook|air quality/i.test(p.event || '') || p.severity === 'Minor') out.advisories.push(item);
     else out.weather.push(item);
@@ -139,7 +139,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219w';
+const MLC_VER = '20261219x';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
