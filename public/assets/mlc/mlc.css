@@ -303,3 +303,6 @@ body { background: #EEF3F9; }
 .mlc-civ .civ-pane-facts { overflow: hidden; }
 @media (max-width: 1100px) { .mlc-civ .civ-pane-facts { overflow-y: auto; } }
 @media (max-width: 1100px) { .mlc-civ .civ-pane-facts .cv-split { height: auto; } }
+
+.civ-char { margin: 4px 0 2px; font: 600 13px/1.35 Inter, system-ui, sans-serif; color: #C9B8F0; }
+.civ-char:empty { display: none; }

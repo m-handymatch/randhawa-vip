@@ -99,6 +99,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     age: { name: 'Median age', d: 'median age of residents', i: 14, f: function (v) { return v.toFixed(1) + ' yrs'; } },
     foreign: { name: 'Born abroad', d: 'residents born outside the U.S.', i: 15, f: function (v) { return Math.round(v) + '%'; } },
     veterans: { name: 'Veterans', d: 'adults who are military veterans', i: 16, f: function (v) { return v.toFixed(1) + '%'; } },
+    coverage: { name: 'Land built on', d: 'share of the land covered by buildings', i: 17, f: function (v) { return (v < 1 ? v.toFixed(2) : v.toFixed(1)) + '%'; } },
+    bdens: { name: 'Building density', d: 'buildings per square mile', i: 18, f: function (v) { return Math.round(v).toLocaleString('en-US') + ' / sq mi'; } },
   };
   var FLAT = qs.get('mode') === '2d';   // 2D: flat topographic street map
   var lens = LENSES[qs.get('lens')] ? qs.get('lens') : 'own', scaleOf = {}, Z = [], ZI = new Map(), stOf = new Map(), ctyName = new Map(), ctyGeo = new Map();
@@ -181,13 +183,16 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   } else { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); }
   map.scrollZoom.setWheelZoomRate(1 / 900);   // gentle, like the 2D map
 
-  Promise.all(['/data/map/zips.json', '/data/map/counties.json', '/data/map/acs_zip.json'].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); }))
+  Promise.all(['/data/map/zips.json', '/data/map/counties.json', '/data/map/acs_zip.json', '/data/map/bld_zip.json'].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); }))
     .then(function (d) {
       d[1].forEach(function (c) { stOf.set(c[0], c[2]); ctyName.set(c[0], c[1]); if (c[9]) ctyGeo.set(c[0], c[9]); });
       var acs = new Map(); d[2].forEach(function (a) { acs.set(a[0], a); });
+      var bld = new Map(); d[3].forEach(function (b) { bld.set(b[0], b); });
       d[0].forEach(function (z) {
         var m = merc(z[1], z[2]); z.mx = m[0]; z.my = m[1]; z.st = stOf.get(z[8]) || '';
         var a = acs.get(z[0]); for (var j = 1; j <= 7; j++) z[9 + j] = a ? a[j] : null;     // income .. veterans at 10..16
+        var bb = bld.get(z[0]);                                                              // buildings: coverage 17, per sq mi 18, count 19, avg sq ft 20, very large 21
+        z[17] = bb ? bb[2] : null; z[18] = bb ? bb[3] : null; z[19] = bb ? bb[1] : null; z[20] = bb ? bb[4] : null; z[21] = bb ? bb[5] : null;
         Z.push(z); ZI.set(z[0], z);
       });
       Object.keys(LENSES).forEach(function (k) { scaleOf[k] = quantiles(k); });
@@ -469,6 +474,19 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }, 400);
   }
   map.on('moveend', photos);
+
+  // the same plain-words label as the facts box (from building outlines only)
+  function bldLabel(cov, den, avg, nLarge, n) {
+    if (!n) return null;
+    cov = cov || 0; den = den || 0; avg = avg || 0; var lg = n ? (nLarge || 0) / n * 100 : 0;
+    if (cov >= 24 && avg >= 6000) return 'Downtown core';
+    if (cov >= 24) return 'Dense city blocks';
+    if (lg >= 5 || (lg >= 2 && cov >= 8)) return 'Industrial &amp; commercial';
+    if (cov >= 12 || den >= 2000) return 'Built-up neighborhood';
+    if (cov >= 3 || den >= 300) return 'Suburban';
+    if (den >= 30) return 'Semi-rural';
+    return 'Rural &amp; open land';
+  }
 
   // ---- ZIP code and county outlines; the clicked (or your) ZIP and county are highlighted ----
   var zipFeats = new Map(), zipCells = new Set(), ctyShown = new Set(), selZip = '', selCty = '';
@@ -766,6 +784,12 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     if (best[14] != null) h += '<dt>Median age</dt><dd>' + f('age', best[14]) + '</dd>';
     if (best[15] != null) h += '<dt>Born abroad</dt><dd>' + f('foreign', best[15]) + '</dd>';
     if (best[16] != null) h += '<dt>Veterans</dt><dd>' + f('veterans', best[16]) + '</dd>';
+    if (best[19] != null) {
+      h += '<dt>Buildings</dt><dd>' + Number(best[19]).toLocaleString('en-US') + '</dd>';
+      if (best[17] != null) h += '<dt>Land built on</dt><dd>' + f('coverage', best[17]) + '</dd>';
+      var ch = bldLabel(best[17], best[18], best[20], best[21], best[19]);
+      if (ch) h += '<dt>Character</dt><dd>' + ch + '</dd>';
+    }
     here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + (ctyName.get(best[8]) ? ' · ' + esc(ctyName.get(best[8])) : '') + '</div><div class="ad"></div><dl class="facts">' + h + '</dl>' +
       '<a href="#" data-zip="' + esc(best[0]) + '">Show this ZIP\'s facts below the map</a>').addTo(map);
     addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat);
