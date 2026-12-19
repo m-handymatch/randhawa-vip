@@ -137,6 +137,7 @@
         '<ul class="pt-golist">' + links.map(function (l) { return '<li><a href="' + esc(l[2]) + '" target="_blank" rel="noopener"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span><i aria-hidden="true">→</i></a></li>'; }).join('') + '</ul>');
     });
   }
+  function townOf(h) { return String(h.city || 'Other').replace(/_\d+$/, '').trim() || 'Other'; }
   function homesRows(x) {
     return (x.listings || []).filter(function (h) { return h && h.price; });
   }
@@ -144,7 +145,7 @@
     var b = openDlg('🏡', 'Homes for sale near you', '', '<p class="pt-empty">Loading…</p>');
     Promise.all([S.data.homes, S.data.facts]).then(function (r) {
       var x = r[0], f = r[1], all = homesRows(x), st = f ? f.state : '';
-      var rows = town ? all.filter(function (h) { return String(h.city || '').toLowerCase() === town.toLowerCase(); }) : all;
+      var rows = town ? all.filter(function (h) { return townOf(h).toLowerCase() === town.toLowerCase(); }) : all;
       rows = rows.slice().sort(function (a, c) { return (a.days == null ? 1e9 : a.days) - (c.days == null ? 1e9 : c.days); });
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
       if (!rows.length) { b.innerHTML = '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
@@ -152,7 +153,7 @@
         var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
         return '<li><a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow" title="Photos and details on Zillow">' +
           '<span class="hp">' + esc(money(h.price)) + '</span><span class="ha">' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</span>' +
-          '<span class="meta">' + esc([h.city, [h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? num(h.sqft) + ' sq ft' : ''].filter(Boolean).join(' · '), h.type, h.days != null ? h.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span></a></li>';
+          '<span class="meta">' + esc([townOf(h), [h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? num(h.sqft) + ' sq ft' : ''].filter(Boolean).join(' · '), h.type, h.days != null ? h.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span></a></li>';
       }).join('') + '</ul>' + (rows.length > 80 ? '<p class="pt-small">Showing the 80 newest of ' + rows.length + '.</p>' : '') +
         '<p class="pt-small">Listings from RentCast. Each opens on Zillow in a new tab.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
@@ -175,7 +176,7 @@
     markets: { name: 'Markets, events & sales', rows: 2, sub: '' },
     explore: { name: 'Things to do', rows: 1, bare: true },
     homes: { name: 'Open houses', rows: 4, sub: '' },
-    facts: { name: 'Town facts', rows: 2, sub: 'Census 2020–24' },
+    facts: { name: 'Town facts', rows: 2, sub: 'Census' },
     links: { name: 'My links', rows: 2, sub: '', one: true },
     note: { name: 'Note', rows: 1, sub: '', max: 4 }
   };
@@ -290,7 +291,6 @@
         '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>';
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
-      d.facts.then(function (f) { if (f) sub.textContent = 'Near ' + f.name; }).catch(function () {});
     }
     else if (w.t === 'explore') {
       b.innerHTML = '<div class="pt-xbtns">' +
@@ -311,7 +311,7 @@
           '<a class="pt-btn pt-btn-sm pt-ohmap" href="' + esc(HOME) + '/map">Open-house map</a>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
-        rows.forEach(function (h) { var k = String(h.city || 'Other'); (by[k] = by[k] || []).push(h); });
+        rows.forEach(function (h) { var k = townOf(h); (by[k] = by[k] || []).push(h); });
         var towns = Object.keys(by).sort(function (a, c) { return by[c].length - by[a].length; }).slice(0, 10);
         var lo0 = pct(rows.map(function (h) { return h.price; }), 0.02), hi0 = pct(rows.map(function (h) { return h.price; }), 0.98);
         return head + towns.map(function (t) {
@@ -349,7 +349,7 @@
     }
     else if (w.t === 'facts') fill(b, d.facts, function (f) {
       if (!f) return '<p class="pt-empty">No figures for this ZIP code.</p>';
-      sub.textContent = 'ZIP ' + zip + ' · Census 2020–24';
+      sub.textContent = 'ZIP ' + zip;
       var dens = f.population && f.land_sqmi ? Math.round(f.population / f.land_sqmi) : null;
       var it = [[num(f.population), 'people'], [f.median_home_value ? '$' + num(f.median_home_value) : '—', 'typical home value'],
         [f.owner_pct != null ? Math.round(f.owner_pct) + '%' : '—', 'own their home'], [f.mean_commute_min != null ? Math.round(f.mean_commute_min) + ' min' : '—', 'average commute'],
