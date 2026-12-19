@@ -10,8 +10,8 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  // Laid out for four columns: weather/alerts/explore · news/stories · markets/facts · open houses
-  var DEFAULT = [{ t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'alerts' }, { t: 'stories' }, { t: 'facts' }, { t: 'explore' }, { t: 'links' }];
+  // Alerts and links sit in the top area; the cards fill four columns: weather/explore · news/stories · markets/facts · open houses
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'stories' }, { t: 'facts' }, { t: 'explore' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -166,10 +166,33 @@
     });
   }
 
+  function alertsInto(b, sub) {
+    var d = S.data;
+    fill(b, Promise.all([d.alerts, d.county.catch(function () { return null; })]), function (r) {
+      var x = r[0], cty = r[1] || {}, A = x.alerts || {}, all = [];
+      [['weather', 'Weather'], ['fire', 'Fire'], ['crime', 'Safety'], ['county', 'County'], ['city', 'City'], ['advisories', 'Advisory']].forEach(function (s) {
+        (A[s[0]] || []).forEach(function (a) {
+          var sev = /Severe|Extreme/.test(a.severity || '') || /warning|emergency/i.test(a.title || '') ? 'red' : /watch|advisory|fire|flag/i.test(a.title || '') || s[0] === 'fire' ? 'amber' : '';
+          var meta = a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : a.headline || a.area || '';
+          all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc(s[1]) + (meta ? ' · ' + esc(meta) : '') + '</span></span></li>' });
+        });
+      });
+      (cty.quakes || []).forEach(function (q) {
+        var u = safeUrl(q.link), sev = q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '', t = 'M' + Number(q.mag).toFixed(1) + ' earthquake';
+        all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '<b>' + t + '</b>') +
+          '<span class="meta">Earthquake · ' + esc(q.mi) + ' mi away · ' + esc(q.place) + ' · ' + esc(ago(q.time)) + '</span></span></li>' });
+      });
+      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div>';
+      all.sort(function (a, b2) { return a.rank - b2.rank; });
+      sub.innerHTML = '<button type="button" class="pt-mini" data-open-alerts>See all</button>';
+      return '<ul class="pt-list pt-al">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>';
+    });
+  }
+
   // ---------- the widgets ----------
   // rows: height in grid rows (one row is about 170px)
   var W = {
-    weather: { name: 'Weather', rows: 2, sub: '' },
+    weather: { name: 'Weather', rows: 3, sub: '' },
     alerts: { name: 'Alerts near you', rows: 1, sub: '' },
     news: { name: 'Local news', rows: 2, sub: '' },
     stories: { name: 'Top stories', rows: 2, sub: '' },
@@ -237,7 +260,7 @@
       sub.textContent = x.place + ', ' + x.state;
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: days[0].name, lo: days[0].temp, short: days[0].short, day: false });
-      for (; i < days.length && pairs.length < 4; i += 2) pairs.push({ name: days[i].name, hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
+      for (; i < days.length && pairs.length < 7; i += 2) pairs.push({ name: days[i].name, hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
       return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<br>Wind ' + esc(now.wind) : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
@@ -248,25 +271,7 @@
             (p.hi != null ? '<span class="hi">' + esc(p.hi) + '°</span>' : '') + (p.lo != null ? '<span class="lo">' + esc(p.lo) + '°</span>' : '') + '</span></li>';
         }).join('') + '</ul>';
     });
-    else if (w.t === 'alerts') fill(b, Promise.all([d.alerts, d.county.catch(function () { return null; })]), function (r) {
-      var x = r[0], cty = r[1] || {}, A = x.alerts || {}, all = [];
-      [['weather', 'Weather'], ['fire', 'Fire'], ['crime', 'Safety'], ['county', 'County'], ['city', 'City'], ['advisories', 'Advisory']].forEach(function (s) {
-        (A[s[0]] || []).forEach(function (a) {
-          var sev = /Severe|Extreme/.test(a.severity || '') || /warning|emergency/i.test(a.title || '') ? 'red' : /watch|advisory|fire|flag/i.test(a.title || '') || s[0] === 'fire' ? 'amber' : '';
-          var meta = a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : a.headline || a.area || '';
-          all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc(s[1]) + (meta ? ' · ' + esc(meta) : '') + '</span></span></li>' });
-        });
-      });
-      (cty.quakes || []).forEach(function (q) {
-        var u = safeUrl(q.link), sev = q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '', t = 'M' + Number(q.mag).toFixed(1) + ' earthquake';
-        all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '<b>' + t + '</b>') +
-          '<span class="meta">Earthquake · ' + esc(q.mi) + ' mi away · ' + esc(q.place) + ' · ' + esc(ago(q.time)) + '</span></span></li>' });
-      });
-      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div>';
-      all.sort(function (a, b2) { return a.rank - b2.rank; });
-      sub.innerHTML = '<button type="button" class="pt-mini" data-open-alerts>See all</button>';
-      return '<ul class="pt-list pt-al">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>';
-    });
+    else if (w.t === 'alerts') alertsInto(b, sub);
     else if (w.t === 'stories') {
       var ed = w.ed === 'us' ? 'us' : 'world';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Edition"><button type="button" data-ed="world" aria-pressed="' + (ed === 'world') + '">World</button><button type="button" data-ed="us" aria-pressed="' + (ed === 'us') + '">U.S.</button></span>';
@@ -406,7 +411,7 @@
     document.body.classList.toggle('editing', S.editing);
     var html = '';
     for (var i = 0; i < L.length; i++) {
-      if (!S.editing && L[i].t === 'links') continue;   // shown in the top area instead
+      if (!S.editing && (L[i].t === 'links' || L[i].t === 'alerts')) continue;   // shown in the top area instead
       html += renderWidget(L[i], i);
     }
     g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
@@ -445,12 +450,13 @@
     var h = $('#pt-hero'), place = S.place || '';
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
-      h.innerHTML = '<div><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
-        '<p class="pt-sub">Local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>' + heroLinks() +
-        '<div class="pt-actions">' + (S.editing
-          ? '<button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button>'
-          : '<form class="pt-zipform" data-zipform><label class="sr" for="pt-zipgo" style="position:absolute;left:-9999px">ZIP code</label><input id="pt-zipgo" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Other ZIP" aria-label="Show another ZIP code"><button class="pt-btn">Go</button></form>' +
-            '<button type="button" class="pt-btn" data-edit>Customize</button><button type="button" class="pt-btn pt-btn-gold" data-claim>Claim your own page</button>') + '</div>';
+      var intro = '<div class="pt-intro"><p class="pt-eyebrow">Your portal · ZIP ' + esc(S.zip) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
+        '<p class="pt-sub">Local weather, alerts, news and tools. Pick the widgets you like: they’re saved in this browser, no account needed.</p></div>';
+      if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
+      h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r">' + heroLinks() + '<button type="button" class="pt-btn pt-btn-gold pt-claim" data-claim>Claim your own page</button></div>' +
+        '<div class="pt-mid-r"><form class="pt-zipform" data-zipform><label for="pt-zipgo" style="position:absolute;left:-9999px">ZIP code</label><input id="pt-zipgo" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Other ZIP" aria-label="Show another ZIP code"><button class="pt-btn">Go</button></form>' +
+        '<button type="button" class="pt-btn" data-edit>Customize</button></div></div>' + heroAlerts();
+      fillHeroAlerts(h);
       return;
     }
     var p = S.editing ? S.draft : S.page;
@@ -466,11 +472,22 @@
         '<span class="pt-msg pt-err" data-err aria-live="assertive"></span></div></div>';
       return;
     }
-    h.innerHTML = '<div><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
-      (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' + heroLinks() +
-      '<div class="pt-actions"><button type="button" class="pt-btn" data-share>Share</button>' + (S.key ? '<button type="button" class="pt-btn pt-btn-main" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
-      (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
+    h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
+      (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
+      '<div class="pt-mid"><div class="pt-mid-r">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
+      '<div class="pt-mid-r"><button type="button" class="pt-btn" data-share>Share</button></div></div>' + heroAlerts() +
+      '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
+    fillHeroAlerts(h);
+  }
+  // Alerts near you, compact, at the top right
+  function heroAlerts() {
+    if (S.editing || !S.widgets.some(function (w) { return w.t === 'alerts'; })) return '';
+    return '<section class="pt-heroal" aria-label="Alerts near you"><div class="pt-heroal-h">' + svg(I.alerts) + '<h2>Alerts near you</h2><span data-sub></span></div><div class="pt-heroal-b" data-body></div></section>';
+  }
+  function fillHeroAlerts(h) {
+    var a = h.querySelector('.pt-heroal'); if (!a || !S.data || !S.data.alerts) return;
+    alertsInto(a.querySelector('[data-body]'), a.querySelector('[data-sub]'));
   }
 
   function renderFoot() {
