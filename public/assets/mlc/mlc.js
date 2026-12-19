@@ -98,30 +98,21 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var el = document.createElement('aside');
     el.className = 'mlc-right mlc-civ';
     el.setAttribute('aria-label', 'Your town: map and facts');
-    el.innerHTML = '<div class="civ-tabs" role="tablist" aria-label="Show">' +
-        '<button type="button" role="tab" id="civ-tab-map" aria-controls="civ-pane-map" aria-selected="true">Map</button>' +
-        '<button type="button" role="tab" id="civ-tab-facts" aria-controls="civ-pane-facts" aria-selected="false">Facts</button>' +
+    // The map on top; the facts below it in their own scrolling box.
+    el.innerHTML = '<div class="civ-tabs">' +
         '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="false">2D</button><button type="button" data-dim="3d" aria-pressed="true">3D</button></span>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
-      '<div class="civ-pane civ-pane-map" id="civ-pane-map" role="tabpanel" aria-labelledby="civ-tab-map"><iframe title="Map of your area"></iframe>' +
+      '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area"></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
-      '<div class="civ-pane civ-pane-facts" id="civ-pane-facts" role="tabpanel" aria-labelledby="civ-tab-facts" hidden><div class="civ-loading">Loading facts about your town…</div></div>';
-    var tabs = el.querySelectorAll('[role=tab]');
-    function show(which) {
-      tabs.forEach(function (t) { t.setAttribute('aria-selected', t.id === 'civ-tab-' + which ? 'true' : 'false'); });
-      el.querySelector('.civ-pane-map').hidden = which !== 'map';
-      el.querySelector('.civ-pane-facts').hidden = which !== 'facts';
-    }
-    tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.id.replace('civ-tab-', '')); }); });
-    el.showTab = show;
+      '<section class="civ-pane civ-pane-facts" id="civ-pane-facts" aria-label="Facts about your town" tabindex="0"><div class="civ-loading">Loading facts about your town…</div></section>';
+    el.showTab = function (which) {                 // kept for callers: 'facts' brings the facts box into view
+      if (which !== 'facts') return;
+      var box = el.querySelector('.civ-pane-facts'), r = box.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight - 120) box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    };
     el.querySelector('.civ-zoombar').addEventListener('click', function (e) {
       var b = e.target.closest('[data-zoom]'), f = el.querySelector('.civ-pane-map iframe');
       if (b && f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-zoom', dir: +b.dataset.zoom }, location.origin);
-    });
-    el.querySelector('.civ-tabs').addEventListener('keydown', function (e) {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      var next = el.querySelector('#civ-tab-map').getAttribute('aria-selected') === 'true' ? 'facts' : 'map';
-      show(next); el.querySelector('#civ-tab-' + next).focus();
     });
     return el;
   }
@@ -551,7 +542,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var b = e.target.closest('[data-dim]'); if (!b || b.dataset.dim === mapMode) return;
       mapMode = b.dataset.dim;
       el.querySelectorAll('.civ-dim button').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.dim === mapMode ? 'true' : 'false'); });
-      el.showTab('map'); setMap(null, true);
+      setMap(null, true);
     });
     function fill(zip, place, fromMap) {
       if (!zip || zip === shown) return; shown = zip;

@@ -287,3 +287,11 @@ body { background: #EEF3F9; }
 .mlc-civ .civ-tabs .civ-dim button { border: 0; border-radius: 0; padding: 9px 12px; background: rgba(255, 255, 255, .04); }
 .mlc-civ .civ-tabs .civ-dim button + button { border-left: 1px solid #3A5070; }
 .mlc-civ .civ-tabs .civ-dim button[aria-pressed="true"] { background: #7FB2F0; color: #0E1828; }
+
+/* Facts sit under the map in their own scrolling box (Dec 18) */
+@media (min-width: 1000px) { .mlc-right { position: static; } }
+.mlc-civ .civ-pane-facts { height: clamp(420px, 72vh, 760px); margin: 14px -8px -6px; padding: 10px 10px 10px; overflow-y: auto;
+  border: 1px solid #2B4467; border-radius: 12px; background: #0E1828; }
+.mlc-civ .civ-pane-facts:focus-visible { outline: 3px solid #7FB2F0; outline-offset: 2px; }
+.mlc-civ .civ-pane-facts .cv-split { height: calc(100% - 64px); }
+@media (max-width: 1100px) { .mlc-civ .civ-pane-facts .cv-split { height: auto; } }
