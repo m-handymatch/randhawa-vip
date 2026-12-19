@@ -258,6 +258,38 @@ async function mlcAlerts(request, ctx, url) {
     sources: { nws: nws.status, fires: fires.status, ipaws: ipaws.status }, at: new Date().toISOString() }, 300);
 }
 
+// Weather for the portal: NWS forecast for a ZIP's centre (cached 20 min at the edge).
+async function mlcWeather(request, ctx, url) {
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  const jres = (o, s = 200, ttl = 0) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
+  if (zip.length !== 5) return jres({ error: 'zip' }, 400);
+  const cache = caches.default, key = new Request(`${url.origin}/api/mlc-wx?zip=${zip}`, { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  if (!z) return jres({ error: 'unknown ZIP' }, 404);
+  const pt = await getJSON(`https://api.weather.gov/points/${(+z.lat).toFixed(4)},${(+z.lon).toFixed(4)}`);
+  const P = pt.properties || {};
+  const [fc, hr] = await Promise.allSettled([getJSON(P.forecast), getJSON(P.forecastHourly)]);
+  const days = fc.status === 'fulfilled' ? (fc.value.properties.periods || []).slice(0, 10).map((p) => ({ name: p.name, temp: p.temperature, unit: p.temperatureUnit, day: p.isDaytime,
+    short: p.shortForecast, pop: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value, wind: [p.windSpeed, p.windDirection].filter(Boolean).join(' '), detail: p.detailedForecast })) : [];
+  const hourly = hr.status === 'fulfilled' ? (hr.value.properties.periods || []).slice(0, 12).map((p) => ({ t: p.startTime, temp: p.temperature, short: p.shortForecast,
+    pop: p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value, wind: p.windSpeed, day: p.isDaytime })) : [];
+  const out = { zip, place: z.name, state: z.state, lat: z.lat, lon: z.lon, tz: P.timeZone || null, days, hourly, at: new Date().toISOString() };
+  const res = jres(out, 200, 1200);
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+// The portal page (ZIP portals, claimed pages at /@name and name.mylocalcircle.us).
+async function portalPage(request, env) {
+  const url = new URL(request.url);
+  let res = await env.ASSETS.fetch(new Request(new URL('/assets/mlc/portal', url), request));
+  if (res.status >= 300 && res.status < 400 && res.headers.get('location')) res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), request));
+  const html = (await res.text()).replace(/__MLC_VER__/g, MLC_VER);
+  return new Response(html, { status: res.ok ? 200 : res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
+    'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' } });
+}
+
 async function relayFunction(request, url) {
   const target = FN_BASE + url.pathname.slice('/__fn/'.length) + url.search;
   const headers = new Headers(request.headers);
@@ -276,7 +308,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zn';
+const MLC_VER = '20261219zo';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -285,7 +317,8 @@ function rebrand(html) {
     .replace(/(?<![.\w$}-])localconnect\.site/g, 'mylocalcircle.us')
     .replace(/LocalConnect/g, 'My Local Circle')
     // mylocalcircle.us headline
-    .replace('Your town, your <span class="hl-mark">free</span> web page, your neighbors.', 'Your town, your <span class="hl-mark">own</span> portal, your own toys &amp; widgets.');
+    .replace('Your town, your <span class="hl-mark">free</span> web page, your neighbors.', 'Your town, your <span class="hl-mark">own</span> portal, your own toys &amp; widgets.')
+    .replace('<p class="hl-kicker" data-reveal style="--d:0">Free for neighbors</p>', '<p class="hl-kicker mlc-kick" data-reveal style="--d:0"><span class="mlc-live" aria-hidden="true"></span>What’s happening round the corner</p><p class="mlc-tick" id="mlc-tick" aria-live="off" hidden></p>');
 }
 
 // HTML pages on the copy: new name and look, no sign-in, noindex.
@@ -295,7 +328,7 @@ async function markMirror(res) {
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
   let html = rebrand(await out.text());
   // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
-  const first = MIRROR_FETCH_SHIM + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script>';
+  const first = MIRROR_FETCH_SHIM + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script>';
   const last = '<meta name="robots" content="noindex, nofollow">' +
     '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
@@ -454,7 +487,10 @@ export default {
       const to = new URL(request.url); to.hostname = MIRROR_DOMAIN;
       return Response.redirect(to.toString(), 301);
     }
-    if (host !== MIRROR_DOMAIN && !mirrorDev) return handle(request, env, ctx);
+    // name.mylocalcircle.us: a claimed page (needs the wildcard DNS record and Worker route).
+    const mSub = host.match(/^([a-z0-9-]+)\.mylocalcircle\.us$/);
+    const isSub = !!mSub && mSub[1] !== 'www';
+    if (host !== MIRROR_DOMAIN && !mirrorDev && !isSub) return handle(request, env, ctx);
     // mylocalcircle.us: only Mandeep's addresses, never indexed.
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const lock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || '').trim();
@@ -469,6 +505,12 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
+    if (mUrl.pathname === '/api/mlc-wx' && request.method === 'GET') {
+      try { return await mlcWeather(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (request.method === 'GET' && (/^\/[0-9]{5}\/?$/.test(mUrl.pathname) || /^\/@[a-z0-9-]{3,30}\/?$/i.test(mUrl.pathname) || (isSub && (mUrl.pathname === '/' || mUrl.pathname === '/index.html')))) {
+      return portalPage(request, env);
+    }
     if (mUrl.pathname === '/api/mlc-alerts' && request.method === 'GET') {
       try { return await mlcAlerts(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }

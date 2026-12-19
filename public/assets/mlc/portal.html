@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Local Circle</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/assets/mlc/favicon-64.png">
+  <link rel="apple-touch-icon" href="/assets/mlc/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/mlc/mlc.css?v=__MLC_VER__">
+  <link rel="stylesheet" href="/assets/mlc/portal.css?v=__MLC_VER__">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="mylocalcircle.us home">
+        <img class="brand-mark" src="/assets/mlc/logo-192.png" width="64" height="64" alt="">
+        <span class="brand-text"><span class="brand-name">mylocalcircle<span>.us</span></span><span class="brand-tag">Connecting neighbors</span></span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="pt-main">
+    <section class="pt-hero" id="pt-hero" aria-live="polite"><p class="pt-loading">Loading…</p></section>
+    <section class="pt-tray" id="pt-tray" hidden aria-label="Add a widget"></section>
+    <section class="pt-grid" id="pt-grid" aria-label="Widgets"></section>
+  </main>
+
+  <footer class="pt-foot" id="pt-foot"></footer>
+
+  <dialog class="pt-dialog" id="pt-claim" aria-labelledby="pt-claim-h">
+    <form method="dialog" class="pt-claim-form" id="pt-claim-form" novalidate>
+      <button type="button" class="pt-x" data-close aria-label="Close">×</button>
+      <div class="pt-step" data-step="1">
+        <h2 id="pt-claim-h">Claim your own page</h2>
+        <p class="pt-muted">No account and no password. Your page starts with the widgets you have now, and you can change them any time.</p>
+        <label for="pt-name">Page name</label>
+        <div class="pt-addr"><span>mylocalcircle.us/@</span><input id="pt-name" name="name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" required aria-describedby="pt-name-msg"></div>
+        <p class="pt-msg" id="pt-name-msg" aria-live="polite">3 to 30 letters, numbers or dashes.</p>
+        <label for="pt-title">Page title</label>
+        <input id="pt-title" name="title" maxlength="60" placeholder="e.g. The Singh family’s San Jose">
+        <label for="pt-zip">ZIP code</label>
+        <input id="pt-zip" name="zip" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required>
+        <p class="pt-note"><b>How editing works:</b> you’ll get a private edit link. Anyone who has it can change your page, so keep it to yourself. We can’t send it again if you lose it.</p>
+        <p class="pt-msg pt-err" id="pt-claim-err" aria-live="assertive"></p>
+        <button type="submit" class="pt-btn pt-btn-main" id="pt-claim-go">Claim my page</button>
+      </div>
+      <div class="pt-step" data-step="2" hidden>
+        <h2>Your page is ready 🎉</h2>
+        <p>Your page: <a id="pt-done-page" href="#"></a></p>
+        <label for="pt-done-key">Your private edit link</label>
+        <div class="pt-copyrow"><input id="pt-done-key" readonly><button type="button" class="pt-btn" id="pt-done-copy">Copy</button></div>
+        <p class="pt-note">Save this link now: bookmark it, or email it to yourself. This device remembers it, but your other devices won’t until you open the link there.</p>
+        <div class="pt-row">
+          <a class="pt-btn" id="pt-done-mail" href="#">Email it to myself</a>
+          <a class="pt-btn pt-btn-main" id="pt-done-go" href="#">Go to my page</a>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="pt-toast" id="pt-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/assets/mlc/portal.js?v=__MLC_VER__"></script>
+  <script src="/assets/mlc/alertbar.js?v=__MLC_VER__"></script>
+</body>
+</html>

@@ -374,3 +374,22 @@ header.top .wrap { max-width: none; }
 @media (max-width: 900px) { #mlc-alertbar { flex: 1 0 100%; max-width: none; margin: 10px 0 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; } #mlc-alertbar .ab-btn { flex: 0 0 min(170px, 46vw); scroll-snap-align: start; } }
 #mlc-alertbar .ab-ico svg { width: 13px; height: 13px; }
 #mlc-alertbar .ab-btn:hover { transform: translateY(-1px); }
+
+/* Home kicker: live dot and the rotating "round the corner" ticker */
+.hl-kicker.mlc-kick { display: inline-flex; align-items: center; gap: 9px;
+  background: linear-gradient(90deg, #1E5FD0, #2F8FDB, #6C4FD8, #1E5FD0); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: mlcKickShift 9s ease-in-out infinite; }
+.mlc-live { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #E5484D; flex: none; }
+.mlc-live::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid #E5484D; animation: abPulse 1.8s ease-out infinite; }
+.mlc-tick { position: relative; height: 24px; margin: -4px 0 10px; overflow: hidden; font: 500 15px/24px 'Public Sans', system-ui, sans-serif; color: #33445F; }
+.mlc-tick-line { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; }
+.mlc-tick-line > :last-child { overflow: hidden; text-overflow: ellipsis; }
+.mlc-tick-line b { flex: none; padding: 1px 8px; border-radius: 999px; font: 700 11px/18px 'Public Sans', sans-serif; letter-spacing: .06em; text-transform: uppercase; background: #E3EEFD; color: #1E5FD0; }
+.mlc-tick-line b.k-al { background: #FDECD3; color: #9A5B00; }
+.mlc-tick-line b.k-nw { background: #E6F4EC; color: #1E7A4A; }
+.mlc-tick-line a { color: inherit; text-decoration: none; }
+.mlc-tick-line a:hover { color: #1E5FD0; text-decoration: underline; }
+.mlc-tick-line.in { animation: abIn .42s cubic-bezier(.2, .8, .2, 1) both; }
+.mlc-tick-line.out { animation: abOut .38s ease both; }
+@keyframes mlcKickShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@media (prefers-reduced-motion: reduce) { .hl-kicker.mlc-kick, .mlc-live::after, .mlc-tick-line.in, .mlc-tick-line.out { animation: none; } }
