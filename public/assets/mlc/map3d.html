@@ -69,7 +69,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
 <div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button></div>
-<div id="base" role="group" aria-label="Map style"><button type="button" data-b="glow" aria-pressed="true">Glow</button><button type="button" data-b="city" aria-pressed="false">3D City</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
+<div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
@@ -313,16 +313,16 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }
     document.getElementById('legend').hidden = !data;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
-    try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base4', b); } catch (e) { /* storage off */ }
+    try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base5', b); } catch (e) { /* storage off */ }
   }
   document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
 
   lensBox.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; lens = b.dataset.k; relens(); });
 
   function saved0() {
-    var v = null; try { v = localStorage.getItem(FLAT ? 'mlc-base2d' : 'mlc-base4'); } catch (e) { /* storage off */ }
+    var v = null; try { v = localStorage.getItem(FLAT ? 'mlc-base2d' : 'mlc-base5'); } catch (e) { /* storage off */ }
     if (FLAT) return v === 'sat' ? 'sat' : 'topo';
-    return v === 'map' || v === 'sat' || v === 'city' ? v : 'glow';
+    return v === 'map' || v === 'sat' || v === 'glow' ? v : 'city';
   }
   // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
   function fitStart(z0, b) {
