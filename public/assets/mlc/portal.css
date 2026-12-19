@@ -154,8 +154,8 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-dialog h2 { margin: 0 0 2px; font: 700 26px/1.15 var(--display); }
 .pt-dialog label { font-weight: 700; font-size: 13.5px; margin-top: 6px; }
 .pt-addr { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
-.pt-addr span { padding: 9px 2px 9px 11px; color: var(--ink-soft); white-space: nowrap; }
-.pt-addr input { border: 0 !important; padding-left: 0 !important; }
+.pt-addr span { padding: 9px 11px 9px 1px; color: var(--ink-soft); white-space: nowrap; }
+.pt-addr input { border: 0 !important; padding-right: 0 !important; text-align: right; }
 .pt-addr:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
 .pt-addr input:focus-visible { outline: none; }
 .pt-msg { margin: 0; font-size: 13px; color: var(--ink-soft); min-height: 1.2em; }

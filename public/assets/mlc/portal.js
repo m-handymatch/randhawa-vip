@@ -4,7 +4,11 @@
   'use strict';
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', SBK = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
   var SBH = { apikey: SBK, Authorization: 'Bearer ' + SBK };
-  var HOME = /(^|\.)mylocalcircle\.us$/.test(location.hostname) ? 'https://mylocalcircle.us' : location.origin;
+  var ONLINE = /(^|\.)mylocalcircle\.us$/.test(location.hostname);
+  var HOME = ONLINE ? 'https://mylocalcircle.us' : location.origin;
+  // A claimed page's own address: name.mylocalcircle.us (on preview copies, /@name)
+  function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
+  function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'news' }, { t: 'map' }, { t: 'facts' }, { t: 'sun' }, { t: 'quakes' }, { t: 'events' }, { t: 'links' }];
 
@@ -257,7 +261,7 @@
     }
     var p = S.editing ? S.draft : S.page;
     document.title = (S.page.title || '@' + S.name) + ' · My Local Circle';
-    var addr = HOME.replace(/^https:\/\//, '') + '/@' + S.name;
+    var addr = pageAddr(S.name);
     if (S.editing) {
       h.innerHTML = '<div class="pt-editbar" role="group" aria-label="Page details">' +
         '<label>Title<input data-f="title" maxlength="60" value="' + esc(p.title) + '"></label>' +
@@ -270,7 +274,7 @@
     }
     h.innerHTML = '<div><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
-      '<div class="pt-actions"><button type="button" class="pt-btn" data-share>Share</button>' + (S.key ? '<button type="button" class="pt-btn pt-btn-main" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold" href="/' + esc(p.zip) + '#claim">Make your own</a>') + '</div>' +
+      '<div class="pt-actions"><button type="button" class="pt-btn" data-share>Share</button>' + (S.key ? '<button type="button" class="pt-btn pt-btn-main" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
       (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
   }
@@ -351,11 +355,11 @@
     if (t.hasAttribute('data-li-add')) { S.draft.links.push({ label: '', url: '' }); renderGrid(); return; }
     if (t.hasAttribute('data-li-rm')) { S.draft.links.splice(+t.getAttribute('data-li-rm'), 1); renderGrid(); return; }
     if (t.hasAttribute('data-share')) {
-      var u = HOME + '/@' + S.name;
+      var u = pageUrl(S.name);
       if (navigator.share) navigator.share({ title: S.page.title || '@' + S.name, url: u }).catch(function () {}); else copy(u);
       return;
     }
-    if (t.hasAttribute('data-copykey')) return copy(HOME + '/@' + S.name + '#key=' + S.key);
+    if (t.hasAttribute('data-copykey')) return copy(pageUrl(S.name) + '/#key=' + S.key);
     if (t.hasAttribute('data-forget')) {
       if (!window.confirm('Forget the edit link on this device? You can still edit later by opening your saved edit link.')) return;
       store('mlc-key:' + S.name, null); S.key = null; render(); toast('Forgotten on this device'); return;
@@ -364,7 +368,7 @@
       if (!window.confirm('Delete @' + S.name + ' for good? This can’t be undone, and the name becomes free for anyone to claim.')) return;
       rpc('mlc_page_delete', { p_name: S.name, p_key: S.key }).then(function (r) {
         if (!r || !r.ok) { toast((r && r.problem) || 'Not deleted.'); return; }
-        store('mlc-key:' + S.name, null); location.href = '/' + S.page.zip;
+        store('mlc-key:' + S.name, null); location.href = HOME + '/' + S.page.zip;
       }).catch(function () { toast('Not deleted: the connection failed.'); });
     }
   });
@@ -397,7 +401,7 @@
       if (v.length < 3) { msg.textContent = '3 to 30 letters, numbers or dashes.'; return; }
       rpc('mlc_page_check_name', { p_name: v }).then(function (r) {
         if (el.value !== v) return;
-        nameOK = !!r.ok; msg.className = 'pt-msg ' + (r.ok ? 'ok' : 'bad'); msg.textContent = r.ok ? '✓ mylocalcircle.us/@' + v + ' is free' : r.problem;
+        nameOK = !!r.ok; msg.className = 'pt-msg ' + (r.ok ? 'ok' : 'bad'); msg.textContent = r.ok ? '✓ ' + pageAddr(v) + ' is free' : r.problem;
       }).catch(function () { msg.textContent = 'Couldn’t check right now.'; });
     }, 350);
   });
@@ -412,12 +416,12 @@
       go.disabled = false;
       if (!r || !r.ok) { err.textContent = (r && r.problem) || 'Not claimed. Please try again.'; return; }
       store('mlc-key:' + r.name, r.key);
-      var page = HOME + '/@' + r.name, link = page + '#key=' + r.key;
-      $('#pt-done-page').href = '/@' + r.name; $('#pt-done-page').textContent = page.replace(/^https:\/\//, '');
+      var page = pageUrl(r.name), link = page + '/#key=' + r.key;
+      $('#pt-done-page').href = link; $('#pt-done-page').textContent = pageAddr(r.name);
       $('#pt-done-key').value = link;
       $('#pt-done-mail').href = 'mailto:?subject=' + encodeURIComponent('My edit link for ' + page.replace(/^https:\/\//, '')) +
         '&body=' + encodeURIComponent('Keep this private. Anyone with this link can edit my page.\n\n' + link);
-      $('#pt-done-go').href = '/@' + r.name;
+      $('#pt-done-go').href = link;   // opening it there lets that address remember the key
       $('#pt-claim [data-step="1"]').hidden = true; $('#pt-claim [data-step="2"]').hidden = false; $('#pt-done-copy').focus();
     }).catch(function () { go.disabled = false; err.textContent = 'Not claimed: the connection failed. Please try again.'; });
   });
@@ -451,6 +455,8 @@
     store(LS_ZIP, m[1]);
     setZip(m[1]);
     if (location.hash === '#claim') { history.replaceState(null, '', location.pathname); openClaim(); }
+  } else if (ONLINE && (m = path.match(/^\/@([a-z0-9-]{3,30})\/?$/i)) && location.hostname === 'mylocalcircle.us') {
+    location.replace(pageUrl(m[1].toLowerCase()) + '/' + location.hash);
   } else {
     S.mode = 'page';
     S.name = ((m = path.match(/^\/@([a-z0-9-]{3,30})\/?$/i)) ? m[1] : sub && sub[1] !== 'www' ? sub[1] : '').toLowerCase();
@@ -458,9 +464,11 @@
     if (hm) { key = hm[1]; history.replaceState(null, '', location.pathname); } else key = load('mlc-key:' + S.name);
     rpc('mlc_page_get', { p_name: S.name }).then(function (p) {
       if (!p) {
-        $('#pt-hero').innerHTML = '<div><p class="pt-eyebrow">mylocalcircle.us/@' + esc(S.name) + '</p><h1>No page here yet</h1><p class="pt-sub">Nobody has claimed this name. It could be yours.</p></div>' +
-          '<div class="pt-actions"><a class="pt-btn pt-btn-gold" href="/' + esc(load(LS_ZIP) || '95110') + '#claim">Claim a page</a></div>';
-        renderFoot(); return;
+        $('#pt-hero').innerHTML = '<div><p class="pt-eyebrow">' + esc(pageAddr(S.name)) + '</p><h1>No page here yet</h1><p class="pt-sub">Nobody has claimed this name. It could be yours.</p></div>' +
+          '<div class="pt-actions"><a class="pt-btn pt-btn-gold" href="' + esc(HOME + '/' + (load(LS_ZIP) || '95110')) + '#claim">Claim a page</a></div>';
+        renderFoot();
+        var z0 = load(LS_ZIP); if (z0) { window.__mlcZip = z0; document.dispatchEvent(new CustomEvent('mlc-zip-change', { detail: z0 })); }
+        return;
       }
       S.page = p; S.widgets = (p.widgets || []).filter(function (w) { return w && W[w.t]; }); S.links = p.links || [];
       var check = key ? rpc('mlc_page_check_key', { p_name: S.name, p_key: key }) : Promise.resolve(false);

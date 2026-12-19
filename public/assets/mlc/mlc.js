@@ -819,7 +819,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var el = document.getElementById('mlc-portal-cta');
     if (!el) { el = document.createElement('p'); el.id = 'mlc-portal-cta'; el.className = 'mlc-portal-cta'; hint.parentNode.insertBefore(el, hint.nextSibling); }
     el.innerHTML = '<a class="mlc-pc-main" href="/' + zip + '">Open your portal <span aria-hidden="true">→</span> <small>mylocalcircle.us/' + zip + '</small></a>' +
-      '<a class="mlc-pc-claim" href="/' + zip + '#claim">Claim your own page</a>';
+      '<a class="mlc-pc-claim" href="/' + zip + '#claim">Claim your own page <span aria-hidden="true">→</span> <small>yourname.mylocalcircle.us</small></a>';
   }
   document.addEventListener('mlc-zip-change', function (e) { put(e.detail); });
   // a ZIP typed in the box updates the link too

@@ -399,4 +399,7 @@ header.top .wrap { max-width: none; }
 .mlc-portal-cta .mlc-pc-main { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: 12px; background: #1E3F78; color: #fff; text-decoration: none; font: 700 14.5px/1.2 'Public Sans', sans-serif; box-shadow: 0 6px 16px rgba(30, 63, 120, .25); }
 .mlc-portal-cta .mlc-pc-main small { font-weight: 500; color: #BFD4F2; }
 .mlc-portal-cta .mlc-pc-main:hover { background: #2B5BA8; }
-.mlc-portal-cta .mlc-pc-claim { color: #1E5FD0; font: 600 14px/1.2 'Public Sans', sans-serif; }
+.mlc-portal-cta .mlc-pc-claim { display: inline-flex; align-items: baseline; gap: 6px; padding: 9px 14px; border-radius: 12px; background: #F3D48A; color: #3B2C05; text-decoration: none;
+  font: 700 14.5px/1.2 'Public Sans', sans-serif; border: 1px solid #E2BC5E; box-shadow: 0 6px 16px rgba(201, 150, 40, .25); }
+.mlc-portal-cta .mlc-pc-claim small { font-weight: 500; color: #7A5D17; }
+.mlc-portal-cta .mlc-pc-claim:hover { background: #F7DE9F; }
