@@ -44,7 +44,7 @@ async function getJSON(u, headers, ms = 9000) {
 const CRIME = new Set(['LEW', 'CAE', 'BLU', 'CDW', 'SPW']);
 const FIRE_CODES = new Set(['FRW']);
 // Breaking events only: sudden-onset, started or updated in the last 3 days. U.S. first, then world.
-const US_PLACE = /(, (AK|AL|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY|PR)$)|Alaska|California|Hawaii|Nevada|Washington|Oregon|Puerto Rico|Utah|Idaho|Montana|Wyoming|Texas|Oklahoma|Arkansas|Tennessee|Missouri|Aleutian|U\.S\. Virgin|Guam/;
+const US_PLACE = /(, (AK|AL|AR|AZ|CA|CO|CT|DE|FL|GA|HI|IA|ID|IL|IN|KS|KY|LA|MA|MD|ME|MI|MN|MO|MS|MT|NC|ND|NE|NH|NJ|NM|NV|NY|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VA|VT|WA|WI|WV|WY|PR)$)|Alaska|California|Hawaii|Nevada|Washington|Oregon|Puerto Rico|Utah|Idaho|Montana|Wyoming|Texas|Oklahoma|Arkansas|Tennessee|Missouri|Aleutian|U\.S\. Virgin|Guam|Northern Mariana|Saipan|American Samoa/;
 const NWS_BREAKING = ['Tornado Warning', 'Tornado Emergency', 'Flash Flood Emergency', 'Hurricane Warning', 'Typhoon Warning', 'Tropical Storm Warning', 'Storm Surge Warning',
   'Tsunami Warning', 'Blizzard Warning', 'Ice Storm Warning', 'Extreme Wind Warning', 'Winter Storm Warning', 'Extreme Heat Warning', 'Excessive Heat Warning', 'Extreme Cold Warning',
   'Earthquake Warning', 'Volcano Warning', 'Fire Warning', 'Evacuation Immediate', 'Civil Emergency Message', 'Civil Danger Warning', 'Nuclear Power Plant Warning',
@@ -53,7 +53,7 @@ async function mlcGlobal() {
   const now = Date.now(), cut = now - 3 * 864e5, d = (x) => new Date(x).toISOString().slice(0, 10);
   const ts = new Date(cut).toISOString().slice(0, 19).replace('T', ' ');
   const [g, q, nws, fires] = await Promise.allSettled([
-    getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;WF&alertlevel=Orange;Red&fromdate=${d(now - 10 * 864e5)}&todate=${d(now)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }),
+    getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;WF&alertlevel=Orange;Red&fromdate=${d(now - 10 * 864e5)}&todate=${d(now)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }, 20000),
     getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson'),
     getJSON(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${encodeURIComponent(NWS_BREAKING.join(','))}`, null, 12000),
     getJSON(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(`IncidentTypeCategory='WF' AND IncidentSize>=300 AND FireDiscoveryDateTime>=TIMESTAMP '${ts}'`)}&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,POOCounty,POOState&orderByFields=IncidentSize%20DESC&resultRecordCount=15&f=json`),
@@ -73,7 +73,7 @@ async function mlcGlobal() {
     if (p.time < cut) continue;
     const e = { mag: p.mag, place: p.place, time: new Date(p.time).toISOString(), tsunami: !!p.tsunami, alert: p.alert, link: p.url };
     if (US_PLACE.test(p.place || '')) us.quakes.push(e);
-    else if (p.mag >= 6 || p.sig >= 600 || p.tsunami || p.alert) world.quakes.push(e);
+    else if (p.mag >= 6 || p.sig >= 600 || p.tsunami || /yellow|orange|red/.test(p.alert || '')) world.quakes.push(e);
   }
   if (nws.status === 'fulfilled') {
     const by = new Map();
@@ -182,7 +182,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219z';
+const MLC_VER = '20261219za';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
