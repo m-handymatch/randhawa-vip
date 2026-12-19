@@ -102,6 +102,48 @@ async function mlcGlobal() {
   return { us, world, sources: { gdacs: g.status, usgs: q.status, nws: nws.status, nifc: fires.status }, at: new Date().toISOString() };
 }
 
+const ST_NAME = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
+  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
+  OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+  WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
+// State-level breaking events: the national warning list plus a few that matter at state scale
+const NWS_STATE = NWS_BREAKING.concat(['Red Flag Warning', 'High Wind Warning', 'Flood Warning', 'Coastal Flood Warning', 'Lake Effect Snow Warning', 'Freeze Warning', 'Hard Freeze Warning', 'High Surf Warning', 'Severe Thunderstorm Warning']);
+async function mlcState(st) {
+  const name = ST_NAME[st]; if (!name) return { error: 'state' };
+  const now = Date.now(), cut = now - 3 * 864e5, ts = new Date(cut).toISOString().slice(0, 19).replace('T', ' ');
+  const [nws, fires, q] = await Promise.allSettled([
+    getJSON(`https://api.weather.gov/alerts/active?area=${st}&status=actual&message_type=alert,update&event=${encodeURIComponent(NWS_STATE.join(','))}`, null, 12000),
+    getJSON(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(`IncidentTypeCategory='WF' AND POOState='US-${st}' AND IncidentSize>=50 AND FireDiscoveryDateTime>=TIMESTAMP '${ts}'`)}&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,POOCounty,POOState&orderByFields=IncidentSize%20DESC&resultRecordCount=15&f=json`),
+    getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson'),
+  ]);
+  const out = { st, name, weather: [], fires: [], quakes: [] };
+  if (nws.status === 'fulfilled') {
+    const by = new Map();
+    for (const f of nws.value.features || []) {
+      const p = f.properties || {};
+      if (Date.parse(p.sent) < cut) continue;
+      const x = by.get(p.event) || { title: p.event, n: 0, areas: new Set(), sent: p.sent, severity: p.severity, example: p.headline };
+      x.n++; (p.areaDesc || '').split(';').map((a) => a.trim()).filter(Boolean).forEach((a) => x.areas.add(a));
+      if (p.sent > x.sent) { x.sent = p.sent; x.example = p.headline; }
+      if (p.severity === 'Extreme') x.severity = 'Extreme';
+      by.set(p.event, x);
+    }
+    out.weather = [...by.values()].map((x) => ({ ...x, areas: [...x.areas] })).sort((a, b) => (NWS_STATE.indexOf(a.title) - NWS_STATE.indexOf(b.title)) || b.n - a.n);
+  }
+  if (fires.status === 'fulfilled') out.fires = (fires.value.features || []).map((f) => {
+    const a = f.attributes || {};
+    return { name: (a.IncidentName || 'Wildfire') + ' fire', acres: a.IncidentSize, contained: a.PercentContained, from: a.FireDiscoveryDateTime ? new Date(a.FireDiscoveryDateTime).toISOString() : null, area: a.POOCounty ? a.POOCounty + ' County' : '' };
+  });
+  if (q.status === 'fulfilled') {
+    const re = new RegExp(`(, ${st}$)|${name}`);
+    out.quakes = (q.value.features || []).map((f) => f.properties || {}).filter((p) => p.time >= cut && p.mag >= 3.5 && re.test(p.place || ''))
+      .map((p) => ({ mag: p.mag, place: p.place, time: new Date(p.time).toISOString(), tsunami: !!p.tsunami, link: p.url })).sort((a, b) => b.mag - a.mag).slice(0, 10);
+  }
+  out.sources = { nws: nws.status, nifc: fires.status, usgs: q.status }; out.at = new Date().toISOString();
+  return out;
+}
+
 async function mlcAlerts(request, ctx, url) {
   const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
   const hit = await cache.match(key); if (hit) return hit;
@@ -110,6 +152,7 @@ async function mlcAlerts(request, ctx, url) {
     ctx.waitUntil(cache.put(key, res.clone())); return res;
   };
   if (url.searchParams.get('scope') === 'global') return send(await mlcGlobal(), 600);
+  if (url.searchParams.get('scope') === 'state') return send(await mlcState((url.searchParams.get('st') || '').toUpperCase().slice(0, 2)), 600);
 
   const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
   if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
@@ -184,7 +227,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zb';
+const MLC_VER = '20261219zc';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
