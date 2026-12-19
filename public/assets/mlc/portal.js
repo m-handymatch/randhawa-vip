@@ -400,7 +400,8 @@
         var x = r[0], f = r[1], rows = homesRows(x);
         sub.textContent = f ? 'Around ' + f.name : '';
         var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale near you</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
-          '<button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>';
+          '<div class="pt-row pt-oh-row"><button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>' +
+          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher">Find your neighborhood</button>' : '') + '</div>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
         rows.forEach(function (h) { var k = townOf(h); (by[k] = by[k] || []).push(h); });
@@ -657,6 +658,11 @@
     if (t.dataset.open === 'estate') return openSales('estate');
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
+    if (t.dataset.open === 'matcher') {
+      openDlg('🧭', 'Find your neighborhood', 'California ZIP areas ranked by your budget and priorities · prototype',
+        '<iframe class="pt-nm-frame" title="Neighborhood matcher" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>');
+      $('#pt-dlg').classList.add('pt-wide'); return;
+    }
     if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
     if (t.dataset.guide) return openGuide(t.dataset.guide);

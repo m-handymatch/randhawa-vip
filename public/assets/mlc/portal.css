@@ -371,3 +371,10 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pc-chip b { color: #1E3F78; }
 .pc-list li { padding: 6px 0; font-size: 13.5px; }
 .pt-w.news .pt-seg button { padding: 4px 8px; }
+
+/* Neighborhood matcher */
+.pt-oh-row { gap: 8px; margin: 12px 0 4px; }
+.pt-oh-row .pt-ohmap { margin: 0; }
+.pt-nm { background: #1E3F78; border-color: #1E3F78; }
+.pt-nm:hover { background: #2B5BA8; border-color: #2B5BA8; }
+.pt-nm-frame { display: block; width: 100%; height: min(72vh, 760px); border: 0; border-radius: 12px; background: #fff; }
