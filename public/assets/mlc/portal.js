@@ -847,7 +847,7 @@
   // ---------- the moving ticker under the town name: the names of everything the portal offers ----------
   function marqueeItems() {
     var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
-    return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🇺🇸', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
+    return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'My links', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
