@@ -233,10 +233,11 @@
     var seen = {}, out = [];
     list.forEach(function (a) {
       var k = a.name + '|' + a.state;
-      if (seen[k]) { seen[k].more++; return; }
-      seen[k] = { town: a.name, state: a.state, zip: String(a.geoid).replace(/^Z/, ''), pop: a.population, more: 0 }; out.push(seen[k]);
+      if (seen[k]) { seen[k].more++; seen[k].pop += a.population || 0; return; }
+      seen[k] = { town: a.name, state: a.state, zip: String(a.geoid).replace(/^Z/, ''), pop: a.population || 0, more: 0 }; out.push(seen[k]);
     });
-    return out.slice(0, max || 15);
+    // biggest towns first (all their ZIP codes added up); the ZIP shown is the town's largest
+    return out.sort(function (x, y) { return y.pop - x.pop; }).slice(0, max || 15);
   }
   function areas(filter, limit) {
     return getJSON(SB + '/rest/v1/map_areas?select=geoid,name,state,population&kind=eq.zcta&' + filter + '&order=population.desc.nullslast&limit=' + (limit || 60), SBH);
@@ -265,13 +266,13 @@
     function err() { out.innerHTML = '<p class="pt-empty">Search isn’t available right now. Please try again.</p>'; }
     q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 280); });
     $('[data-disc-form]').addEventListener('submit', function (e) { e.preventDefault(); var v = q.value.trim(); if (/^\d{5}$/.test(v)) { location.href = '/' + v; return; } run(); });
-    $('#pt-disc-st').addEventListener('change', function () { if (this.value) { q.value = ''; showState(this.value); } });
+    $('#pt-disc-st').addEventListener('change', function () { if (this.value) { clearTimeout(timer); n++; q.value = ''; showState(this.value); } });
     q.focus();
   }
   function showState(st) {
     var out = $('#pt-disc-out'); if (!out) return;
     out.innerHTML = '<p class="pt-empty">Loading ' + esc(STATES[st] || st) + '…</p>';
-    areas('state=eq.' + st, 400).then(function (r) { out.innerHTML = placeRows(byTown(r, 24), 'Largest towns in ' + esc(STATES[st] || st) + ', by population'); },
+    areas('state=eq.' + st, 1000).then(function (r) { out.innerHTML = placeRows(byTown(r, 24), 'Largest towns in ' + esc(STATES[st] || st) + ', by population'); },
       function () { out.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
 
