@@ -258,7 +258,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
       }
     });
     if (map.getLayer('building-3d')) {
-      sp('building-3d', 'visibility', sat ? 'none' : 'visible', true);                              // the photo shows the roofs
+      sp('building-3d', 'visibility', sat || FLAT ? 'none' : 'visible', true);                     // photo shows roofs; 2D shows footprints and house numbers
       sp('building-3d', 'fill-extrusion-color', city ? ['to-color',
         ['match', ['coalesce', ['get', 'colour'], ''], 'black', '#55606B', 'mediumblue', '#5C7FB5', 'white', '#F7F5F0', ['coalesce', ['get', 'colour'], '']],
         ['step', ['coalesce', ['get', 'render_height'], 5], '#EFE3D0', 8, '#E6D2B5', 16, '#D9D3C7', 35, '#B9CADB', 70, '#93AEC9']] : '#C9BC8A');
@@ -266,6 +266,10 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }
     map.setLight(city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
     cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', data ? 'visible' : 'none'); });
+    if (!FLAT && map.setSky) {               // soft sky and haze at the horizon when tilted
+      try { map.setSky(sat ? { 'sky-color': '#9CC0E6', 'horizon-color': '#D9E6F2', 'fog-color': '#C7D5E2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 }
+                           : { 'sky-color': '#BCD5EE', 'horizon-color': '#EEF2F6', 'fog-color': '#F2F1EE', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.75, 'fog-ground-blend': 0.8 }); } catch (e) { /* older engine */ }
+    }
     document.getElementById('legend').hidden = !data;
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
     try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base3', b); } catch (e) { /* storage off */ }
