@@ -606,9 +606,9 @@
     var add = canEdit() ? '<button type="button" class="pt-chip-add" data-edit data-to-links aria-label="Add your links"><span class="p" aria-hidden="true">+</span>' + (L.length ? '' : 'Add links') + '</button>' : '';
     if (!L.length) {
       // nothing added yet: the whole box is one button that opens the links editor
-      return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links aria-label="Add your links">' +
-        '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>My links</b></span>' +
-        '<span class="pt-links-row"><span class="pt-chip-add" aria-hidden="true"><span class="p">+</span>Add links</span></span></button>';
+      return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links>' +
+        '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>Add your personal links</b></span>' +
+        '<span class="pt-links-row"><span class="pt-chip-add pt-plus" aria-hidden="true"><span class="p">+</span></span></span></button>';
     }
     return '<nav class="pt-links' + (L.length ? '' : ' empty') + '" aria-label="My links">' +
       '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>My links</b></span>' +
@@ -850,7 +850,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'My links', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal links', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   function marqueeHTML() {
