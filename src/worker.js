@@ -55,7 +55,7 @@ async function mlcGlobal() {
   const now = Date.now(), cut = now - 3 * 864e5, d = (x) => new Date(x).toISOString().slice(0, 10);
   const ts = new Date(cut).toISOString().slice(0, 19).replace('T', ' ');
   const [g, q, nws, fires] = await Promise.allSettled([
-    getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;WF&alertlevel=Orange;Red&fromdate=${d(now - 10 * 864e5)}&todate=${d(now)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }, 20000),
+    getJSON(`https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=EQ;TC;FL;VO;WF&alertlevel=Orange;Red&fromdate=${d(now - 10 * 864e5)}&todate=${d(now)}`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }, 9000),
     getJSON('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson'),
     getJSON(`https://api.weather.gov/alerts/active?status=actual&message_type=alert,update&event=${encodeURIComponent(NWS_BREAKING.join(','))}`, null, 12000),
     getJSON(`https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=${encodeURIComponent(`IncidentTypeCategory='WF' AND IncidentSize>=300 AND FireDiscoveryDateTime>=TIMESTAMP '${ts}'`)}&outFields=IncidentName,IncidentSize,PercentContained,FireDiscoveryDateTime,POOCounty,POOState&orderByFields=IncidentSize%20DESC&resultRecordCount=15&f=json`),
@@ -276,7 +276,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zl';
+const MLC_VER = '20261219zm';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
