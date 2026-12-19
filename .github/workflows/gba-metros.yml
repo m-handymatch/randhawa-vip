@@ -1,0 +1,107 @@
+# Builds 3D-building map files (PMTiles) for the largest 100 U.S. metros from the
+# GlobalBuildingAtlas and uploads them to Cloudflare R2, for the mylocalcircle.us map.
+# Runs when the gba-build branch is pushed, or by hand from the Actions tab.
+# Needs repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+# and the repository variable R2_BUCKET (for example mylocalcircle-maps).
+name: GlobalBuildingAtlas metros
+
+on:
+  push:
+    branches: [gba-build]
+    paths: ['tools/gba/**', '.github/workflows/gba-metros.yml']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'CBSA codes to build, comma-separated (empty = all 100)'
+        required: false
+        default: ''
+      rebuild:
+        description: 'Rebuild metros already in R2'
+        type: boolean
+        default: false
+
+concurrency: { group: gba-metros, cancel-in-progress: false }
+
+env:
+  R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  BUCKET: ${{ vars.R2_BUCKET }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      metros: ${{ steps.list.outputs.metros }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check R2 settings
+        run: |
+          [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$BUCKET" ] && [ "$R2_ENDPOINT" != "https://.r2.cloudflarestorage.com" ] \
+            || { echo "::error::Add secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and variable R2_BUCKET"; exit 1; }
+          aws s3 ls "s3://$BUCKET/" --endpoint-url "$R2_ENDPOINT" > /dev/null && echo "R2 bucket reachable"
+      - id: list
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          ms = [m["cbsa"] for m in json.load(open("tools/gba/metros.json"))]
+          only = [c.strip() for c in os.environ.get("ONLY", "").split(",") if c.strip()]
+          if only: ms = [c for c in ms if c in only]
+          print("metros=" + json.dumps(ms))
+          PY
+
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        cbsa: ${{ fromJson(needs.plan.outputs.metros) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Already built?
+        id: have
+        run: |
+          if [ "${{ github.event.inputs.rebuild }}" != "true" ] && aws s3 ls "s3://$BUCKET/gba/metros/${{ matrix.cbsa }}.pmtiles" --endpoint-url "$R2_ENDPOINT" > /dev/null 2>&1; then
+            echo "skip=1" >> "$GITHUB_OUTPUT"; echo "Already in R2, skipping"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.have.outputs.skip != '1'
+        with: { python-version: '3.12' }
+      - name: Install tools
+        if: steps.have.outputs.skip != '1'
+        run: |
+          pip install pyarrow shapely numpy
+          sudo apt-get update -q && sudo apt-get install -y -q libsqlite3-dev zlib1g-dev
+          git clone -q --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" > /dev/null && sudo make -C /tmp/tippecanoe install > /dev/null
+          tippecanoe --version
+      - name: Build
+        if: steps.have.outputs.skip != '1'
+        run: python3 tools/gba/build_metro.py "${{ matrix.cbsa }}" --src "$RUNNER_TEMP/tiles" --out out
+      - name: Upload to R2
+        if: steps.have.outputs.skip != '1'
+        run: |
+          aws s3 cp "out/${{ matrix.cbsa }}.pmtiles" "s3://$BUCKET/gba/metros/${{ matrix.cbsa }}.pmtiles" --endpoint-url "$R2_ENDPOINT" --content-type application/vnd.pmtiles
+          aws s3 cp "out/${{ matrix.cbsa }}.json" "s3://$BUCKET/gba/metros/${{ matrix.cbsa }}.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json
+
+  index:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Write gba/index.json (every metro built so far)
+        run: |
+          mkdir meta && aws s3 cp "s3://$BUCKET/gba/metros/" meta/ --recursive --exclude "*" --include "*.json" --endpoint-url "$R2_ENDPOINT"
+          python3 - <<'PY'
+          import json, glob
+          ms = [json.load(open(p)) for p in sorted(glob.glob("meta/*.json"))]
+          json.dump({"source": "GlobalBuildingAtlas (TUM), CC BY-NC 4.0", "metros": ms}, open("index.json", "w"))
+          print(len(ms), "metros,", sum(m["buildings"] for m in ms), "buildings,", round(sum(m["bytes"] for m in ms) / 1e9, 2), "GB")
+          PY
+          aws s3 cp index.json "s3://$BUCKET/gba/index.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "max-age=300"

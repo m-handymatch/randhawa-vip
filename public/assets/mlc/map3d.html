@@ -42,6 +42,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 .pin-pop p { margin: 4px 12px 0; color: #4A4A40; }
 .pin-pop a { display: inline-block; margin: 6px 12px 0; color: #1F5FB8; font-weight: 600; }
 #show { position: absolute; left: 10px; bottom: 30px; z-index: 2; display: flex; gap: 4px; flex-wrap: wrap; max-width: 60%; }
+#show button[hidden] { display: none; }
 #show button { appearance: none; border: 1px solid #5A4C27; border-radius: 14px; padding: 6px 11px; background: rgba(14, 22, 30, .9); color: #9AA3AF; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; }
 #show button[aria-pressed="true"] { color: #F3D48A; border-color: #F3D48A; }
 #show button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
@@ -72,13 +73,14 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button></div>
+<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><div id="lenses" role="group" aria-label="Raise columns by"></div></div>
 <div id="tip" hidden></div>
 <div id="load">Building the 3D map…</div>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.0.7/dist/index.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
 <script>
 (function () {
   'use strict';
@@ -238,7 +240,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         legend(); fitStart(z0, saved0());
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
         setBase(saved0());
-        photos(); loadPoi(); addBanks();   // opens on the aerial photo, like an Earth view
+        photos(); loadPoi(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -311,6 +313,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     }
     map.setLight(glow ? { anchor: 'viewport', position: [1.3, 200, 20], color: '#FFE2A8', intensity: 0.45 } : city ? { anchor: 'map', position: [1.4, 215, 40], color: '#FFFFFF', intensity: 0.42 } : { anchor: 'viewport', position: [1.15, 210, 30], color: '#FFFFFF', intensity: 0.5 });
     cols.forEach(function (x) { if (map.getLayer(x[0])) map.setLayoutProperty(x[0], 'visibility', data ? 'visible' : 'none'); });
+    if (GBA.metros.length) gbaShow();
     if (!FLAT && map.setSky) {               // soft sky and haze at the horizon when tilted
       try { map.setSky(glow ? { 'sky-color': '#0B1A33', 'horizon-color': '#1E5A86', 'fog-color': '#06101F', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75 } : sat ? { 'sky-color': '#9CC0E6', 'horizon-color': '#D9E6F2', 'fog-color': '#C7D5E2', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85 }
                            : { 'sky-color': '#BCD5EE', 'horizon-color': '#EEF2F6', 'fog-color': '#F2F1EE', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.75, 'fog-ground-blend': 0.8 }); } catch (e) { /* older engine */ }
@@ -405,6 +408,48 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
   map.on('moveend', photos);
 
+  // ---- GlobalBuildingAtlas buildings for the largest 100 metros (map files on Cloudflare R2) ----
+  // GBA_URL is the public address of the R2 bucket; empty = atlas off, OpenStreetMap buildings everywhere.
+  // ?gba=/path/ (same site only) points at test files.
+  var GBA_URL = '';
+  var gbaTest = qs.get('gba');
+  var GBA = { base: (gbaTest && /^\/[\w\/.-]*$/.test(gbaTest) ? gbaTest : GBA_URL).replace(/([^\/])$/, '$1/'), metros: [], active: null, use: true };
+  function gbaColor() {
+    return base === 'glow' ? ['interpolate', ['linear'], ['get', 'h'], 0, '#4A2E0A', 8, '#7A4E12', 20, '#B97A1C', 45, '#EDA834', 90, '#FFD66B', 200, '#FFF0B0']
+      : ['step', ['get', 'h'], '#EFE3D0', 8, '#E6D2B5', 16, '#D9D3C7', 35, '#B9CADB', 70, '#93AEC9'];
+  }
+  function gbaShow() {
+    var useIt = !!(GBA.use && GBA.active && base !== 'sat' && !FLAT);
+    GBA.metros.forEach(function (m) {
+      var id = 'gba-' + m.cbsa; if (!map.getLayer(id)) return;
+      map.setLayoutProperty(id, 'visibility', useIt && m.cbsa === GBA.active ? 'visible' : 'none');
+      map.setPaintProperty(id, 'fill-extrusion-color', gbaColor());
+    });
+    if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', base === 'sat' || FLAT || useIt ? 'none' : 'visible');
+  }
+  function gbaUpdate() {
+    var c = map.getCenter(), hit = null;
+    if (map.getZoom() >= 11) hit = GBA.metros.filter(function (m) { var b = m.bbox; return c.lng >= b[0] && c.lng <= b[2] && c.lat >= b[1] && c.lat <= b[3]; })[0] || null;
+    if (hit && !map.getSource('gba-' + hit.cbsa)) {
+      map.addSource('gba-' + hit.cbsa, { type: 'vector', url: 'pmtiles://' + new URL(GBA.base + 'gba/metros/' + hit.cbsa + '.pmtiles', location.href).href,
+        attribution: 'Buildings: <a href="https://github.com/zhu-xlab/GlobalBuildingAtlas">GlobalBuildingAtlas</a> (TUM), CC BY-NC 4.0' });
+      map.addLayer({ id: 'gba-' + hit.cbsa, type: 'fill-extrusion', source: 'gba-' + hit.cbsa, 'source-layer': 'b', minzoom: 12,
+        paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': 0, 'fill-extrusion-color': gbaColor(), 'fill-extrusion-opacity': 0.96, 'fill-extrusion-vertical-gradient': true } }, firstSymbol());
+    }
+    GBA.active = hit ? hit.cbsa : null;
+    gbaShow();
+  }
+  function gbaStart() {
+    if (!GBA.base || FLAT || !window.pmtiles) return;
+    try { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); } catch (e) { return; }
+    fetch(GBA.base + 'gba/index.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || !d.metros || !d.metros.length) return;
+      GBA.metros = d.metros.slice().sort(function (a, b) { return (b.buildings || 0) - (a.buildings || 0); });
+      document.querySelector('#show [data-l="gba"]').hidden = false;
+      map.on('moveend', gbaUpdate); gbaUpdate();
+    }).catch(function () { /* no atlas: OpenStreetMap buildings stay */ });
+  }
+
   // ---- Street address for a spot, and a link to open it in Google Maps ----
   var ST = { Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY','Puerto Rico':'PR' };
   var addrCache = {};
@@ -497,10 +542,11 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   }
 
   // show / hide each kind of pin
-  var show = { wiki: true, bank: true, poi: true };
+  var show = { wiki: true, bank: true, poi: true, gba: true };
   document.getElementById('show').addEventListener('click', function (e) {
     var b = e.target.closest('[data-l]'); if (!b) return;
     show[b.dataset.l] = !show[b.dataset.l]; b.setAttribute('aria-pressed', show[b.dataset.l] ? 'true' : 'false');
+    if (b.dataset.l === 'gba') { GBA.use = show.gba; gbaShow(); return; }
     if (b.dataset.l === 'bank') { ['banks', 'bank-names'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', show.bank ? 'visible' : 'none'); }); return; }
     document.body.classList.toggle('hidepins-' + b.dataset.l, !show[b.dataset.l]);
   });
@@ -525,10 +571,10 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         return;
       }
     }
-    var h = '', bl = map.getLayer('building-3d') && map.getLayoutProperty('building-3d', 'visibility') !== 'none'
-      ? map.queryRenderedFeatures(e.point, { layers: ['building-3d'] }) : [];
+    var h = '', blIds = ['building-3d'].concat(GBA.active ? ['gba-' + GBA.active] : []).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
+    var bl = blIds.length ? map.queryRenderedFeatures(e.point, { layers: blIds }) : [];
     if (bl.length) {
-      var m = +bl[0].properties.render_height || 0;
+      var m = +(bl[0].properties.h || bl[0].properties.render_height) || 0;
       if (m) h += '<dt>Building</dt><dd>about ' + Math.round(m * 3.28084) + ' ft tall (' + Math.max(1, Math.round(m / 3.3)) + ' floor' + (Math.round(m / 3.3) > 1 ? 's' : '') + ')</dd>';
     }
     var best = null, bd = Infinity, la = e.lngLat.lat, lo = e.lngLat.lng, k = Math.cos(la * Math.PI / 180);

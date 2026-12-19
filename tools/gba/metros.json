@@ -1,0 +1,1466 @@
+[
+ {
+  "cbsa": "35620",
+  "name": "New York-Newark-Jersey City, NY-NJ",
+  "pop": 20112448,
+  "bbox": [
+   -75.176,
+   39.475,
+   -71.866,
+   41.559
+  ],
+  "tiles": [
+   "w075_n40_w070_n35.parquet",
+   "w075_n45_w070_n40.parquet",
+   "w080_n40_w075_n35.parquet",
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "31080",
+  "name": "Los Angeles-Long Beach-Anaheim, CA",
+  "pop": 12844441,
+  "bbox": [
+   -118.926,
+   33.339,
+   -117.449,
+   34.807
+  ],
+  "tiles": [
+   "w120_n35_w115_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "16980",
+  "name": "Chicago-Naperville-Elgin, IL-IN",
+  "pop": 9434123,
+  "bbox": [
+   -88.972,
+   40.696,
+   -86.899,
+   42.54
+  ],
+  "tiles": [
+   "w090_n45_w085_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "19100",
+  "name": "Dallas-Fort Worth-Arlington, TX",
+  "pop": 8477157,
+  "bbox": [
+   -98.099,
+   32.076,
+   -95.838,
+   33.434
+  ],
+  "tiles": [
+   "w100_n35_w095_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "26420",
+  "name": "Houston-Pasadena-The Woodlands, TX",
+  "pop": 7904627,
+  "bbox": [
+   -96.576,
+   28.9,
+   -94.334,
+   30.833
+  ],
+  "tiles": [
+   "w095_n30_w090_n25.parquet",
+   "w095_n35_w090_n30.parquet",
+   "w100_n30_w095_n25.parquet",
+   "w100_n35_w095_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "12060",
+  "name": "Atlanta-Sandy Springs-Roswell, GA",
+  "pop": 6482182,
+  "bbox": [
+   -85.381,
+   32.821,
+   -83.254,
+   34.621
+  ],
+  "tiles": [
+   "w085_n35_w080_n30.parquet",
+   "w090_n35_w085_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "47900",
+  "name": "Washington-Arlington-Alexandria, DC-VA-MD-WV",
+  "pop": 6465724,
+  "bbox": [
+   -78.367,
+   38.017,
+   -76.599,
+   39.749
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "33100",
+  "name": "Miami-Fort Lauderdale-West Palm Beach, FL",
+  "pop": 6391072,
+  "bbox": [
+   -80.809,
+   25.204,
+   -79.957,
+   26.997
+  ],
+  "tiles": [
+   "w080_n30_w075_n25.parquet",
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "37980",
+  "name": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD",
+  "pop": 6329118,
+  "bbox": [
+   -76.256,
+   39.316,
+   -74.387,
+   40.63
+  ],
+  "tiles": [
+   "w075_n40_w070_n35.parquet",
+   "w075_n45_w070_n40.parquet",
+   "w080_n40_w075_n35.parquet",
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "38060",
+  "name": "Phoenix-Mesa-Chandler, AZ",
+  "pop": 5228938,
+  "bbox": [
+   -113.364,
+   32.484,
+   -110.458,
+   33.985
+  ],
+  "tiles": [
+   "w115_n35_w110_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "14460",
+  "name": "Boston-Cambridge-Newton, MA-NH",
+  "pop": 5034221,
+  "bbox": [
+   -71.913,
+   41.606,
+   -70.54,
+   43.56
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "40140",
+  "name": "Riverside-San Bernardino-Ontario, CA",
+  "pop": 4769007,
+  "bbox": [
+   -117.817,
+   33.4,
+   -114.117,
+   35.806
+  ],
+  "tiles": [
+   "w115_n35_w110_n30.parquet",
+   "w115_n40_w110_n35.parquet",
+   "w120_n35_w115_n30.parquet",
+   "w120_n40_w115_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "41860",
+  "name": "San Francisco-Oakland-Fremont, CA",
+  "pop": 4630041,
+  "bbox": [
+   -123.043,
+   37.187,
+   -121.496,
+   38.312
+  ],
+  "tiles": [
+   "w125_n40_w120_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "19820",
+  "name": "Detroit-Warren-Dearborn, MI",
+  "pop": 4390913,
+  "bbox": [
+   -84.157,
+   42.014,
+   -82.381,
+   43.383
+  ],
+  "tiles": [
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "42660",
+  "name": "Seattle-Tacoma-Bellevue, WA",
+  "pop": 4161883,
+  "bbox": [
+   -122.858,
+   46.716,
+   -121.06,
+   48.277
+  ],
+  "tiles": [
+   "w125_n50_w120_n45.parquet"
+  ]
+ },
+ {
+  "cbsa": "33460",
+  "name": "Minneapolis-St. Paul-Bloomington, MN-WI",
+  "pop": 3790295,
+  "bbox": [
+   -94.273,
+   44.166,
+   -92.087,
+   46.174
+  ],
+  "tiles": [
+   "w095_n45_w090_n40.parquet",
+   "w095_n50_w090_n45.parquet"
+  ]
+ },
+ {
+  "cbsa": "45300",
+  "name": "Tampa-St. Petersburg-Clearwater, FL",
+  "pop": 3418895,
+  "bbox": [
+   -82.93,
+   27.606,
+   -82.016,
+   28.706
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "41740",
+  "name": "San Diego-Chula Vista-Carlsbad, CA",
+  "pop": 3282248,
+  "bbox": [
+   -117.687,
+   32.493,
+   -116.026,
+   33.484
+  ],
+  "tiles": [
+   "w120_n35_w115_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "19740",
+  "name": "Denver-Aurora-Centennial, CO",
+  "pop": 3092037,
+  "bbox": [
+   -106.196,
+   38.779,
+   -103.814,
+   40.042
+  ],
+  "tiles": [
+   "w105_n40_w100_n35.parquet",
+   "w105_n45_w100_n40.parquet",
+   "w110_n40_w105_n35.parquet",
+   "w110_n45_w105_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "36740",
+  "name": "Orlando-Kissimmee-Sanford, FL",
+  "pop": 2957672,
+  "bbox": [
+   -82.001,
+   27.871,
+   -80.879,
+   29.197
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "16740",
+  "name": "Charlotte-Concord-Gastonia, NC-SC",
+  "pop": 2938830,
+  "bbox": [
+   -81.573,
+   34.484,
+   -79.853,
+   36.097
+  ],
+  "tiles": [
+   "w080_n35_w075_n30.parquet",
+   "w080_n40_w075_n35.parquet",
+   "w085_n35_w080_n30.parquet",
+   "w085_n40_w080_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "12580",
+  "name": "Baltimore-Columbia-Towson, MD",
+  "pop": 2857781,
+  "bbox": [
+   -77.338,
+   38.662,
+   -75.691,
+   39.774
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "41180",
+  "name": "St. Louis, MO-IL",
+  "pop": 2814421,
+  "bbox": [
+   -91.393,
+   38.044,
+   -89.186,
+   39.566
+  ],
+  "tiles": [
+   "w090_n40_w085_n35.parquet",
+   "w095_n40_w090_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "41700",
+  "name": "San Antonio-New Braunfels, TX",
+  "pop": 2813140,
+  "bbox": [
+   -99.62,
+   28.644,
+   -97.705,
+   30.032
+  ],
+  "tiles": [
+   "w100_n30_w095_n25.parquet",
+   "w100_n35_w095_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "12420",
+  "name": "Austin-Round Rock-San Marcos, TX",
+  "pop": 2620945,
+  "bbox": [
+   -98.223,
+   29.63,
+   -97.045,
+   30.902
+  ],
+  "tiles": [
+   "w100_n30_w095_n25.parquet",
+   "w100_n35_w095_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "38900",
+  "name": "Portland-Vancouver-Hillsboro, OR-WA",
+  "pop": 2542282,
+  "bbox": [
+   -123.737,
+   45.011,
+   -121.504,
+   46.314
+  ],
+  "tiles": [
+   "w125_n50_w120_n45.parquet"
+  ]
+ },
+ {
+  "cbsa": "40900",
+  "name": "Sacramento-Roseville-Folsom, CA",
+  "pop": 2477274,
+  "bbox": [
+   -122.428,
+   38.08,
+   -119.929,
+   39.379
+  ],
+  "tiles": [
+   "w120_n40_w115_n35.parquet",
+   "w125_n40_w120_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "38300",
+  "name": "Pittsburgh, PA",
+  "pop": 2421992,
+  "bbox": [
+   -80.594,
+   39.675,
+   -78.999,
+   41.224
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet",
+   "w080_n45_w075_n40.parquet",
+   "w085_n40_w080_n35.parquet",
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "29820",
+  "name": "Las Vegas-Henderson-North Las Vegas, NV",
+  "pop": 2407226,
+  "bbox": [
+   -115.815,
+   35.07,
+   -114.046,
+   36.871
+  ],
+  "tiles": [
+   "w115_n40_w110_n35.parquet",
+   "w120_n40_w115_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "17140",
+  "name": "Cincinnati, OH-KY-IN",
+  "pop": 2312858,
+  "bbox": [
+   -85.326,
+   38.44,
+   -83.619,
+   39.622
+  ],
+  "tiles": [
+   "w085_n40_w080_n35.parquet",
+   "w090_n40_w085_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "28140",
+  "name": "Kansas City, MO-KS",
+  "pop": 2270682,
+  "bbox": [
+   -95.196,
+   38.014,
+   -93.461,
+   39.833
+  ],
+  "tiles": [
+   "w095_n40_w090_n35.parquet",
+   "w100_n40_w095_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "18140",
+  "name": "Columbus, OH",
+  "pop": 2242028,
+  "bbox": [
+   -83.637,
+   39.334,
+   -81.993,
+   40.771
+  ],
+  "tiles": [
+   "w085_n40_w080_n35.parquet",
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "26900",
+  "name": "Indianapolis-Carmel-Greenwood, IN",
+  "pop": 2205695,
+  "bbox": [
+   -86.759,
+   39.12,
+   -85.527,
+   40.437
+  ],
+  "tiles": [
+   "w090_n40_w085_n35.parquet",
+   "w090_n45_w085_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "34980",
+  "name": "Nashville-Davidson--Murfreesboro--Franklin, TN",
+  "pop": 2197416,
+  "bbox": [
+   -87.732,
+   35.401,
+   -85.73,
+   36.675
+  ],
+  "tiles": [
+   "w090_n40_w085_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "17410",
+  "name": "Cleveland, OH",
+  "pop": 2165775,
+  "bbox": [
+   -82.386,
+   40.968,
+   -80.488,
+   41.957
+  ],
+  "tiles": [
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "41940",
+  "name": "San Jose-Sunnyvale-Santa Clara, CA",
+  "pop": 1984473,
+  "bbox": [
+   -122.262,
+   36.466,
+   -120.872,
+   37.518
+  ],
+  "tiles": [
+   "w125_n40_w120_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "47260",
+  "name": "Virginia Beach-Chesapeake-Norfolk, VA-NC",
+  "pop": 1797213,
+  "bbox": [
+   -77.058,
+   36.023,
+   -75.724,
+   37.561
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "27260",
+  "name": "Jacksonville, FL",
+  "pop": 1785500,
+  "bbox": [
+   -82.504,
+   29.618,
+   -81.193,
+   30.761
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet",
+   "w085_n35_w080_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "39300",
+  "name": "Providence-Warwick, RI-MA",
+  "pop": 1708161,
+  "bbox": [
+   -71.87,
+   41.117,
+   -70.791,
+   42.121
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "39580",
+  "name": "Raleigh-Cary, NC",
+  "pop": 1595720,
+  "bbox": [
+   -79.0,
+   35.335,
+   -77.984,
+   36.196
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "33340",
+  "name": "Milwaukee-Waukesha, WI",
+  "pop": 1575010,
+  "bbox": [
+   -88.572,
+   42.811,
+   -87.78,
+   43.587
+  ],
+  "tiles": [
+   "w090_n45_w085_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "36420",
+  "name": "Oklahoma City, OK",
+  "pop": 1512813,
+  "bbox": [
+   -98.225,
+   34.716,
+   -96.575,
+   36.113
+  ],
+  "tiles": [
+   "w100_n35_w095_n30.parquet",
+   "w100_n40_w095_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "31140",
+  "name": "Louisville/Jefferson County, KY-IN",
+  "pop": 1402509,
+  "bbox": [
+   -86.516,
+   37.544,
+   -84.902,
+   38.7
+  ],
+  "tiles": [
+   "w085_n40_w080_n35.parquet",
+   "w090_n40_w085_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "40060",
+  "name": "Richmond, VA",
+  "pop": 1389338,
+  "bbox": [
+   -78.229,
+   36.757,
+   -76.627,
+   37.99
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "32820",
+  "name": "Memphis, TN-MS-AR",
+  "pop": 1341412,
+  "bbox": [
+   -90.546,
+   34.457,
+   -89.062,
+   35.623
+  ],
+  "tiles": [
+   "w090_n35_w085_n30.parquet",
+   "w090_n40_w085_n35.parquet",
+   "w095_n35_w090_n30.parquet",
+   "w095_n40_w090_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "41620",
+  "name": "Salt Lake City-Murray, UT",
+  "pop": 1308377,
+  "bbox": [
+   -113.959,
+   39.932,
+   -111.607,
+   40.878
+  ],
+  "tiles": [
+   "w115_n40_w110_n35.parquet",
+   "w115_n45_w110_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "23420",
+  "name": "Fresno, CA",
+  "pop": 1203383,
+  "bbox": [
+   -120.655,
+   36.131,
+   -118.856,
+   37.453
+  ],
+  "tiles": [
+   "w120_n40_w115_n35.parquet",
+   "w125_n40_w120_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "13820",
+  "name": "Birmingham, AL",
+  "pop": 1197766,
+  "bbox": [
+   -87.546,
+   32.579,
+   -86.117,
+   34.158
+  ],
+  "tiles": [
+   "w090_n35_w085_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "24340",
+  "name": "Grand Rapids-Wyoming-Kentwood, MI",
+  "pop": 1183645,
+  "bbox": [
+   -86.29,
+   42.364,
+   -84.764,
+   43.495
+  ],
+  "tiles": [
+   "w085_n45_w080_n40.parquet",
+   "w090_n45_w085_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "25540",
+  "name": "Hartford-West Hartford-East Hartford, CT",
+  "pop": 1171426,
+  "bbox": [
+   -73.08,
+   41.24,
+   -72.23,
+   42.06
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "15380",
+  "name": "Buffalo-Cheektowaga, NY",
+  "pop": 1155653,
+  "bbox": [
+   -79.159,
+   42.431,
+   -78.404,
+   43.396
+  ],
+  "tiles": [
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "46060",
+  "name": "Tucson, AZ",
+  "pop": 1074685,
+  "bbox": [
+   -112.885,
+   31.529,
+   -110.543,
+   32.528
+  ],
+  "tiles": [
+   "w115_n35_w110_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "46140",
+  "name": "Tulsa, OK",
+  "pop": 1069273,
+  "bbox": [
+   -97.062,
+   35.388,
+   -95.187,
+   36.919
+  ],
+  "tiles": [
+   "w100_n40_w095_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "40380",
+  "name": "Rochester, NY",
+  "pop": 1056149,
+  "bbox": [
+   -78.461,
+   42.472,
+   -76.635,
+   43.402
+  ],
+  "tiles": [
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "24860",
+  "name": "Greenville-Anderson-Greer, SC",
+  "pop": 1014101,
+  "bbox": [
+   -82.948,
+   34.219,
+   -81.728,
+   35.21
+  ],
+  "tiles": [
+   "w085_n35_w080_n30.parquet",
+   "w085_n40_w080_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "36540",
+  "name": "Omaha, NE-IA",
+  "pop": 1009836,
+  "bbox": [
+   -96.922,
+   40.729,
+   -95.124,
+   41.92
+  ],
+  "tiles": [
+   "w100_n45_w095_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "46520",
+  "name": "Urban Honolulu, HI",
+  "pop": 988703,
+  "bbox": [
+   -158.265,
+   21.213,
+   -157.609,
+   21.738
+  ],
+  "tiles": [
+   "w160_n25_w155_n20.parquet"
+  ]
+ },
+ {
+  "cbsa": "14860",
+  "name": "Bridgeport-Stamford-Danbury, CT",
+  "pop": 978179,
+  "bbox": [
+   -73.75,
+   40.98,
+   -73.03,
+   41.55
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "35380",
+  "name": "New Orleans-Metairie, LA",
+  "pop": 970849,
+  "bbox": [
+   -90.945,
+   29.155,
+   -89.27,
+   30.216
+  ],
+  "tiles": [
+   "w090_n30_w085_n25.parquet",
+   "w090_n35_w085_n30.parquet",
+   "w095_n30_w090_n25.parquet",
+   "w095_n35_w090_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "28940",
+  "name": "Knoxville, TN",
+  "pop": 968137,
+  "bbox": [
+   -84.91,
+   35.541,
+   -83.237,
+   36.637
+  ],
+  "tiles": [
+   "w085_n40_w080_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "35840",
+  "name": "North Port-Bradenton-Sarasota, FL",
+  "pop": 948158,
+  "bbox": [
+   -82.815,
+   26.923,
+   -82.033,
+   27.64
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "12540",
+  "name": "Bakersfield-Delano, CA",
+  "pop": 927068,
+  "bbox": [
+   -119.968,
+   34.713,
+   -117.552,
+   35.84
+  ],
+  "tiles": [
+   "w120_n35_w115_n30.parquet",
+   "w120_n40_w115_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "10740",
+  "name": "Albuquerque, NM",
+  "pop": 925279,
+  "bbox": [
+   -107.644,
+   34.312,
+   -105.366,
+   36.226
+  ],
+  "tiles": [
+   "w110_n35_w105_n30.parquet",
+   "w110_n40_w105_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "32580",
+  "name": "McAllen-Edinburg-Mission, TX",
+  "pop": 921549,
+  "bbox": [
+   -98.648,
+   26.023,
+   -97.822,
+   26.714
+  ],
+  "tiles": [
+   "w100_n30_w095_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "10580",
+  "name": "Albany-Schenectady-Troy, NY",
+  "pop": 915835,
+  "bbox": [
+   -74.753,
+   42.35,
+   -73.254,
+   43.393
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "16700",
+  "name": "Charleston-North Charleston, SC",
+  "pop": 889263,
+  "bbox": [
+   -80.75,
+   32.506,
+   -79.381,
+   33.489
+  ],
+  "tiles": [
+   "w080_n35_w075_n30.parquet",
+   "w085_n35_w080_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "12940",
+  "name": "Baton Rouge, LA",
+  "pop": 888699,
+  "bbox": [
+   -91.812,
+   29.694,
+   -90.501,
+   31.035
+  ],
+  "tiles": [
+   "w095_n30_w090_n25.parquet",
+   "w095_n35_w090_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "49340",
+  "name": "Worcester, MA",
+  "pop": 888502,
+  "bbox": [
+   -72.315,
+   41.977,
+   -71.419,
+   42.739
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "10900",
+  "name": "Allentown-Bethlehem-Easton, PA-NJ",
+  "pop": 887615,
+  "bbox": [
+   -76.046,
+   40.41,
+   -74.732,
+   41.121
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet",
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "21340",
+  "name": "El Paso, TX",
+  "pop": 881291,
+  "bbox": [
+   -106.688,
+   31.218,
+   -105.232,
+   32.04
+  ],
+  "tiles": [
+   "w110_n35_w105_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "17900",
+  "name": "Columbia, SC",
+  "pop": 879918,
+  "bbox": [
+   -81.856,
+   33.516,
+   -80.296,
+   34.583
+  ],
+  "tiles": [
+   "w085_n35_w080_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "15980",
+  "name": "Cape Coral-Fort Myers, FL",
+  "pop": 875607,
+  "bbox": [
+   -82.333,
+   26.296,
+   -81.522,
+   26.832
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "29460",
+  "name": "Lakeland-Winter Haven, FL",
+  "pop": 874790,
+  "bbox": [
+   -82.149,
+   27.661,
+   -81.116,
+   28.345
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "14260",
+  "name": "Boise City, ID",
+  "pop": 864243,
+  "bbox": [
+   -117.065,
+   42.455,
+   -115.075,
+   44.283
+  ],
+  "tiles": [
+   "w120_n45_w115_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "37100",
+  "name": "Oxnard-Thousand Oaks-Ventura, CA",
+  "pop": 830851,
+  "bbox": [
+   -120.009,
+   33.196,
+   -118.607,
+   34.829
+  ],
+  "tiles": [
+   "w120_n35_w115_n30.parquet",
+   "w125_n35_w120_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "19430",
+  "name": "Dayton-Kettering-Beavercreek, OH",
+  "pop": 826554,
+  "bbox": [
+   -84.51,
+   39.521,
+   -83.643,
+   40.223
+  ],
+  "tiles": [
+   "w085_n40_w080_n35.parquet",
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "44700",
+  "name": "Stockton-Lodi, CA",
+  "pop": 823815,
+  "bbox": [
+   -121.6,
+   37.611,
+   -120.925,
+   38.27
+  ],
+  "tiles": [
+   "w125_n40_w120_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "24660",
+  "name": "Greensboro-High Point, NC",
+  "pop": 805945,
+  "bbox": [
+   -80.122,
+   35.464,
+   -79.477,
+   36.558
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet",
+   "w085_n40_w080_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "17820",
+  "name": "Colorado Springs, CO",
+  "pop": 781796,
+  "bbox": [
+   -105.396,
+   38.57,
+   -104.107,
+   39.159
+  ],
+  "tiles": [
+   "w105_n40_w100_n35.parquet",
+   "w110_n40_w105_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "30780",
+  "name": "Little Rock-North Little Rock-Conway, AR",
+  "pop": 777607,
+  "bbox": [
+   -93.079,
+   34.081,
+   -91.662,
+   35.416
+  ],
+  "tiles": [
+   "w095_n35_w090_n30.parquet",
+   "w095_n40_w090_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "39340",
+  "name": "Provo-Orem-Lehi, UT",
+  "pop": 773426,
+  "bbox": [
+   -112.211,
+   39.447,
+   -111.415,
+   40.57
+  ],
+  "tiles": [
+   "w115_n40_w110_n35.parquet",
+   "w115_n45_w110_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "19780",
+  "name": "Des Moines-West Des Moines, IA",
+  "pop": 758539,
+  "bbox": [
+   -94.771,
+   41.09,
+   -92.727,
+   41.932
+  ],
+  "tiles": [
+   "w095_n45_w090_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "19660",
+  "name": "Deltona-Daytona Beach-Ormond Beach, FL",
+  "pop": 746933,
+  "bbox": [
+   -81.569,
+   28.766,
+   -80.788,
+   29.642
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "28880",
+  "name": "Kiryas Joel-Poughkeepsie-Newburgh, NY",
+  "pop": 718377,
+  "bbox": [
+   -74.807,
+   41.122,
+   -73.444,
+   42.123
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "49180",
+  "name": "Winston-Salem, NC",
+  "pop": 712206,
+  "bbox": [
+   -80.9,
+   35.541,
+   -79.984,
+   36.572
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet",
+   "w085_n40_w080_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "31540",
+  "name": "Madison, WI",
+  "pop": 709685,
+  "bbox": [
+   -90.458,
+   42.493,
+   -88.938,
+   43.648
+  ],
+  "tiles": [
+   "w090_n45_w085_n40.parquet",
+   "w095_n45_w090_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "10420",
+  "name": "Akron, OH",
+  "pop": 701780,
+  "bbox": [
+   -81.732,
+   40.886,
+   -80.943,
+   41.386
+  ],
+  "tiles": [
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "36260",
+  "name": "Ogden, UT",
+  "pop": 672784,
+  "bbox": [
+   -112.218,
+   40.779,
+   -111.366,
+   41.395
+  ],
+  "tiles": [
+   "w115_n45_w110_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "37340",
+  "name": "Palm Bay-Melbourne-Titusville, FL",
+  "pop": 663982,
+  "bbox": [
+   -80.999,
+   27.786,
+   -80.423,
+   28.747
+  ],
+  "tiles": [
+   "w085_n30_w080_n25.parquet"
+  ]
+ },
+ {
+  "cbsa": "48620",
+  "name": "Wichita, KS",
+  "pop": 663809,
+  "bbox": [
+   -97.865,
+   37.017,
+   -96.464,
+   38.205
+  ],
+  "tiles": [
+   "w100_n40_w095_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "45060",
+  "name": "Syracuse, NY",
+  "pop": 652273,
+  "bbox": [
+   -76.63,
+   42.652,
+   -75.181,
+   43.707
+  ],
+  "tiles": [
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "12260",
+  "name": "Augusta-Richmond County, GA-SC",
+  "pop": 641231,
+  "bbox": [
+   -82.595,
+   32.921,
+   -81.241,
+   33.899
+  ],
+  "tiles": [
+   "w085_n35_w080_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "20500",
+  "name": "Durham-Chapel Hill, NC",
+  "pop": 625485,
+  "bbox": [
+   -79.623,
+   35.503,
+   -78.732,
+   36.56
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "22220",
+  "name": "Fayetteville-Springdale-Rogers, AR",
+  "pop": 622177,
+  "bbox": [
+   -94.663,
+   35.712,
+   -93.421,
+   36.538
+  ],
+  "tiles": [
+   "w095_n40_w090_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "25420",
+  "name": "Harrisburg-Carlisle, PA",
+  "pop": 617427,
+  "bbox": [
+   -77.682,
+   39.97,
+   -76.535,
+   40.701
+  ],
+  "tiles": [
+   "w080_n40_w075_n35.parquet",
+   "w080_n45_w075_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "27140",
+  "name": "Jackson, MS",
+  "pop": 609847,
+  "bbox": [
+   -90.711,
+   31.651,
+   -89.254,
+   33.351
+  ],
+  "tiles": [
+   "w090_n35_w085_n30.parquet",
+   "w095_n35_w090_n30.parquet"
+  ]
+ },
+ {
+  "cbsa": "44060",
+  "name": "Spokane-Spokane Valley, WA",
+  "pop": 608012,
+  "bbox": [
+   -118.273,
+   47.23,
+   -116.995,
+   48.87
+  ],
+  "tiles": [
+   "w120_n50_w115_n45.parquet"
+  ]
+ },
+ {
+  "cbsa": "45780",
+  "name": "Toledo, OH",
+  "pop": 599376,
+  "bbox": [
+   -84.378,
+   41.128,
+   -83.242,
+   41.776
+  ],
+  "tiles": [
+   "w085_n45_w080_n40.parquet"
+  ]
+ },
+ {
+  "cbsa": "16860",
+  "name": "Chattanooga, TN-GA",
+  "pop": 594530,
+  "bbox": [
+   -85.904,
+   34.625,
+   -84.852,
+   35.498
+  ],
+  "tiles": [
+   "w085_n35_w080_n30.parquet",
+   "w085_n40_w080_n35.parquet",
+   "w090_n35_w085_n30.parquet",
+   "w090_n40_w085_n35.parquet"
+  ]
+ },
+ {
+  "cbsa": "35300",
+  "name": "New Haven, CT",
+  "pop": 578741,
+  "bbox": [
+   -73.22,
+   41.17,
+   -72.53,
+   41.62
+  ],
+  "tiles": [
+   "w075_n45_w070_n40.parquet"
+  ]
+ }
+]
