@@ -10,7 +10,7 @@
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
-  var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'quakes' }, { t: 'news' }, { t: 'facts' }, { t: 'links' }];
+  var DEFAULT = [{ t: 'weather' }, { t: 'alerts' }, { t: 'news' }, { t: 'facts' }, { t: 'links' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -81,14 +81,13 @@
   // ---------- the widgets ----------
   var W = {
     weather: { name: 'Weather', wide: false, sub: 'National Weather Service' },
-    alerts: { name: 'Alerts near you', sub: 'Your spot · last 3 days' },
+    alerts: { name: 'Alerts near you', sub: 'Weather, fire, safety, quakes' },
     news: { name: 'Local news', sub: '' },
     facts: { name: 'Town facts', sub: 'Census 2020–24' },
-    quakes: { name: 'Quakes & wildfires', sub: '50 miles · 3 days' },
     links: { name: 'My links', sub: '', one: true },
     note: { name: 'Note', sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'quakes', 'news', 'facts', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'facts', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -140,16 +139,25 @@
             (p.hi != null ? '<span class="hi">' + esc(p.hi) + '°</span>' : '') + (p.lo != null ? '<span class="lo">' + esc(p.lo) + '°</span>' : '') + '</span></li>';
         }).join('') + '</ul>';
     });
-    else if (w.t === 'alerts') fill(b, d.alerts, function (x) {
-      var A = x.alerts || {}, all = [];
+    else if (w.t === 'alerts') fill(b, Promise.all([d.alerts, d.county.catch(function () { return null; })]), function (r) {
+      var x = r[0], cty = r[1] || {}, A = x.alerts || {}, all = [];
       [['weather', 'Weather'], ['fire', 'Fire'], ['crime', 'Safety'], ['county', 'County'], ['city', 'City'], ['advisories', 'Advisory']].forEach(function (s) {
-        (A[s[0]] || []).forEach(function (a) { all.push({ a: a, k: s[1] }); });
+        (A[s[0]] || []).forEach(function (a) {
+          var sev = /Severe|Extreme/.test(a.severity || '') || /warning|emergency/i.test(a.title || '') ? 'red' : /watch|advisory|fire|flag/i.test(a.title || '') || s[0] === 'fire' ? 'amber' : '';
+          var meta = a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : a.headline || a.area || '';
+          all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc(s[1]) + (meta ? ' · ' + esc(meta) : '') + '</span></span></li>' });
+        });
       });
-      if (!all.length) return '<div class="al-ok">✓ No active alerts for your spot right now.</div><p class="pt-small">Checked ' + esc(ago(x.at)) + '.</p>';
-      return '<ul class="pt-list">' + all.slice(0, 6).map(function (o) {
-        var a = o.a, sev = /Severe|Extreme/.test(a.severity || '') || /warning|emergency/i.test(a.title || '') ? 'red' : /watch|advisory|fire|flag/i.test(a.title || '') ? 'amber' : '';
-        return '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc(o.k) + (a.expires ? ' · ends ' + esc(new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : a.headline ? ' · ' + esc(a.headline) : '') + '</span></span></li>';
-      }).join('') + '</ul><p class="pt-small"><button type="button" class="pt-btn pt-btn-sm" data-open-alerts>See all alerts</button></p>';
+      (cty.quakes || []).forEach(function (q) {
+        var u = safeUrl(q.link), sev = q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '', t = 'M' + Number(q.mag).toFixed(1) + ' earthquake';
+        all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '<b>' + t + '</b>') +
+          '<span class="meta">Earthquake · ' + esc(q.mi) + ' mi away · ' + esc(q.place) + ' · ' + esc(ago(q.time)) + '</span></span></li>' });
+      });
+      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div><p class="pt-small">Checked ' + esc(ago(x.at)) + '.</p>';
+      all.sort(function (a, b2) { return a.rank - b2.rank; });
+      return '<ul class="pt-list">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>' +
+        (all.length > 8 ? '<p class="pt-small">+' + (all.length - 8) + ' more</p>' : '') +
+        '<p class="pt-small"><button type="button" class="pt-btn pt-btn-sm" data-open-alerts>See all alerts</button> Fires within 100 miles, earthquakes M2.5+ within 50 miles, last 3 days.</p>';
     });
     else if (w.t === 'news') fill(b, d.news, function (x) {
       var a = (x.articles || []).slice(0, 7);
@@ -230,9 +238,7 @@
     document.body.classList.toggle('editing', S.editing);
     var html = '';
     for (var i = 0; i < L.length; i++) {
-      // Quakes & wildfires sits right under Alerts when it follows it
-      if (!S.editing && L[i].t === 'alerts' && L[i + 1] && L[i + 1].t === 'quakes') { html += '<div class="pt-stack">' + renderWidget(L[i], i) + renderWidget(L[i + 1], i + 1) + '</div>'; i++; }
-      else html += renderWidget(L[i], i);
+      html += renderWidget(L[i], i);
     }
     g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
     g.querySelectorAll('.pt-w').forEach(function (el) { bodyFor(L[+el.dataset.i], el); });
