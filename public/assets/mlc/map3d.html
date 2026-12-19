@@ -719,13 +719,27 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   map.on('moveend', loadAirports);
 
   // ---- Banks (OpenStreetMap, from the map's own data) ----
+  function bankIcon() {
+    var n = 64, c = document.createElement('canvas'); c.width = c.height = n;
+    var g = c.getContext('2d');
+    g.fillStyle = '#1F7A5A'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 5;
+    g.beginPath(); g.roundRect(4, 4, n - 8, n - 8, 14); g.fill(); g.stroke();
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.moveTo(32, 13); g.lineTo(50, 23); g.lineTo(14, 23); g.closePath(); g.fill();   // roof
+    g.fillRect(15, 25, 34, 3);                                                                     // beam
+    [18, 26.5, 35, 43.5].forEach(function (x) { g.fillRect(x - 1, 30, 4.5, 14); });                // columns
+    g.fillRect(14, 46, 36, 4);                                                                     // steps
+    return g.getImageData(0, 0, n, n);
+  }
   function addBanks() {
     var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
     var isBank = ['any', ['==', ['get', 'class'], 'bank'], ['==', ['get', 'subclass'], 'bank']];
-    map.addLayer({ id: 'banks', type: 'circle', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: isBank,
-      paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 4, 16, 8], 'circle-color': '#1F7A5A', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2, 'circle-pitch-alignment': 'viewport' } });
+    if (!map.hasImage('bank-ico')) map.addImage('bank-ico', bankIcon(), { pixelRatio: 2 });
+    map.addLayer({ id: 'banks', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: isBank,
+      layout: { 'icon-image': 'bank-ico', 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.55, 16, 0.9, 18, 1.05], 'icon-allow-overlap': true,
+        'icon-pitch-alignment': 'viewport', 'icon-anchor': 'center' } });
     map.addLayer({ id: 'bank-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 15, filter: isBank,
-      layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-optional': true },
+      layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.45], 'text-anchor': 'top', 'text-optional': true },
       paint: { 'text-color': '#16573F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
     map.on('mouseenter', 'banks', function () { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', 'banks', function () { map.getCanvas().style.cursor = ''; });
