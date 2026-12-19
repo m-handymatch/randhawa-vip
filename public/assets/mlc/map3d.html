@@ -488,6 +488,8 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
   map.on('click', function (e) {
     if (base === 'map') return;                                   // the Data view has its own click
+    var t = e.originalEvent && e.originalEvent.target;
+    if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
     var h = '', bl = map.getLayer('building-3d') && map.getLayoutProperty('building-3d', 'visibility') !== 'none'
       ? map.queryRenderedFeatures(e.point, { layers: ['building-3d'] }) : [];
     if (bl.length) {
