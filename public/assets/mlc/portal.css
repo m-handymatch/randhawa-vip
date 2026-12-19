@@ -378,3 +378,18 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-nm { background: #1E3F78; border-color: #1E3F78; }
 .pt-nm:hover { background: #2B5BA8; border-color: #2B5BA8; }
 .pt-nm-frame { display: block; width: 100%; height: min(72vh, 760px); border: 0; border-radius: 12px; background: #fff; }
+
+/* Claim box: a twin of the My links box, in gold */
+.pt-claimbox { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 7px 8px 7px 10px; cursor: pointer; text-align: left;
+  border-radius: 16px; border: 1.5px solid transparent; color: var(--ink);
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #F3D48A, #F5A962, #9CC3FF) border-box;
+  box-shadow: 0 6px 20px rgba(201, 150, 40, .14); transition: transform .15s, box-shadow .15s; }
+.pt-claimbox:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(201, 150, 40, .24); }
+.pt-claimbox:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pt-claimbox .i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; flex: none; color: #fff;
+  background: linear-gradient(135deg, #E8A93A, #D9762B); box-shadow: 0 4px 10px rgba(217, 118, 43, .32); }
+.pt-claimbox .i svg { width: 18px; height: 18px; }
+.pt-claimbox b { font: 700 15px/1.1 var(--display); white-space: nowrap; margin-right: auto; }
+.pt-claimbox .go { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; white-space: nowrap;
+  background: linear-gradient(120deg, #F0B34A, #E07B39); color: #fff; font: 700 13px/1.2 var(--body); box-shadow: 0 4px 12px rgba(224, 123, 57, .3); }
+.pt-claimbox .go .p { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255, 255, 255, .28); font-size: 17px; line-height: 1; }
