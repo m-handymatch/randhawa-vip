@@ -49,7 +49,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219g';
+const MLC_VER = '20261219h';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -240,17 +240,6 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
-    // TEMPORARY (atlas test): byte ranges for the sample map file; R2 does this itself
-    if (mUrl.pathname.startsWith('/assets/mlc/gba-test/') && mUrl.pathname.endsWith('.pmtiles') && request.headers.get('range')) {
-      const full = await env.ASSETS.fetch(new Request(mUrl.toString()));
-      const buf = await full.arrayBuffer();
-      const m = /bytes=(\d+)-(\d*)/.exec(request.headers.get('range'));
-      if (m) {
-        const start = +m[1], end = Math.min(m[2] ? +m[2] : buf.byteLength - 1, buf.byteLength - 1);
-        return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'content-type': 'application/octet-stream',
-          'content-range': `bytes ${start}-${end}/${buf.byteLength}`, 'content-length': String(end - start + 1), 'accept-ranges': 'bytes' } });
-      }
-    }
     const res = await handle(request, env, ctx);
     // Redirects and empty replies pass through untouched.
     if (res.status === 204 || (res.status >= 300 && res.status < 400)) return res;
