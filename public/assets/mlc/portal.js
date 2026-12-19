@@ -242,6 +242,19 @@
     });
   }
 
+  function policeHTML(x) {
+    if (!x || !x.supported || !x.total) return '<p class="pt-empty">Police activity isn’t available here yet.</p>';
+    var dayTxt = new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    var t12 = function (hm) { var p = hm.split(':'), h = +p[0]; return (h % 12 || 12) + ':' + p[1] + (h < 12 ? ' AM' : ' PM'); };
+    return '<p class="pt-small pt-news-where">' + esc(x.city) + ' police calls · ' + esc(dayTxt) + ' (latest day the city has published)</p>' +
+      '<div class="pc-sum"><span><b>' + num(x.total) + '</b> calls</span>' + (x.stops ? '<span><b>' + num(x.stops) + '</b> traffic &amp; ped. stops</span>' : '') + '</div>' +
+      '<div class="pc-top">' + (x.top || []).map(function (t) { return '<span class="pc-chip">' + esc(t.type) + ' <b>' + num(t.n) + '</b></span>'; }).join('') + '</div>' +
+      '<h3 class="pt-subh">Urgent calls (priority 1–2)</h3>' +
+      ((x.urgent || []).length ? '<ul class="pt-list pc-list">' + x.urgent.map(function (c) {
+        return '<li class="al ' + (c.priority === 1 ? 'red' : 'amber') + '"><i aria-hidden="true"></i><span><b>' + esc(c.type) + '</b><span class="meta">' + esc(t12(c.time)) + ' · ' + esc(c.where) + (c.outcome ? ' · ' + esc(c.outcome) : '') + '</span></span></li>';
+      }).join('') + '</ul>' : '<p class="pt-empty">No urgent calls listed for that day.</p>') +
+      '<p class="pt-small">From the <a href="' + esc(safeUrl(x.source) || 'https://data.sanjoseca.gov/') + '" target="_blank" rel="noopener">City of San José open data</a>. Addresses are shown to the block, as the city publishes them.</p>';
+  }
   function storiesHTML(x) {
     var st = (x.stories || []).slice(0, 15);
     if (!st.length) return '<p class="pt-empty">No stories right now.</p>';
@@ -407,8 +420,10 @@
       });
     }
     else if (w.t === 'news') {
-      var src = w.src === 'world' || w.src === 'us' ? w.src : 'local';
-      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + [['local', 'Local'], ['us', 'USA'], ['world', 'World']].map(function (o) {
+      var tabs = [['local', 'Local'], ['us', 'USA'], ['world', 'World']];
+      if (S.place && /^San Jose,/.test(S.place)) tabs.push(['police', 'Police']);
+      var src = tabs.some(function (o) { return o[0] === w.src; }) ? w.src : 'local';
+      sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</span>';
       if (src === 'local') fill(b, d.news, function (x) {
@@ -419,6 +434,7 @@
           return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
         }).join('') + '</ul>';
       });
+      else if (src === 'police') { if (!d.police) d.police = getJSON('/api/mlc-police?city=san-jose'); fill(b, d.police, policeHTML); }
       else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
     }
     else if (w.t === 'events') fill(b, d.events, function (x) {

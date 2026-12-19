@@ -290,6 +290,38 @@ async function portalPage(request, env) {
     'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' } });
 }
 
+// San Jose police calls for service (city open data, block-level addresses). Latest published day, cached 1 hour.
+const SJ_CKAN = 'https://data.sanjoseca.gov/api/3/action/';
+async function mlcPolice(request, ctx, url) {
+  const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
+  const city = (url.searchParams.get('city') || '').toLowerCase();
+  if (city !== 'san-jose') return jres({ supported: false }, 86400);
+  const cache = caches.default, key = new Request(`${url.origin}/api/mlc-police?city=san-jose`, { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const pkg = await getJSON(SJ_CKAN + 'package_show?id=police-calls-for-service-quarterly', { Accept: 'application/json' });
+  const res = (pkg.result.resources || []).filter((r) => r.datastore_active && /Police Calls \d{4} Q\d/.test(r.name)).sort((a, b) => a.name.localeCompare(b.name));
+  // the newest quarter can be empty for its first days: walk back until rows appear
+  let rows = [], used = null;
+  for (let i = res.length - 1; i >= 0 && i >= res.length - 2 && !rows.length; i--) {
+    const d = await getJSON(SJ_CKAN + 'datastore_search?resource_id=' + res[i].id + '&limit=1500&sort=_id%20desc', { Accept: 'application/json' }, 15000);
+    rows = (d.result && d.result.records) || []; used = res[i];
+  }
+  if (!rows.length) return jres({ supported: true, city: 'San Jose', calls: [] }, 600);
+  const day = rows.reduce((m, r) => (r.OFFENSE_DATE > m ? r.OFFENSE_DATE : m), '');
+  const today = rows.filter((r) => r.OFFENSE_DATE === day);
+  const tidy = (s) => String(s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/\s+/g, ' ').trim();
+  const where = (a) => String(a || '').replace(/\[(\d+)\]-\[(\d+)\]/, '$1–$2 block').replace(/\s+/g, ' ').trim();
+  const counts = {};
+  today.forEach((r) => { const t = tidy(r.CALL_TYPE); if (!/^(Vehicle Stop|Pedestrian Stop)$/.test(t)) counts[t] = (counts[t] || 0) + 1; });
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([type, n]) => ({ type, n }));
+  const urgent = today.filter((r) => r.PRIORITY === '1' || r.PRIORITY === '2')
+    .sort((a, b) => String(b.OFFENSE_TIME).localeCompare(String(a.OFFENSE_TIME))).slice(0, 25)
+    .map((r) => ({ time: String(r.OFFENSE_TIME || '').slice(0, 5), type: tidy(r.CALL_TYPE), where: where(r.ADDRESS), outcome: r.FINAL_DISPO || '', priority: +r.PRIORITY }));
+  const stops = today.length - Object.values(counts).reduce((a, b) => a + b, 0);
+  const out = { supported: true, city: 'San Jose', day, total: today.length, stops, top, urgent, source: 'https://data.sanjoseca.gov/dataset/police-calls-for-service-quarterly', updated: used && (used.last_modified || used.metadata_modified), at: new Date().toISOString() };
+  const r2 = jres(out, 3600); ctx.waitUntil(cache.put(key, r2.clone())); return r2;
+}
+
 async function relayFunction(request, url) {
   const target = FN_BASE + url.pathname.slice('/__fn/'.length) + url.search;
   const headers = new Headers(request.headers);
@@ -308,7 +340,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261219zzi';
+const MLC_VER = '20261219zzj';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -505,6 +537,9 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
+    if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
+      try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
     if (mUrl.pathname === '/api/mlc-wx' && request.method === 'GET') {
       try { return await mlcWeather(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
