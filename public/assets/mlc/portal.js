@@ -246,7 +246,7 @@
   function openDiscover() {
     var keys = Object.keys(STATES).sort(function (a, b) { return STATES[a].localeCompare(STATES[b]); });
     var opts = keys.map(function (k) { return '<option value="' + k + '">' + esc(STATES[k]) + '</option>'; }).join('');
-    openDlg('🇺🇸', 'Discover other places in USA', 'Open any town’s page by ZIP code, town name or state',
+    openDlg('🧭', 'Discover other places in USA', 'Open any town’s page by ZIP code, town name or state',
       '<div class="dz-tabs" role="tablist" aria-label="Search by">' +
         '<button type="button" role="tab" class="on" aria-selected="true" data-dz="zip"><span aria-hidden="true">📮</span>ZIP code</button>' +
         '<button type="button" role="tab" aria-selected="false" data-dz="town"><span aria-hidden="true">🏙️</span>Town name</button>' +
@@ -679,7 +679,7 @@
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
-        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i" aria-hidden="true">🇺🇸</span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button>' +
+        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#1E3F78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="#D92D20" stroke="#D92D20"/></svg></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button>' +
         '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + policeBtn() + '</div></div>';
       fillPolice(); watchSafety();
       renderDock();
@@ -1155,7 +1155,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       ['🚨', 'Public safety alerts', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🇺🇸', 'Discover other places in USA', 'discover'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   function marqueeHTML() {
