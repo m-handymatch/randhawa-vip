@@ -473,3 +473,5 @@ html.mlc-embed body { background: #fff; }
 .mlc-ziplab { display: block; font-size: 13px; color: #33445F; margin-bottom: 4px; }
 .mlc-ziplab b { color: #10203A; } .mlc-ziplab span { color: #5B6B82; font-weight: 500; }
 .mlc-ziplab small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: #2F6FDB; }
+.mlc-left .hl-zip label { display: contents !important; }
+.mlc-left .hl-zip .mlc-ziplab { flex: 0 0 100%; }
