@@ -625,7 +625,7 @@
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b><em>mike</em>.mylocalcircle.us</b><b><em>mary</em>.mylocalcircle.us</b></span><span class="pt-sr">Your own page, like mike.mylocalcircle.us</span><span class="go"><span class="p" aria-hidden="true">+</span>Claim<span class="y"> yours</span></span></button></div>' +
         '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
-        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></div></div>' + heroAlerts() + linksBar();
+        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
       return;
     }
@@ -645,7 +645,7 @@
     h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
       '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
-      '<div class="pt-mid-r"><button type="button" class="pt-btn" data-share>Share</button></div></div>' + heroAlerts() + linksBar() +
+      '<div class="pt-mid-r"><button type="button" class="pt-btn" data-share>Share</button></div></div>' + heroAlerts() +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
     fillHeroAlerts(h);
@@ -666,7 +666,27 @@
       (S.mode === 'page' && !S.key ? '<form data-report><label for="pt-report" style="position:absolute;left:-9999px">What’s wrong with this page?</label><input id="pt-report" maxlength="300" placeholder="Something wrong with this page? Tell us"><button class="pt-btn pt-btn-sm">Report page</button></form>' : '');
   }
 
-  function render() { renderHero(); renderGrid(); renderFoot(); }
+  // My links: a panel fixed to the bottom-left corner, always on screen while there are links
+  function renderDock() {
+    var dock = document.getElementById('pt-dock');
+    var L = S.editing ? [] : (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
+    if (!L.length) { if (dock) dock.remove(); return; }
+    if (!dock) { dock = document.createElement('aside'); dock.id = 'pt-dock'; dock.setAttribute('aria-label', 'My links'); document.body.appendChild(dock); }
+    var min = !!load('mlc-dock-min');
+    dock.className = 'pt-dock' + (min ? ' min' : '');
+    dock.innerHTML = '<div class="pt-dock-h"><button type="button" class="pt-dock-t" data-dock-toggle aria-expanded="' + !min + '">' + svg(I.links) + '<b>My links</b><span class="n">' + L.length + '</span></button>' +
+      (canEdit() ? '<button type="button" class="pt-dock-e" data-edit data-to-links title="Add or edit links" aria-label="Add or edit links">✎</button>' : '') + '</div>' +
+      '<ul class="pt-dock-l"' + (min ? ' hidden' : '') + '>' + L.map(function (l) {
+        var u = safeUrl(l.url), host = u.replace(/^https:\/\//, '').split('/')[0].replace(/^www\./, '');
+        return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(host) + '"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) +
+          '&sz=64" width="20" height="20" alt="" loading="lazy" referrerpolicy="no-referrer"><span>' + esc(l.label) + '</span></a></li>';
+      }).join('') + '</ul>';
+  }
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-dock-toggle]')) return;
+    store('mlc-dock-min', load('mlc-dock-min') ? null : 1); renderDock();
+  });
+  function render() { renderHero(); renderGrid(); renderFoot(); renderDock(); }
 
   // ---------- editing ----------
   function startEdit() {

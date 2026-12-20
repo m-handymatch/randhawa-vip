@@ -508,3 +508,27 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-lchip span { overflow: hidden; text-overflow: ellipsis; }
 .pt-lchip img { width: 20px; height: 20px; border-radius: 5px; flex: none; background: #fff; }
 .pt-lchip:hover { border-color: var(--blue); background: #fff; color: var(--blue); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(47, 111, 219, .16); }
+
+/* My links dock: bottom-left corner, always visible */
+.pt-dock { position: fixed; left: 16px; bottom: 16px; z-index: 60; width: 236px; max-height: min(60vh, 520px); display: flex; flex-direction: column;
+  background: #fff; border-radius: 16px; border: 1.5px solid transparent;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #9CC3FF, #8EE3D3, #F3D48A) border-box;
+  box-shadow: 0 14px 36px rgba(20, 40, 75, .22); overflow: hidden; }
+.pt-dock.min { width: auto; }
+.pt-dock-h { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 8px; flex: none; }
+.pt-dock-t { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 5px 6px; border: 0; background: transparent; cursor: pointer; border-radius: 10px; color: var(--ink); text-align: left; }
+.pt-dock-t:hover { background: #F1F5FB; }
+.pt-dock-t svg { width: 18px; height: 18px; padding: 5px; box-sizing: content-box; border-radius: 8px; color: #fff; background: linear-gradient(135deg, #2F6FDB, #13A89E); flex: none; }
+.pt-dock-t b { font: 700 15px/1.1 var(--display); white-space: nowrap; }
+.pt-dock-t .n { margin-left: auto; min-width: 20px; padding: 2px 6px; border-radius: 999px; background: #E3EEFD; color: #1E5FD0; font: 800 11px/1.2 var(--body); text-align: center; }
+.pt-dock.min .pt-dock-t .n { margin-left: 6px; }
+.pt-dock-e { width: 30px; height: 30px; flex: none; border: 1px solid var(--line); border-radius: 9px; background: #fff; cursor: pointer; color: var(--ink-soft); font-size: 15px; }
+.pt-dock-e:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+.pt-dock-l { list-style: none; margin: 0; padding: 0 8px 8px; overflow-y: auto; display: grid; gap: 4px; scrollbar-width: thin; }
+.pt-dock-l a { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 10px; color: var(--ink); text-decoration: none; font: 600 14px/1.2 var(--body); }
+.pt-dock-l a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-dock-l img { width: 20px; height: 20px; border-radius: 5px; flex: none; }
+.pt-dock-l a:hover { background: var(--blue-soft); color: var(--blue); }
+.pt-dock-l a:focus-visible, .pt-dock-t:focus-visible, .pt-dock-e:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+.pt-foot { padding-left: 270px; }
+@media (max-width: 760px) { .pt-dock { left: 10px; bottom: 10px; width: 200px; max-height: 45vh; } .pt-foot { padding-left: 24px; padding-bottom: 90px; } }
