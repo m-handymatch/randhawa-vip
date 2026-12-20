@@ -222,10 +222,10 @@
     var l = q.trim().toLowerCase(); for (var k in STATES) if (STATES[k].toLowerCase() === l) return k; return null;
   }
   function placeRows(rows, sub) {
-    if (!rows.length) return '<p class="pt-empty">No places found. Try a town name, a 5-digit ZIP code or a state.</p>';
-    return (sub ? '<p class="pt-small">' + sub + '</p>' : '') + '<ul class="pt-places">' + rows.map(function (r) {
-      return '<li><a href="/' + esc(r.zip) + '"><b>' + esc(r.town) + ', ' + esc(r.state) + '</b><span>ZIP ' + esc(r.zip) + (r.more ? ' · +' + r.more + ' more ZIP' + (r.more > 1 ? 's' : '') : '') +
-        (r.pop ? ' · ' + num(r.pop) + ' people' : '') + '</span><i aria-hidden="true">→</i></a></li>';
+    if (!rows.length) return '<p class="pt-empty">No places found. Try another spelling, a 5-digit ZIP code or a state.</p>';
+    return (sub ? '<p class="dz-sub">' + sub + '</p>' : '') + '<ul class="pt-places dz-places">' + rows.map(function (r) {
+      return '<li><a href="/' + esc(r.zip) + '"><span class="st" aria-hidden="true">' + esc(r.state) + '</span><span class="tx"><b>' + esc(r.town) + ', ' + esc(r.state) + '</b><small>ZIP ' + esc(r.zip) + (r.more ? ' · +' + r.more + ' more' : '') +
+        (r.pop ? ' · ' + num(r.pop) + ' people' : '') + '</small></span><i aria-hidden="true">→</i></a></li>';
     }).join('') + '</ul>';
   }
   // one row per town: its most populous ZIP, plus how many other ZIPs it has
@@ -242,32 +242,61 @@
   function areas(filter, limit) {
     return getJSON(SB + '/rest/v1/map_areas?select=geoid,name,state,population&kind=eq.zcta&' + filter + '&order=population.desc.nullslast&limit=' + (limit || 60), SBH);
   }
+  var POPULAR = [['New York', 'NY', '10001'], ['Chicago', 'IL', '60601'], ['Austin', 'TX', '78701'], ['Miami', 'FL', '33131'], ['Seattle', 'WA', '98101'], ['Boston', 'MA', '02108'], ['Denver', 'CO', '80202'], ['New Orleans', 'LA', '70112']];
   function openDiscover() {
-    var opts = Object.keys(STATES).sort(function (a, b) { return STATES[a].localeCompare(STATES[b]); }).map(function (k) { return '<option value="' + k + '">' + esc(STATES[k]) + '</option>'; }).join('');
-    openDlg('🧭', 'Discover other places', 'Jump to any town’s portal by name, ZIP code or state',
-      '<form class="pt-disc" data-disc-form><label for="pt-disc-q">Town, ZIP code or state</label><div class="pt-disc-row"><input id="pt-disc-q" autocomplete="off" placeholder="e.g. Santa Cruz, 10001 or Texas"><button class="pt-btn pt-btn-main">Search</button></div>' +
-      '<label for="pt-disc-st">Or browse a state</label><select id="pt-disc-st"><option value="">Choose a state…</option>' + opts + '</select></form><div id="pt-disc-out" aria-live="polite"></div>');
-    var q = $('#pt-disc-q'), out = $('#pt-disc-out'), timer = null, n = 0;
-    function run() {
-      var v = q.value.trim(), mine = ++n;
-      if (!v) { out.innerHTML = ''; return; }
-      if (/^\d{5}$/.test(v)) {
-        areas('geoid=eq.Z' + v, 1).then(function (r) { if (mine !== n) return; out.innerHTML = r.length ? placeRows(byTown(r)) : '<p class="pt-empty">No ZIP code ' + esc(v) + ' found.</p>'; }).catch(err); return;
-      }
-      if (/^\d{1,4}$/.test(v)) { out.innerHTML = '<p class="pt-small">Keep typing: ZIP codes have 5 digits.</p>'; return; }
-      var st = stateOf(v);
-      if (st) { showState(st); return; }
-      if (v.length < 2) return;
-      var town = v.replace(/,.*$/, '').trim(), stPart = (v.split(',')[1] || '').trim(), st2 = stPart ? stateOf(stPart) : null;
-      areas('name=ilike.' + encodeURIComponent(town.replace(/[*%(),]/g, '') + '*') + (st2 ? '&state=eq.' + st2 : ''), 80).then(function (r) {
-        if (mine !== n) return; out.innerHTML = placeRows(byTown(r, 15));
-      }).catch(err);
-    }
+    var keys = Object.keys(STATES).sort(function (a, b) { return STATES[a].localeCompare(STATES[b]); });
+    var opts = keys.map(function (k) { return '<option value="' + k + '">' + esc(STATES[k]) + '</option>'; }).join('');
+    openDlg('🇺🇸', 'Discover other places in USA', 'Open any town’s page by ZIP code, town name or state',
+      '<div class="dz-tabs" role="tablist" aria-label="Search by">' +
+        '<button type="button" role="tab" class="on" aria-selected="true" data-dz="zip"><span aria-hidden="true">📮</span>ZIP code</button>' +
+        '<button type="button" role="tab" aria-selected="false" data-dz="town"><span aria-hidden="true">🏙️</span>Town name</button>' +
+        '<button type="button" role="tab" aria-selected="false" data-dz="state"><span aria-hidden="true">🗺️</span>State</button></div>' +
+      '<div class="dz-pane" data-pane="zip"><form class="dz-zip" data-dz-zip><label for="dz-zip">Enter a 5-digit ZIP code</label><div class="dz-row">' +
+        '<input id="dz-zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" placeholder="e.g. 10001"><button class="dz-btn">Go →</button></div></form></div>' +
+      '<div class="dz-pane" data-pane="town" hidden><form data-dz-town><label for="dz-town">Town or city</label><div class="dz-row dz-row2">' +
+        '<input id="dz-town" autocomplete="off" placeholder="e.g. Santa Cruz"><select id="dz-town-st" aria-label="State (optional)"><option value="">Any state</option>' + opts + '</select></div></form></div>' +
+      '<div class="dz-pane" data-pane="state" hidden><p class="dz-sub">Pick a state to see its largest towns</p><div class="dz-states">' +
+        keys.map(function (k) { return '<button type="button" data-dz-st="' + k + '"><b>' + k + '</b><small>' + esc(STATES[k]) + '</small></button>'; }).join('') + '</div></div>' +
+      '<div id="pt-disc-out" aria-live="polite"></div>' +
+      '<div class="dz-pop" data-dz-pop><p class="dz-sub">Popular places</p><div>' + POPULAR.map(function (p) {
+        return '<a href="/' + p[2] + '"><b>' + esc(p[0]) + '</b><small>' + p[1] + ' · ' + p[2] + '</small></a>'; }).join('') + '</div></div>');
+    var out = $('#pt-disc-out'), pop = $('[data-dz-pop]'), timer = null, n = 0;
     function err() { out.innerHTML = '<p class="pt-empty">Search isn’t available right now. Please try again.</p>'; }
-    q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 280); });
-    $('[data-disc-form]').addEventListener('submit', function (e) { e.preventDefault(); var v = q.value.trim(); if (/^\d{5}$/.test(v)) { location.href = '/' + v; return; } run(); });
-    $('#pt-disc-st').addEventListener('change', function () { if (this.value) { clearTimeout(timer); n++; q.value = ''; showState(this.value); } });
-    q.focus();
+    function show(html) { out.innerHTML = html; pop.hidden = !!html; }
+    function tab(k) {
+      document.querySelectorAll('[data-dz]').forEach(function (b) { var on = b.getAttribute('data-dz') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      document.querySelectorAll('.dz-pane').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== k; });
+      n++; show('');
+      var f = k === 'zip' ? $('#dz-zip') : k === 'town' ? $('#dz-town') : null; if (f) { f.value = ''; f.focus(); }
+    }
+    document.querySelectorAll('[data-dz]').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-dz')); }); });
+    // ZIP
+    var zi = $('#dz-zip');
+    zi.addEventListener('input', function () {
+      zi.value = zi.value.replace(/\D/g, '').slice(0, 5); var v = zi.value, mine = ++n;
+      if (v.length < 5) { show(v ? '<p class="dz-hint">' + (5 - v.length) + ' more digit' + (v.length === 4 ? '' : 's') + '…</p>' : ''); return; }
+      areas('geoid=eq.Z' + v, 1).then(function (r) { if (mine === n) show(r.length ? placeRows(byTown(r)) : '<p class="pt-empty">No ZIP code ' + esc(v) + ' found.</p>'); }).catch(err);
+    });
+    $('[data-dz-zip]').addEventListener('submit', function (e) { e.preventDefault(); if (/^\d{5}$/.test(zi.value)) location.href = '/' + zi.value; });
+    // Town
+    var ti = $('#dz-town'), ts = $('#dz-town-st');
+    function town() {
+      var v = ti.value.trim().replace(/[*%(),]/g, ''), st = ts.value, mine = ++n;
+      if (v.length < 2) { show(st ? '' : ''); return; }
+      areas('name=ilike.' + encodeURIComponent(v + '*') + (st ? '&state=eq.' + st : ''), 80).then(function (r) { if (mine === n) show(placeRows(byTown(r, 15))); }).catch(err);
+    }
+    ti.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(town, 260); });
+    ts.addEventListener('change', town);
+    $('[data-dz-town]').addEventListener('submit', function (e) { e.preventDefault(); town(); });
+    // State
+    document.querySelectorAll('[data-dz-st]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.querySelectorAll('[data-dz-st]').forEach(function (x) { x.classList.toggle('on', x === b); });
+        n++; pop.hidden = true; showState(b.getAttribute('data-dz-st'));
+        setTimeout(function () { out.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+      });
+    });
+    zi.focus();
   }
   function showState(st) {
     var out = $('#pt-disc-out'); if (!out) return;
@@ -650,7 +679,7 @@
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
-        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
+        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i" aria-hidden="true">🇺🇸</span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button>' +
         '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + policeBtn() + '</div></div>';
       fillPolice(); watchSafety();
       renderDock();
@@ -1126,7 +1155,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       ['🚨', 'Public safety alerts', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🇺🇸', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   function marqueeHTML() {
