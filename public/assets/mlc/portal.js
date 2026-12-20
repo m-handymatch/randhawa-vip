@@ -108,6 +108,31 @@
 
   function placeName(f) { return f ? f.name + ', ' + f.state : 'your town'; }
 
+  // ---------- Photo banners for the pop-ups: free Wikimedia Commons photos, credited ----------
+  var PHOTOS = { markets: 'Farmers_and_Artisans_Market_at_Farmington_-_Michigan.jpg', garage: 'Yard_Sale_Northern_CA_2005.JPG',
+    estate: 'Paris_-_Vintage_travel_gear_seller_at_the_marche_Dauphine_-_5212.jpg', events: 'Union_Square_street_fair.jpg', eat: 'Barbieri_-_ViaSophia25668.jpg' };
+  var photoInfo = {};
+  function photo(key) {
+    if (!photoInfo[key]) photoInfo[key] = getJSON('https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=1200&titles=' + encodeURIComponent('File:' + PHOTOS[key]))
+      .then(function (j) {
+        var pg = j.query && j.query.pages, p0 = pg && pg[Object.keys(pg)[0]], i = p0 && p0.imageinfo && p0.imageinfo[0]; if (!i) throw new Error('none');
+        var m = i.extmetadata || {}, txt = function (k) { var d = document.createElement('div'); d.innerHTML = (m[k] && m[k].value) || ''; return d.textContent.trim(); };
+        return { src: i.thumburl || i.url, page: i.descriptionurl, by: txt('Artist').slice(0, 60), lic: txt('LicenseShortName') };
+      });
+    return photoInfo[key];
+  }
+  function addBanner(box, key, caption) {
+    if (!box || !PHOTOS[key]) return;
+    var f = document.createElement('figure'); f.className = 'pt-ph pt-ph-' + key;
+    f.innerHTML = '<div class="pt-ph-img"></div>' + (caption ? '<span class="pt-ph-cap">' + esc(caption) + '</span>' : '');
+    box.insertBefore(f, box.firstChild);
+    photo(key).then(function (x) {
+      var im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onload = function () { f.classList.add('on'); }; im.src = x.src; f.querySelector('.pt-ph-img').appendChild(im);
+      if (x.page) f.insertAdjacentHTML('beforeend', '<figcaption><a href="' + esc(x.page) + '" target="_blank" rel="noopener">Photo' + (x.by ? ': ' + esc(x.by) : '') + (x.lic ? ' · ' + esc(x.lic) : '') + ' · Wikimedia Commons</a></figcaption>');
+    }).catch(function () {});
+  }
+
   function openMarkets() {
     var b = openDlg('🥕', 'Farmers markets', 'Within 8 miles · USDA Local Food Directory', '<p class="pt-empty">Loading…</p>');
     S.data.markets.then(function (L) {
@@ -116,6 +141,7 @@
         return '<li><a href="' + esc(map) + '" target="_blank" rel="noopener">' + esc(m.name) + '</a><span class="meta">' + esc([m.addr, m.mi != null ? m.mi.toFixed(1) + ' mi' : '', m.ebt ? 'takes SNAP/EBT' : '', m.organic ? 'organic' : ''].filter(Boolean).join(' · ')) + '</span>' +
           (m.about ? '<p class="pt-small">' + esc(m.about.length > 220 ? m.about.slice(0, 219) + '…' : m.about) + '</p>' : '') + '</li>';
       }).join('') + '</ul>' : '<p class="pt-empty">No farmers markets listed within 8 miles.</p>';
+      addBanner(b, 'markets', L.length ? L.length + ' market' + (L.length === 1 ? '' : 's') + ' near you' : '');
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
   function openEvents() {
@@ -123,10 +149,13 @@
     S.data.events.then(function (x) {
       var e = x.events || [];
       $('#pt-dlg-sub').textContent = 'Near ' + ((x.places || [])[0] || 'you');
-      b.innerHTML = e.length ? '<ul class="pt-list pt-biglist">' + e.map(function (v) {
-        var u = safeUrl(v.link), when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (v.when || '');
-        return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(v.title) + '</a>' : '<b>' + esc(v.title) + '</b>') + '<span class="meta">' + esc([when, v.venue, v.address].filter(Boolean).join(' · ')) + '</span></li>';
-      }).join('') + '</ul>' : '<p class="pt-empty">No upcoming events are listed here yet.</p>';
+      if (!e.length) { b.innerHTML = '<p class="pt-empty">No upcoming events are listed here yet.</p>'; addBanner(b, 'events'); return; }
+      b.innerHTML = '<ul class="pt-evcards">' + e.map(function (v) {
+        var u = safeUrl(v.link), img = /^https:\/\//.test(v.image || '') ? v.image : '', when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (v.when || '');
+        return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' : '<div>') +
+          '<span class="ev-img">' + (img ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(img) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">🎉</span>' + (when ? '<span class="ev-when">' + esc(when) + '</span>' : '') + '</span>' +
+          '<span class="ev-t"><b>' + esc(v.title) + '</b><small>' + esc([v.venue, v.address].filter(Boolean).join(' · ')) + '</small></span>' + (u ? '</a>' : '</div>') + '</li>';
+      }).join('') + '</ul>';
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
   function openSales(kind) {
@@ -140,6 +169,19 @@
            ['EstateSales.net', 'Some garage and moving sales are listed here too', 'https://www.estatesales.net/' + st + '/' + encodeURIComponent(city.replace(/ /g, '-')) + '/' + S.zip]];
       openDlg(kind === 'estate' ? '🛋️' : '🏷️', kind === 'estate' ? 'Estate sales' : 'Garage sales', 'Near ' + where + ' · opens in a new tab',
         '<ul class="pt-golist">' + links.map(function (l) { return '<li><a href="' + esc(l[2]) + '" target="_blank" rel="noopener"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span><i aria-hidden="true">→</i></a></li>'; }).join('') + '</ul>');
+      addBanner($('#pt-dlg-body'), kind === 'estate' ? 'estate' : 'garage');
+    });
+  }
+  function openEat() {
+    S.data.facts.then(function (f) {
+      var where = f ? f.name + ', ' + f.state : 'you';
+      openDlg('🍽️', 'Places to eat', 'Near ' + where + ' · opens in a new tab',
+        '<ul class="pt-golist">' +
+        [['Google Maps', 'Top-rated restaurants near ' + where + ', with photos, menus and hours', 'https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + where)],
+         ['Yelp', 'Restaurants in ' + where + ', with reviews and photos', 'https://www.yelp.com/search?find_desc=Restaurants&find_loc=' + encodeURIComponent(where)],
+         ['OpenTable', 'Book a table near ' + where, 'https://www.opentable.com/s?term=' + encodeURIComponent(where)]]
+          .map(function (l) { return '<li><a href="' + esc(l[2]) + '" target="_blank" rel="noopener"><b>' + esc(l[0]) + '</b><span>' + esc(l[1]) + '</span><i aria-hidden="true">→</i></a></li>'; }).join('') + '</ul>');
+      addBanner($('#pt-dlg-body'), 'eat');
     });
   }
   function townOf(h) { return String(h.city || 'Other').replace(/_\d+$/, '').trim() || 'Other'; }
@@ -394,7 +436,7 @@
   function exploreHTML() {
     return '' +
       '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
-      '<a class="pt-x3 x-eat" data-eat target="_blank" rel="noopener" href="#"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Top tables on Google Maps</small></span><i aria-hidden="true">↗</i></a>' +
+      '<button type="button" class="pt-x3 x-eat" data-open="eat"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Restaurants near you</small></span><i aria-hidden="true">→</i></button>' +
       '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>';
   }
   function fillExplore(b) {
@@ -1132,6 +1174,7 @@
     }
     if (t.dataset.goState) return showState(t.dataset.goState);
     if (t.dataset.open === 'markets') return openMarkets();
+    if (t.dataset.open === 'eat') return openEat();
     if (t.dataset.open === 'events') return openEvents();
     if (t.dataset.open === 'garage') return openSales('garage');
     if (t.dataset.open === 'estate') return openSales('estate');
@@ -1313,7 +1356,7 @@
     if (k === 'guide-see') return openGuide('see');
     if (k === 'guide-quirky') return openGuide('quirky');
     if (k === 'matcher') { var mb = document.querySelector('[data-open="matcher"]'); if (mb) mb.click(); return; }
-    if (k === 'eat') { S.data.facts.then(function (f) { if (f) window.open('https://www.google.com/maps/search/' + encodeURIComponent('best restaurants near ' + f.name + ', ' + f.state), '_blank', 'noopener'); }); }
+    if (k === 'eat') return openEat();
   }
   document.addEventListener('click', function (e) { var b = e.target.closest('[data-mq]'); if (b) { e.preventDefault(); marqueeGo(b.dataset.mq); } });
   // (older snapshot ticker, no longer shown)
