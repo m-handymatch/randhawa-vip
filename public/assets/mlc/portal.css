@@ -846,3 +846,20 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 /* Standard AI-summarized marker (aiBadge in portal.js) */
 .mlc-ai { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; font: 700 11.5px/1 var(--body); color: #fff; white-space: nowrap;
   background: linear-gradient(120deg, #7C3AED, #2F6FDB 60%, #E8243F); box-shadow: 0 2px 8px rgba(124, 58, 237, .3); }
+
+/* Traffic closures */
+.pt-trf { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #B45309, #F59E0B, #FCD34D) border-box !important; }
+.pt-trf .pt-pol-i { background: linear-gradient(135deg, #F59E0B, #B45309) !important; }
+.pt-trf .pt-pol-n { background: #FEF3C7; color: #92400E; }
+.pt-trf .pt-pol-n.hot { background: #D92D20; color: #fff; }
+.tr-list { list-style: none; margin: 0 0 16px; padding: 0; border: 1px solid #E5EBF4; border-radius: 12px; overflow: hidden; }
+.tr-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-top: 1px solid #EEF2F7; border-left: 4px solid #F59E0B; }
+.tr-list li:first-child { border-top: 0; } .tr-list li.full { border-left-color: #D92D20; } .tr-list li:nth-child(even) { background: #FAFBFD; }
+.tr-rt { flex: none; min-width: 54px; text-align: center; padding: 6px 6px; border-radius: 8px; background: #fff; border: 2px solid #1E3F78; color: #1E3F78; font: 800 12.5px/1 var(--body); }
+.tr-rt.i { background: #1E3F78; color: #fff; border-color: #B42318; }
+.tr-rt.us { background: #fff; color: #111; border-color: #111; }
+.tr-d { display: grid; gap: 3px; min-width: 0; }
+.tr-d b { font-size: 14.5px; color: var(--ink); }
+.tr-d .w { font-size: 13px; color: #3B4E6B; }
+.tr-d .t { font-size: 12.5px; color: var(--ink-soft); }
+.tr-d em { font-style: normal; font-weight: 700; color: #92400E; } .tr-d em.on { color: #fff; background: #D92D20; padding: 1px 6px; border-radius: 99px; }

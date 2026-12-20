@@ -48,10 +48,10 @@
   var B = {
     local: { short: 'Local alerts', label: 'Local alerts', ico: 'alert', title: 'Local alerts',
       sub: function (d) { return esc(d.place || '') + ', ' + esc(d.state || '') + ' · ZIP ' + esc(d.zip); },
-      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }); },
+      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }).concat([localQuakes()]); },
       urgent: function (d) { var A = d.alerts || {}; return (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; }); },
-      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join(''); },
-      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally).' },
+      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join('') + sec('Earthquakes M2.5+ within 50 miles', localQuakes(), quakeItem) + policeBlock(); },
+      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Earthquakes: U.S. Geological Survey. Police activity: the city’s open data, where published (San José today).' },
     county: { label: 'County', ico: 'hall', title: 'County',
       sub: function (d) { return esc(d.county || 'Your county') + ', ' + esc(d.st || '') + ' · last 3 days'; },
       lists: function (d) { return [d.warnings, d.advisories, d.emergency, d.fires, d.quakes]; },
@@ -101,13 +101,26 @@
   function ticker(k, d) {
     var out = [];
     function add(list, fn, pre) { (list || []).forEach(function (x) { out.push(fn(x, pre)); }); }
-    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); }
+    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); add(localQuakes().filter(function (q) { return q.mag >= 3.5; }), tQ); }
     else if (k === 'county') { add(d.warnings, tA); add(d.emergency, tA, 'Local officials'); add(d.advisories, tA); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'state') { add(d.weather, tG); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'usa') { var U = d.us || {}; add(U.weather, tG); add(U.disasters, tD); add(U.fires, tF); add(U.quakes, tQ); }
     else { var W = d.world || {}; add(W.disasters, tD); add(W.quakes, tQ); }
     var rank = { red: 0, amber: 1, blue: 2 };
     return out.sort(function (a, b) { return rank[a.sev] - rank[b.sev]; });
+  }
+  // Earthquakes (from the county check) and the city's police calls also show under Local alerts
+  function localQuakes() { var c = data.county; return c && !c.loading && !c.error ? c.quakes || [] : []; }
+  function policeBlock() {
+    var p = data.police; if (!p || !p.supported || !p.total) return '';
+    var t12 = function (hm) { var a = String(hm || '').split(':'), h = +a[0]; return a.length < 2 ? '' : (h % 12 || 12) + ':' + a[1] + (h < 12 ? ' AM' : ' PM'); };
+    var day = new Date(p.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    var U = (p.urgent || []).slice(0, 5);
+    return '<h3>Police activity <span>' + Number(p.total).toLocaleString('en-US') + ' calls · ' + esc(day) + '</span></h3>' +
+      (U.length ? '<ul>' + U.map(function (c) {
+        return '<li class="ab-item"><div class="ab-it"><b>' + esc(String(c.type || '').toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); })) + '</b><time>' + esc(t12(c.time)) + '</time></div><p class="ab-meta">' + esc(c.where || '') + (c.outcome ? ' · ' + esc(c.outcome) : '') + '</p></li>';
+      }).join('') + '</ul>' : '') +
+      '<p class="ab-meta"><a href="#" data-ab-police>See the full police report →</a></p>';
   }
   var ORDER = ['local', 'county', 'state', 'usa', 'world'];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -187,9 +200,11 @@
   function setZip(zip) {
     if (!zip || zip === zipNow) return; zipNow = zip;
     load('local', '/api/mlc-alerts?zip=' + encodeURIComponent(zip) + '&f=2', function (d) {
+      data.police = null;
+      if (d.place === 'San Jose' && d.state === 'CA') fetch('/api/mlc-police?city=san-jose').then(function (r) { return r.json(); }).then(function (p) { data.police = p; if (open === 'local') render(); }).catch(function () {});
       if (d.state && d.state !== stNow) { stNow = d.state; load('state', '/api/mlc-alerts?scope=state&st=' + encodeURIComponent(d.state) + '&f=2'); }
     });
-    load('county', '/api/mlc-alerts?scope=county&zip=' + encodeURIComponent(zip) + '&f=2');
+    load('county', '/api/mlc-alerts?scope=county&zip=' + encodeURIComponent(zip) + '&f=2', function () { done('local'); });
   }
   function render() {
     if (!open) return;
@@ -200,6 +215,11 @@
       '<p class="ab-src">' + B[k].src + (d.at ? ' Checked ' + esc(when(d.at)) + '.' : '') + '</p>';
     panel.innerHTML = '<button type="button" class="ab-x" aria-label="Close">×</button>' + h;
     panel.querySelector('.ab-x').onclick = close;
+    var pl = panel.querySelector('[data-ab-police]');
+    if (pl) pl.onclick = function (e) {
+      e.preventDefault(); close();
+      if (window.__mlcPortal) document.dispatchEvent(new CustomEvent('mlc-open-police')); else location.href = '/' + zipNow;
+    };
   }
   document.addEventListener('mlc-zip-change', function (e) { if (bar) setZip(e.detail); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();

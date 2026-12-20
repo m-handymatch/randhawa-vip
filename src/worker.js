@@ -292,6 +292,51 @@ async function portalPage(request, env) {
 
 // San Jose police calls for service (city open data, block-level addresses). Latest published day, cached 1 hour.
 const SJ_CKAN = 'https://data.sanjoseca.gov/api/3/action/';
+// ---------- Traffic closures near a ZIP (California: Caltrans lane-closure system, free open data) ----------
+const CA_DIST = { '001': 4, '003': 10, '005': 10, '007': 3, '009': 10, '011': 3, '013': 4, '015': 1, '017': 3, '019': 6, '021': 3, '023': 1, '025': 11, '027': 9, '029': 6, '031': 6,
+  '033': 1, '035': 2, '037': 7, '039': 6, '041': 4, '043': 10, '045': 1, '047': 10, '049': 2, '051': 9, '053': 5, '055': 4, '057': 3, '059': 12, '061': 3, '063': 2, '065': 8,
+  '067': 3, '069': 5, '071': 8, '073': 11, '075': 4, '077': 10, '079': 5, '081': 4, '083': 5, '085': 4, '087': 5, '089': 2, '091': 3, '093': 2, '095': 4, '097': 4, '099': 10,
+  '101': 3, '103': 2, '105': 2, '107': 6, '109': 10, '111': 7, '113': 3, '115': 3 };
+function milesApart(a, b, c, d) { const R = 3958.8, r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); }
+async function mlcTraffic(request, ctx, url) {
+  const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } });
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  const cache = caches.default, key = new Request(`${url.origin}/api/mlc-traffic?zip=${zip}`, { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const send = (o, ttl) => { const res = jres(o, ttl); ctx.waitUntil(cache.put(key, res.clone())); return res; };
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  if (!z) return send({ error: 'unknown ZIP' }, 3600);
+  const cty = String(z.county_geoid || '');
+  if (!cty.startsWith('06') || !CA_DIST[cty.slice(2)]) return send({ supported: false, place: z.name, state: z.state }, 86400);
+  const dd = String(CA_DIST[cty.slice(2)]).padStart(2, '0'), lat = +z.lat, lon = +z.lon, R = 15, now = Date.now() / 1000, soon = now + 24 * 3600;
+  const r = await fetch(`https://cwwp2.dot.ca.gov/data/d${+dd}/lcs/lcsStatusD${dd}.json`, { headers: ALERT_UA, signal: AbortSignal.timeout(20000), cf: { cacheTtl: 300, cacheEverything: true } });
+  if (!r.ok) throw new Error('caltrans ' + r.status);
+  const j = await r.json(), out = [];
+  for (const row of j.data || []) {
+    const L = row.lcs || {}, b = (L.location || {}).begin || {}, e = (L.location || {}).end || {}, c = L.closure || {}, ts = c.closureTimestamp || {};
+    const bl = +b.beginLatitude, bo = +b.beginLongitude; if (!isFinite(bl) || !isFinite(bo) || !bl) continue;
+    const mi = milesApart(lat, lon, bl, bo); if (mi > R) continue;
+    if ((c.code1022 || {}).isCode1022 === 'true' || (c.code1098 || {}).isCode1098 === 'true') continue;   // cancelled or already reopened
+    const st = +ts.closureStartEpoch || 0, en = ts.isClosureEndIndefinite === 'true' ? 0 : (+ts.closureEndEpoch || 0);
+    const onNow = (c.code1097 || {}).isCode1097 === 'true' || (st <= now && (!en || en >= now));
+    if (en && en < now) continue;
+    if (!onNow && st > soon) continue;
+    const route = (b.beginRoute || '').replace(/^([A-Z]+)-?/, '$1-') + (b.beginRouteSuffix && b.beginRouteSuffix !== 'Not Applicable' ? '' : '');
+    out.push({
+      route: b.beginRoute || '', dir: b.beginDirection || (L.location || {}).travelFlowDirection || '', type: c.typeOfClosure || '', work: c.typeOfWork || '',
+      lanes: c.lanesClosed && c.totalExistingLanes ? `${c.lanesClosed} of ${c.totalExistingLanes} lanes` : '', facility: c.facility || '',
+      from: b.beginLocationName || b.beginFreeFormDescription || '', to: e.endLocationName || e.endFreeFormDescription || '', near: b.beginNearbyPlace || '', county: b.beginCounty || '',
+      start: st ? new Date(st * 1000).toISOString() : null, end: en ? new Date(en * 1000).toISOString() : null, open_ended: ts.isClosureEndIndefinite === 'true',
+      delay: c.estimatedDelay && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, mi: Math.round(mi * 10) / 10,
+    });
+  }
+  const rank = (x) => (x.now ? 0 : 1) * 10 + (/full/i.test(x.type) ? 0 : 1);
+  out.sort((a, b) => rank(a) - rank(b) || a.mi - b.mi);
+  return send({ supported: true, place: z.name, state: z.state, district: +dd, radius: R, total: out.length, active: out.filter((x) => x.now).length, full: out.filter((x) => /full/i.test(x.type)).length,
+    closures: out.slice(0, 60), source: `https://cwwp2.dot.ca.gov/documentation/lcs/lcs.htm`, at: new Date().toISOString() }, 600);
+}
+
 async function mlcPolice(request, ctx, url) {
   const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
   const city = (url.searchParams.get('city') || '').toLowerCase();
@@ -340,7 +385,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261220j';
+const MLC_VER = '20261220k';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -540,6 +585,9 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
+    if (mUrl.pathname === '/api/mlc-traffic' && request.method === 'GET') {
+      try { return await mlcTraffic(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }

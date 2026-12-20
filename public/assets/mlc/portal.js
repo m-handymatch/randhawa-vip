@@ -734,8 +734,8 @@
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i dz-flag" aria-hidden="true"><span class="pole"></span><span class="fl"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button></span>' + newBox() + '</div>' +
-        '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + policeBtn() + '</div></div>';
-      fillPolice(); watchSafety();
+        '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + trafficBtn() + '</div></div>';
+      fillTraffic();
       renderDock();
       return;
     }
@@ -755,10 +755,10 @@
     h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
       '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
-      '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + policeBtn() + '</div></div>' +
+      '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + trafficBtn() + '</div></div>' +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
-    fillPolice(); watchSafety();
+    fillTraffic();
   }
   // ---------- Public safety alerts button (under Your own page) ----------
   // Live alerts (911 orders, police, fire, quakes, AMBER, weather) + the city's police calls where published.
@@ -805,14 +805,6 @@
       fillPolice();
     }, 5 * 60 * 1000);
   }
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden || !S.data || !S.zip || !S.safetyTimer) return;
-    if (Date.now() - (S.safetyAt || 0) > 4 * 60 * 1000) {
-      S.data.alerts = getJSON('/api/mlc-alerts?zip=' + S.zip + '&f=2');
-      S.data.county = getJSON('/api/mlc-alerts?scope=county&zip=' + S.zip + '&f=2');
-      fillPolice();
-    }
-  });
   // ---------- Today's wellness (the same daily digest as localconnect.site, read-only) ----------
   var WD_TOPICS = [
     { id: 'symptoms', icon: '🤒', heading: 'Symptoms & illness', about: 'Fatigue, headaches, stomach issues, flu and COVID-19.',
@@ -841,34 +833,59 @@
   }
 
   function openPolice() {
-    var b = openDlg('🚨', 'Public safety alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
-    Promise.all([emergencyData(), policeData().catch(function () { return null; })]).then(function (r) {
-      var x = r[0], pc = r[1];
-      $('#pt-dlg-sub').textContent = (S.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · checked ' + (x.at ? ago(x.at) : 'just now') + ' · rechecks every 5 min';
-      var row = function (a, sev) {
-        return '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc([a.headline !== a.title ? a.headline : '', a.area, a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '', a.by].filter(Boolean).join(' · ').slice(0, 260)) + '</span></span></li>';
+    var b = openDlg('🚓', 'Police activity', 'Loading…', '<p class="pt-empty">Loading…</p>');
+    policeData().then(function (x) {
+      $('#pt-dlg-sub').textContent = x && x.supported ? x.city + ' police calls for service' : 'Police activity';
+      b.innerHTML = x && x.supported && x.total ? policeHTML(x) : '<p class="pt-empty">Police activity isn’t available for ' + esc((x && x.city) || 'this area') + ' yet. We add cities as they publish their police calls as open data.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now. Please try again in a moment.</p>'; });
+  }
+  document.addEventListener('mlc-open-police', openPolice);
+  window.__mlcPortal = true;
+
+  // ---------- Traffic closures (next to Customize). California: Caltrans lane-closure system. ----------
+  function trafficBtn() {
+    return '<button type="button" class="pt-pol pt-trf" data-traffic aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚧</span>' +
+      '<span class="pt-pol-t"><b>Traffic closures</b><small data-trf-sub>Checking…</small></span><span class="pt-pol-n" hidden></span></button>';
+  }
+  function trafficData() { if (!S.data.traffic) S.data.traffic = getJSON('/api/mlc-traffic?zip=' + S.zip); return S.data.traffic; }
+  function fillTraffic() {
+    var b = document.querySelector('[data-traffic]'); if (!b || !S.zip) return;
+    trafficData().then(function (x) {
+      var sub = b.querySelector('[data-trf-sub]'), n = b.querySelector('.pt-pol-n');
+      if (!x || !x.supported) { sub.textContent = 'Not available here yet'; return; }
+      n.hidden = !x.total; n.textContent = x.total + ' nearby'; n.classList.toggle('hot', x.full > 0 && x.active > 0);
+      sub.textContent = x.total ? (x.active ? x.active + ' happening now' : 'None right now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' later today' : '') : 'No closures within ' + x.radius + ' mi';
+      b.setAttribute('aria-label', 'Traffic closures: ' + (x.total ? x.total + ' nearby' : 'none nearby'));
+    }).catch(function () { var sub = b.querySelector('[data-trf-sub]'); if (sub) sub.textContent = 'Couldn’t check right now'; });
+  }
+  function openTraffic() {
+    var b = openDlg('🚧', 'Traffic closures', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    trafficData().then(function (x) {
+      if (!x || !x.supported) {
+        $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
+        b.innerHTML = '<p class="pt-empty">Road closures are available for California today, from Caltrans. We’ll add other states as we connect their transportation departments.</p>'; return;
+      }
+      $('#pt-dlg-sub').textContent = 'Within ' + x.radius + ' miles of ' + x.place + ', ' + x.state + ' · checked ' + ago(x.at);
+      var tm = function (t) { return t ? new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
+      var cap = function (t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }).replace(/\b(Sr|Us|I)\b/g, function (m) { return m.toUpperCase(); }); };
+      var row = function (c) {
+        var full = /full/i.test(c.type), shield = String(c.route || '').replace(/^SR-?/, 'SR ').replace(/^I-?/, 'I-').replace(/^US-?/, 'US ');
+        return '<li class="' + (full ? 'full' : '') + '"><span class="tr-rt' + (/^I/.test(c.route) ? ' i' : /^US/.test(c.route) ? ' us' : '') + '">' + esc(shield) + '</span>' +
+          '<span class="tr-d"><b>' + esc(c.dir ? c.dir.replace(/bound$/i, '') + 'bound' : '') + (c.dir ? ' · ' : '') + esc(c.type ? c.type + (/closure/i.test(c.type) ? '' : ' closure') : 'Closure') + (c.lanes && !full ? ' (' + esc(c.lanes) + ')' : '') + '</b>' +
+          '<span class="w">📍 ' + esc(cap(c.from)) + (c.to && c.to !== c.from ? ' → ' + esc(cap(c.to)) : '') + (c.near ? ' · near ' + esc(cap(c.near)) : '') + '</span>' +
+          '<span class="t">' + (c.now ? '<em class="on">Now</em>' : '<em>' + esc(tm(c.start)) + '</em>') + (c.open_ended ? ' until further notice' : c.end ? ' until ' + esc(tm(c.end)) : '') +
+          (c.work ? ' · ' + esc(c.work) : '') + (c.delay ? ' · delay ' + esc(c.delay) + ' min' : '') + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
       };
-      var groups = [
-        ['🚨', 'Emergency orders', x.e911, function (a) { return row(a, 'red'); }],
-        ['🚓', 'Police & safety', x.police, function (a) { return row(a, 'red'); }],
-        ['🧒', 'AMBER alerts', x.amber, function (a) { return row(a, 'red'); }],
-        ['🔥', 'Fire', x.fire, function (a) { return row(a, 'amber'); }],
-        ['〰️', 'Earthquakes', x.quakes, function (q) {
-          var u = safeUrl(q.link);
-          return '<li class="al ' + (q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '') + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' : '<b>') + 'M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + (u ? '</a>' : '</b>') +
-            '<span class="meta">' + esc(q.mi) + ' miles away · ' + esc(ago(q.time)) + '</span></span></li>';
-        }],
-        ['🌪️', 'Weather warnings', x.weather, function (a) { return row(a, /warning|emergency/i.test(a.title) ? 'red' : 'amber'); }]
-      ];
-      var active = groups.filter(function (g) { return g[2].length; }), clear = groups.filter(function (g) { return !g[2].length; });
-      b.innerHTML = '<h3 class="pc-h">Active alerts <small>' + (active.length ? 'right now' : 'none right now') + '</small></h3>' +
-        active.map(function (g) {
-          return '<section class="pt-emg-sec"><h3><span aria-hidden="true">' + g[0] + '</span>' + esc(g[1]) + ' <em>' + g[2].length + '</em></h3><ul class="pt-list">' + g[2].map(g[3]).join('') + '</ul></section>';
-        }).join('') +
-        (clear.length ? '<div class="ps-clear">' + clear.map(function (g) { return '<span><i aria-hidden="true">✓</i>' + g[0] + ' ' + esc(g[1]) + '</span>'; }).join('') + '</div>' : '') +
-        '<p class="pc-src">Monitored from the National Weather Service, FEMA’s emergency alert system (messages from local police and officials), the National Interagency Fire Center and the U.S. Geological Survey. While this page is open it rechecks every 5 minutes and flags anything new.</p>' +
-        (pc && pc.supported && pc.total ? '<h2 class="ps-h2">🚓 Police activity</h2>' + policeHTML(pc) : '');
-    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. Please try again in a moment.</p>'; });
+      var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now; });
+      b.innerHTML = '<div class="pc-stats">' +
+          '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +
+          '<div class="u"><b>' + num(x.total - x.active) + '</b><span>starting in the next 24 h</span></div>' +
+          '<div><b>' + num(x.full) + '</b><span>full road closures</span></div></div>' +
+        (x.total ? '' : '<p class="pt-empty">No highway closures within ' + x.radius + ' miles right now or in the next 24 hours.</p>') +
+        (now.length ? '<h3 class="pc-h">Happening now</h3><ul class="tr-list">' + now.map(row).join('') + '</ul>' : '') +
+        (later.length ? '<h3 class="pc-h">Coming up <small>next 24 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
+        '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>. City streets aren’t included. Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------
@@ -1098,6 +1115,7 @@
     if (t.hasAttribute('data-discover')) return openDiscover();
     if (t.hasAttribute('data-emergency')) return openEmergency();
     if (t.hasAttribute('data-police')) return openPolice();
+    if (t.hasAttribute('data-traffic')) return openTraffic();
     if (t.hasAttribute('data-wd')) return openWellness(+t.getAttribute('data-wd'));
     if (t.hasAttribute('data-newbox')) { toast('Coming soon to mylocalcircle.us'); return; }
     if (t.hasAttribute('data-pcf')) {
@@ -1259,7 +1277,7 @@
   function marqueeItems() {
     var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
-      ['🚨', 'Public safety alerts', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
+      ['🚧', 'Traffic closures', 'traffic'], sj ? ['🚓', 'Police activity', 'police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
@@ -1273,6 +1291,7 @@
   function marqueeGo(k) {
     var card = function (sel) { var el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pt-flash'); setTimeout(function () { el.classList.remove('pt-flash'); }, 1600); } return el; };
     if (k === 'police') return openPolice();
+    if (k === 'traffic') return openTraffic();
     if (/^news-/.test(k)) { var src = k.slice(5), btn = document.querySelector('.pt-w.news [data-src="' + src + '"]'); if (btn) btn.click(); card('.pt-w.news'); return; }
     if (k === 'alerts') { var la = document.querySelector('#mlc-alertbar [data-p="local"]'); if (la) la.click(); return; }
     if (k === 'weather' || k === 'facts') return card('.pt-w.' + k);
