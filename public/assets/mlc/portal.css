@@ -600,7 +600,7 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-emg-sec h3 em { margin-left: auto; font: 700 12px/1 var(--body); font-style: normal; color: var(--ink-soft); }
 .pt-emg-ok { margin: 0 0 4px; padding: 7px 10px; border-radius: 10px; background: #E6F6EE; color: #17643F; font-size: 13.5px; }
 @media (min-width: 1101px) {
-  .pt-hero { grid-template-columns: minmax(260px, 1fr) minmax(600px, 680px); }
+  .pt-hero { grid-template-columns: minmax(260px, 1fr) minmax(0, 680px); }
 }
 @media (max-width: 1100px) { .pt-mid-r.r2 { max-width: 660px; } }
 
@@ -781,3 +781,5 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .dz-flag .fl { left: 6px; top: 5px; width: 17px; height: 12px; }
 .dz-flag .fl i { background-size: 17px 12px; background-position: calc(var(--k) * -17px / 8) 0; }
 .dz-flag .pole { left: 4px; top: 3px; bottom: 3px; }
+.pt-links-btn .pt-bm-t b { -webkit-line-clamp: 2 !important; line-height: 1.1 !important; }
+.pt-mid, .pt-mid-r > * { min-width: 0; }
