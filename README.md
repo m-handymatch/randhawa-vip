@@ -282,3 +282,9 @@ inside the 100 largest U.S. metros and OpenStreetMap buildings elsewhere.
   `mylocalcircle-maps` (served at https://tiles.mylocalcircle.us/gba/...). Push the `gba-build`
   branch to run it; metros already in R2 are skipped. `tools/gba/only.txt` limits a run to listed CBSAs.
   Needs secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and variable R2_BUCKET.
+
+## mylocalcircle.us: AI-summarized marker (standard)
+
+Anything on mylocalcircle.us written or summarized by AI carries the same **"✨ AI summarized"** badge:
+`aiBadge(title)` in `public/assets/mlc/portal.js`, styled by `.mlc-ai` in `portal.css` (purple-blue-red pill with a sparkle).
+Put it at the top right of the panel or dialog that holds the AI text. First used on the Today's wellness panel (Dec 20, 2026).

@@ -843,5 +843,6 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 @media (prefers-reduced-motion: reduce) { .wd2-mq-t { animation: none; } }
 @media (max-width: 560px) { .wd2-mq { display: none; } }
 
-.wd2-ai { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; font: 700 11.5px/1 var(--body); color: #fff; white-space: nowrap;
+/* Standard AI-summarized marker (aiBadge in portal.js) */
+.mlc-ai { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; font: 700 11.5px/1 var(--body); color: #fff; white-space: nowrap;
   background: linear-gradient(120deg, #7C3AED, #2F6FDB 60%, #E8243F); box-shadow: 0 2px 8px rgba(124, 58, 237, .3); }
