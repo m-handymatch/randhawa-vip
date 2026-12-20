@@ -309,16 +309,42 @@
 
   function policeHTML(x) {
     if (!x || !x.supported || !x.total) return '<p class="pt-empty">Police activity isn’t available here yet.</p>';
-    var dayTxt = new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
-    var t12 = function (hm) { var p = hm.split(':'), h = +p[0]; return (h % 12 || 12) + ':' + p[1] + (h < 12 ? ' AM' : ' PM'); };
-    return '<p class="pt-small pt-news-where">' + esc(x.city) + ' police calls · ' + esc(dayTxt) + ' (latest day the city has published)</p>' +
-      '<div class="pc-sum"><span><b>' + num(x.total) + '</b> calls</span>' + (x.stops ? '<span><b>' + num(x.stops) + '</b> traffic &amp; ped. stops</span>' : '') + '</div>' +
-      '<div class="pc-top">' + (x.top || []).map(function (t) { return '<span class="pc-chip">' + esc(t.type) + ' <b>' + num(t.n) + '</b></span>'; }).join('') + '</div>' +
-      '<h3 class="pt-subh">Urgent calls (priority 1–2)</h3>' +
-      ((x.urgent || []).length ? '<ul class="pt-list pc-list">' + x.urgent.map(function (c) {
-        return '<li class="al ' + (c.priority === 1 ? 'red' : 'amber') + '"><i aria-hidden="true"></i><span><b>' + esc(c.type) + '</b><span class="meta">' + esc(t12(c.time)) + ' · ' + esc(c.where) + (c.outcome ? ' · ' + esc(c.outcome) : '') + '</span></span></li>';
-      }).join('') + '</ul>' : '<p class="pt-empty">No urgent calls listed for that day.</p>') +
-      '<p class="pt-small">From the <a href="' + esc(safeUrl(x.source) || 'https://data.sanjoseca.gov/') + '" target="_blank" rel="noopener">City of San José open data</a>. Addresses are shown to the block, as the city publishes them.</p>';
+    var dayTxt = new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    var t12 = function (hm) { var p = String(hm || '').split(':'), h = +p[0]; return p.length < 2 ? '' : (h % 12 || 12) + ':' + p[1] + '<small>' + (h < 12 ? 'AM' : 'PM') + '</small>'; };
+    var ACR = { DUI: 1, DOA: 1, ATM: 1, CHP: 1, PD: 1, FD: 1, AMR: 1, GTA: 1 };
+    var nice = function (t) {
+      return String(t || '').toLowerCase().replace(/\bunk\b/g, 'unknown').replace(/\b[a-z][a-z']*/g, function (w) { var u = w.toUpperCase(); return ACR[u] ? u : w.charAt(0).toUpperCase() + w.slice(1); })
+        .replace(/\b(\d+)(St|Nd|Rd|Th)\b/g, function (m, n, sfx) { return n + sfx.toLowerCase(); }).replace(/\bCoroners\b/, 'Coroner’s');
+    };
+    var where = function (w) { return nice(w).replace(/\bBlock\b/, 'block').replace(/\b([NSEW])\b/g, function (m) { return m.toUpperCase(); }); };
+    var tag = function (o) {
+      if (!o) return '';
+      var k = /arrest/i.test(o) ? 'arr' : /report taken|citation|cited/i.test(o) ? 'rep' : /unfounded|gone on arrival|cancel/i.test(o) ? 'unf' : 'oth';
+      return '<span class="pc-tag ' + k + '">' + esc(o.replace(/; dispatch record only/i, '')) + '</span>';
+    };
+    var U = x.urgent || [], arrests = U.filter(function (c) { return /arrest/i.test(c.outcome || ''); }).length, p1 = U.filter(function (c) { return c.priority === 1; }).length;
+    var top = (x.top || []).slice(0, 8), max = top.length ? top[0].n : 1;
+    return '<div class="pc-head"><span class="pc-day">' + esc(dayTxt) + '</span><span class="pc-note">Latest day ' + esc(x.city) + ' has published</span></div>' +
+      '<div class="pc-stats">' +
+        '<div><b>' + num(x.total) + '</b><span>calls for service</span></div>' +
+        (x.stops ? '<div><b>' + num(x.stops) + '</b><span>traffic &amp; ped. stops</span></div>' : '') +
+        '<div class="u"><b>' + num(U.length) + '</b><span>urgent calls</span></div>' +
+        '<div class="a"><b>' + num(arrests) + '</b><span>urgent calls ending in arrest</span></div>' +
+      '</div>' +
+      (top.length ? '<h3 class="pc-h">Most common calls</h3><ol class="pc-bars">' + top.map(function (t) {
+        return '<li><span class="l">' + esc(nice(t.type)) + '</span><span class="b"><i style="width:' + Math.max(4, Math.round(100 * t.n / max)) + '%"></i></span><b>' + num(t.n) + '</b></li>';
+      }).join('') + '</ol>' : '') +
+      '<h3 class="pc-h">Urgent calls <small>priority 1–2 · newest first</small></h3>' +
+      (U.length ? '<div class="pc-filter" role="group" aria-label="Filter urgent calls">' +
+        '<button type="button" class="on" data-pcf="all">All <b>' + U.length + '</b></button>' +
+        (p1 ? '<button type="button" data-pcf="p1">Priority 1 <b>' + p1 + '</b></button>' : '') +
+        (arrests ? '<button type="button" data-pcf="arr">Arrests <b>' + arrests + '</b></button>' : '') + '</div>' +
+        '<ul class="pc-calls">' + U.map(function (c) {
+          var arr = /arrest/i.test(c.outcome || '');
+          return '<li class="' + (c.priority === 1 ? 'p1' : 'p2') + (arr ? ' arr' : '') + '"><time>' + t12(c.time) + '</time><span class="d"><b>' + esc(nice(c.type)) + '</b>' +
+            '<span class="w">📍 ' + esc(where(c.where)) + '</span></span>' + tag(c.outcome) + '</li>';
+        }).join('') + '</ul>' : '<p class="pt-empty">No urgent calls listed for that day.</p>') +
+      '<p class="pc-src">Source: <a href="' + esc(safeUrl(x.source) || 'https://data.sanjoseca.gov/') + '" target="_blank" rel="noopener">City of San José open data</a>. Addresses are shown to the block, as the city publishes them.</p>';
   }
   function storiesHTML(x) {
     var st = (x.stories || []).slice(0, 15);
@@ -908,6 +934,12 @@
     if (t.hasAttribute('data-discover')) return openDiscover();
     if (t.hasAttribute('data-emergency')) return openEmergency();
     if (t.hasAttribute('data-police')) return openPolice();
+    if (t.hasAttribute('data-pcf')) {
+      var f = t.getAttribute('data-pcf'), box = t.closest('.pt-dlg-body, #pt-dlg-body') || document;
+      t.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); });
+      box.querySelectorAll('.pc-calls li').forEach(function (li) { li.hidden = f === 'p1' ? !li.classList.contains('p1') : f === 'arr' ? !li.classList.contains('arr') : false; });
+      return;
+    }
     if (t.dataset.goState) return showState(t.dataset.goState);
     if (t.dataset.open === 'markets') return openMarkets();
     if (t.dataset.open === 'events') return openEvents();
