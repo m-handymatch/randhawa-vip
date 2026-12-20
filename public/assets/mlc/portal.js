@@ -23,6 +23,10 @@
     addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-open') return;
       if (e.data.what === 'traffic' && typeof openTraffic === 'function') openTraffic();
+      var sel = { claim: '[data-claim]', discover: '[data-discover]', edit: '[data-edit]' }[e.data.what];
+      if (sel) { var el = document.querySelector(sel); if (el) el.click(); }
+      if (e.data.what === 'bm') { bmOpen = true; renderBm(); }
+      if (e.data.what === 'bm-drop' && e.data.url) addBookmark(e.data.name || '', e.data.url);
     });
   }
   // A claimed page's own address: name.mylocalcircle.us (on preview copies, /@name)
@@ -1042,6 +1046,10 @@
   }
   function placeBm() {
     var btn = document.querySelector('[data-bm-open]'), pop = document.getElementById('pt-bm-pop'); if (!btn || !pop || !bmOpen) return;
+    if (EMBED && !btn.getBoundingClientRect().width) {     // inside the home page the button lives up top, outside this frame
+      var vw0 = document.documentElement.clientWidth, w0 = Math.min(380, vw0 - 24), vt = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vt')) || 0;
+      pop.style.width = w0 + 'px'; pop.style.top = (vt + 20) + 'px'; pop.style.left = Math.round((vw0 - w0) / 2) + 'px'; return;
+    }
     var r = btn.getBoundingClientRect(), w = Math.max(300, r.width), vw = document.documentElement.clientWidth;
     pop.style.width = w + 'px'; pop.style.top = (r.bottom + window.scrollY + 8) + 'px'; pop.style.left = Math.max(12, Math.min(r.left + window.scrollX, vw - w - 12)) + 'px';
   }

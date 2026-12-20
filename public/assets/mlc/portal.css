@@ -905,3 +905,7 @@ html.pt-embed .pt-toast { position: absolute; bottom: auto; top: calc(var(--vt, 
 html.pt-embed .pt-kick, html.pt-embed .pt-tick { display: none !important; }
 
 html.pt-embed .pt-intro-btns { display: none !important; }
+
+/* Inside the home page the top buttons live on the home page itself (they open things in here); edit mode still shows its bar */
+html.pt-embed body:not(.editing) .pt-mid { display: none !important; }
+html.pt-embed body:not(.editing) .pt-hero { min-height: 0 !important; padding: 0 !important; margin: 0 !important; }

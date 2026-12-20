@@ -964,3 +964,78 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+
+// ---- Home: the portal's six buttons, under "Claim your own page" (Dec 20). Each opens its tool in the portal below. ----
+(function () {
+  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  var BOYS = ['liam', 'noah', 'oliver', 'theodore', 'henry', 'james', 'elijah', 'mateo', 'william', 'lucas'];
+  var GIRLS = ['olivia', 'charlotte', 'emma', 'amelia', 'sophia', 'mia', 'isabella', 'evelyn', 'sofia', 'eliana'];
+  var CLAIM = [null]; for (var k = 0; k < 10; k++) { CLAIM.push(BOYS[k], GIRLS[k]); if (k % 2 === 1) CLAIM.push(null); }
+  var NEWT = ['Coming soon', 'Something new for your neighborhood', 'Stay tuned'];
+  var FLAG = '<span class="fl">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<i style="--k:' + k + '"></i>'; }).join('') + '</span>';
+  function frame() { return document.querySelector('.mlc-pt-frame'); }
+  function toast(t) {
+    var el = document.getElementById('mlc-hb-toast'); if (!el) { el = document.createElement('div'); el.id = 'mlc-hb-toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 2600);
+  }
+  function act(what, extra) {
+    var f = frame(); if (!f || !f.contentWindow) return;
+    var msg = { type: 'mlc-open', what: what }; for (var x in extra || {}) msg[x] = extra[x];
+    if (what !== 'bm-drop') {
+      var html = document.documentElement, sb = html.style.scrollBehavior; html.style.scrollBehavior = 'auto';
+      window.scrollTo(0, Math.max(0, f.getBoundingClientRect().top + window.scrollY - 12)); html.style.scrollBehavior = sb;
+      window.dispatchEvent(new Event('scroll'));
+    }
+    requestAnimationFrame(function () { f.contentWindow.postMessage(msg, location.origin); });
+  }
+  function nLinks() { try { var v = JSON.parse(localStorage.getItem('mlc-portal-v1') || 'null'); return v && Array.isArray(v.links) ? v.links.length : 0; } catch (e) { return 0; } }
+  function bmLabel() {
+    var n = nLinks(), b = document.querySelector('.mlc-hb-bm'); if (!b) return;
+    b.querySelector('.t b').textContent = n ? 'Add or edit your personal bookmarks' : 'Add your personal bookmarks';
+    var c = b.querySelector('.cnt'); c.hidden = !n; c.textContent = n;
+  }
+  function linkFromDrop(dt) {
+    var url = (dt.getData('text/uri-list') || '').split('\n').filter(function (x) { return x && x[0] !== '#'; })[0] || dt.getData('text/plain') || '';
+    var name = '', moz = dt.getData('text/x-moz-url'); if (moz) name = moz.split('\n')[1] || '';
+    return { url: url.trim(), name: name.trim() };
+  }
+  function mount() {
+    var cta = document.getElementById('mlc-portal-cta');
+    if (!cta) { if ((mount.n = (mount.n || 0) + 1) < 80) setTimeout(mount, 250); return; }
+    if (document.querySelector('.mlc-hb')) return;
+    var box = document.createElement('div'); box.className = 'mlc-hb';
+    box.innerHTML =
+      '<button type="button" class="mlc-hb-b mlc-hb-bm" data-hb="bm" title="Click to see your bookmarks, or drop a link here to add it"><span class="i i-bm" aria-hidden="true">🔗</span><span class="t"><b>Add your personal bookmarks</b><small>⇣ even drag &amp; drop</small></span><span class="cnt" hidden></span><span class="go g-bm" aria-hidden="true">▾</span></button>' +
+      '<button type="button" class="mlc-hb-b mlc-hb-claim" data-hb="claim"><span class="i i-claim" aria-hidden="true">🏠</span><span class="t"><b class="rot">Your own page</b></span><span class="go g-claim" aria-hidden="true">+</span></button>' +
+      '<button type="button" class="mlc-hb-b mlc-hb-disc" data-hb="discover"><span class="i i-flag" aria-hidden="true"><span class="pole"></span>' + FLAG + '</span><span class="t"><b>Discover other places in USA</b><small class="chips"><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="go g-disc" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="mlc-hb-b mlc-hb-new" data-hb="soon"><span class="i i-new" aria-hidden="true">✨</span><span class="t"><b class="rot2">' + NEWT[0] + '</b></span><span class="go g-new" aria-hidden="true">→</span></button>' +
+      '<button type="button" class="mlc-hb-b mlc-hb-edit" data-hb="edit"><span class="i i-edit" aria-hidden="true">▦</span><span class="t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button>' +
+      '<button type="button" class="mlc-hb-b mlc-hb-soon" data-hb="soon"><span class="i i-soon" aria-hidden="true">✨</span><span class="t"><b>Coming soon</b><small>Something new for your neighborhood</small></span></button>';
+    cta.parentNode.insertBefore(box, cta.nextSibling);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hb]'); if (!b) return;
+      var w = b.getAttribute('data-hb');
+      if (w === 'soon') return toast('Coming soon to mylocalcircle.us');
+      act(w);
+    });
+    var bm = box.querySelector('.mlc-hb-bm');
+    bm.addEventListener('dragover', function (e) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; bm.classList.add('drop'); });
+    bm.addEventListener('dragleave', function () { bm.classList.remove('drop'); });
+    bm.addEventListener('drop', function (e) {
+      e.preventDefault(); bm.classList.remove('drop');
+      var x = linkFromDrop(e.dataTransfer); if (!/^https?:\/\//i.test(x.url)) return toast('Drop a web link to add it');
+      act('bm-drop', { url: x.url, name: x.name }); toast('Adding bookmark…'); setTimeout(bmLabel, 900);
+    });
+    bmLabel();
+    addEventListener('storage', function (e) { if (e.key === 'mlc-portal-v1') bmLabel(); });
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, ci = 0, ni = 0;
+    if (!reduce) setInterval(function () {
+      if (document.hidden) return;
+      ci = (ci + 1) % CLAIM.length; var c = box.querySelector('.rot'), nm = CLAIM[ci];
+      c.innerHTML = nm ? '<span class="nm">' + nm + '</span>.mylocalcircle.us' : 'Your own page';
+      ni = (ni + 1) % NEWT.length; box.querySelector('.rot2').textContent = NEWT[ni];
+    }, 2600);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
