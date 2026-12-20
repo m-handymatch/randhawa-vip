@@ -618,7 +618,7 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 
 /* "even drag & drop" under the bookmarks label */
 .pt-bm-t { display: grid; min-width: 0; gap: 1px; }
-.pt-links-btn .pt-bm-t b { -webkit-line-clamp: 1; line-height: 1.2; }
+.pt-links-btn .pt-bm-t b { -webkit-line-clamp: 2; line-height: 1.15; }
 @container (max-width: 330px) { .pt-links-btn .pt-bm-t b { -webkit-line-clamp: 2; } }
 .pt-bm-t small { font: 600 11.5px/1.2 var(--body); color: #2F6FDB; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt-bm-t small::before { content: "⇣ "; }
