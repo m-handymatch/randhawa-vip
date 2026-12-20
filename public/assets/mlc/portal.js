@@ -518,6 +518,15 @@
     }
     else if (w.t === 'wellness') {
       if (!S.wellness) S.wellness = rpc('mlc_wellness_latest', {});
+      var hd = el.querySelector('.pt-w-h');
+      if (hd && !hd.querySelector('.wd2-mq')) {
+        var WMQ = ['❤️ Today’s health news in brief, new every morning', '🧩 5 topics: symptoms, mental health, weight & medications, prevention, chronic conditions',
+          '📰 Summarized by AI from NPR, CBS, ABC, Fox News, KFF Health News, ScienceDaily and more', '👆 Tap a topic to read its stories', '🔗 Trusted links to MedlinePlus, health.gov and the 988 Lifeline', 'ℹ️ For information only, not medical advice'];
+        var run = WMQ.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('<i aria-hidden="true">•</i>') + '<i aria-hidden="true">•</i>';
+        var mq = document.createElement('div'); mq.className = 'wd2-mq';
+        mq.innerHTML = '<span class="pt-sr">' + esc(WMQ.join('. ')) + '</span><div class="wd2-mq-t" aria-hidden="true">' + run + run + '</div>';
+        hd.insertBefore(mq, sub);
+      }
       fill(b, S.wellness, function (x) {
         if (!x || !x.digest) return '<p class="pt-empty">Today’s digest isn’t ready yet. Check back later.</p>';
         var dg = x.digest, refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
