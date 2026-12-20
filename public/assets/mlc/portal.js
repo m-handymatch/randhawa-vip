@@ -117,7 +117,7 @@
       .then(function (j) {
         var pg = j.query && j.query.pages, p0 = pg && pg[Object.keys(pg)[0]], i = p0 && p0.imageinfo && p0.imageinfo[0]; if (!i) throw new Error('none');
         var m = i.extmetadata || {}, txt = function (k) { var d = document.createElement('div'); d.innerHTML = (m[k] && m[k].value) || ''; return d.textContent.trim(); };
-        return { src: i.thumburl || i.url, page: i.descriptionurl, by: txt('Artist').slice(0, 60), lic: txt('LicenseShortName') };
+        return { src: i.thumburl || i.url, page: i.descriptionurl, by: txt('Artist').replace(/No machine-readable author provided\.?\s*/i, '').replace(/\s*assumed\b.*$/i, '').trim().slice(0, 60), lic: txt('LicenseShortName') };
       });
     return photoInfo[key];
   }
