@@ -633,7 +633,26 @@
     g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
     g.querySelectorAll('.pt-w').forEach(function (el) { bodyFor(L[+el.dataset.i], el); });
     renderTray();
+    evenBottoms();
   }
+  // Stretch the last card in each column so every column ends on the same line
+  function evenBottoms() {
+    var g = $('#pt-grid'); if (!g) return;
+    var cards = [].slice.call(g.querySelectorAll('.pt-w'));
+    cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
+    if (S.editing || innerWidth <= 760 || cards.length < 2) return;
+    var cols = {}, maxB = 0;
+    cards.forEach(function (el) {
+      var r = el.getBoundingClientRect(), k = Math.round(r.left);
+      if (!cols[k] || r.bottom > cols[k].b) cols[k] = { el: el, b: r.bottom };
+      if (r.bottom > maxB) maxB = r.bottom;
+    });
+    Object.keys(cols).forEach(function (k) {
+      var c = cols[k], add = Math.round((maxB - c.b) / 40);
+      if (add > 0) c.el.style.gridRow = 'span ' + (+c.el.dataset.rows + add);
+    });
+  }
+  addEventListener('resize', function () { clearTimeout(evenBottoms.t); evenBottoms.t = setTimeout(evenBottoms, 150); });
 
   function renderTray() {
     var t = $('#pt-tray');
