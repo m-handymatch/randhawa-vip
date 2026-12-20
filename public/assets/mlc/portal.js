@@ -772,11 +772,12 @@
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
       var intro = '<div class="pt-intro"><h1>' + esc(place ? place + ' ' + S.zip : 'ZIP ' + S.zip) + '</h1>' +
         marqueeHTML() + '</div>';
+      if (!S.editing) intro = intro.replace(/<\/div>$/, '<div class="pt-intro-btns">' + trafficBtn() + '</div></div>');
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i dz-flag" aria-hidden="true"><span class="pole"></span><span class="fl"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button></span>' + newBox() + '</div>' +
-        '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + trafficBtn() + '</div></div>';
+        '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + soonBtn() + '</div></div>';
       fillTraffic();
       renderDock();
       return;
@@ -885,6 +886,9 @@
   window.__mlcPortal = true;
 
   // ---------- Traffic closures (next to Customize). California: Caltrans lane-closure system. ----------
+  function soonBtn() {
+    return '<button type="button" class="pt-pol pt-soon" data-newbox><span class="pt-pol-i" aria-hidden="true">✨</span><span class="pt-pol-t"><b>Coming soon</b><small>Something new for your neighborhood</small></span></button>';
+  }
   function trafficBtn() {
     return '<button type="button" class="pt-pol pt-trf" data-traffic aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚧</span>' +
       '<span class="pt-pol-t"><b>Traffic closures</b><small data-trf-sub>Checking…</small></span><span class="pt-pol-n" hidden></span></button>';

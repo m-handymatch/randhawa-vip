@@ -883,3 +883,10 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .ev-img .e { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; }
 .ev-when { position: absolute; z-index: 2; left: 8px; top: 8px; padding: 4px 8px; border-radius: 8px; background: rgba(255, 255, 255, .95); color: #1E3F78; font: 800 11.5px/1 var(--body); box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
 .ev-t { display: grid; gap: 3px; padding: 10px 12px 12px; } .ev-t b { font-size: 14.5px; line-height: 1.25; } .ev-t small { font-size: 12px; color: var(--ink-soft); }
+
+/* heading sits higher; Traffic closures under the ticker; Coming soon where it was */
+@media (min-width: 1101px) { .pt-hero { align-items: start !important; } .pt-intro { align-self: start; padding-top: 2px; } }
+.pt-intro h1 { margin-top: 0; }
+.pt-intro-btns { margin-top: 12px; max-width: 340px; }
+.pt-soon { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #94A3B8, #CBD5E1, #E2E8F0) border-box !important; }
+.pt-soon .pt-pol-i { background: linear-gradient(135deg, #64748B, #94A3B8) !important; }
