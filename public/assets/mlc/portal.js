@@ -619,7 +619,7 @@
     var h = $('#pt-hero'), place = S.place || '';
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
-      var intro = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(((place.split(', ')[1] || '') + ' ' + S.zip).trim()) + '</p><h1>' + esc(place || 'Your town') + '</h1>' +
+      var intro = '<div class="pt-intro"><h1>' + esc(place ? place + ' ' + S.zip : 'ZIP ' + S.zip) + '</h1>' +
         marqueeHTML() + '</div>';
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
