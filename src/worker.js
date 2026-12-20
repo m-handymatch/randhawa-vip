@@ -385,7 +385,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261220m';
+const MLC_VER = '20261220n';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -408,7 +408,7 @@ async function markMirror(res) {
   // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
   // Neighborhood Matcher (Riddhant's) reads the live project here; its own file still names the development one.
   const matcherCfg = '<script>window.MATCHER_CONFIG={url:"https://pipzvzxcfvsxyiwmqpyv.supabase.co",key:"sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN"};</script>';
-  const first = MIRROR_FETCH_SHIM + matcherCfg + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script>';
+  const first = MIRROR_FETCH_SHIM + matcherCfg + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/fresh.js?v=' + MLC_VER + '"></script>';
   const last = '<meta name="robots" content="noindex, nofollow">' +
     '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
@@ -585,6 +585,7 @@ export default {
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
+    if (mUrl.pathname === '/api/mlc-ver') return new Response(JSON.stringify({ v: MLC_VER }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     if (mUrl.pathname === '/api/mlc-traffic' && request.method === 'GET') {
       try { return await mlcTraffic(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
