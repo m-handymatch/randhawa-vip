@@ -602,3 +602,4 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 @media (min-width: 1101px) {
   .pt-hero { grid-template-columns: minmax(260px, 1fr) minmax(600px, 680px); }
 }
+@media (max-width: 1100px) { .pt-mid-r.r2 { max-width: 660px; } }
