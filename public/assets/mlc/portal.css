@@ -749,3 +749,17 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .dz-flag .fl i:first-child { animation: none; }
 @keyframes dzWave { 0%, 100% { transform: translateY(-1px); filter: brightness(1.08); } 50% { transform: translateY(1.2px); filter: brightness(.86); } }
 @media (prefers-reduced-motion: reduce) { .dz-flag .fl i { animation: none; } }
+
+/* row 3 + new rotating button */
+.pt-mid-r.r3 { margin-top: 0; }
+.pt-newbox { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 14px; cursor: pointer; text-align: left; color: var(--ink); font: inherit; min-width: 0;
+  border: 1.5px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #0E9384, #2F6FDB, #8EE3D3) border-box;
+  box-shadow: 0 4px 14px rgba(14, 147, 132, .14); transition: transform .15s, box-shadow .15s; }
+.pt-newbox:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(14, 147, 132, .24); }
+.pt-newbox:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pt-newbox .i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #0E9384, #2BB3A3); font-size: 16px; flex: none; }
+.pt-nb-rot { position: relative; flex: 1; min-width: 0; height: 20px; overflow: hidden; }
+.pt-nb-rot b { position: absolute; inset: 0; font: 700 14.5px/20px var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(100%); transition: opacity .4s, transform .4s; }
+.pt-nb-rot b.on { opacity: 1; transform: none; }
+.pt-newbox .go { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #0E9384, #2BB3A3); color: #fff; font-weight: 800; }
+.pt-mid { row-gap: 10px; }

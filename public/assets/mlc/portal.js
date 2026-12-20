@@ -699,8 +699,8 @@
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
-        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i dz-flag" aria-hidden="true"><span class="pole"></span><span class="fl"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button>' +
-        '<button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + policeBtn() + '</div></div>';
+        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i dz-flag" aria-hidden="true"><span class="pole"></span><span class="fl"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button></span>' + newBox() + '</div>' +
+        '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + policeBtn() + '</div></div>';
       fillPolice(); watchSafety();
       renderDock();
       return;
@@ -753,7 +753,7 @@
       var x = r[0], pc = r[1], c = safetyCount(x), sub = b.querySelector('[data-pol-sub]'), n = b.querySelector('.pt-pol-n');
       var keys = safetyKeys(x), seen = S.safetySeen;
       var fresh = seen ? keys.filter(function (k) { return seen.indexOf(k) < 0; }) : [];
-      S.safetySeen = keys;
+      S.safetySeen = keys; S.safetyAt = Date.now();
       n.hidden = !c.n; n.textContent = c.n + ' active'; n.classList.toggle('hot', c.urgent > 0);
       b.classList.toggle('hot', c.urgent > 0);
       sub.textContent = c.n ? (c.urgent ? c.urgent + ' urgent · ' : '') + 'checked ' + (x.at ? ago(x.at) : 'just now')
@@ -771,6 +771,14 @@
       fillPolice();
     }, 5 * 60 * 1000);
   }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !S.data || !S.zip || !S.safetyTimer) return;
+    if (Date.now() - (S.safetyAt || 0) > 4 * 60 * 1000) {
+      S.data.alerts = getJSON('/api/mlc-alerts?zip=' + S.zip + '&f=2');
+      S.data.county = getJSON('/api/mlc-alerts?scope=county&zip=' + S.zip + '&f=2');
+      fillPolice();
+    }
+  });
   function openPolice() {
     var b = openDlg('🚨', 'Public safety alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
     Promise.all([emergencyData(), policeData().catch(function () { return null; })]).then(function (r) {
@@ -1029,6 +1037,7 @@
     if (t.hasAttribute('data-discover')) return openDiscover();
     if (t.hasAttribute('data-emergency')) return openEmergency();
     if (t.hasAttribute('data-police')) return openPolice();
+    if (t.hasAttribute('data-newbox')) { toast('Coming soon to mylocalcircle.us'); return; }
     if (t.hasAttribute('data-pcf')) {
       var f = t.getAttribute('data-pcf'), box = t.closest('.pt-dlg-body, #pt-dlg-body') || document;
       t.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === t); });
@@ -1155,6 +1164,21 @@
   var VER = (function () { var s = document.currentScript, m = s && /[?&]v=([\w-]+)/.exec(s.src); return m ? m[1] : String(Date.now()); })();
 
   // Your own page box: example addresses from the most popular U.S. baby names of 2025 (Social Security), boy and girl in turn
+  // ---------- New rotating button (next to Discover). Fill NEW_TOGGLES with the real items later. ----------
+  var NEW_TOGGLES = ['Coming soon', 'Something new for your neighborhood', 'Stay tuned'];
+  function newBox() {
+    return '<button type="button" class="pt-newbox" data-newbox><span class="i" aria-hidden="true">✨</span>' +
+      '<span class="pt-nb-rot" aria-hidden="true"><b class="on">' + esc(NEW_TOGGLES[0]) + '</b><b></b></span><span class="pt-sr">' + esc(NEW_TOGGLES.join(', ')) + '</span>' +
+      '<span class="go" aria-hidden="true">→</span></button>';
+  }
+  var nbAt = 0;
+  if (!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(function () {
+    var r = document.querySelector('.pt-nb-rot'); if (!r || document.hidden || NEW_TOGGLES.length < 2 || r.closest('.pt-newbox:hover')) return;
+    nbAt = (nbAt + 1) % NEW_TOGGLES.length;
+    var cur = r.querySelector('b.on'), next = cur.nextElementSibling || r.firstElementChild;
+    next.textContent = NEW_TOGGLES[nbAt]; cur.classList.remove('on'); void next.offsetWidth; next.classList.add('on');
+  }, 2600);
+
   var BOYS = ['liam', 'noah', 'oliver', 'theodore', 'henry', 'james', 'elijah', 'mateo', 'william', 'lucas'];
   var GIRLS = ['olivia', 'charlotte', 'emma', 'amelia', 'sophia', 'mia', 'isabella', 'evelyn', 'sofia', 'eliana'];
   var CLAIM_SEQ = [];
