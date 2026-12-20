@@ -594,13 +594,15 @@
 
   // ---------- hero ----------
   // My links sit in the top area, between the title and the buttons
-  // Top box: always the button that opens the links editor
+  // Top box: click to drop down your bookmarks; drag a link onto it to add one
+  function validLinks() { return (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); }); }
   function heroLinks() {
-    if (S.editing || !canEdit()) return '';   // always there for whoever can edit, whatever the saved layout
-    var n = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); }).length;
-    return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links>' +
-      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + (n ? 'Add or edit your personal bookmarks' : 'Add your personal bookmarks') + '</b></span>' +
-      '<span class="pt-links-row"><span class="pt-chip-add pt-plus" aria-hidden="true"><span class="p">+</span></span></span></button>';
+    if (S.editing) return '';
+    var n = validLinks().length; if (!canEdit() && !n) return '';
+    var label = canEdit() ? (n ? 'Add or edit your personal bookmarks' : 'Add your personal bookmarks') : 'Bookmarks';
+    return '<button type="button" class="pt-links empty pt-links-btn" data-bm-open aria-expanded="false" aria-controls="pt-bm-pop"' + (canEdit() ? ' title="Click to see your bookmarks, or drop a link here to add it"' : '') + '>' +
+      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + label + '</b></span>' +
+      '<span class="pt-links-row">' + (n ? '<span class="pt-bm-n">' + n + '</span>' : '') + '<span class="pt-chip-add pt-plus" aria-hidden="true"><span class="p">' + (n ? '▾' : '+') + '</span></span></span></button>';
   }
   // The links themselves: their own full-width row under the top area
   function linksBar() {
@@ -627,6 +629,7 @@
         '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
         '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></div></div>' + heroAlerts();
       fillHeroAlerts(h);
+      renderDock();
       return;
     }
     var p = S.editing ? S.draft : S.page;
@@ -666,8 +669,87 @@
       (S.mode === 'page' && !S.key ? '<form data-report><label for="pt-report" style="position:absolute;left:-9999px">What’s wrong with this page?</label><input id="pt-report" maxlength="300" placeholder="Something wrong with this page? Tell us"><button class="pt-btn pt-btn-sm">Report page</button></form>' : '');
   }
 
-  // My links: a panel fixed to the bottom-left corner, always on screen while there are links
+  // ---------- Bookmarks dropdown ----------
+  var bmOpen = false;
+  function bmHost(u) { return u.replace(/^https:\/\//, '').split('/')[0].replace(/^www\./, ''); }
+  function saveLinks(L, done) {
+    var links = L.slice(0, 10);
+    if (S.mode === 'zip') { S.links = links; if (!S.widgets.some(function (w) { return w.t === 'links'; })) S.widgets.push({ t: 'links' }); store(LS_LAYOUT, { widgets: S.widgets, links: S.links }); done && done(true); return; }
+    if (!S.key) { done && done(false); return; }
+    rpc('mlc_page_update', { p_name: S.name, p_key: S.key, p_title: S.page.title || '', p_about: S.page.about || '', p_zip: S.page.zip, p_widgets: S.widgets, p_links: links }).then(function (r) {
+      if (r && r.ok) { S.links = links; S.page.links = links; } done && done(!!(r && r.ok), r && r.problem);
+    }, function () { done && done(false); });
+  }
+  function bmPop() {
+    var pop = document.getElementById('pt-bm-pop');
+    if (!pop) { pop = document.createElement('section'); pop.id = 'pt-bm-pop'; pop.className = 'pt-bm-pop'; pop.setAttribute('aria-label', 'Bookmarks'); document.body.appendChild(pop); wireDrop(pop); }
+    return pop;
+  }
+  function placeBm() {
+    var btn = document.querySelector('[data-bm-open]'), pop = document.getElementById('pt-bm-pop'); if (!btn || !pop || !bmOpen) return;
+    var r = btn.getBoundingClientRect(), w = Math.max(300, r.width), vw = document.documentElement.clientWidth;
+    pop.style.width = w + 'px'; pop.style.top = (r.bottom + window.scrollY + 8) + 'px'; pop.style.left = Math.max(12, Math.min(r.left + window.scrollX, vw - w - 12)) + 'px';
+  }
+  function renderBm() {
+    var pop = bmPop(), L = validLinks(), edit = canEdit();
+    pop.hidden = !bmOpen; if (!bmOpen) return;
+    pop.innerHTML = '<div class="pt-bm-head"><b>My bookmarks</b><span>' + L.length + (edit ? ' of 10' : '') + '</span><button type="button" class="pt-x pt-bm-x" data-bm-close aria-label="Close">×</button></div>' +
+      (L.length ? '<ul class="pt-bm-list">' + L.map(function (l, k) {
+        var u = safeUrl(l.url), h = bmHost(u);
+        return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(h) + '"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(h) + '&sz=64" width="20" height="20" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+          '<span><b>' + esc(l.label) + '</b><small>' + esc(h) + '</small></span></a>' + (edit ? '<button type="button" class="pt-bm-del" data-bm-del="' + k + '" aria-label="Delete ' + esc(l.label) + '">×</button>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="pt-empty pt-bm-empty">No bookmarks yet.</p>') +
+      (edit ? (L.length < 10 ? '<form class="pt-bm-add" data-bm-add><input name="label" maxlength="40" placeholder="Name" aria-label="Bookmark name"><input name="url" maxlength="300" placeholder="https://…" aria-label="Bookmark address" inputmode="url"><button class="pt-btn pt-btn-sm pt-btn-main">Add</button></form>' : '<p class="pt-small">You have 10 bookmarks, the most a page can hold.</p>') +
+        '<p class="pt-bm-tip">Tip: drag a link from a web page or the address bar and drop it on the bookmarks button or here.</p><p class="pt-bm-msg" aria-live="polite"></p>' : '');
+    placeBm();
+  }
+  function bmMsg(t) { var m = document.querySelector('.pt-bm-msg'); if (m) m.textContent = t; else toast(t); }
+  function addBookmark(label, url) {
+    url = String(url || '').trim(); label = String(label || '').trim();
+    if (/^http:\/\//i.test(url)) url = 'https://' + url.slice(7);
+    if (!/^https:\/\//i.test(url) && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(url)) url = 'https://' + url;
+    if (!safeUrl(url)) { bmMsg('That doesn’t look like a web address. It should start with https://'); return; }
+    var L = validLinks();
+    if (L.some(function (l) { return l.url === url; })) { bmMsg('That one is already in your bookmarks.'); return; }
+    if (L.length >= 10) { bmMsg('You have 10 bookmarks, the most a page can hold. Delete one first.'); return; }
+    L.push({ label: (label || bmHost(url)).slice(0, 40), url: url });
+    saveLinks(L, function (ok, problem) {
+      if (!ok) { bmMsg(problem || 'Not saved. Please try again.'); return; }
+      renderHero(); if (bmOpen) renderBm(); toast('Bookmark added: ' + L[L.length - 1].label);
+    });
+  }
+  // drag a link onto the button or the open list
+  function linkFromDrop(dt) {
+    var url = (dt.getData('text/uri-list') || '').split('\n').filter(function (x) { return x && x[0] !== '#'; })[0] || dt.getData('text/plain') || '';
+    var name = '', moz = dt.getData('text/x-moz-url'); if (moz) name = (moz.split('\n')[1] || '');
+    var html = dt.getData('text/html'); if (!name && html) { var d = document.createElement('div'); d.innerHTML = html; var a = d.querySelector('a'); name = (a && (a.textContent || a.title)) || (d.textContent || ''); }
+    return { url: url.trim(), name: name.replace(/\s+/g, ' ').trim() };
+  }
+  function wireDrop(el) {
+    if (el.dataset.drop) return; el.dataset.drop = '1';
+    el.addEventListener('dragover', function (e) { if (!canEdit()) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; el.classList.add('pt-drop'); });
+    el.addEventListener('dragleave', function () { el.classList.remove('pt-drop'); });
+    el.addEventListener('drop', function (e) { if (!canEdit()) return; e.preventDefault(); el.classList.remove('pt-drop'); var x = linkFromDrop(e.dataTransfer); addBookmark(x.name, x.url); });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.closest('[data-bm-open]')) { bmOpen = !bmOpen; t.closest('[data-bm-open]').setAttribute('aria-expanded', String(bmOpen)); renderBm(); if (bmOpen) { var f = document.querySelector('.pt-bm-add input'); if (f && !validLinks().length) f.focus(); } return; }
+    if (t.closest('[data-bm-close]')) { bmOpen = false; renderBm(); return; }
+    var del = t.closest('[data-bm-del]');
+    if (del) { var L = validLinks(), k = +del.dataset.bmDel, gone = L.splice(k, 1)[0]; saveLinks(L, function (ok) { if (!ok) { bmMsg('Not deleted. Please try again.'); return; } renderHero(); renderBm(); toast('Deleted ' + gone.label); }); return; }
+    if (bmOpen && !t.closest('#pt-bm-pop')) { bmOpen = false; renderBm(); }
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-bm-add]'); if (!f) return; e.preventDefault(); addBookmark(f.label.value, f.url.value);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && bmOpen) { bmOpen = false; renderBm(); var b = document.querySelector('[data-bm-open]'); if (b) b.focus(); } });
+  window.addEventListener('resize', placeBm);
+
+  // (bottom-left panel retired: bookmarks now drop down from the top box)
   function renderDock() {
+    var old = document.getElementById('pt-dock'); if (old) old.remove();
+    var btn = document.querySelector('[data-bm-open]'); if (btn) wireDrop(btn);
+    return;
     var dock = document.getElementById('pt-dock');
     var L = S.editing ? [] : (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
     if (!L.length) { if (dock) dock.remove(); return; }
