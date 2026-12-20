@@ -750,7 +750,7 @@
         (clear.length ? '<div class="ps-clear">' + clear.map(function (g) { return '<span><i aria-hidden="true">✓</i>' + g[0] + ' ' + esc(g[1]) + '</span>'; }).join('') + '</div>' : '') +
         '<p class="pc-src">Monitored from the National Weather Service, FEMA’s emergency alert system (messages from local police and officials), the National Interagency Fire Center and the U.S. Geological Survey. While this page is open it rechecks every 5 minutes and flags anything new.</p>' +
         (pc && pc.supported && pc.total ? '<h2 class="ps-h2">🚓 Police activity</h2>' + policeHTML(pc) : '');
-    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. In an emergency, call 911.</p>'; });
+    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------
@@ -799,7 +799,7 @@
         sec('🧒', 'AMBER alerts', x.amber, x.amber.map(function (a) { return row(a, 'red'); }).join(''), 'No AMBER alerts for this area right now.') +
         (x.weather.length ? sec('🌪️', 'Weather warnings & advisories', x.weather, x.weather.map(function (a) { return row(a, /warning|emergency/i.test(a.title) ? 'red' : 'amber'); }).join(''), '') : '') +
         '<p class="pt-small">From the National Weather Service, FEMA’s emergency alert system (messages from local police and officials), the National Interagency Fire Center and the U.S. Geological Survey. For everyday police activity, see News → Police.</p>';
-    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. In an emergency, call 911.</p>'; });
+    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
 
   // Alerts near you, compact, at the top right
