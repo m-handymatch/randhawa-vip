@@ -854,7 +854,7 @@
       var sub = b.querySelector('[data-trf-sub]'), n = b.querySelector('.pt-pol-n');
       if (!x || !x.supported) { sub.textContent = 'Not available here yet'; return; }
       n.hidden = !x.total; n.textContent = x.total + ' nearby'; n.classList.toggle('hot', x.full > 0 && x.active > 0);
-      sub.textContent = x.total ? (x.active ? x.active + ' happening now' : 'None right now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' later today' : '') : 'No closures within ' + x.radius + ' mi';
+      sub.textContent = x.total ? (x.active ? x.active + ' happening now' : 'None right now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' in the next 24 h' : '') : 'No closures within ' + x.radius + ' mi';
       b.setAttribute('aria-label', 'Traffic closures: ' + (x.total ? x.total + ' nearby' : 'none nearby'));
     }).catch(function () { var sub = b.querySelector('[data-trf-sub]'); if (sub) sub.textContent = 'Couldn’t check right now'; });
   }

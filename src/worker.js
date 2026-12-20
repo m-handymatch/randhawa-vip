@@ -328,7 +328,7 @@ async function mlcTraffic(request, ctx, url) {
       lanes: c.lanesClosed && c.totalExistingLanes ? `${c.lanesClosed} of ${c.totalExistingLanes} lanes` : '', facility: c.facility || '',
       from: b.beginLocationName || b.beginFreeFormDescription || '', to: e.endLocationName || e.endFreeFormDescription || '', near: b.beginNearbyPlace || '', county: b.beginCounty || '',
       start: st ? new Date(st * 1000).toISOString() : null, end: en ? new Date(en * 1000).toISOString() : null, open_ended: ts.isClosureEndIndefinite === 'true',
-      delay: c.estimatedDelay && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, mi: Math.round(mi * 10) / 10,
+      delay: /^\d+$/.test(c.estimatedDelay || '') && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, mi: Math.round(mi * 10) / 10,
     });
   }
   const rank = (x) => (x.now ? 0 : 1) * 10 + (/full/i.test(x.type) ? 0 : 1);
@@ -385,7 +385,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261220k';
+const MLC_VER = '20261220l';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
