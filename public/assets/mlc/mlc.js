@@ -114,7 +114,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Homes\s*$/.test(t.innerText || t.textContent); })[0];   // ends level with the Weather and alerts / Homes row
       if (!tile) return;
       var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
-      f.style.height = Math.max(380, h) + 'px';
+      f.style.height = Math.max(380, Math.min(h, 570)) + 'px';   // Dec 20: capped at about 570 px (the size Mandeep picked)
     }
     el.fitMap = fitMap;
     window.addEventListener('resize', fitMap);
