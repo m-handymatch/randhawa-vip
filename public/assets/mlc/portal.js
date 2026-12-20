@@ -599,7 +599,7 @@
     if (S.editing || !canEdit()) return '';   // always there for whoever can edit, whatever the saved layout
     var n = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); }).length;
     return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links>' +
-      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + (n ? 'Add or edit your links' : 'Add your personal links') + '</b></span>' +
+      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + (n ? 'Add or edit your personal bookmarks' : 'Add your personal bookmarks') + '</b></span>' +
       '<span class="pt-links-row"><span class="pt-chip-add pt-plus" aria-hidden="true"><span class="p">+</span></span></span></button>';
   }
   // The links themselves: their own full-width row under the top area
@@ -671,11 +671,11 @@
     var dock = document.getElementById('pt-dock');
     var L = S.editing ? [] : (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
     if (!L.length) { if (dock) dock.remove(); return; }
-    if (!dock) { dock = document.createElement('aside'); dock.id = 'pt-dock'; dock.setAttribute('aria-label', 'My links'); document.body.appendChild(dock); }
+    if (!dock) { dock = document.createElement('aside'); dock.id = 'pt-dock'; dock.setAttribute('aria-label', 'My bookmarks'); document.body.appendChild(dock); }
     var min = !!load('mlc-dock-min');
     dock.className = 'pt-dock' + (min ? ' min' : '');
-    dock.innerHTML = '<div class="pt-dock-h"><button type="button" class="pt-dock-t" data-dock-toggle aria-expanded="' + !min + '">' + svg(I.links) + '<b>My links</b><span class="n">' + L.length + '</span></button>' +
-      (canEdit() ? '<button type="button" class="pt-dock-e" data-edit data-to-links title="Add or edit links" aria-label="Add or edit links">✎</button>' : '') + '</div>' +
+    dock.innerHTML = '<div class="pt-dock-h"><button type="button" class="pt-dock-t" data-dock-toggle aria-expanded="' + !min + '">' + svg(I.links) + '<b>My bookmarks</b><span class="n">' + L.length + '</span></button>' +
+      (canEdit() ? '<button type="button" class="pt-dock-e" data-edit data-to-links title="Add or edit bookmarks" aria-label="Add or edit bookmarks">✎</button>' : '') + '</div>' +
       '<ul class="pt-dock-l"' + (min ? ' hidden' : '') + '>' + L.map(function (l) {
         var u = safeUrl(l.url), host = u.replace(/^https:\/\//, '').split('/')[0].replace(/^www\./, '');
         return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc" title="' + esc(host) + '"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(host) +
@@ -879,7 +879,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal links', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   function marqueeHTML() {
