@@ -603,3 +603,15 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
   .pt-hero { grid-template-columns: minmax(260px, 1fr) minmax(600px, 680px); }
 }
 @media (max-width: 1100px) { .pt-mid-r.r2 { max-width: 660px; } }
+
+/* Police activity button (under Your own page) */
+.pt-pol { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 14px; cursor: pointer; text-align: left;
+  border: 1.5px solid transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #1E3F78, #2F6FDB, #9CC3FF) border-box;
+  box-shadow: 0 4px 14px rgba(30, 63, 120, .14); transition: transform .15s, box-shadow .15s; color: var(--ink); }
+.pt-pol:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30, 63, 120, .24); }
+.pt-pol:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.pt-pol-i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #1E3F78, #2F6FDB); font-size: 16px; flex: none; }
+.pt-pol-t { display: grid; min-width: 0; flex: 1; }
+.pt-pol-t b { font: 700 15px/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-pol-t small { font-size: 12px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-pol-n { flex: none; padding: 3px 8px; border-radius: 999px; background: #E3EEFD; color: #1E3F78; font: 800 11.5px/1.2 var(--body); white-space: nowrap; }

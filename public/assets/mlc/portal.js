@@ -487,8 +487,7 @@
     }
     else if (w.t === 'news') {
       var tabs = [['local', 'Local'], ['us', 'USA'], ['world', 'World']];
-      if (S.place && /^San Jose,/.test(S.place)) tabs.push(['police', 'Police']);
-      else if (!S.place) d.facts.then(function (f) { if (f && f.name === 'San Jose' && f.state === 'CA') { S.place = f.name + ', ' + f.state; bodyFor(w, el); } }).catch(function () {});
+
       var src = tabs.some(function (o) { return o[0] === w.src; }) ? w.src : 'local';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
@@ -501,7 +500,6 @@
           return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
         }).join('') + '</ul>';
       });
-      else if (src === 'police') { if (!d.police) d.police = getJSON('/api/mlc-police?city=san-jose'); fill(b, d.police, policeHTML); }
       else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
     }
     else if (w.t === 'events') fill(b, d.events, function (x) {
@@ -627,8 +625,8 @@
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
-        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + emergencyBtn() + '</div></div>';
-      fillEmergency();
+        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + policeBtn() + '</div></div>';
+      fillPolice();
       renderDock();
       return;
     }
@@ -648,12 +646,42 @@
     h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
       '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
-      '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + emergencyBtn() + '</div></div>' +
+      '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + policeBtn() + '</div></div>' +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
-    fillEmergency();
+    fillPolice();
   }
-  // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER ----------
+  // ---------- Police activity button (under Your own page) ----------
+  function policeBtn() {
+    return '<button type="button" class="pt-pol" data-police aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚓</span>' +
+      '<span class="pt-pol-t"><b>Police activity</b><small data-pol-sub>Calls for service</small></span><span class="pt-pol-n" hidden></span></button>';
+  }
+  function policeData() {
+    return S.data.facts.then(function (f) {
+      if (f && f.name === 'San Jose' && f.state === 'CA') { if (!S.data.police) S.data.police = getJSON('/api/mlc-police?city=san-jose'); return S.data.police; }
+      return { supported: false, city: f ? f.name : '' };
+    });
+  }
+  function fillPolice() {
+    var b = document.querySelector('[data-police]'); if (!b || !S.data || !S.data.facts) return;
+    policeData().then(function (x) {
+      var sub = b.querySelector('[data-pol-sub]'), n = b.querySelector('.pt-pol-n');
+      if (x && x.supported && x.total) {
+        sub.textContent = x.city + ' · ' + new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        n.hidden = false; n.textContent = num(x.total) + ' calls';
+      } else sub.textContent = 'Not available here yet';
+    }).catch(function () {});
+  }
+  function openPolice() {
+    var b = openDlg('🚓', 'Police activity', 'Loading…', '<p class="pt-empty">Loading…</p>');
+    policeData().then(function (x) {
+      $('#pt-dlg-sub').textContent = x && x.supported ? x.city + ' police calls for service' : (x && x.city ? x.city : 'This area');
+      b.innerHTML = x && x.supported && x.total ? policeHTML(x) :
+        '<p class="pt-empty">Police activity isn’t available for ' + esc((x && x.city) || 'this area') + ' yet. We add cities as they publish their police calls as open data.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+
+  // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------
   function emergencyBtn() {
     return '<button type="button" class="pt-emg" data-emergency aria-haspopup="dialog"><span class="pt-emg-t"><span class="s" aria-hidden="true">🚨</span><b>Emergency alerts</b><span class="pt-emg-n" hidden></span></span>' +
       '<span class="pt-emg-ic" aria-hidden="true"><i class="c911">911</i><i title="Police">🚓</i><i title="Fire">🔥</i><i title="Earthquakes">〰️</i><i class="amb">AMBER</i></span></button>';
@@ -879,6 +907,7 @@
     if (t.hasAttribute('data-claim')) return openClaim();
     if (t.hasAttribute('data-discover')) return openDiscover();
     if (t.hasAttribute('data-emergency')) return openEmergency();
+    if (t.hasAttribute('data-police')) return openPolice();
     if (t.dataset.goState) return showState(t.dataset.goState);
     if (t.dataset.open === 'markets') return openMarkets();
     if (t.dataset.open === 'events') return openEvents();
@@ -1016,8 +1045,8 @@
   // ---------- the moving ticker under the town name: the names of everything the portal offers ----------
   function marqueeItems() {
     var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
-    return [['🌤️', 'Weather', 'weather'], ['🚨', 'Emergency alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
-      sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
+    return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
+      ['🚓', 'Police activity', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
@@ -1030,8 +1059,9 @@
   }
   function marqueeGo(k) {
     var card = function (sel) { var el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pt-flash'); setTimeout(function () { el.classList.remove('pt-flash'); }, 1600); } return el; };
+    if (k === 'police') return openPolice();
     if (/^news-/.test(k)) { var src = k.slice(5), btn = document.querySelector('.pt-w.news [data-src="' + src + '"]'); if (btn) btn.click(); card('.pt-w.news'); return; }
-    if (k === 'alerts') return openEmergency();
+    if (k === 'alerts') { var la = document.querySelector('#mlc-alertbar [data-p="local"]'); if (la) la.click(); return; }
     if (k === 'weather' || k === 'facts') return card('.pt-w.' + k);
     if (k === 'homes') return card('.pt-w.homes');
     if (k === 'links') return card('.pt-links');
