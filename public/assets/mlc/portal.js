@@ -526,6 +526,9 @@
         var mq = document.createElement('div'); mq.className = 'wd2-mq';
         mq.innerHTML = '<span class="pt-sr">' + esc(WMQ.join('. ')) + '</span><div class="wd2-mq-t" aria-hidden="true">' + run + run + '</div>';
         hd.insertBefore(mq, sub);
+        var ai = document.createElement('span'); ai.className = 'wd2-ai'; ai.title = 'Written by AI from today’s health headlines';
+        ai.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>AI summarized';
+        hd.appendChild(ai);
       }
       fill(b, S.wellness, function (x) {
         if (!x || !x.digest) return '<p class="pt-empty">Today’s digest isn’t ready yet. Check back later.</p>';
