@@ -830,3 +830,40 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
+
+// ---- One town design: "See my town" and Change ZIP open the visitor's portal (mylocalcircle.us/<ZIP>) ----
+// The older town view (the dashboard inherited from localconnect.site) is never shown on this site.
+(function () {
+  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  var leaving = false;
+  function knownZip() {
+    var z = window.__mlcZip;
+    if (!z) { try { z = JSON.parse(localStorage.getItem('mlc-portal-zip') || 'null'); } catch (e) { z = null; } }
+    return /^\d{5}$/.test(z || '') ? z : null;
+  }
+  function go(zip, replace) { if (leaving) return; leaving = true; if (replace) location.replace('/' + zip); else location.href = '/' + zip; }
+  function goKnown(replace) {
+    var z = knownZip(); if (z) return go(z, replace);
+    fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
+      if (j && /^\d{5}$/.test(j.postal || '')) go(j.postal, replace);
+      else { var i = document.querySelector('#hl-zip input'); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } }
+    }).catch(function () {});
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target; if (!f || (f.id !== 'hl-zip' && f.id !== 'zip-form')) return;
+    var inp = f.querySelector('input[name="zip"]'), v = inp ? inp.value.trim() : '';
+    if (/^\d{5}$/.test(v)) { e.preventDefault(); e.stopImmediatePropagation(); go(v); }
+    else if (!v && f.id === 'hl-zip') { e.preventDefault(); e.stopImmediatePropagation(); goKnown(); }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-view="preview"], #hl-snap-go, #lp-back');
+    if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); goKnown();
+  }, true);
+  // If the old town view opens by itself (phones start there), go to the portal instead.
+  function watch() {
+    var d = document.getElementById('dashboard'); if (!d) return;
+    var check = function () { if (!d.hidden && !leaving) { d.style.visibility = 'hidden'; goKnown(true); } };
+    new MutationObserver(check).observe(d, { attributes: true, attributeFilter: ['hidden'] }); check();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
