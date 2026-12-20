@@ -790,3 +790,39 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-mid-r { align-items: stretch !important; }
 .pt-r2a { display: contents !important; }
 .pt-links-btn, .pt-claimbox, .pt-discover2, .pt-newbox, .pt-move2, .pt-pol { height: 48px !important; box-sizing: border-box; align-items: center !important; }
+
+/* Today's wellness: full-width strip of five topic cards */
+.pt-w.wellness { grid-column: 1 / -1; }
+.pt-w.wellness .pt-w-ico { color: #E8243F; background: #FDECEF; }
+.wd2-lead { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+.wd2-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(210px, 1fr); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; }
+.wd2-card { scroll-snap-align: start; display: grid; grid-template-rows: 92px 1fr; padding: 0; border-radius: 14px; overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: var(--ink);
+  border: 1px solid #E3EAF5; background: #fff; box-shadow: 0 3px 10px rgba(30, 63, 120, .08); transition: transform .15s, box-shadow .15s; }
+.wd2-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(30, 63, 120, .16); }
+.wd2-card:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.wd2-pic { position: relative; display: block; overflow: hidden; }
+.wd2-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wd2-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, .35)); }
+.wd2-pic .e { position: absolute; left: 10px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, .92); font-size: 19px; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); }
+.wd2-c0 .wd2-pic { background: linear-gradient(135deg, #F97316, #9A3412); } .wd2-c1 .wd2-pic { background: linear-gradient(135deg, #8B5CF6, #4C1D95); }
+.wd2-c2 .wd2-pic { background: linear-gradient(135deg, #22C55E, #14532D); } .wd2-c3 .wd2-pic { background: linear-gradient(135deg, #0EA5E9, #0C4A6E); }
+.wd2-c4 .wd2-pic { background: linear-gradient(135deg, #F43F5E, #881337); }
+.wd2-b { display: grid; grid-template-rows: auto 1fr auto; gap: 5px; padding: 10px 12px 12px; min-height: 0; }
+.wd2-b b { font: 700 14.5px/1.2 var(--display); }
+.wd2-snip { font-size: 12.5px; line-height: 1.4; color: #3B4E6B; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.wd2-snip.none, .wd2-text.none { color: var(--ink-soft); font-style: italic; }
+.wd2-cta { font: 700 12px/1 var(--body); color: #2F6FDB; }
+.wd2-c0 .wd2-cta { color: #C2410C; } .wd2-c1 .wd2-cta { color: #6D28D9; } .wd2-c2 .wd2-cta { color: #15803D; } .wd2-c3 .wd2-cta { color: #0369A1; } .wd2-c4 .wd2-cta { color: #BE123C; }
+.wd2-note { margin: 6px 0 0; font-size: 11.5px; color: var(--ink-soft); }
+.wd2-about { margin: 0 0 6px; font-size: 13px; color: var(--ink-soft); }
+.wd2-text { font-size: 15.5px; line-height: 1.55; margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; background: #F5F8FC; border-left: 4px solid #2F6FDB; }
+.wd2-c0 .wd2-text { border-color: #F97316; } .wd2-c1 .wd2-text { border-color: #8B5CF6; } .wd2-c2 .wd2-text { border-color: #22C55E; } .wd2-c3 .wd2-text { border-color: #0EA5E9; } .wd2-c4 .wd2-text { border-color: #F43F5E; }
+.wd2-stories { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.wd2-stories a { display: flex; gap: 12px; align-items: center; padding: 8px; border: 1px solid #E3EAF5; border-radius: 12px; text-decoration: none; color: var(--ink); background: #fff; }
+.wd2-stories a:hover { border-color: #2F6FDB; box-shadow: 0 4px 12px rgba(30, 63, 120, .12); }
+.wd2-stories img { width: 84px; height: 60px; object-fit: cover; border-radius: 8px; flex: none; }
+.wd2-stories span { display: grid; gap: 2px; } .wd2-stories small { font: 700 11px/1.2 var(--body); color: #2F6FDB; text-transform: uppercase; letter-spacing: .04em; } .wd2-stories b { font-size: 14px; line-height: 1.3; }
+.wd2-more { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.wd2-more a { padding: 7px 12px; border-radius: 99px; background: #EEF3FB; color: #1E3F78; font: 700 13px/1 var(--body); text-decoration: none; }
+.wd2-more a:hover { background: #1E3F78; color: #fff; }
+@media (max-width: 760px) { .pt-w.wellness { max-height: none; } }

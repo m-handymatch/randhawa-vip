@@ -11,7 +11,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'facts' }, { t: 'links' }];
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'facts' }, { t: 'links' }, { t: 'wellness' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -44,6 +44,7 @@
     facts: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     quakes: '<path d="M2.5 12h4l2-5 3 10 3-8 2 3h5"/>',
+    wellness: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M7.5 12h2.5l1.2-2.2 1.8 4 1.2-1.8h2.3"/>',
     links: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
     note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>',
     stories: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5Z"/>',
@@ -412,10 +413,11 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
+    wellness: { name: 'Today’s wellness', rows: 9, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'facts', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'facts', 'wellness', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -513,6 +515,24 @@
       fillExplore(b);
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
+    }
+    else if (w.t === 'wellness') {
+      if (!S.wellness) S.wellness = rpc('mlc_wellness_latest', {});
+      fill(b, S.wellness, function (x) {
+        if (!x || !x.digest) return '<p class="pt-empty">Today’s digest isn’t ready yet. Check back later.</p>';
+        var dg = x.digest, refs = {}; (dg.refs || []).forEach(function (r) { refs[r.n] = r; });
+        var by = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) by[sec.topic] = sec; });
+        sub.textContent = x.day ? new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+        S.wdState = { refs: refs, by: by, day: x.day };
+        return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + WD_TOPICS.map(function (t, i) {
+          var sec = by[t.id] || {}, st = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
+          var pic = st.filter(function (r) { return /^https:\/\//.test(r.image || ''); })[0];
+          return '<button type="button" class="wd2-card wd2-c' + i + '" data-wd="' + i + '">' +
+            '<span class="wd2-pic">' + (pic ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic.image) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">' + t.icon + '</span></span>' +
+            '<span class="wd2-b"><b>' + esc(t.heading) + '</b><span class="wd2-snip' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today.') + '</span>' +
+            '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></span></button>';
+        }).join('') + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
+      });
     }
     else if (w.t === 'explore') { b.innerHTML = '<div class="pt-xbtns">' + exploreHTML() + '</div>'; fillExplore(b); }
     else if (w.t === 'homes') {
@@ -639,7 +659,7 @@
   // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness)'));
     cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
@@ -779,6 +799,33 @@
       fillPolice();
     }
   });
+  // ---------- Today's wellness (the same daily digest as localconnect.site, read-only) ----------
+  var WD_TOPICS = [
+    { id: 'symptoms', icon: '🤒', heading: 'Symptoms & illness', about: 'Fatigue, headaches, stomach issues, flu and COVID-19.',
+      more: [['Flu', 'https://medlineplus.gov/flu.html'], ['COVID-19', 'https://medlineplus.gov/covid19coronavirusdisease2019.html'], ['Headache', 'https://medlineplus.gov/headache.html']] },
+    { id: 'mental', icon: '🧠', heading: 'Mental health', about: 'Anxiety, depression, ADHD, stress and sleep.',
+      more: [['Mental health', 'https://medlineplus.gov/mentalhealth.html'], ['Sleep', 'https://medlineplus.gov/sleepdisorders.html'], ['988 Lifeline', 'https://988lifeline.org/']] },
+    { id: 'weight', icon: '⚖️', heading: 'Weight loss & medications', about: 'Diet, exercise and GLP-1 drugs: eligibility, side effects, costs and coverage.',
+      more: [['Weight control', 'https://medlineplus.gov/weightcontrol.html'], ['Exercise', 'https://medlineplus.gov/exerciseandphysicalfitness.html']] },
+    { id: 'prevent', icon: '🛡️', heading: 'Prevention & wellness', about: 'Screenings, vaccines, hydration, nutrition and daily habits.',
+      more: [['MyHealthfinder', 'https://odphp.health.gov/myhealthfinder'], ['Vaccines', 'https://medlineplus.gov/immunization.html'], ['Nutrition', 'https://medlineplus.gov/nutrition.html']] },
+    { id: 'chronic', icon: '❤️', heading: 'Managing chronic conditions', about: 'High blood pressure, cholesterol, diabetes and A1C.',
+      more: [['Blood pressure', 'https://medlineplus.gov/highbloodpressure.html'], ['Cholesterol', 'https://medlineplus.gov/cholesterol.html'], ['Diabetes', 'https://medlineplus.gov/diabetes.html']] }
+  ];
+  function openWellness(i) {
+    var t = WD_TOPICS[i], W2 = S.wdState; if (!t || !W2) return;
+    var sec = W2.by[t.id] || {}, st = (sec.refs || []).map(function (n) { return W2.refs[n]; }).filter(function (r) { return r && safeUrl(r.link); });
+    openDlg(t.icon, t.heading, W2.day ? 'Today’s wellness · ' + new Date(W2.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Today’s wellness',
+      '<div class="wd2-focus wd2-c' + i + '"><p class="wd2-about">' + esc(t.about) + '</p>' +
+      '<p class="wd2-text' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today. The links below are good places to read more.') + '</p>' +
+      (st.length ? '<h3 class="pc-h">Today’s stories</h3><ul class="wd2-stories">' + st.map(function (r) {
+        return '<li><a href="' + esc(safeUrl(r.link)) + '" target="_blank" rel="noopener nofollow">' + (/^https:\/\//.test(r.image || '') ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(r.image) + '" onerror="this.remove()">' : '') +
+          '<span><small>' + esc(r.source) + '</small><b>' + esc(r.title) + '</b></span></a></li>';
+      }).join('') + '</ul>' : '') +
+      '<h3 class="pc-h">Learn more</h3><div class="wd2-more">' + t.more.map(function (m) { return '<a href="' + esc(m[1]) + '" target="_blank" rel="noopener">' + esc(m[0]) + ' →</a>'; }).join('') + '</div>' +
+      '<p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p></div>');
+  }
+
   function openPolice() {
     var b = openDlg('🚨', 'Public safety alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
     Promise.all([emergencyData(), policeData().catch(function () { return null; })]).then(function (r) {
@@ -1037,6 +1084,7 @@
     if (t.hasAttribute('data-discover')) return openDiscover();
     if (t.hasAttribute('data-emergency')) return openEmergency();
     if (t.hasAttribute('data-police')) return openPolice();
+    if (t.hasAttribute('data-wd')) return openWellness(+t.getAttribute('data-wd'));
     if (t.hasAttribute('data-newbox')) { toast('Coming soon to mylocalcircle.us'); return; }
     if (t.hasAttribute('data-pcf')) {
       var f = t.getAttribute('data-pcf'), box = t.closest('.pt-dlg-body, #pt-dlg-body') || document;
@@ -1311,6 +1359,9 @@
     S.mode = 'zip';
     var saved = load(LS_LAYOUT);
     S.widgets = saved && Array.isArray(saved.widgets) ? saved.widgets.filter(function (w) { return w && W[w.t]; }) : JSON.parse(JSON.stringify(DEFAULT));
+    // Dec 20: the wellness panel is new; add it once to layouts saved before it existed
+    if (saved && !load('mlc-wellness-added') && !S.widgets.some(function (w) { return w.t === 'wellness'; }) && S.widgets.length < 16) { S.widgets.push({ t: 'wellness' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
+    store('mlc-wellness-added', 1);
     S.links = saved && Array.isArray(saved.links) ? saved.links : [];
     store(LS_ZIP, m[1]);
     setZip(m[1]);
