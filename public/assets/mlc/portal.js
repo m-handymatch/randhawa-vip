@@ -596,7 +596,7 @@
   // My links sit in the top area, between the title and the buttons
   // Top box: always the button that opens the links editor
   function heroLinks() {
-    if (S.editing || !canEdit() || !S.widgets.some(function (w) { return w.t === 'links'; })) return '';
+    if (S.editing || !canEdit()) return '';   // always there for whoever can edit, whatever the saved layout
     var n = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); }).length;
     return '<button type="button" class="pt-links empty pt-links-btn" data-edit data-to-links>' +
       '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + (n ? 'Add or edit your links' : 'Add your personal links') + '</b></span>' +
@@ -604,7 +604,7 @@
   }
   // The links themselves: their own full-width row under the top area
   function linksBar() {
-    if (S.editing || !S.widgets.some(function (w) { return w.t === 'links'; })) return '';
+    if (S.editing) return '';
     var L = (S.links || []).filter(function (l) { return l.label && safeUrl(l.url); });
     if (!L.length) return '';
     return '<nav class="pt-linkbar" aria-label="My links"><span class="pt-linkbar-h">' + svg(I.links) + 'My links</span>' + L.map(function (l) {
@@ -714,7 +714,9 @@
     if (t.hasAttribute('data-edit')) {
       startEdit();
       if (t.hasAttribute('data-to-links')) {
-        if (!S.draft.links.length) { S.draft.links.push({ label: '', url: '' }); renderGrid(); }
+        if (!S.draft.widgets.some(function (w) { return w.t === 'links'; })) S.draft.widgets.push({ t: 'links' });
+        if (!S.draft.links.length) S.draft.links.push({ label: '', url: '' });
+        renderGrid();
         var lw = $('.pt-w.links'); if (lw) { lw.scrollIntoView({ behavior: 'smooth', block: 'center' }); var inp = lw.querySelector('input'); if (inp) inp.focus({ preventScroll: true }); }
       }
       return;
