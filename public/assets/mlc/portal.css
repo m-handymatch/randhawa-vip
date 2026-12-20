@@ -783,3 +783,10 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .dz-flag .pole { left: 4px; top: 3px; bottom: 3px; }
 .pt-links-btn .pt-bm-t b { -webkit-line-clamp: 2 !important; line-height: 1.1 !important; }
 .pt-mid, .pt-mid-r > * { min-width: 0; }
+
+.pt-bm-t b small { display: inline; font: 600 11px/1 var(--body) !important; color: #2F6FDB; white-space: nowrap; margin-left: 3px; vertical-align: 1px; overflow: visible; }
+.pt-bm-t b small::before { content: "⇣ "; }
+/* all six top buttons the same size */
+.pt-mid-r { align-items: stretch !important; }
+.pt-r2a { display: contents !important; }
+.pt-links-btn, .pt-claimbox, .pt-discover2, .pt-newbox, .pt-move2, .pt-pol { height: 48px !important; box-sizing: border-box; align-items: center !important; }
