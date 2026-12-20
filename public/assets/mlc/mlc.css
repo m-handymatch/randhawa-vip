@@ -448,3 +448,8 @@ html.mlc-embed body { background: #fff; }
 .mlc-left .hl-rot-box { overflow: hidden; vertical-align: middle; max-width: calc(100% - 70px); }
 .mlc-left .hl-rot-w { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .mlc-left .mlc-portal-cta { margin-top: 12px !important; }
+/* Dec 20: narrower ZIP box + button, kept on one row */
+.mlc-left .hl-zip { display: flex !important; flex-wrap: wrap; align-items: flex-end; gap: 8px !important; }
+.mlc-left .hl-zip label { flex: 0 0 auto; }
+.mlc-left .hl-zip input { width: 118px !important; min-width: 0 !important; padding: 7px 10px !important; letter-spacing: .06em; }
+.mlc-left .hl-zip .hl-btn { padding: 8px 14px !important; font-size: 14px !important; min-width: 0 !important; width: auto !important; }
