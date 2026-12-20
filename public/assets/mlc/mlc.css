@@ -435,3 +435,13 @@ html.mlc-embed body { background: #fff; }
 .mlc-pt-h b { font: 700 22px/1.2 var(--display, Georgia, serif); color: #10203A; }
 .mlc-pt-open { font-weight: 700; font-size: 14px; color: #2F6FDB; text-decoration: none; } .mlc-pt-open:hover { text-decoration: underline; }
 .mlc-pt-frame { display: block; width: 100%; height: 1400px; border: 0; background: transparent; }
+
+/* Dec 20: compact headline block on the home page */
+.mlc-left .hl-h1 { font-size: clamp(24px, 2.1vw, 30px) !important; line-height: 1.12 !important; margin-top: 8px !important; }
+.mlc-left .hl-lead { font-size: 14.5px !important; line-height: 1.45 !important; margin-top: 10px !important; }
+.mlc-left .hl-zip { margin-top: 14px !important; gap: 8px !important; }
+.mlc-left .hl-zip label { font-size: 13px !important; gap: 4px !important; }
+.mlc-left .hl-zip input { padding-top: 8px !important; padding-bottom: 8px !important; font-size: 15px !important; }
+.mlc-left .hl-zip .hl-btn { padding-top: 9px !important; padding-bottom: 9px !important; font-size: 15px !important; }
+.mlc-left .hl-note { margin-top: 10px !important; }
+.mlc-left .mlc-tick { margin-bottom: 4px; }
