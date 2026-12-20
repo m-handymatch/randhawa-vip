@@ -871,11 +871,17 @@
       var row = function (c) {
         var full = /full/i.test(c.type), shield = String(c.route || '').replace(/^SR-?/, 'SR ').replace(/^I-?/, 'I-').replace(/^US-?/, 'US ');
         return '<li class="' + (full ? 'full' : '') + '"><span class="tr-rt' + (/^I/.test(c.route) ? ' i' : /^US/.test(c.route) ? ' us' : '') + '">' + esc(shield) + '</span>' +
-          '<span class="tr-d"><b>' + esc(c.dir ? c.dir.replace(/bound$/i, '') + 'bound' : '') + (c.dir ? ' · ' : '') + esc(c.type ? c.type + (/closure/i.test(c.type) ? '' : ' closure') : 'Closure') + (c.lanes && !full ? ' (' + esc(c.lanes) + ')' : '') + '</b>' +
+          '<span class="tr-d"><b>' + esc(c.dir ? c.dir.replace(/bound$/i, '') + 'bound' : '') + (c.dir ? ' · ' : '') + esc(c.type ? c.type + (/closure/i.test(c.type) ? '' : ' closure') : 'Closure') + (c.lanes && !full ? ' · ' + esc(lanesTxt(c.lanes)) : '') + '</b>' +
           '<span class="w">📍 ' + esc(cap(c.from)) + (c.to && c.to !== c.from ? ' → ' + esc(cap(c.to)) : '') + (c.near ? ' · near ' + esc(cap(c.near)) : '') + '</span>' +
           '<span class="t">' + (c.now ? '<em class="on">Now</em>' : '<em>' + esc(tm(c.start)) + '</em>') + (c.open_ended ? ' until further notice' : c.end ? ' until ' + esc(tm(c.end)) : '') +
-          (c.work ? ' · ' + esc(c.work) : '') + (c.delay ? ' · delay ' + esc(c.delay) + ' min' : '') + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
+          (c.work ? ' · ' + esc(c.work) : '') + (delayOk(c.delay) && c.delay !== '0' ? ' · delay ' + esc(c.delay) + ' min' : '') + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
       };
+      var lanesTxt = function (l) {
+        var m = String(l).match(/^(.*) of (\d+) lanes$/); if (!m) return l;
+        var parts = m[1].split(/,\s*/).map(function (p) { return p.replace(/^RShoulder$/i, 'right shoulder').replace(/^LShoulder$/i, 'left shoulder').replace(/^Bike Lane$/i, 'bike lane').replace(/^Left Turn$/i, 'left-turn lane').replace(/^Right Turn$/i, 'right-turn lane').replace(/^(\d+)$/, 'lane $1'); });
+        return parts.join(', ') + ' closed (of ' + m[2] + ')';
+      };
+      var delayOk = function (d) { return /^\d+$/.test(d || ''); };
       var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now; });
       b.innerHTML = '<div class="pc-stats">' +
           '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +
