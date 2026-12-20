@@ -409,3 +409,17 @@ header.top .wrap { max-width: none; }
 /* Neighborhood matcher inside the portal pop-up */
 html.mlc-embed .mp-top { display: none; }
 html.mlc-embed body { background: #fff; }
+
+/* Dec 20: map takes two-thirds of the panel; the facts (advisors + state card) sit to its right as a scrolling strip */
+@media (min-width: 1000px) {
+  .mlc-civ { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 12px; align-items: start; }
+  .mlc-civ > .civ-tabs { grid-column: 1 / -1; }
+  .mlc-civ > .civ-pane-map { grid-column: 1; grid-row: 2; margin: 0 0 -6px -8px; min-width: 0; }
+  .mlc-civ > .civ-pane-facts { grid-column: 2; grid-row: 2; margin: 0 -8px -6px 0 !important; padding: 8px 8px 8px 10px !important; min-width: 0;
+    height: clamp(460px, calc(100vh - 150px), 820px) !important; overflow-y: auto !important; overflow-x: hidden; border-radius: 10px; background: #101B2C; border: 1px solid var(--civ-line); }
+  .mlc-civ .civ-pane-facts > * { zoom: .74 !important; }
+  .mlc-civ .civ-pane-facts .cv-split { grid-template-columns: 1fr !important; height: auto !important; }
+  .mlc-civ .civ-pane-facts .cv-left, .mlc-civ .civ-pane-facts .cv-state { height: auto !important; overflow: visible !important; }
+  .mlc-civ .civ-pane-facts .civ-yields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .mlc-civ .civ-pane-facts .cv-vals { grid-template-columns: 1fr 1fr !important; }
+}
