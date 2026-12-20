@@ -636,6 +636,7 @@
     evenBottoms();
   }
   // Stretch the last card in each column so every column ends on the same line
+  // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w'));
@@ -649,7 +650,7 @@
     });
     Object.keys(cols).forEach(function (k) {
       var c = cols[k], add = Math.round((maxB - c.b) / 40);
-      if (add > 0) c.el.style.gridRow = 'span ' + (+c.el.dataset.rows + add);
+      if (add > 0 && !c.el.classList.contains('markets') && !c.el.classList.contains('explore')) c.el.style.gridRow = 'span ' + (+c.el.dataset.rows + add);
     });
   }
   addEventListener('resize', function () { clearTimeout(evenBottoms.t); evenBottoms.t = setTimeout(evenBottoms, 150); });
