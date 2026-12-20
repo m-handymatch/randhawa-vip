@@ -599,7 +599,7 @@
     var n = validLinks().length; if (!canEdit() && !n) return '';
     var label = canEdit() ? (n ? 'Add or edit your personal bookmarks' : 'Add your personal bookmarks') : 'Bookmarks';
     return '<button type="button" class="pt-links empty pt-links-btn" data-bm-open aria-expanded="false" aria-controls="pt-bm-pop"' + (canEdit() ? ' title="Click to see your bookmarks, or drop a link here to add it"' : '') + '>' +
-      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><b>' + label + '</b></span>' +
+      '<span class="pt-links-h"><span class="i" aria-hidden="true">' + svg(I.links) + '</span><span class="pt-bm-t"><b>' + label + '</b>' + (canEdit() ? '<small>even drag &amp; drop</small>' : '') + '</span></span>' +
       '<span class="pt-links-row">' + (n ? '<span class="pt-bm-n">' + n + '</span>' : '') + '<span class="pt-chip-add pt-plus" aria-hidden="true"><span class="p">' + (n ? '▾' : '+') + '</span></span></span></button>';
   }
   // The links themselves: their own full-width row under the top area
