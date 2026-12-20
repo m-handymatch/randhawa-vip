@@ -511,3 +511,4 @@ html.mlc-embed body { background: #fff; }
 #mlc-hb-toast.on { opacity: 1; transform: translate(-50%, 0); }
 .mlc-pt-h { display: none !important; }
 .mlc-pc-claim { display: none !important; }
+#mlc-portal-cta { display: none !important; }
