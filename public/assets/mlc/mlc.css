@@ -423,3 +423,8 @@ html.mlc-embed body { background: #fff; }
   .mlc-civ .civ-pane-facts .civ-yields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .mlc-civ .civ-pane-facts .cv-vals { grid-template-columns: 1fr 1fr !important; }
 }
+@media (min-width: 1000px) {
+  .mlc-civ { align-items: stretch; }
+  .mlc-civ > .civ-pane-facts { height: auto !important; align-self: stretch; contain: size; margin-bottom: 0 !important; }
+  .mlc-civ > .civ-pane-map { align-self: start; margin-bottom: 0; }
+}
