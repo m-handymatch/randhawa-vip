@@ -887,8 +887,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       lead.parentNode.insertBefore(b, lead.nextSibling);
       b.addEventListener('click', function () {
         if (!frame || !frame.contentWindow) return;
-        frame.scrollIntoView({ block: 'start' }); vis();
-        setTimeout(function () { frame.contentWindow.postMessage({ type: 'mlc-open', what: 'traffic' }, location.origin); }, 60);
+        var html = document.documentElement, sb = html.style.scrollBehavior;
+        html.style.scrollBehavior = 'auto';                       // jump, so the pop-up opens where the frame now is
+        window.scrollTo(0, Math.max(0, frame.getBoundingClientRect().top + window.scrollY - 12));
+        html.style.scrollBehavior = sb; vis();
+        requestAnimationFrame(function () { vis(); frame.contentWindow.postMessage({ type: 'mlc-open', what: 'traffic' }, location.origin); });
       });
     }
     var sub = b.querySelector('small'), n = b.querySelector('.n');
