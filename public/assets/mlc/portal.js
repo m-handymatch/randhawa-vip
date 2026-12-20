@@ -743,8 +743,7 @@
         ['🌪️', 'Weather warnings', x.weather, function (a) { return row(a, /warning|emergency/i.test(a.title) ? 'red' : 'amber'); }]
       ];
       var active = groups.filter(function (g) { return g[2].length; }), clear = groups.filter(function (g) { return !g[2].length; });
-      b.innerHTML = '<a class="pt-call911" href="tel:911"><b>📞 Call 911</b><span>for any emergency, a fire, a crime in progress or someone in danger</span></a>' +
-        '<h3 class="pc-h">Active alerts <small>' + (active.length ? 'right now' : 'none right now') + '</small></h3>' +
+      b.innerHTML = '<h3 class="pc-h">Active alerts <small>' + (active.length ? 'right now' : 'none right now') + '</small></h3>' +
         active.map(function (g) {
           return '<section class="pt-emg-sec"><h3><span aria-hidden="true">' + g[0] + '</span>' + esc(g[1]) + ' <em>' + g[2].length + '</em></h3><ul class="pt-list">' + g[2].map(g[3]).join('') + '</ul></section>';
         }).join('') +
