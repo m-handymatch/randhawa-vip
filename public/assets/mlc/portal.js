@@ -626,9 +626,9 @@
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
-        '<div class="pt-mid-r"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
-        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></div></div>' + heroAlerts();
-      fillHeroAlerts(h);
+        '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
+        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + emergencyBtn() + '</div></div>';
+      fillEmergency();
       renderDock();
       return;
     }
@@ -648,11 +648,60 @@
     h.innerHTML = '<div class="pt-intro"><p class="pt-eyebrow">' + esc(addr) + (place ? ' · ' + esc(place) : '') + '</p><h1>' + esc(p.title || '@' + S.name) + '</h1>' +
       (p.about ? '<p class="pt-about">' + esc(p.about) + '</p>' : '') + '</div>' +
       '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + (S.key ? '<button type="button" class="pt-btn pt-btn-main pt-claim" data-edit>Edit page</button>' : '<a class="pt-btn pt-btn-gold pt-claim" href="' + esc(HOME + '/' + p.zip) + '#claim">Make your own</a>') + '</div>' +
-      '<div class="pt-mid-r"><button type="button" class="pt-btn" data-share>Share</button></div></div>' + heroAlerts() +
+      '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + emergencyBtn() + '</div></div>' +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
-    fillHeroAlerts(h);
+    fillEmergency();
   }
+  // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER ----------
+  function emergencyBtn() {
+    return '<button type="button" class="pt-emg" data-emergency aria-haspopup="dialog"><span class="pt-emg-t"><span class="s" aria-hidden="true">🚨</span><b>Emergency alerts</b><span class="pt-emg-n" hidden></span></span>' +
+      '<span class="pt-emg-ic" aria-hidden="true"><i class="c911">911</i><i title="Police">🚓</i><i title="Fire">🔥</i><i title="Earthquakes">〰️</i><i class="amb">AMBER</i></span></button>';
+  }
+  function emergencyData() {
+    var d = S.data;
+    return Promise.all([d.alerts.catch(function () { return {}; }), d.county.catch(function () { return {}; })]).then(function (r) {
+      var A = (r[0] && r[0].alerts) || {}, C = r[1] || {};
+      var amber = (A.crime || []).filter(function (a) { return /amber|abduct|child/i.test((a.title || '') + ' ' + (a.headline || '')); });
+      var police = (A.crime || []).filter(function (a) { return amber.indexOf(a) < 0; }).concat(C.emergency || []);
+      var e911 = (A.county || []).concat(A.city || []).filter(function (a) { return /evacuat|shelter|civil|emergency|911|hazard|boil|danger/i.test((a.title || '') + ' ' + (a.headline || '')); });
+      return { e911: e911, police: police, fire: A.fire || [], quakes: C.quakes || [], amber: amber, weather: (A.weather || []).concat(A.advisories || []), county: C.county || '', at: r[0] && r[0].at };
+    });
+  }
+  function fillEmergency() {
+    var b = document.querySelector('[data-emergency]'); if (!b || !S.data || !S.data.alerts) return;
+    emergencyData().then(function (x) {
+      var urgent = x.e911.length + x.police.length + x.amber.length + x.fire.filter(function (f) { return f.mi == null || f.mi <= 25; }).length + x.quakes.filter(function (q) { return q.mag >= 4.5; }).length;
+      var n = x.e911.length + x.police.length + x.fire.length + x.quakes.length + x.amber.length, c = b.querySelector('.pt-emg-n');
+      c.hidden = !n; c.textContent = n; b.classList.toggle('hot', urgent > 0);
+      b.setAttribute('aria-label', 'Emergency alerts: ' + (n ? n + ' active' : 'none right now'));
+    }).catch(function () {});
+  }
+  function openEmergency() {
+    var b = openDlg('🚨', 'Emergency alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    emergencyData().then(function (x) {
+      $('#pt-dlg-sub').textContent = (S.place || 'Near you') + (x.county ? ' · ' + x.county : '') + (x.at ? ' · checked ' + ago(x.at) : '');
+      var row = function (a, sev) {
+        return '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc([a.headline !== a.title ? a.headline : '', a.area, a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '', a.by].filter(Boolean).join(' · ').slice(0, 260)) + '</span></span></li>';
+      };
+      var sec = function (ico, title, list, html, none) {
+        return '<section class="pt-emg-sec"><h3><span aria-hidden="true">' + ico + '</span>' + esc(title) + ' <em>' + (list.length || 'None') + '</em></h3>' + (list.length ? '<ul class="pt-list">' + html + '</ul>' : '<p class="pt-emg-ok">✓ ' + esc(none) + '</p>') + '</section>';
+      };
+      b.innerHTML = '<a class="pt-call911" href="tel:911"><b>📞 Call 911</b><span>for any emergency, a fire, a crime in progress or someone in danger</span></a>' +
+        sec('🚨', 'Emergency orders (911)', x.e911, x.e911.map(function (a) { return row(a, 'red'); }).join(''), 'No evacuation, shelter-in-place or other emergency orders.') +
+        sec('🚓', 'Police & safety', x.police, x.police.map(function (a) { return row(a, 'red'); }).join(''), 'No police alerts from local officials in the last 3 days.') +
+        sec('🔥', 'Fire', x.fire, x.fire.map(function (a) { return row(a, 'amber'); }).join(''), 'No wildfires within 100 miles and no fire-weather warnings.') +
+        sec('〰️', 'Earthquakes', x.quakes, x.quakes.map(function (q) {
+          var u = safeUrl(q.link);
+          return '<li class="al ' + (q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '') + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' : '<b>') + 'M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + (u ? '</a>' : '</b>') +
+            '<span class="meta">' + esc(q.mi) + ' miles away · ' + esc(ago(q.time)) + '</span></span></li>';
+        }).join(''), 'No earthquakes M2.5+ within 50 miles in the last 3 days.') +
+        sec('🧒', 'AMBER alerts', x.amber, x.amber.map(function (a) { return row(a, 'red'); }).join(''), 'No AMBER alerts for this area right now.') +
+        (x.weather.length ? sec('🌪️', 'Weather warnings & advisories', x.weather, x.weather.map(function (a) { return row(a, /warning|emergency/i.test(a.title) ? 'red' : 'amber'); }).join(''), '') : '') +
+        '<p class="pt-small">From the National Weather Service, FEMA’s emergency alert system (messages from local police and officials), the National Interagency Fire Center and the U.S. Geological Survey. For everyday police activity, see News → Police.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. In an emergency, call 911.</p>'; });
+  }
+
   // Alerts near you, compact, at the top right
   function heroAlerts() {
     if (S.editing || !S.widgets.some(function (w) { return w.t === 'alerts'; })) return '';
@@ -829,6 +878,7 @@
     if (t.hasAttribute('data-reset')) { S.draft = { widgets: JSON.parse(JSON.stringify(DEFAULT)), links: S.draft.links }; renderGrid(); return; }
     if (t.hasAttribute('data-claim')) return openClaim();
     if (t.hasAttribute('data-discover')) return openDiscover();
+    if (t.hasAttribute('data-emergency')) return openEmergency();
     if (t.dataset.goState) return showState(t.dataset.goState);
     if (t.dataset.open === 'markets') return openMarkets();
     if (t.dataset.open === 'events') return openEvents();
@@ -966,7 +1016,7 @@
   // ---------- the moving ticker under the town name: the names of everything the portal offers ----------
   function marqueeItems() {
     var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
-    return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Alerts near you', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
+    return [['🌤️', 'Weather', 'weather'], ['🚨', 'Emergency alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       sj ? ['🚓', 'Police activity', 'news-police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
@@ -981,7 +1031,7 @@
   function marqueeGo(k) {
     var card = function (sel) { var el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('pt-flash'); setTimeout(function () { el.classList.remove('pt-flash'); }, 1600); } return el; };
     if (/^news-/.test(k)) { var src = k.slice(5), btn = document.querySelector('.pt-w.news [data-src="' + src + '"]'); if (btn) btn.click(); card('.pt-w.news'); return; }
-    if (k === 'alerts') return card('.pt-heroal') || card('.pt-w.alerts');
+    if (k === 'alerts') return openEmergency();
     if (k === 'weather' || k === 'facts') return card('.pt-w.' + k);
     if (k === 'homes') return card('.pt-w.homes');
     if (k === 'links') return card('.pt-links');
