@@ -20,6 +20,10 @@
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-vis') return;
       var r = document.documentElement.style; r.setProperty('--vt', Math.max(0, e.data.top) + 'px'); r.setProperty('--vh', e.data.h + 'px');
     });
+    addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-open') return;
+      if (e.data.what === 'traffic' && typeof openTraffic === 'function') openTraffic();
+    });
   }
   // A claimed page's own address: name.mylocalcircle.us (on preview copies, /@name)
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }

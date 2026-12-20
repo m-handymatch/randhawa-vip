@@ -878,8 +878,31 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!z) { try { z = JSON.parse(localStorage.getItem('mlc-portal-zip') || 'null'); } catch (e) { z = null; } }
     return /^\d{5}$/.test(z || '') ? z : null;
   }
+  function trafficBtn(zip) {
+    var lead = document.querySelector('.mlc-left .hl-lead'); if (!lead) return;
+    var b = document.querySelector('.mlc-trf');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'mlc-trf';
+      b.innerHTML = '<span class="i" aria-hidden="true">🚧</span><span class="t"><b>Traffic closures</b><small>Checking…</small></span><span class="n" hidden></span>';
+      lead.parentNode.insertBefore(b, lead.nextSibling);
+      b.addEventListener('click', function () {
+        if (!frame || !frame.contentWindow) return;
+        frame.scrollIntoView({ block: 'start' }); vis();
+        setTimeout(function () { frame.contentWindow.postMessage({ type: 'mlc-open', what: 'traffic' }, location.origin); }, 60);
+      });
+    }
+    var sub = b.querySelector('small'), n = b.querySelector('.n');
+    sub.textContent = 'Checking…'; n.hidden = true;
+    fetch('/api/mlc-traffic?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+      if (zip !== zipNow) return;
+      if (!x || !x.supported) { sub.textContent = 'Not available here yet'; return; }
+      n.hidden = !x.total; n.textContent = x.total + ' nearby'; n.classList.toggle('hot', x.full > 0 && x.active > 0);
+      sub.textContent = x.total ? (x.active ? x.active + ' happening now' : 'None right now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' in the next 24 h' : '') : 'No closures within ' + x.radius + ' mi';
+    }).catch(function () { sub.textContent = 'Couldn’t check right now'; });
+  }
   function show(zip) {
     if (!frame || !/^\d{5}$/.test(zip || '') || zip === zipNow) return; zipNow = zip;
+    trafficBtn(zip);
     frame.src = '/' + zip + '?embed=1';
     var h = sec.querySelector('.mlc-pt-h b'); if (h) h.textContent = 'Your portal · ZIP ' + zip;
     var a = sec.querySelector('.mlc-pt-open'); if (a) a.href = '/' + zip;
