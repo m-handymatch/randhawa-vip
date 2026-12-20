@@ -610,7 +610,7 @@
         b.innerHTML = L.length ? '<ul class="links-list">' + L.map(function (l) {
           var u = safeUrl(l.url); if (!u) return '';
           return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener nofollow ugc">' + svg(I.links) + esc(l.label) + '<small>' + esc(u.replace(/^https:\/\//, '').replace(/\/$/, '')) + '</small></a></li>';
-        }).join('') + '</ul>' : '<p class="pt-empty">No links yet. ' + (canEdit() ? 'Use ' + (S.mode === 'zip' ? '“Move your panels”' : '“Edit page”') + ' to add your favorite sites.' : '') + '</p>';
+        }).join('') + '</ul>' : '<p class="pt-empty">No links yet. ' + (canEdit() ? 'Use ' + (S.mode === 'zip' ? '“Customize the layout of your page”' : '“Edit page”') + ' to add your favorite sites.' : '') + '</p>';
       }
     }
     else if (w.t === 'note') {
@@ -680,7 +680,7 @@
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#1E3F78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z" fill="#D92D20" stroke="#D92D20"/></svg></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button>' +
-        '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + policeBtn() + '</div></div>';
+        '<button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + policeBtn() + '</div></div>';
       fillPolice(); watchSafety();
       renderDock();
       return;
