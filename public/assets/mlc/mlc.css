@@ -445,3 +445,6 @@ html.mlc-embed body { background: #fff; }
 .mlc-left .hl-zip .hl-btn { padding-top: 9px !important; padding-bottom: 9px !important; font-size: 15px !important; }
 .mlc-left .hl-note { margin-top: 10px !important; }
 .mlc-left .mlc-tick { margin-bottom: 4px; }
+.mlc-left .hl-rot-box { overflow: hidden; vertical-align: middle; max-width: calc(100% - 70px); }
+.mlc-left .hl-rot-w { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mlc-left .mlc-portal-cta { margin-top: 12px !important; }
