@@ -665,3 +665,4 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
   .pc-calls .pc-tag { grid-column: 2; justify-self: start; }
   .pc-bars li { grid-template-columns: 1fr 80px 32px; }
 }
+.pc-calls li[hidden] { display: none; }
