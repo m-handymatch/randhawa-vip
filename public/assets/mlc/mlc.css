@@ -469,3 +469,7 @@ html.mlc-embed body { background: #fff; }
 /* Dec 20: no "Your portal · ZIP" title above the portal; the "Open full page" link stays, on the right */
 .mlc-pt-h b { display: none; }
 .mlc-pt-h { justify-content: flex-end; margin-bottom: 4px; }
+.mlc-left .hl-zip label { flex-basis: 100% !important; }
+.mlc-ziplab { display: block; font-size: 13px; color: #33445F; margin-bottom: 4px; }
+.mlc-ziplab b { color: #10203A; } .mlc-ziplab span { color: #5B6B82; font-weight: 500; }
+.mlc-ziplab small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 500; color: #2F6FDB; }

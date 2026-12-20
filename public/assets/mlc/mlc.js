@@ -940,3 +940,27 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
+
+// ---- Home: the ZIP label says which ZIP we guessed from the connection, and invites a more exact one ----
+(function () {
+  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function put(zip, place) {
+    var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'); if (!lab) return;
+    var t = lab.querySelector('.mlc-ziplab');
+    if (!t) {
+      [].slice.call(lab.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
+      t = document.createElement('span'); t.className = 'mlc-ziplab'; lab.insertBefore(t, lab.firstChild);
+    }
+    t.innerHTML = zip ? 'Your ZIP code based on your IP: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
+      '<small>Add your ZIP code below for a more specific local circle</small>'
+      : 'Your ZIP code<small>Add your ZIP code below for a more specific local circle</small>';
+  }
+  function boot() {
+    put(null);
+    fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
+      if (j && /^\d{5}$/.test(j.postal || '')) put(j.postal, [j.city, j.region].filter(Boolean).join(', '));
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
