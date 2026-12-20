@@ -11,7 +11,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'facts' }, { t: 'links' }, { t: 'wellness' }];
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'links' }, { t: 'wellness' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -1332,7 +1332,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       ['🚧', 'Traffic closures', 'traffic'], sj ? ['🚓', 'Police activity', 'police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
+      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   function marqueeHTML() {
@@ -1448,6 +1448,9 @@
     // Dec 20: the wellness panel is new; add it once to layouts saved before it existed
     if (saved && !load('mlc-wellness-added') && !S.widgets.some(function (w) { return w.t === 'wellness'; }) && S.widgets.length < 16) { S.widgets.push({ t: 'wellness' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     store('mlc-wellness-added', 1);
+    // Dec 20: Town facts left the default layout; take it out of saved layouts once (it can be added back under Customize)
+    if (saved && !load('mlc-facts-removed') && S.widgets.some(function (w) { return w.t === 'facts'; })) { S.widgets = S.widgets.filter(function (w) { return w.t !== 'facts'; }); store(LS_LAYOUT, { widgets: S.widgets, links: (load(LS_LAYOUT) || {}).links || saved.links || [] }); }
+    store('mlc-facts-removed', 1);
     S.links = saved && Array.isArray(saved.links) ? saved.links : [];
     store(LS_ZIP, m[1]);
     setZip(m[1]);
