@@ -898,3 +898,8 @@ html.pt-embed .pt-main { padding-top: 0 !important; margin-top: 0 !important; }
 html.pt-embed .pt-intro-btns { margin-top: 0; }
 html.pt-embed dialog[open] { position: absolute; inset: auto 0 auto 0; top: calc(var(--vt, 0px) + 20px); margin: 0 auto; max-height: calc(var(--vh, 100vh) - 40px); }
 html.pt-embed .pt-toast { position: absolute; bottom: auto; top: calc(var(--vt, 0px) + var(--vh, 100vh) - 80px); }
+
+/* "What's happening round the corner" under the town name */
+.pt-kick { margin: 8px 0 6px; font: 800 13px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.pt-tick { margin: 0 0 4px; max-width: 620px; }
+html.pt-embed .pt-kick, html.pt-embed .pt-tick { display: none !important; }

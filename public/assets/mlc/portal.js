@@ -786,14 +786,14 @@
     if (S.mode === 'zip') {
       document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
       var intro = '<div class="pt-intro"><h1>' + esc(place ? place + ' ' + S.zip : 'ZIP ' + S.zip) + '</h1>' +
-        marqueeHTML() + '</div>';
+        kickHTML() + '</div>';
       if (!S.editing) intro = intro.replace(/<\/div>$/, '<div class="pt-intro-btns">' + trafficBtn() + '</div></div>');
       if (S.editing) { h.innerHTML = intro + '<div class="pt-actions"><button type="button" class="pt-btn" data-reset>Reset to default</button><button type="button" class="pt-btn pt-btn-main" data-done>Done</button></div>'; return; }
       h.innerHTML = intro + '<div class="pt-mid"><div class="pt-mid-r r1">' + heroLinks() + '<button type="button" class="pt-claimbox" data-claim aria-label="Claim your own page"><span class="i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/><path d="m9.5 15 1.8 1.8L15 13"/></svg></span>' +
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-discover2" data-discover aria-haspopup="dialog"><span class="dz-i dz-flag" aria-hidden="true"><span class="pole"></span><span class="fl"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i></span></span><span class="dz-t"><b>Discover other places in USA</b><small><em>ZIP</em><em>Town</em><em>State</em></small></span><span class="dz-go" aria-hidden="true">→</span></button></span>' + newBox() + '</div>' +
         '<div class="pt-mid-r r2 r3"><span class="pt-r2a"><button type="button" class="pt-move2" data-edit><span class="mv-i" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="4.5" rx="1.5"/><rect x="13.5" y="11" width="7" height="9.5" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span class="mv-t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button></span>' + soonBtn() + '</div></div>';
-      fillTraffic();
+      fillTraffic(); tickStart();
       renderDock();
       return;
     }
@@ -1350,6 +1350,49 @@
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
+  // ---------- "What's happening round the corner": the same live line as the home page ----------
+  function kickHTML() {
+    return '<p class="hl-kicker mlc-kick pt-kick"><span class="mlc-live" aria-hidden="true"></span>What’s happening round the corner</p><div class="mlc-tick pt-tick" id="pt-tick"></div>';
+  }
+  var TK = { items: [], i: 0, hold: false, timer: null, zip: null };
+  function tickShow(anim) {
+    var box = document.getElementById('pt-tick'); if (!box || !TK.items.length) return;
+    if (!box.dataset.wired) {
+      box.dataset.wired = 1;
+      box.addEventListener('mouseenter', function () { TK.hold = true; }); box.addEventListener('mouseleave', function () { TK.hold = false; });
+      box.addEventListener('focusin', function () { TK.hold = true; }); box.addEventListener('focusout', function () { TK.hold = false; });
+    }
+    var it = TK.items[TK.i % TK.items.length], line = document.createElement('span');
+    line.className = 'mlc-tick-line' + (anim ? ' in' : '');
+    line.innerHTML = '<b class="k-' + it.k + '">' + esc(it.tag) + '</b>' + (it.href ? '<a href="' + esc(it.href) + '" target="_blank" rel="noopener nofollow">' + esc(it.text) + '</a>' : '<span>' + esc(it.text) + '</span>');
+    var old = box.querySelector('.mlc-tick-line:not(.out)');
+    if (old && anim) { old.classList.add('out'); setTimeout(function () { if (old.parentNode) old.remove(); }, 420); } else box.innerHTML = '';
+    box.appendChild(line);
+  }
+  function tickStart() {
+    if (!S.data || !S.data.wx) return;
+    if (TK.zip === S.zip) { tickShow(false); return; }
+    TK.zip = S.zip;
+    var ok = function (p) { return p ? p.catch(function () { return null; }) : Promise.resolve(null); };
+    Promise.all([ok(S.data.wx), ok(S.data.alerts), ok(S.data.news)]).then(function (r) {
+      var wx = r[0], al = r[1], nw = r[2], out = [], place = (wx && wx.place) || 'your town';
+      var cut = function (t, n) { t = String(t || '').replace(/\s+-\s+[^-]+$/, ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t; };
+      if (wx && wx.hourly && wx.hourly[0]) out.push({ k: 'wx', tag: 'Now', text: wx.hourly[0].temp + '° and ' + String(wx.hourly[0].short || '').toLowerCase() + ' in ' + place });
+      var A = (al && al.alerts) || {};
+      ['weather', 'fire', 'crime', 'county', 'city', 'advisories'].forEach(function (k) {
+        (A[k] || []).slice(0, 2).forEach(function (a) {
+          out.push({ k: 'al', tag: 'Alert', text: a.title + (a.expires ? ' until ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '') });
+        });
+      });
+      if (wx && wx.days && wx.days[1]) out.push({ k: 'wx', tag: wx.days[1].name, text: wx.days[1].temp + '°, ' + String(wx.days[1].short || '').toLowerCase() });
+      ((nw && nw.articles) || []).slice(0, 4).forEach(function (a) { if (safeUrl(a.link)) out.push({ k: 'nw', tag: 'News', text: cut(a.title, 78), href: a.link }); });
+      TK.items = out; TK.i = 0; tickShow(false);
+      clearInterval(TK.timer);
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce && out.length > 1) TK.timer = setInterval(function () { if (TK.hold || document.hidden) return; TK.i = (TK.i + 1) % TK.items.length; tickShow(true); }, 4200);
+    });
+  }
+
   function marqueeHTML() {
     var one = marqueeItems().map(function (x) { return '<button type="button" class="mq-i" data-mq="' + x[2] + '"><span aria-hidden="true">' + x[0] + '</span>' + esc(x[1]) + '</button>'; }).join('<i class="mq-dot" aria-hidden="true">•</i>');
     // the list twice, so the loop is seamless; the copy is hidden from screen readers
