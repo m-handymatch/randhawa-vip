@@ -652,7 +652,7 @@
         '<span class="pt-cl-rot" aria-hidden="true"><b class="on">Your own page</b><b></b></span><span class="pt-sr">Your own page, like liam.mylocalcircle.us</span><span class="go pt-plus2" aria-hidden="true"><span class="p">+</span></span></button></div>' +
         '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn pt-discover" data-discover><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Discover other places</button>' +
         '<button type="button" class="pt-btn pt-move" data-edit><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8 3 12l4 4M17 8l4 4-4 4M3 12h18"/></svg>Move your panels</button></span>' + policeBtn() + '</div></div>';
-      fillPolice();
+      fillPolice(); watchSafety();
       renderDock();
       return;
     }
@@ -675,12 +675,14 @@
       '<div class="pt-mid-r r2"><span class="pt-r2a"><button type="button" class="pt-btn" data-share>Share</button></span>' + policeBtn() + '</div></div>' +
       '' + (S.key ? '<div class="pt-owner"><b>You can edit this page on this device.</b><button type="button" class="pt-btn pt-btn-sm" data-copykey>Copy my edit link</button>' +
         '<button type="button" class="pt-btn pt-btn-sm" data-forget>Forget on this device</button><button type="button" class="pt-btn pt-btn-sm pt-btn-danger" data-delete>Delete page</button></div>' : '');
-    fillPolice();
+    fillPolice(); watchSafety();
   }
-  // ---------- Police activity button (under Your own page) ----------
+  // ---------- Public safety alerts button (under Your own page) ----------
+  // Live alerts (911 orders, police, fire, quakes, AMBER, weather) + the city's police calls where published.
+  // Re-checked every 5 minutes while the page is open; a new alert flashes the button and shows a toast.
   function policeBtn() {
-    return '<button type="button" class="pt-pol" data-police aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚓</span>' +
-      '<span class="pt-pol-t"><b>Police activity</b><small data-pol-sub>Calls for service</small></span><span class="pt-pol-n" hidden></span></button>';
+    return '<button type="button" class="pt-pol" data-police aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚨</span>' +
+      '<span class="pt-pol-t"><b>Public safety alerts</b><small data-pol-sub>Checking…</small></span><span class="pt-pol-n" hidden></span></button>';
   }
   function policeData() {
     return S.data.facts.then(function (f) {
@@ -688,23 +690,68 @@
       return { supported: false, city: f ? f.name : '' };
     });
   }
+  function safetyCount(x) {
+    var urgent = x.e911.length + x.police.length + x.amber.length + x.fire.filter(function (f) { return f.mi == null || f.mi <= 25; }).length + x.quakes.filter(function (q) { return q.mag >= 4.5; }).length;
+    return { n: x.e911.length + x.police.length + x.fire.length + x.quakes.length + x.amber.length + x.weather.length, urgent: urgent };
+  }
+  function safetyKeys(x) {
+    return [].concat(x.e911, x.police, x.fire, x.amber, x.weather).map(function (a) { return a.id || a.title + '|' + (a.headline || ''); })
+      .concat(x.quakes.map(function (q) { return 'q' + (q.id || q.time); }));
+  }
   function fillPolice() {
-    var b = document.querySelector('[data-police]'); if (!b || !S.data || !S.data.facts) return;
-    policeData().then(function (x) {
-      var sub = b.querySelector('[data-pol-sub]'), n = b.querySelector('.pt-pol-n');
-      if (x && x.supported && x.total) {
-        sub.textContent = x.city + ' · ' + new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-        n.hidden = false; n.textContent = num(x.total) + ' calls';
-      } else sub.textContent = 'Not available here yet';
+    var b = document.querySelector('[data-police]'); if (!b || !S.data || !S.data.alerts) return;
+    Promise.all([emergencyData(), policeData().catch(function () { return null; })]).then(function (r) {
+      var x = r[0], pc = r[1], c = safetyCount(x), sub = b.querySelector('[data-pol-sub]'), n = b.querySelector('.pt-pol-n');
+      var keys = safetyKeys(x), seen = S.safetySeen;
+      var fresh = seen ? keys.filter(function (k) { return seen.indexOf(k) < 0; }) : [];
+      S.safetySeen = keys;
+      n.hidden = !c.n; n.textContent = c.n + ' active'; n.classList.toggle('hot', c.urgent > 0);
+      b.classList.toggle('hot', c.urgent > 0);
+      sub.textContent = c.n ? (c.urgent ? c.urgent + ' urgent · ' : '') + 'checked ' + (x.at ? ago(x.at) : 'just now')
+        : 'All clear' + (pc && pc.supported && pc.total ? ' · ' + num(pc.total) + ' police calls ' + new Date(pc.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ' · watching for alerts');
+      b.setAttribute('aria-label', 'Public safety alerts: ' + (c.n ? c.n + ' active' : 'all clear'));
+      if (fresh.length) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); toast('🚨 New public safety alert' + (fresh.length > 1 ? 's' : '') + ' near you. Tap Public safety alerts to see.'); }
     }).catch(function () {});
   }
+  function watchSafety() {
+    if (S.safetyTimer) return;
+    S.safetyTimer = setInterval(function () {
+      if (document.hidden || !S.data || !S.zip) return;
+      S.data.alerts = getJSON('/api/mlc-alerts?zip=' + S.zip + '&f=2');
+      S.data.county = getJSON('/api/mlc-alerts?scope=county&zip=' + S.zip + '&f=2');
+      fillPolice();
+    }, 5 * 60 * 1000);
+  }
   function openPolice() {
-    var b = openDlg('🚓', 'Police activity', 'Loading…', '<p class="pt-empty">Loading…</p>');
-    policeData().then(function (x) {
-      $('#pt-dlg-sub').textContent = x && x.supported ? x.city + ' police calls for service' : (x && x.city ? x.city : 'This area');
-      b.innerHTML = x && x.supported && x.total ? policeHTML(x) :
-        '<p class="pt-empty">Police activity isn’t available for ' + esc((x && x.city) || 'this area') + ' yet. We add cities as they publish their police calls as open data.</p>';
-    }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+    var b = openDlg('🚨', 'Public safety alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    Promise.all([emergencyData(), policeData().catch(function () { return null; })]).then(function (r) {
+      var x = r[0], pc = r[1];
+      $('#pt-dlg-sub').textContent = (S.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · checked ' + (x.at ? ago(x.at) : 'just now') + ' · rechecks every 5 min';
+      var row = function (a, sev) {
+        return '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc([a.headline !== a.title ? a.headline : '', a.area, a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '', a.by].filter(Boolean).join(' · ').slice(0, 260)) + '</span></span></li>';
+      };
+      var groups = [
+        ['🚨', 'Emergency orders', x.e911, function (a) { return row(a, 'red'); }],
+        ['🚓', 'Police & safety', x.police, function (a) { return row(a, 'red'); }],
+        ['🧒', 'AMBER alerts', x.amber, function (a) { return row(a, 'red'); }],
+        ['🔥', 'Fire', x.fire, function (a) { return row(a, 'amber'); }],
+        ['〰️', 'Earthquakes', x.quakes, function (q) {
+          var u = safeUrl(q.link);
+          return '<li class="al ' + (q.mag >= 4.5 ? 'red' : q.mag >= 3.5 ? 'amber' : '') + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' : '<b>') + 'M' + esc(Number(q.mag).toFixed(1)) + ' · ' + esc(q.place) + (u ? '</a>' : '</b>') +
+            '<span class="meta">' + esc(q.mi) + ' miles away · ' + esc(ago(q.time)) + '</span></span></li>';
+        }],
+        ['🌪️', 'Weather warnings', x.weather, function (a) { return row(a, /warning|emergency/i.test(a.title) ? 'red' : 'amber'); }]
+      ];
+      var active = groups.filter(function (g) { return g[2].length; }), clear = groups.filter(function (g) { return !g[2].length; });
+      b.innerHTML = '<a class="pt-call911" href="tel:911"><b>📞 Call 911</b><span>for any emergency, a fire, a crime in progress or someone in danger</span></a>' +
+        '<h3 class="pc-h">Active alerts <small>' + (active.length ? 'right now' : 'none right now') + '</small></h3>' +
+        active.map(function (g) {
+          return '<section class="pt-emg-sec"><h3><span aria-hidden="true">' + g[0] + '</span>' + esc(g[1]) + ' <em>' + g[2].length + '</em></h3><ul class="pt-list">' + g[2].map(g[3]).join('') + '</ul></section>';
+        }).join('') +
+        (clear.length ? '<div class="ps-clear">' + clear.map(function (g) { return '<span><i aria-hidden="true">✓</i>' + g[0] + ' ' + esc(g[1]) + '</span>'; }).join('') + '</div>' : '') +
+        '<p class="pc-src">Monitored from the National Weather Service, FEMA’s emergency alert system (messages from local police and officials), the National Interagency Fire Center and the U.S. Geological Survey. While this page is open it rechecks every 5 minutes and flags anything new.</p>' +
+        (pc && pc.supported && pc.total ? '<h2 class="ps-h2">🚓 Police activity</h2>' + policeHTML(pc) : '');
+    }, function () { b.innerHTML = '<p class="pt-empty">Alerts couldn’t be loaded right now. In an emergency, call 911.</p>'; });
   }
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------
@@ -1078,7 +1125,7 @@
   function marqueeItems() {
     var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
-      ['🚓', 'Police activity', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
+      ['🚨', 'Public safety alerts', 'police'], ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
       ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['📊', 'Town facts', 'facts'], ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['📍', 'Discover other places', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
