@@ -6,6 +6,21 @@
   var SBH = { apikey: SBK, Authorization: 'Bearer ' + SBK };
   var ONLINE = /(^|\.)mylocalcircle\.us$/.test(location.hostname);
   var HOME = ONLINE ? 'https://mylocalcircle.us' : location.origin;
+  // ?embed=1: shown inside the home page below the map. No site header, heading or ticker; links open the whole tab;
+  // the frame's height follows the content, and pop-ups open where the visitor is looking.
+  var EMBED = window.top !== window && /[?&]embed=1\b/.test(location.search);
+  if (EMBED) {
+    document.documentElement.classList.add('pt-embed');
+    var base = document.createElement('base'); base.target = '_top'; document.head.appendChild(base);
+    var lastH = 0, postH = function () { var h = Math.ceil(document.documentElement.scrollHeight); if (Math.abs(h - lastH) > 2) { lastH = h; parent.postMessage({ type: 'mlc-pt-h', h: h }, location.origin); } };
+    document.documentElement.style.overflow = 'hidden';
+    try { new ResizeObserver(postH).observe(document.documentElement); } catch (e) { setInterval(postH, 800); }
+    addEventListener('load', postH); setTimeout(postH, 500);
+    addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-vis') return;
+      var r = document.documentElement.style; r.setProperty('--vt', Math.max(0, e.data.top) + 'px'); r.setProperty('--vh', e.data.h + 'px');
+    });
+  }
   // A claimed page's own address: name.mylocalcircle.us (on preview copies, /@name)
   function pageUrl(n) { return ONLINE ? 'https://' + n + '.mylocalcircle.us' : HOME + '/@' + n; }
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }

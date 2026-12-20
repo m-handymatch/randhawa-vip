@@ -4,7 +4,7 @@
 // so nobody loses what they're typing or reading. Layouts and bookmarks live in the browser, so a reload keeps them.
 (function () {
   var me = document.currentScript && (document.currentScript.src.match(/[?&]v=([^&]+)/) || [])[1];
-  if (!me) return;
+  if (!me || window.top !== window) return;
   var last = 0, pending = false, wasHidden = false;
   function busy() {
     var a = document.activeElement;

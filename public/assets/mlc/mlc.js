@@ -112,7 +112,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
       if (window.innerWidth < 1000) { f.style.height = ''; return; }
       var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Homes\s*$/.test(t.innerText || t.textContent); })[0];   // ends level with the Weather and alerts / Homes row
-      if (!tile) return;
+      if (!tile) { f.style.height = '570px'; return; }
       var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
       f.style.height = Math.max(380, Math.min(h, 570)) + 'px';   // Dec 20: capped at about 570 px (the size Mandeep picked)
     }
@@ -866,4 +866,51 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     new MutationObserver(check).observe(d, { attributes: true, attributeFilter: ['hidden'] }); check();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+})();
+
+
+// ---- Home page: the visitor's portal across the bottom, under the map (Dec 20). "Everything local" tiles removed. ----
+(function () {
+  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  var sec, frame, zipNow = null, tries = 0;
+  function zipGuess() {
+    var z = window.__mlcZip;
+    if (!z) { try { z = JSON.parse(localStorage.getItem('mlc-portal-zip') || 'null'); } catch (e) { z = null; } }
+    return /^\d{5}$/.test(z || '') ? z : null;
+  }
+  function show(zip) {
+    if (!frame || !/^\d{5}$/.test(zip || '') || zip === zipNow) return; zipNow = zip;
+    frame.src = '/' + zip + '?embed=1';
+    var h = sec.querySelector('.mlc-pt-h b'); if (h) h.textContent = 'Your portal · ZIP ' + zip;
+    var a = sec.querySelector('.mlc-pt-open'); if (a) a.href = '/' + zip;
+  }
+  function vis() {
+    if (!frame || !frame.contentWindow) return;
+    var r = frame.getBoundingClientRect();
+    frame.contentWindow.postMessage({ type: 'mlc-vis', top: -r.top, h: window.innerHeight }, location.origin);
+  }
+  function mount() {
+    var split = document.querySelector('#home-lp .mlc-split');
+    if (!split) { if (++tries < 80) setTimeout(mount, 250); return; }
+    document.querySelectorAll('.mlc-town').forEach(function (t) { t.remove(); });
+    if (document.querySelector('.mlc-pt')) return;
+    sec = document.createElement('section'); sec.className = 'mlc-pt'; sec.setAttribute('aria-label', 'Your portal');
+    sec.innerHTML = '<div class="hl-wrap"><div class="mlc-pt-h"><b>Your portal</b><a class="mlc-pt-open" href="#">Open full page →</a></div>' +
+      '<iframe class="mlc-pt-frame" title="Your portal: weather, news, alerts, markets, homes and more" scrolling="no"></iframe></div>';
+    split.parentNode.insertBefore(sec, split.nextSibling);
+    frame = sec.querySelector('iframe');
+    frame.addEventListener('load', vis);
+    var z = zipGuess();
+    if (z) show(z);
+    else fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) { if (!zipNow && j && /^\d{5}$/.test(j.postal || '')) show(j.postal); }).catch(function () {});
+  }
+  document.addEventListener('mlc-zip-change', function (e) { show(e.detail); });
+  addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow || !e.data || e.data.type !== 'mlc-pt-h') return;
+    frame.style.height = Math.max(400, Math.min(+e.data.h || 0, 20000)) + 'px';
+  });
+  var ticking = false;
+  function onScroll() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; vis(); }); }
+  addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

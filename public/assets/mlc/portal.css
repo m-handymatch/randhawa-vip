@@ -890,3 +890,11 @@ header.top .wrap { display: flex; align-items: center; gap: 16px; padding: 14px 
 .pt-intro-btns { margin-top: 12px; max-width: 340px; }
 .pt-soon { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #94A3B8, #CBD5E1, #E2E8F0) border-box !important; }
 .pt-soon .pt-pol-i { background: linear-gradient(135deg, #64748B, #94A3B8) !important; }
+
+/* Inside the home page (embed=1) */
+html.pt-embed, html.pt-embed body { background: transparent !important; }
+html.pt-embed header.top, html.pt-embed .skip, html.pt-embed #pt-foot, html.pt-embed .pt-intro h1, html.pt-embed .pt-mq { display: none !important; }
+html.pt-embed .pt-main { padding-top: 0 !important; margin-top: 0 !important; }
+html.pt-embed .pt-intro-btns { margin-top: 0; }
+html.pt-embed dialog[open] { position: absolute; inset: auto 0 auto 0; top: calc(var(--vt, 0px) + 20px); margin: 0 auto; max-height: calc(var(--vh, 100vh) - 40px); }
+html.pt-embed .pt-toast { position: absolute; bottom: auto; top: calc(var(--vt, 0px) + var(--vh, 100vh) - 80px); }

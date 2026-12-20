@@ -428,3 +428,10 @@ html.mlc-embed body { background: #fff; }
   .mlc-civ > .civ-pane-facts { height: auto !important; align-self: stretch; contain: size; margin-bottom: 0 !important; }
   .mlc-civ > .civ-pane-map { align-self: start; margin-bottom: 0; }
 }
+
+/* Home page: the portal across the bottom */
+.mlc-pt { margin: 26px 0 10px; }
+.mlc-pt-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.mlc-pt-h b { font: 700 22px/1.2 var(--display, Georgia, serif); color: #10203A; }
+.mlc-pt-open { font-weight: 700; font-size: 14px; color: #2F6FDB; text-decoration: none; } .mlc-pt-open:hover { text-decoration: underline; }
+.mlc-pt-frame { display: block; width: 100%; height: 1400px; border: 0; background: transparent; }
