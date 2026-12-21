@@ -911,3 +911,13 @@ html.pt-embed body:not(.editing) .pt-mid { display: none !important; }
 html.pt-embed body:not(.editing) .pt-hero { min-height: 0 !important; padding: 0 !important; margin: 0 !important; }
 html.pt-embed .pt-main { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
 html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
+/* Dec 20: tighter top area. Town name, live line and Traffic on the left; the buttons fill the rest of the width */
+@media (min-width: 1101px) {
+  .pt-hero { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr) !important; column-gap: 20px !important; align-items: start !important; }
+  .pt-mid { width: 100%; max-width: none !important; }
+}
+.pt-intro h1 { margin-bottom: 0 !important; line-height: 1.05; }
+.pt-kick { margin: 8px 0 4px !important; }
+.pt-tick { margin: 0 0 6px !important; }
+.pt-intro-btns { margin-top: 8px !important; max-width: none !important; }
+.pt-hero { padding-bottom: 6px !important; margin-bottom: 8px !important; }
