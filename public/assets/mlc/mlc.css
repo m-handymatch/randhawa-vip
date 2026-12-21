@@ -693,3 +693,11 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why-go a:hover { text-decoration: underline; }
 .mlc-why-go span a { color: #1E4FB8; font-weight: 600; }
 @media (max-width: 520px) { .mlc-why ul { grid-template-columns: 1fr; } }
+
+.mlc-why { margin-top: 10px; padding: 9px 12px 8px; }
+.mlc-why h2 { font-size: 13.5px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mlc-why h2 .free { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.mlc-why ul { gap: 5px 12px; }
+.mlc-why li b { font-size: 12px; }
+.mlc-why li span { font-size: 11px; line-height: 1.3; }
+.mlc-why-go { margin-top: 7px; padding-top: 6px; }
