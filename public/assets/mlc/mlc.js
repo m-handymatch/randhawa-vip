@@ -100,7 +100,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
   function panelShell() {
     var el = document.createElement('aside');
-    el.className = 'mlc-right mlc-civ';
+    el.className = 'mlc-right mlc-civ civ-nofacts';   // Dec 20: just the map until Facts is clicked
     el.setAttribute('aria-label', 'Your town: map and facts');
     // The map on top; the facts below it in their own scrolling box.
     el.innerHTML = '<div class="civ-tabs">' +
@@ -124,12 +124,25 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       f.style.height = Math.max(380, Math.min(h, 570)) + 'px';   // Dec 20: capped at about 570 px (the size Mandeep picked)
     }
     el.fitMap = fitMap;
+    function setFacts(on) {
+      el.classList.toggle('civ-nofacts', !on);
+      var f = el.querySelector('.civ-pane-map iframe');
+      if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-facts-state', on: on }, location.origin);
+      setTimeout(fitMap, 30);
+      try { f.contentWindow.dispatchEvent(new Event('resize')); } catch (e) { /* the map resizes itself */ }
+    }
+    el.setFacts = setFacts;
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-facts') return;
+      var f = el.querySelector('.civ-pane-map iframe'); if (!f || e.source !== f.contentWindow) return;
+      setFacts(!!e.data.on);
+    });
     window.addEventListener('resize', fitMap);
     try { new ResizeObserver(fitMap).observe(document.body); } catch (e) { /* older browser: resize still works */ }
     setTimeout(fitMap, 300); setTimeout(fitMap, 1500);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMap);
     el.showTab = function (which) {                 // kept for callers: 'facts' brings the facts box into view
-      if (which !== 'facts') return;
+      if (which !== 'facts' || el.classList.contains('civ-nofacts')) return;
       var box = el.querySelector('.civ-pane-facts'), r = box.getBoundingClientRect();
       if (r.top < 0 || r.top > window.innerHeight - 120) box.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     };

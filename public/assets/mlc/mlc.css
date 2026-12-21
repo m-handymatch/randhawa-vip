@@ -581,3 +581,11 @@ html.mlc-member #welcome .welcome::before, html.mlc-member #welcome .welcome::af
 html.mlc-member .tf-agree { border-color: #CFDDF3 !important; background: #F5F9FF !important; }
 html.mlc-member .tf-agree a { color: #1E5FD0 !important; }
 html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf-key { border-color: #2F6FDB !important; color: #2F6FDB !important; background: #fff !important; }
+
+/* Dec 20: just the map until "Facts" (on the map) is clicked; then the facts strip sits to its right, a little bigger */
+.mlc-civ.civ-nofacts > .civ-pane-facts { display: none !important; }
+@media (min-width: 1000px) {
+  .mlc-civ.civ-nofacts > .civ-pane-map { grid-column: 1 / -1; margin-right: -8px; }
+  .mlc-civ:not(.civ-nofacts) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+  .mlc-civ:not(.civ-nofacts) .civ-pane-facts > * { zoom: .84 !important; }
+}

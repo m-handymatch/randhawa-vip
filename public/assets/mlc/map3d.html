@@ -184,7 +184,7 @@ body.more-open #show .xtra { display: inline-block; }
   if (FLAT) {
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     ['tilt', 'north', 'hint'].forEach(function (id) { document.getElementById(id).hidden = true; });
-    document.getElementById('base').innerHTML = '<button type="button" data-b="topo" aria-pressed="true">Topo</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button>';
+    document.getElementById('base').innerHTML = '<button type="button" data-b="topo" aria-pressed="true">Map</button>' + (window.parent !== window ? '<button type="button" data-facts aria-pressed="false">Facts</button>' : '');
     document.getElementById('base').style.top = '10px'; document.getElementById('base').style.left = '96px';
   } else { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); }
   map.scrollZoom.setWheelZoomRate(1 / 900);   // gentle, like the 2D map
@@ -369,7 +369,16 @@ body.more-open #show .xtra { display: inline-block; }
     if (sat && map.getZoom() < 6 && map.getPitch() < 40) map.easeTo({ pitch: 50 });
     if (!noSave) try { localStorage.setItem(FLAT ? 'mlc-base2d' : 'mlc-base5', b); } catch (e) { /* storage off */ }
   }
-  document.getElementById('base').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.b !== base) setBase(b.dataset.b); });
+  document.getElementById('base').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-facts')) {      // Dec 20: Facts opens the facts strip beside the map (on the page around it)
+      var on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      try { window.parent.postMessage({ type: 'mlc-facts', on: on }, location.origin); } catch (err) { /* not framed */ }
+      return;
+    }
+    if (b.dataset.b !== base) setBase(b.dataset.b);
+  });
 
   lensBox.addEventListener('change', function () { lens = lensBox.value; relens(); });
 
@@ -915,6 +924,9 @@ body.more-open #show .xtra { display: inline-block; }
   document.getElementById('tilt').onclick = function () { map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55 }); };
   document.getElementById('north').onclick = function () { map.easeTo({ bearing: 0 }); };
   window.addEventListener('message', function (e) {
+    if (e.origin === location.origin && e.data && e.data.type === 'mlc-facts-state') {
+      var fb = document.querySelector('#base [data-facts]'); if (fb) fb.setAttribute('aria-pressed', e.data.on ? 'true' : 'false'); return;
+    }
     if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zoom') return;
     if (e.data.dir > 0) map.zoomIn(); else map.zoomOut();
   });
