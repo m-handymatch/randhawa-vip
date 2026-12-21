@@ -563,3 +563,15 @@ html.mlc-member #auth-card .btn, html.mlc-member #welcome .btn { background: lin
 html.mlc-member #auth-card [class*="eyebrow"], html.mlc-member #auth-card .kicker, html.mlc-member #auth-card .auth-eyebrow { color: #2F6FDB !important; }
 html.mlc-member #auth-card :is(.new-here, .join-box, .signin-join, [class*="join"]):not(form):not(button):not(input) { background: linear-gradient(135deg, #EEF5FF, #F3F0FF) !important; border-color: #CFDDF3 !important; }
 html.mlc-member #welcome .welcome::before, html.mlc-member #welcome .welcome::after { background: radial-gradient(circle, rgba(47, 111, 219, .14), transparent 65%) !important; }
+/* Join form: two pages (name + ZIP, then email + password) */
+.tf-two .tf-help { margin-left: 34px; }
+.tf-two .tf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-left: 34px; }
+.tf-two > .tf-lab, .tf-two .tf-agree { margin-left: 34px; }
+.tf-two .tf-lab { display: grid; gap: 2px; margin-top: 12px; font: 700 13px/1.2 'Public Sans', sans-serif; color: #33445F; }
+.tf-two .tf-row .tf-lab { margin-left: 0; }
+.tf .tf-two .tf-input { margin-left: 0 !important; width: 100% !important; font-size: 19px; }
+.tf .tf-two .tf-zip { max-width: 160px; letter-spacing: .08em; }
+.tf-two .tf-ziphint { margin-left: 34px; }
+.tf-two .tf-agree { margin-top: 16px; }
+.tf-two .tf-nav { margin-top: 16px; }
+@media (max-width: 480px) { .tf-two .tf-row { grid-template-columns: 1fr; } }

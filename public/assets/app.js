@@ -405,10 +405,10 @@
       var st = steps[i], n = +st.dataset.step, h;
       function bad(t, input) { h = st.querySelector('.tf-err') || st.appendChild(Object.assign(document.createElement('p'), { className: 'tf-err' })); h.textContent = t; if (input) input.focus(); return false; }
       var old = st.querySelector('.tf-err'); if (old) old.remove();
-      if (n === 1 && !f.first_name.value.trim()) return bad('Please fill this in.', f.first_name);
-      if (n === 3 && !validZip(f.zip.value.trim())) return bad('Enter your 5-digit ZIP code.', f.zip);
+      if (n === 1 && !f.first_name.value.trim()) return bad('Please add your first name.', f.first_name);
+      if ((n === 1 || n === 3) && !validZip(f.zip.value.trim())) return bad('Enter your 5-digit ZIP code.', f.zip);
       if (n === 7 && !/^\S+@\S+\.\S+$/.test(f.email.value.trim())) return bad('Hmm… that email doesn’t look right.', f.email);
-      if (n === 8 && f.password.value.length < 8) return bad('Use at least 8 characters.', f.password);
+      if ((n === 7 || n === 8) && f.password.value.length < 8) return bad('Use at least 8 characters for your password.', f.password);
       return true;
     }
     function go(i, dir) {
@@ -444,6 +444,8 @@
     f.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A') {
         e.preventDefault();
+        var boxes = [].slice.call(steps[at].querySelectorAll('.tf-input')), bi = boxes.indexOf(e.target);
+        if (bi >= 0 && bi < boxes.length - 1) { boxes[bi + 1].focus(); return; }
         if (at === steps.length - 1) { if (f.requestSubmit) f.requestSubmit(); else f.querySelector('[type=submit]').click(); }
         else next();
         return;
@@ -456,7 +458,7 @@
       }
     });
     // After a failed join, go back to the question that needs fixing.
-    window.tfGoTo = function (n) { var i = steps.findIndex(function (st) { return +st.dataset.step === n; }); if (i >= 0) go(i, -1); };
+    window.tfGoTo = function (n) { n = n === 3 ? 1 : n === 8 ? 7 : n; var i = steps.findIndex(function (st) { return +st.dataset.step === n; }); if (i >= 0) go(i, -1); };
     window.tfReset = function () { [].forEach.call(f.querySelectorAll('.tf-choice'), function (x) { x.classList.remove('is-picked'); }); go(0, -1); };
     go(0, -1);
   })();

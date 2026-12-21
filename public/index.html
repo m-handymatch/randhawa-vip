@@ -565,64 +565,23 @@
             <p class="sub tf-intro">A few quick questions, one at a time. Only your first name, ZIP, email and a password are needed.</p>
             <form id="signup-form" class="tf" novalidate>
               <div class="tf-progress" aria-hidden="true"><span id="tf-bar"></span></div>
-              <section class="tf-step" data-step="1">
-                <p class="tf-q"><span class="tf-num">1 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your first name? <span class="tf-req">*</span></span></p>
-                <input class="tf-input" name="first_name" autocomplete="given-name" maxlength="60" placeholder="Type your answer here…">
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="2">
-                <p class="tf-q"><span class="tf-num">2 <span aria-hidden="true">→</span></span><span class="tf-qt">And your last name, <span class="tf-first">neighbor</span>?</span></p>
-                <p class="tf-help">Optional. You can skip this.</p>
-                <input class="tf-input" name="last_name" autocomplete="family-name" maxlength="60" placeholder="Type your answer here…">
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="3">
-                <p class="tf-q"><span class="tf-num">3 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your ZIP code? <span class="tf-req">*</span></span></p>
-                <p class="tf-help">We use it to find news, events and homes near you.</p>
-                <input class="tf-input" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="94947" aria-describedby="signup-zip-hint">
+              <section class="tf-step tf-two" data-step="1">
+                <p class="tf-q"><span class="tf-num">1 <span aria-hidden="true">→</span></span><span class="tf-qt">Tell us about you</span></p>
+                <p class="tf-help">Your name shows on your page. Your ZIP finds news, alerts and events near you.</p>
+                <div class="tf-row">
+                  <label class="tf-lab">First name <span class="tf-req">*</span><input class="tf-input" name="first_name" autocomplete="given-name" maxlength="60" placeholder="First name"></label>
+                  <label class="tf-lab">Last name<input class="tf-input" name="last_name" autocomplete="family-name" maxlength="60" placeholder="Last name"></label>
+                </div>
+                <label class="tf-lab">ZIP code <span class="tf-req">*</span><input class="tf-input tf-zip" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="94947" aria-describedby="signup-zip-hint"></label>
                 <span class="hint tf-ziphint" id="signup-zip-hint" aria-live="polite"></span>
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
+                <input type="hidden" name="age_group" value="">
+                <div class="tf-nav"><button type="button" class="tf-ok">Next <span aria-hidden="true">→</span></button><span class="tf-enter">or press <b>Enter ↵</b></span></div>
               </section>
-              <section class="tf-step" data-step="4">
-                <p class="tf-q"><span class="tf-num">4 <span aria-hidden="true">→</span></span><span class="tf-qt">What do you enjoy doing?</span></p>
-                <p class="tf-help">Choose as many as you like, or none.</p>
-                <div class="tf-choices tf-multi" role="group" aria-label="Hobbies">
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="cooking"><span class="tf-key">A</span><span class="tf-ctext">🍳 Cooking and baking</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="reading"><span class="tf-key">B</span><span class="tf-ctext">📚 Reading</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="music"><span class="tf-key">C</span><span class="tf-ctext">🎵 Listening to and playing music</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="travel"><span class="tf-key">D</span><span class="tf-ctext">✈️ Traveling</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="hiking"><span class="tf-key">E</span><span class="tf-ctext">🥾 Walking and hiking</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="gaming"><span class="tf-key">F</span><span class="tf-ctext">🎮 Video gaming</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="gardening"><span class="tf-key">G</span><span class="tf-ctext">🌱 Gardening</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="crafts"><span class="tf-key">H</span><span class="tf-ctext">🎨 Arts, crafts, and DIY</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="checkbox" name="hobbies" value="fitness"><span class="tf-key">I</span><span class="tf-ctext">🏃 Fitness and sports</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                </div>
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="5">
-                <p class="tf-q"><span class="tf-num">5 <span aria-hidden="true">→</span></span><span class="tf-qt">Which age group are you in?</span></p>
-                <p class="tf-help">Optional. Only you see this.</p>
-                <div class="tf-choices" role="radiogroup" aria-label="Age group">
-                  <label class="tf-choice"><input type="radio" name="age_group" value="18-30"><span class="tf-key">A</span><span class="tf-ctext">18 – 30</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="age_group" value="31-50"><span class="tf-key">B</span><span class="tf-ctext">31 – 50</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="age_group" value="51-60"><span class="tf-key">C</span><span class="tf-ctext">51 – 60</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                  <label class="tf-choice"><input type="radio" name="age_group" value="60+"><span class="tf-key">D</span><span class="tf-ctext">60+</span><span class="tf-tick" aria-hidden="true">✓</span></label>
-                </div>
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="7">
-                <p class="tf-q"><span class="tf-num">6 <span aria-hidden="true">→</span></span><span class="tf-qt">What’s your email? <span class="tf-req">*</span></span></p>
-                <p class="tf-help">We’ll send a link to confirm it.</p>
-                <input class="tf-input" name="email" type="email" autocomplete="email" placeholder="name@example.com">
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="8">
-                <p class="tf-q"><span class="tf-num">7 <span aria-hidden="true">→</span></span><span class="tf-qt">Choose a password <span class="tf-req">*</span></span></p>
-                <input class="tf-input" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
-                <div class="tf-nav"><button type="button" class="tf-ok">OK <span aria-hidden="true">✓</span></button><span class="tf-enter">press <b>Enter ↵</b></span></div>
-              </section>
-              <section class="tf-step" data-step="9">
-                <p class="tf-q"><span class="tf-num">8 <span aria-hidden="true">→</span></span><span class="tf-qt">Last step: you’re almost a neighbor!</span></p>
+              <section class="tf-step tf-two" data-step="7">
+                <p class="tf-q"><span class="tf-num">2 <span aria-hidden="true">→</span></span><span class="tf-qt">Your email and a password, <span class="tf-first">neighbor</span></span></p>
+                <p class="tf-help">We’ll send a link to confirm your email. Your password is never shown to anyone.</p>
+                <label class="tf-lab">Email <span class="tf-req">*</span><input class="tf-input" name="email" type="email" autocomplete="email" placeholder="name@example.com"></label>
+                <label class="tf-lab">Password <span class="tf-req">*</span><input class="tf-input" name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters"></label>
                 <label class="tf-choice tf-agree"><input type="checkbox" name="rules"><span class="tf-key">✓</span><span class="tf-ctext">I agree to the <a href="rules.html" target="_blank" rel="noopener">house rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy</a></span></label>
                 <div class="tf-nav"><button class="btn btn-join tf-submit" type="submit">Join free</button></div>
                 <div class="message" id="signup-message" role="status" hidden></div>
