@@ -240,7 +240,7 @@
     whereAmI().then(function (g) {
       var town = g && g.city ? titleCase(String(g.city)) : '';
       if (!town) return;
-      document.querySelectorAll('[data-deck-kicker]').forEach(function (k) { k.textContent = 'Free for neighbors in ' + town + (g.region ? ', ' + g.region : ''); });
+      document.querySelectorAll('[data-deck-kicker]').forEach(function (k) { k.textContent = 'Free for local pros in ' + town + (g.region ? ', ' + g.region : ''); });
       document.querySelectorAll('[data-deck-town]').forEach(function (t) { t.textContent = town + ' at a glance'; });
 
     });
