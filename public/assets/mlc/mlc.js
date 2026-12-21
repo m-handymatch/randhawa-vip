@@ -957,7 +957,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       [].slice.call(lab.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
       t = document.createElement('span'); t.className = 'mlc-ziplab'; lab.insertBefore(t, lab.firstChild);
     }
-    t.innerHTML = zip ? 'Your ZIP code based on your IP: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
+    t.innerHTML = zip ? 'Your ZIP code based on our data: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
       '<small>Add your ZIP code below for a more specific local circle</small>'
       : 'Your ZIP code<small>Add your ZIP code below for a more specific local circle</small>';
   }

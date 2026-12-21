@@ -517,3 +517,4 @@ html.mlc-embed body { background: #fff; }
 /* Dec 20: the portal lines up with the headline and map above it */
 .mlc-pt { margin: 14px 0 10px !important; }
 .mlc-pt > .hl-wrap { max-width: 1440px !important; padding-left: 24px !important; padding-right: 24px !important; box-sizing: border-box; margin: 0 auto; }
+.mlc-split { padding-bottom: 0 !important; } .mlc-pt { margin-top: 18px !important; }
