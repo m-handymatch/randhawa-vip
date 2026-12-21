@@ -992,7 +992,7 @@
   // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
   function openDui() {
     var b = openDlg('🚔', 'DUI checkpoints', 'Checking…', '<p class="pt-empty">Loading…</p>');
-    fetch('/api/mlc-dui?zip=' + S.zip).then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-dui?zip=' + S.zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · last 10 days';
       var it = (x.items || []).map(function (i) {
         var u = safeUrl(i.link);

@@ -936,7 +936,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!row) {
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'On the road');
       row.innerHTML =
-        '<button type="button" class="mlc-trf" data-w="traffic"><span class="i" aria-hidden="true">🚧</span><span class="t"><b>Traffic closures</b><small>Checking…</small></span><span class="n" hidden></span></button>' +
+        '<button type="button" class="mlc-trf" data-w="traffic"><span class="i" aria-hidden="true">🚧</span><span class="t"><b>Road closures</b><small>Checking…</small></span><span class="n" hidden></span></button>' +
         '<button type="button" class="mlc-trf fl" data-w="flood"><span class="i" aria-hidden="true">🌊</span><span class="t"><b>Flooding</b><small>Checking…</small></span><span class="n" hidden></span></button>' +
         '<button type="button" class="mlc-trf du" data-w="dui"><span class="i" aria-hidden="true">🚔</span><span class="t"><b>DUI checkpoints</b><small>Checking…</small></span><span class="n" hidden></span></button>';
       lead.parentNode.insertBefore(row, lead.nextSibling);
@@ -961,7 +961,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       set('flood', warn ? warn + ' warning' + (warn > 1 ? 's' : '') : g ? g + ' gauge' + (g > 1 ? 's' : '') + ' in flood' : al ? first.title : up ? up + ' forecast to flood' : 'None now',
         al + g ? String(al + g) : '', warn > 0 || g > 0);
     }).catch(function () { set('flood', 'Couldn’t check'); });
-    fetch('/api/mlc-dui?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-dui?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       var n = (x.items || []).length;
       set('dui', n ? 'Reported in ' + (x.place || 'your area') : 'None reported', n ? String(n) : '', false);
