@@ -532,3 +532,14 @@ html.mlc-member-edit #top-auth { display: none !important; }
 #mlc-hub .btns > * { padding: 11px 18px; border-radius: 12px; font: 700 15px/1 'Public Sans', sans-serif; text-decoration: none; cursor: pointer; border: 1.5px solid #C9D6EA; background: #fff; color: #1E3F78; }
 #mlc-hub .b1 { background: linear-gradient(135deg, #1E3F78, #2F6FDB); color: #fff; border-color: transparent; }
 #mlc-hub .b3 { color: #B42318; border-color: #F4CFCF; }
+/* /mypage: the sign-up card in mylocalcircle blue */
+html.mlc-member .auth-tabs { background: linear-gradient(120deg, #1E3F78, #2F6FDB 60%, #4FA3E8) !important; }
+html.mlc-member .tf-num { color: #2F6FDB !important; }
+html.mlc-member .tf .tf-input { border-bottom-color: #BFD3F2 !important; }
+html.mlc-member .tf .tf-input:focus { border-bottom-color: #2F6FDB !important; }
+html.mlc-member .tf .tf-input::placeholder { color: #9FB4D4 !important; }
+html.mlc-member .tf-ok, html.mlc-member .tf-arrows button { background: linear-gradient(120deg, #1E3F78, #2F6FDB) !important; }
+html.mlc-member .tf-arrows { box-shadow: 0 2px 6px rgba(47, 111, 219, .25) !important; }
+html.mlc-member .tf-progress { background: #DCE7F7 !important; }
+html.mlc-member .tf-progress > * { background: linear-gradient(90deg, #1E3F78, #2F6FDB) !important; }
+html.mlc-member .tf-choice.is-picked, html.mlc-member .tf-choice:has(input:checked) { border-color: #2F6FDB !important; background: #EEF5FF !important; }

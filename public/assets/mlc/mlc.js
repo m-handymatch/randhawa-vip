@@ -1070,6 +1070,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       (slug ? '<a class="b2" href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">👁 View my page</a>' : '') +
       '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div></div>';
   }
+  // "Back to the main page" leaves /mypage for the home page
+  document.addEventListener('click', function (e) {
+    var bk = e.target.closest && e.target.closest('#lp-back, [data-view="landing"]');
+    if (bk) { e.preventDefault(); e.stopImmediatePropagation(); location.href = '/'; }
+  }, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-hub]'); if (!b) return;
     if (b.dataset.hub === 'edit') document.dispatchEvent(new Event('pb:open'));
