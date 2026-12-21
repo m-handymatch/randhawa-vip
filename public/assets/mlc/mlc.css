@@ -663,3 +663,10 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-hb-free .t { flex: 1; min-width: 0; }
 .mlc-ziprow .mlc-hb-free .t b { font: 700 12.5px/1.1 'Fraunces', Georgia, serif !important; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mlc-ziprow .mlc-hb-free .go { display: grid !important; place-items: center; width: 18px !important; height: 18px !important; border-radius: 50%; background: #1E3A6E; color: #fff; font-size: 11px !important; flex: none; }
+/* Dec 21: your page and the FREE portal button share row 3; Discover gets row 2 to itself */
+.mlc-ziprow .mlc-hb-disc { grid-column: 1 / -1; grid-row: 2; }
+.mlc-ziprow .mlc-hb-claim { grid-column: 1; grid-row: 3; }
+.mlc-ziprow .mlc-hb-free { grid-column: 2; grid-row: 3; height: 28px; gap: 6px; padding: 0 8px 0 3px !important; }
+.mlc-ziprow .mlc-hb-free .free { padding: 3px 7px; font-size: 10px; letter-spacing: .06em; }
+.mlc-ziprow .mlc-hb-free .t b { font-size: 11.5px !important; }
+.mlc-ziprow .mlc-hb-free .go { display: none !important; }
