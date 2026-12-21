@@ -179,6 +179,7 @@ body.more-open #show .xtra { display: inline-block; }
     center: [-98, 39], zoom: 3.4, pitch: FLAT ? 0 : 50, bearing: FLAT ? 0 : -12, maxPitch: FLAT ? 0 : 78, attributionControl: { compact: true },
     antialias: true,
   });
+  window.__mlcMap = map;   // lets the page (and checks) read the view
   window.mlcMap = map;   // handy when checking the page
   if (FLAT) {
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
