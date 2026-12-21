@@ -651,3 +651,15 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-zipreset { appearance: none; border: 0; background: none; padding: 0; font: 600 12px/1 inherit; color: #2F6FDB; cursor: pointer; }
 .mlc-zipreset:hover { text-decoration: underline; }
 .mlc-zipreset:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; border-radius: 3px; }
+
+/* Dec 21: no rotating FREE line; "FREE · Your own free private portal" is a button on row 3 */
+#hl-zip-hint { display: none !important; }
+.mlc-ziprow .mlc-hb-free { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 4px !important; cursor: pointer; text-align: left;
+  border: 1.5px solid transparent; border-radius: 10px !important; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #1E3A6E, #2F6FDB, #7FB2F0) border-box; color: #10203A; font: inherit;
+  box-shadow: 0 4px 14px rgba(30, 58, 110, .14); transition: transform .15s, box-shadow .15s; }
+.mlc-ziprow .mlc-hb-free:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(30, 58, 110, .22); }
+.mlc-ziprow .mlc-hb-free:focus-visible { outline: 3px solid #2F6FDB; outline-offset: 2px; }
+.mlc-hb-free .free { flex: none; padding: 4px 10px; border-radius: 99px; background: #1E3A6E; color: #fff; font: 800 11px/1 'Public Sans', sans-serif; letter-spacing: .08em; }
+.mlc-hb-free .t { flex: 1; min-width: 0; }
+.mlc-ziprow .mlc-hb-free .t b { font: 700 12.5px/1.1 'Fraunces', Georgia, serif !important; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlc-ziprow .mlc-hb-free .go { display: grid !important; place-items: center; width: 18px !important; height: 18px !important; border-radius: 50%; background: #1E3A6E; color: #fff; font-size: 11px !important; flex: none; }

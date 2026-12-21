@@ -1055,6 +1055,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (document.querySelector('.mlc-ziprow')) return true;
     var r = document.createElement('div'); r.className = 'mlc-ziprow';
     form.parentNode.insertBefore(r, form); r.appendChild(form); r.appendChild(hb);
+    // Dec 21: the rotating FREE line becomes one button, on its own row under your page and Discover
+    if (!hb.querySelector('.mlc-hb-free')) {
+      var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'mlc-hb-b mlc-hb-free';
+      fb.innerHTML = '<span class="free">FREE</span><span class="t"><b>Your own free private portal</b></span><span class="go" aria-hidden="true">→</span>';
+      fb.addEventListener('click', function () { location.href = '/mypage?join=1'; });
+      hb.appendChild(fb);
+    }
     // shorter words so each slim button reads in full (the full wording stays as the tooltip)
     [['.mlc-hb-disc .t b', 'Discover places in USA'], ['.mlc-hb-edit .t b', 'Customize your layout']].forEach(function (x) {
       var b = hb.querySelector(x[0]); if (!b) return;
