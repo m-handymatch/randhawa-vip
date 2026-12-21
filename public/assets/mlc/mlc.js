@@ -1055,12 +1055,18 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (document.querySelector('.mlc-ziprow')) return true;
     var r = document.createElement('div'); r.className = 'mlc-ziprow';
     form.parentNode.insertBefore(r, form); r.appendChild(form); r.appendChild(hb);
-    // Dec 21: the rotating FREE line becomes one button, on its own row under your page and Discover
-    if (!hb.querySelector('.mlc-hb-free')) {
-      var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'mlc-hb-b mlc-hb-free';
-      fb.innerHTML = '<span class="free">FREE</span><span class="t"><b>Your own free private portal</b></span><span class="go" aria-hidden="true">→</span>';
-      fb.addEventListener('click', function () { location.href = '/mypage?join=1'; });
-      hb.appendChild(fb);
+    // Dec 21: the FREE line is plain words now, heading a short "why sign up" note in the open space under the buttons
+    if (!document.querySelector('.mlc-why')) {
+      var why = document.createElement('section'); why.className = 'mlc-why'; why.setAttribute('aria-labelledby', 'mlc-why-h');
+      why.innerHTML = '<h2 id="mlc-why-h"><span class="free">FREE</span> Your own private portal, for your corner of town</h2>' +
+        '<ul>' +
+          '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, with photos, a few words and a way for neighbors to say hello.</span></li>' +
+          '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news, weather and homes for your street, arranged the way you like.</span></li>' +
+          '<li><b>👁 You choose what’s seen</b><span>Your page stays private until you publish it, and you can hide it again any time.</span></li>' +
+          '<li><b>✋ Four things to join</b><span>First name, ZIP, email and a password. No phone, no card, and you can leave whenever you like.</span></li>' +
+        '</ul>' +
+        '<p class="mlc-why-go"><a href="/mypage?join=1">Create your free account →</a> <span>Already a member? <a href="/mypage?signin=1">Sign in</a></span></p>';
+      r.parentNode.insertBefore(why, r.nextSibling);
     }
     // Dec 21: a placeholder beside Discover, for a tool still to be decided
     if (!hb.querySelector('.mlc-hb-tbd')) {

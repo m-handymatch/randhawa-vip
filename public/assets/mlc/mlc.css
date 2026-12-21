@@ -678,3 +678,18 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-tbd { grid-column: 2; grid-row: 2; }
 .mlc-hb-tbd .i { display: grid; place-items: center; background: linear-gradient(135deg, #94A3B8, #475569); color: #fff; }
 .mlc-hb-tbd .t b { color: #475569; letter-spacing: .06em; }
+
+/* Dec 21: why sign up, in the open space under the buttons (the FREE line is words, not a button) */
+.mlc-ziprow .mlc-hb-claim { grid-column: 1 / -1; grid-row: 3; }
+.mlc-why { max-width: 440px; margin: 14px 0 0; padding: 12px 14px 10px; border-radius: 14px; background: linear-gradient(180deg, #FFFFFF, #F3F7FE); border: 1px solid #D6E2F5; }
+.mlc-why h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 15px/1.25 'Fraunces', Georgia, serif; color: #10203A; }
+.mlc-why h2 .free { flex: none; padding: 3px 8px; border-radius: 99px; background: #1E3A6E; color: #fff; font: 800 10.5px/1 'Public Sans', sans-serif; letter-spacing: .08em; }
+.mlc-why ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.mlc-why li { display: grid; gap: 2px; min-width: 0; }
+.mlc-why li b { font: 700 12.5px/1.25 'Public Sans', sans-serif; color: #10203A; }
+.mlc-why li span { font-size: 11.5px; line-height: 1.35; color: #4A5A72; }
+.mlc-why-go { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid #E2EAF6; font-size: 12px; color: #5B6B82; }
+.mlc-why-go > a { font-weight: 700; color: #1E4FB8; text-decoration: none; }
+.mlc-why-go a:hover { text-decoration: underline; }
+.mlc-why-go span a { color: #1E4FB8; font-weight: 600; }
+@media (max-width: 520px) { .mlc-why ul { grid-template-columns: 1fr; } }
