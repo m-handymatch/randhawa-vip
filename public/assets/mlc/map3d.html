@@ -43,6 +43,17 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 .pin-pop p { margin: 4px 12px 0; color: #4A4A40; }
 .pin-pop a { display: inline-block; margin: 6px 12px 0; color: #1F5FB8; font-weight: 600; }
 #show { position: absolute; left: 10px; bottom: 30px; z-index: 2; display: flex; gap: 4px; flex-wrap: wrap; max-width: 60%; }
+/* Dec 20: smaller buttons; the other options scroll past on a ticker underneath */
+#show { bottom: 22px; max-width: 64%; }
+#show button { padding: 4px 8px !important; font-size: 10.5px !important; border-radius: 11px !important; }
+#opt-tick { flex: 0 0 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; margin-top: 3px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+#opt-tick::-webkit-scrollbar { display: none; }
+#opt-tick .opt-track { display: inline-flex; gap: 4px; padding: 0 10px; }
+#show #opt-tick .xtra { display: inline-block; flex: none; }
+#show #opt-tick .xtra:not([aria-pressed="true"]) { color: #C8CFDA; }
+.maplibregl-ctrl-attrib { font-size: 8.5px !important; line-height: 1.2; opacity: .8; }
+.maplibregl-ctrl-attrib-inner { padding: 0 2px; }
 #show button[hidden] { display: none; }
 #show .xtra { display: none; }
 body.more-open #show { max-width: 92%; }
@@ -826,6 +837,26 @@ body.more-open #show .xtra { display: inline-block; }
       addCats.done = true;
       ['wiki', 'bank', 'poi', 'air'].forEach(function (k) { var b = bar.querySelector('[data-l="' + k + '"]'); if (b && show[k]) b.click(); });
     }
+    // Dec 20 (later still): every other option rides a slow ticker under the three. Hover or touch it to stop and pick.
+    var tick = document.createElement('div'); tick.id = 'opt-tick'; tick.setAttribute('aria-label', 'More options');
+    var track = document.createElement('div'); track.className = 'opt-track'; tick.appendChild(track);
+    [].slice.call(bar.querySelectorAll('.xtra')).forEach(function (b) { track.appendChild(b); });
+    bar.appendChild(tick); more.hidden = true;
+    var held = false, pos = 0, last = 0;
+    ['mouseenter', 'focusin', 'touchstart'].forEach(function (ev) { tick.addEventListener(ev, function () { held = true; }, { passive: true }); });
+    ['mouseleave', 'focusout'].forEach(function (ev) { tick.addEventListener(ev, function () { held = false; pos = tick.scrollLeft; }); });
+    tick.addEventListener('touchend', function () { setTimeout(function () { held = false; pos = tick.scrollLeft; }, 2500); });
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    (function step(t) {
+      var dt = last ? Math.min(t - last, 50) : 0; last = t;
+      var max = tick.scrollWidth - tick.clientWidth;
+      if (!held && !still && max > 0) {
+        pos += dt * 0.025;                                 // about 25 px a second
+        if (pos > max + 40) pos = -40;                     // a short rest at each end, then round again
+        tick.scrollLeft = Math.max(0, Math.min(max, pos));
+      }
+      requestAnimationFrame(step);
+    })(0);
     more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer options ▴' : 'More options ▾'; };
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return;
