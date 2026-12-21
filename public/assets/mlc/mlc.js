@@ -1077,14 +1077,33 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-hub]'); if (!b) return;
-    if (b.dataset.hub === 'edit') document.dispatchEvent(new Event('pb:open'));
-    if (b.dataset.hub === 'out') { var so = document.getElementById('signout'); if (so) so.click(); else { try { localStorage.removeItem('mlc-auth'); } catch (x) { /* ignore */ } location.replace('/'); } }
+    if (b.dataset.hub === 'edit' && siteOf !== 'lc') document.dispatchEvent(new Event('pb:open'));
+    if (b.dataset.hub === 'out') { try { localStorage.setItem('mlc-after-out', siteOf === 'lc' ? 'join' : ''); } catch (x) { /* ignore */ } var so = document.getElementById('signout'); if (so) so.click(); else { try { localStorage.removeItem('mlc-auth'); } catch (x) { /* ignore */ } location.replace('/'); } }
   });
+  var siteOf = null;          // 'lc' = the account's page is on localconnect.site; 'mlc' = here; '' = no page yet
+  function lookSite(s) {
+    if (siteOf !== null || lookSite.busy) return; lookSite.busy = true;
+    fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/member_sites?select=slug,site&user_id=eq.' + s.user.id, {
+      headers: { apikey: 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', Authorization: 'Bearer ' + s.access_token } })
+      .then(function (r) { return r.json(); }).then(function (rows) { var r0 = Array.isArray(rows) && rows[0]; siteOf = r0 ? r0.site : ''; lookSite.slug = r0 ? r0.slug : ''; lookSite.busy = false; check(); })
+      .catch(function () { lookSite.busy = false; siteOf = ''; check(); });
+  }
+  function lcNotice(s) {
+    var h = document.getElementById('mlc-hub');
+    if (!h) { h = document.createElement('section'); h.id = 'mlc-hub'; h.setAttribute('aria-label', 'Your account'); (document.querySelector('main') || document.body).prepend(h); }
+    h.innerHTML = '<div class="mlc-hub-in"><p class="k">Signed in as <b>' + esc(s.user.email) + '</b></p><h1>This is a localconnect.site account</h1>' +
+      '<p class="addr">This email belongs to localconnect.site' + (lookSite.slug ? ', where its page is <a href="https://' + esc(lookSite.slug) + '.localconnect.site/" target="_blank" rel="noopener">' + esc(lookSite.slug) + '.localconnect.site</a>' : '') + '. ' +
+      'My Local Circle keeps its own members, so please sign out and join here with a different email address.</p>' +
+      '<div class="btns"><button type="button" class="b1" data-hub="out">Sign out and join with another email</button><a class="b2" href="/">🏠 mylocalcircle.us</a></div></div>';
+  }
   var opened = false;
   function check() {
     var inNow = document.body.classList.contains('signed-in') && !document.body.classList.contains('guest') && !!session();
     document.documentElement.classList.toggle('mlc-in', inNow);
     if (inNow) {
+      var ses = session();
+      if (siteOf === null) { lookSite(ses); return; }
+      if (siteOf === 'lc') { var pbd = document.getElementById('pb'); if (pbd && pbd.open) pbd.close(); lcNotice(ses); return; }
       hub();
       if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 900); }
     }
@@ -1125,8 +1144,18 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     welcome();
     new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     check();
-    var pb = document.getElementById('pb'); if (pb) pb.addEventListener('close', function () { setTimeout(hub, 200); });
+    var pb = document.getElementById('pb');
+    if (pb) {
+      pb.addEventListener('close', function () { if (siteOf !== 'lc') setTimeout(hub, 200); });
+      new MutationObserver(function () { if (pb.open && siteOf === 'lc') pb.close(); }).observe(pb, { attributes: true, attributeFilter: ['open'] });
+    }
     document.addEventListener('rv:my-site', function () { setTimeout(hub, 100); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+// After "Sign out and join with another email": straight to the join form.
+(function () {
+  if (window.MLC_MEMBER || window.top !== window) return;
+  try { if (localStorage.getItem('mlc-after-out') === 'join') { localStorage.removeItem('mlc-after-out'); location.replace('/mypage?join=1'); } } catch (e) { /* storage off */ }
 })();
