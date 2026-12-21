@@ -921,3 +921,6 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-tick { margin: 0 0 6px !important; }
 .pt-intro-btns { margin-top: 8px !important; max-width: none !important; }
 .pt-hero { padding-bottom: 6px !important; margin-bottom: 8px !important; }
+
+/* forecast reads low – high */
+.pt-w.weather .to { margin: 0 3px; color: var(--ink-soft); }
