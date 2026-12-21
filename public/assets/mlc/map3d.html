@@ -79,7 +79,7 @@ body.more-open #show .xtra { display: inline-block; }
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button><button type="button" id="more-btn" aria-expanded="false">More places ▾</button></div>
+<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button><button type="button" id="more-btn" aria-expanded="false">More options ▾</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><label class="lsel">Columns show <select id="lenses" aria-label="Figure the columns and shading show"></select></label></div>
 <div id="tip" hidden></div>
@@ -806,19 +806,27 @@ body.more-open #show .xtra { display: inline-block; }
     });
     // Dec 20: the map opens on everyday places: Food & coffee, Groceries and Transit (always on the bar).
     // Landmarks, Banks, Colleges & parks and Airports start off; one tap brings them back.
-    ['food', 'groc', 'transit'].forEach(function (k) {
+    // Dec 20 (later): the row shows only Food & coffee, Transit and Parking, all on. Everything else waits behind
+    // "More options": one tap shows every option, the next tap tucks them away again.
+    var first = bar.firstChild;
+    ['food', 'transit', 'park'].forEach(function (k) {
       var b = bar.querySelector('[data-c="' + k + '"]'); if (!b) return;
       b.classList.remove('xtra'); b.setAttribute('aria-pressed', 'true');
       if (map.getLayer('cat-' + k)) map.setLayoutProperty('cat-' + k, 'visibility', 'visible');
-      bar.insertBefore(b, more);
+      bar.insertBefore(b, first);
     });
-    // Parking sits on the main row too, ready to switch on
-    (function () { var b = bar.querySelector('[data-c="park"]'); if (b) { b.classList.remove('xtra'); bar.insertBefore(b, more); } })();
+    bar.insertBefore(more, first);                       // the button right after the three
+    ['wiki', 'bank', 'poi', 'air'].forEach(function (k) {
+      var b = bar.querySelector('[data-l="' + k + '"]'); if (!b) return;
+      b.classList.add('xtra'); b.style.setProperty('--cc', '#3A5A86');
+      bar.appendChild(b);                                // after the More options button, with the rest
+    });
+    more.textContent = 'More options ▾';
     if (!addCats.done) {
       addCats.done = true;
       ['wiki', 'bank', 'poi', 'air'].forEach(function (k) { var b = bar.querySelector('[data-l="' + k + '"]'); if (b && show[k]) b.click(); });
     }
-    more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer ▴' : 'More places ▾'; };
+    more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer options ▴' : 'More options ▾'; };
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return;
       var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
