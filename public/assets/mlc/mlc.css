@@ -672,3 +672,9 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-free .go { display: none !important; }
 .mlc-ziprow .mlc-hb-free .t b { font-size: 11px !important; letter-spacing: -.005em; }
 .mlc-ziprow .mlc-hb-free { gap: 5px; padding: 0 6px 0 3px !important; }
+
+/* Dec 21: Discover back to half width; TBD beside it */
+.mlc-ziprow .mlc-hb-disc { grid-column: 1; grid-row: 2; }
+.mlc-ziprow .mlc-hb-tbd { grid-column: 2; grid-row: 2; }
+.mlc-hb-tbd .i { display: grid; place-items: center; background: linear-gradient(135deg, #94A3B8, #475569); color: #fff; }
+.mlc-hb-tbd .t b { color: #475569; letter-spacing: .06em; }

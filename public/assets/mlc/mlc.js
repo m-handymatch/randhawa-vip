@@ -1062,6 +1062,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       fb.addEventListener('click', function () { location.href = '/mypage?join=1'; });
       hb.appendChild(fb);
     }
+    // Dec 21: a placeholder beside Discover, for a tool still to be decided
+    if (!hb.querySelector('.mlc-hb-tbd')) {
+      var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'mlc-hb-b mlc-hb-tbd'; tb.setAttribute('data-hb', 'soon');
+      tb.innerHTML = '<span class="i" aria-hidden="true">✦</span><span class="t"><b>TBD</b></span>';
+      hb.appendChild(tb);
+    }
     // shorter words so each slim button reads in full (the full wording stays as the tooltip)
     [['.mlc-hb-disc .t b', 'Discover places in USA'], ['.mlc-hb-edit .t b', 'Customize your layout']].forEach(function (x) {
       var b = hb.querySelector(x[0]); if (!b) return;
