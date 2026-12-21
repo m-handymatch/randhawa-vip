@@ -740,6 +740,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (m) { fill(m[1], h && h.textContent.replace(/^Facts about\s*/, '')); return true; }
       return false;
     }
+    // Dec 20: a ZIP typed on the home page refreshes the map, facts and portal here (no new page)
+    window.__mlcShowZip = function (zip) { shown = null; fill(zip); };
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zip' || !/^\d{5}$/.test(e.data.zip)) return;
       shown = null; fill(e.data.zip, e.data.place, true); el.showTab('facts');
@@ -872,7 +874,17 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   document.addEventListener('submit', function (e) {
     var f = e.target; if (!f || (f.id !== 'hl-zip' && f.id !== 'zip-form')) return;
     var inp = f.querySelector('input[name="zip"]'), v = inp ? inp.value.trim() : '';
-    if (/^\d{5}$/.test(v)) { e.preventDefault(); e.stopImmediatePropagation(); go(v); }
+    if (/^\d{5}$/.test(v)) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      var lp = document.getElementById('home-lp');
+      if (window.__mlcShowZip && lp && !lp.hidden) {          // Dec 20: stay on the home page; just change its details
+        window.__mlcShowZip(v);
+        document.dispatchEvent(new CustomEvent('mlc-zip-typed', { detail: v }));
+        if (inp) inp.blur();
+        var top = document.querySelector('#home-lp .mlc-split');
+        if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+      } else go(v);
+    }
     else if (!v && f.id === 'hl-zip') { e.preventDefault(); e.stopImmediatePropagation(); goKnown(); }
   }, true);
   document.addEventListener('click', function (e) {
@@ -976,10 +988,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       '<small>Add your ZIP code below for a more specific local circle</small>'
       : 'Your ZIP code<small>Add your ZIP code below for a more specific local circle</small>';
   }
+  var typed = null;
+  document.addEventListener('mlc-zip-typed', function (e) {
+    typed = e.detail;
+    var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'), t = lab && lab.querySelector('.mlc-ziplab'); if (!t) return;
+    t.innerHTML = 'Showing ZIP code: <b>' + esc(typed) + '</b> <span class="mlc-zipplace"></span><small>Type another ZIP code to change it</small>';
+    var where = document.querySelector('.mlc-civ .civ-where');      // the facts panel names the town once it loads
+    var n = 0, iv = setInterval(function () {
+      var m = where && /^(.+?) · ZIP (\d{5})$/.exec(where.textContent || '');
+      var sp = t.querySelector('.mlc-zipplace');
+      if (m && m[2] === typed && sp) { sp.textContent = '(' + m[1] + ')'; clearInterval(iv); }
+      if (++n > 40 || typed !== e.detail) clearInterval(iv);
+    }, 250);
+  });
   function boot() {
     put(null);
     fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
-      if (j && /^\d{5}$/.test(j.postal || '')) put(j.postal, [j.city, j.region].filter(Boolean).join(', '));
+      if (!typed && j && /^\d{5}$/.test(j.postal || '')) put(j.postal, [j.city, j.region].filter(Boolean).join(', '));
     }).catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
