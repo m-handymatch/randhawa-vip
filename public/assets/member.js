@@ -10,7 +10,7 @@
   var PH = EDIT;   // show placeholders for empty sections (editing), not when the owner is just viewing their page
 
   var host = location.hostname.toLowerCase();
-  var m = host.match(/^([a-z0-9-]+)\.localconnect\.site$/);
+  var m = host.match(/^([a-z0-9-]+)\.(?:my)?local(?:connect\.site|circle\.us)$/);
   var slug = (m && m[1] !== 'www') ? m[1] : (params.get('u') || '').toLowerCase();
 
   function photoUrl(path) { return db.storage.from('member-photos').getPublicUrl(path).data.publicUrl; }
@@ -347,7 +347,7 @@
       var a = el('a', 'owner-tab' + (t[2] ? '' : ' is-active'));
       a.appendChild(el('span', 'owner-tab__long', t[0])); a.appendChild(el('span', 'owner-tab__short', t[1]));
       t = [t[0], t[2]];
-      if (t[1]) a.href = 'https://' + BASE + '/?mypage=' + t[1];
+      if (t[1]) a.href = 'https://' + BASE + (BASE === 'mylocalcircle.us' ? '/mypage' : '/') + '?mypage=' + t[1];
       else { a.href = '#'; a.setAttribute('aria-current', 'page'); a.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); }
       tabs.appendChild(a);
     });

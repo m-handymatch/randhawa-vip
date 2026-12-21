@@ -161,7 +161,7 @@
   // Lets the member's own page (<slug>.localconnect.site) show them an "Edit my page" button.
   // It only names the page; editing still needs them signed in here.
   function ownerCookie(siteNow) {
-    var dom = /(^|\.)localconnect\.site$/.test(location.hostname) ? '; domain=.localconnect.site' : '';
+    var dom = /(^|\.)localconnect\.site$/.test(location.hostname) ? '; domain=.localconnect.site' : /(^|\.)mylocalcircle\.us$/.test(location.hostname) ? '; domain=.mylocalcircle.us' : '';
     document.cookie = 'lc_page=' + (siteNow && siteNow.slug ? siteNow.slug : '') + dom + '; path=/; secure; samesite=lax; max-age=' + (siteNow && siteNow.slug ? 31536000 : 0);
   }
   // From that button: localconnect.site/?mypage=edit opens My Page ready to edit.
@@ -231,7 +231,7 @@
     var btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
     var p = state.profile || {};
     var base = { slug: slug, title: title, city: p.city, state: p.state };
-    db.from('member_sites').insert({ slug: slug, title: title, about: '', page_type: claimType, design: K.template(claimType, base) }).then(function (r) {
+    db.from('member_sites').insert({ site: BASE === 'mylocalcircle.us' ? 'mlc' : 'lc', slug: slug, title: title, about: '', page_type: claimType, design: K.template(claimType, base) }).then(function (r) {
       if (r.error) throw r.error;
       return load();
     }).then(function () {
@@ -1314,7 +1314,7 @@
     if (slugProblem(slug) || !newSlugOk) { $('pb-newslug').focus(); return hint('Pick an address for your page that’s available.', 'bad'); }
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     btn.disabled = true; hint('Publishing…');
-    db.from('member_sites').insert({ slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
+    db.from('member_sites').insert({ site: BASE === 'mylocalcircle.us' ? 'mlc' : 'lc', slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
       page_type: draft.page_type, design: draft.design, phone: publicPhone(), avatar: draft.avatarPick || null,
       brokerage: draft.brokerage.trim() || null, license_no: draft.license_no.trim() || null, market_zips: draft.market_zips || null })
       .then(function (r) {

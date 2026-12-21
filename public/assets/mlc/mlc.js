@@ -1,5 +1,7 @@
 // Inside the portal's pop-up, pages drop their own header
 if (window.self !== window.top && /^\/neighborhood-matcher/.test(location.pathname)) document.documentElement.classList.add('mlc-embed');
+// The home page itself (not /mypage, not a member's name.mylocalcircle.us page)
+var MLC_HOME = !window.MLC_MEMBER && !/^[a-z0-9-]+\.mylocalcircle\.us$/.test(location.hostname) && /^\/(index\.html)?$/.test(location.pathname);
 var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=([\w-]+)/.exec(c.src); return m ? m[1] : String(Date.now()); })();
 // mylocalcircle.us only (loaded by the Worker on that address, never on localconnect.site).
 // The site is a landing page: no sign-up or sign-in, "mylocalcircle.us" branding.
@@ -17,14 +19,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }
   var NOTE = 'Accounts aren’t open on mylocalcircle.us yet.';
 
-  // Buttons that open Join / Sign in do nothing here (caught before the page's own handlers).
-  document.addEventListener('click', function (e) {
+  // Buttons that open Join / Sign in do nothing here (caught before the page's own handlers). /mypage allows them.
+  if (!window.MLC_MEMBER) document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest && e.target.closest('[data-show], [data-view="auth"]');
     if (!b) return;
     e.preventDefault(); e.stopImmediatePropagation(); e.stopPropagation();
     if (e.isTrusted) toast(NOTE);
   }, true);
-  Object.defineProperty(window, 'LCJoin', { configurable: true, get: function () { return function () { toast(NOTE); }; }, set: function () { /* keep ours */ } });
+  if (!window.MLC_MEMBER) Object.defineProperty(window, 'LCJoin', { configurable: true, get: function () { return function () { toast(NOTE); }; }, set: function () { /* keep ours */ } });
 
   // Wording that the page builds after it loads.
   var SWAPS = [
@@ -839,7 +841,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 // ---- One town design: "See my town" and Change ZIP open the visitor's portal (mylocalcircle.us/<ZIP>) ----
 // The older town view (the dashboard inherited from localconnect.site) is never shown on this site.
 (function () {
-  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  if (window.top !== window || !MLC_HOME) return;
   var leaving = false;
   function knownZip() {
     var z = window.__mlcZip;
@@ -876,7 +878,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
 // ---- Home page: the visitor's portal across the bottom, under the map (Dec 20). "Everything local" tiles removed. ----
 (function () {
-  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  if (window.top !== window || !MLC_HOME) return;
   var sec, frame, zipNow = null, tries = 0;
   function zipGuess() {
     var z = window.__mlcZip;
@@ -948,7 +950,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
 // ---- Home: the ZIP label says which ZIP we guessed from the connection, and invites a more exact one ----
 (function () {
-  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  if (window.top !== window || !MLC_HOME) return;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function put(zip, place) {
     var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'); if (!lab) return;
@@ -973,7 +975,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
 // ---- Home: the portal's six buttons, under "Claim your own page" (Dec 20). Each opens its tool in the portal below. ----
 (function () {
-  if (window.top !== window || !/^\/(index\.html)?$/.test(location.pathname)) return;
+  if (window.top !== window || !MLC_HOME) return;
   var BOYS = ['liam', 'noah', 'oliver', 'theodore', 'henry', 'james', 'elijah', 'mateo', 'william', 'lucas'];
   var GIRLS = ['olivia', 'charlotte', 'emma', 'amelia', 'sophia', 'mia', 'isabella', 'evelyn', 'sofia', 'eliana'];
   var CLAIM = [null]; for (var k = 0; k < 10; k++) { CLAIM.push(BOYS[k], GIRLS[k]); if (k % 2 === 1) CLAIM.push(null); }
@@ -1023,6 +1025,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var b = e.target.closest('[data-hb]'); if (!b) return;
       var w = b.getAttribute('data-hb');
       if (w === 'soon') return toast('Coming soon to mylocalcircle.us');
+      if (w === 'claim') { location.href = '/mypage?join=1'; return; }
       act(w);
     });
     var bm = box.querySelector('.mlc-hb-bm');
@@ -1044,4 +1047,48 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }, 2600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+
+
+// ---- /mypage: sign up, sign in, then the My Page editor (Dec 20) ----
+(function () {
+  if (window.MLC_MEMBER !== 'edit') return;
+  function session() { try { var v = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); return v && v.user ? v : null; } catch (e) { return null; } }
+  // Signed out: open straight on Sign in (or Join, from "Your own page").
+  if (!session() && !/[?&](signin|join)=1/.test(location.search) && !/access_token|[?&]code=/.test(location.href)) {
+    try { history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'signin=1' + location.hash); } catch (e) { /* ignore */ }
+  }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function slugNow() { var m = document.cookie.match(/(?:^|;\s*)lc_page=([a-z0-9-]+)/); return m ? m[1] : ''; }
+  function hub() {
+    var h = document.getElementById('mlc-hub'), s = session(); if (!s) { if (h) h.remove(); return; }
+    if (!h) { h = document.createElement('section'); h.id = 'mlc-hub'; h.setAttribute('aria-label', 'Your account'); (document.querySelector('main') || document.body).prepend(h); }
+    var slug = slugNow();
+    h.innerHTML = '<div class="mlc-hub-in"><p class="k">Signed in as <b>' + esc(s.user.email) + '</b></p><h1>Your page on My Local Circle</h1>' +
+      (slug ? '<p class="addr">Your address: <a href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">' + slug + '.mylocalcircle.us</a></p>' : '<p class="addr">Pick your address and publish your page in the editor.</p>') +
+      '<div class="btns"><button type="button" class="b1" data-hub="edit">✏️ ' + (slug ? 'Edit my page' : 'Make my page') + '</button>' +
+      (slug ? '<a class="b2" href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">👁 View my page</a>' : '') +
+      '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-hub]'); if (!b) return;
+    if (b.dataset.hub === 'edit') document.dispatchEvent(new Event('pb:open'));
+    if (b.dataset.hub === 'out') { var so = document.getElementById('signout'); if (so) so.click(); else { try { localStorage.removeItem('mlc-auth'); } catch (x) { /* ignore */ } location.replace('/'); } }
+  });
+  var opened = false;
+  function check() {
+    var inNow = document.body.classList.contains('signed-in') && !document.body.classList.contains('guest') && !!session();
+    document.documentElement.classList.toggle('mlc-in', inNow);
+    if (inNow) {
+      hub();
+      if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 900); }
+    }
+  }
+  function boot() {
+    new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    check();
+    var pb = document.getElementById('pb'); if (pb) pb.addEventListener('close', function () { setTimeout(hub, 200); });
+    document.addEventListener('rv:my-site', function () { setTimeout(hub, 100); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

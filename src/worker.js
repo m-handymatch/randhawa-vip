@@ -385,7 +385,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261221y';
+const MLC_VER = '20261222a';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -400,7 +400,7 @@ function rebrand(html) {
 }
 
 // HTML pages on the copy: new name and look, no sign-in, noindex.
-async function markMirror(res) {
+async function markMirror(res, member) {
   const out = new Response(res.body, res);
   out.headers.set('x-robots-tag', 'noindex, nofollow');
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
@@ -408,7 +408,9 @@ async function markMirror(res) {
   // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
   // Neighborhood Matcher (Riddhant's) reads the live project here; its own file still names the development one.
   const matcherCfg = '<script>window.MATCHER_CONFIG={url:"https://pipzvzxcfvsxyiwmqpyv.supabase.co",key:"sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN"};</script>';
-  const first = MIRROR_FETCH_SHIM + matcherCfg + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/fresh.js?v=' + MLC_VER + '"></script>';
+  // /mypage and members' pages (name.mylocalcircle.us): signing in is allowed there.
+  const memberFlag = member ? '<script>window.MLC_MEMBER=' + JSON.stringify(member) + ';document.documentElement.classList.add("mlc-member","mlc-member-' + member + '");</script>' : '';
+  const first = MIRROR_FETCH_SHIM + matcherCfg + memberFlag + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/fresh.js?v=' + MLC_VER + '"></script>';
   const last = '<meta name="robots" content="noindex, nofollow">' +
     '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
@@ -595,8 +597,18 @@ export default {
     if (mUrl.pathname === '/api/mlc-wx' && request.method === 'GET') {
       try { return await mlcWeather(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
-    if (request.method === 'GET' && (/^\/[0-9]{5}\/?$/.test(mUrl.pathname) || /^\/@[a-z0-9-]{3,30}\/?$/i.test(mUrl.pathname) || (isSub && (mUrl.pathname === '/' || mUrl.pathname === '/index.html')))) {
-      return portalPage(request, env);
+    if (request.method === 'GET' && /^\/[0-9]{5}\/?$/.test(mUrl.pathname)) return portalPage(request, env);
+    // Dec 20: members' pages (signed-up accounts) replace the edit-link pages. /@name goes to name.mylocalcircle.us.
+    const at = request.method === 'GET' && mUrl.pathname.match(/^\/@([a-z0-9-]{3,30})\/?$/i);
+    if (at) return Response.redirect('https://' + at[1].toLowerCase() + '.' + MIRROR_DOMAIN + '/', 302);
+    if (isSub && request.method === 'GET' && (mUrl.pathname === '/' || mUrl.pathname === '/index.html')) {
+      const pg = await env.ASSETS.fetch(new Request(new URL('/member.html', mUrl.origin), request));
+      return markMirror(pg.status >= 300 && pg.status < 400 ? await env.ASSETS.fetch(new Request(new URL(pg.headers.get('location') || '/member', mUrl.origin))) : pg, 'page');
+    }
+    // /mypage: sign up, sign in and the My Page editor (the only place on mylocalcircle.us with accounts).
+    if (!isSub && request.method === 'GET' && /^\/mypage\/?$/.test(mUrl.pathname)) {
+      const home = await handle(new Request(new URL('/' + mUrl.search, mUrl.origin), request), env, ctx);
+      return markMirror(home, 'edit');
     }
     if (mUrl.pathname === '/api/mlc-alerts' && request.method === 'GET') {
       try { return await mlcAlerts(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }

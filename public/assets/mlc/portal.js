@@ -1276,7 +1276,9 @@
   });
 
   // ---------- claim ----------
-  function openClaim() {
+  // Dec 20: "Your own page" now means an account: sign up (or sign in) at mylocalcircle.us/mypage.
+  function openClaim() { (window.top || window).location.href = HOME + '/mypage?join=1'; }
+  function openClaimOld() {
     var d = $('#pt-claim'); if (!d.showModal) { toast('Your browser can’t open this. Please update it.'); return; }
     d.querySelector('[data-step="1"]').hidden = false; d.querySelector('[data-step="2"]').hidden = true;
     $('#pt-zip').value = S.zip || ''; $('#pt-claim-err').textContent = '';

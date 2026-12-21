@@ -17,7 +17,7 @@
 body { background: #EEF3F9; }
 
 /* No sign-up or sign-in on this site */
-[data-show], [data-view="auth"], #top-auth, #welcome, #auth-card, .gb-btns, .gb-join, .gb-signin,
+html:not(.mlc-member) :is([data-show], [data-view="auth"], #top-auth, #welcome, #auth-card, .gb-btns, .gb-join, .gb-signin),
 #lcp-fab, #top-plans, #invite-btn { display: none !important; }
 
 /* The intro film says localconnect.site, so a still mock-up of a page stands in for it */
@@ -519,3 +519,16 @@ html.mlc-embed body { background: #fff; }
 .mlc-pt > .hl-wrap { max-width: 1440px !important; padding-left: 24px !important; padding-right: 24px !important; box-sizing: border-box; margin: 0 auto; }
 .mlc-split { padding-bottom: 0 !important; } .mlc-pt { margin-top: 18px !important; }
 .mlc-civ .civ-dim { display: none !important; }
+
+/* /mypage: only the sign-in card when signed out; only "Your page" when signed in */
+html.mlc-member-edit #home-lp, html.mlc-member-edit #landing, html.mlc-member-edit .hl-band, html.mlc-member-edit #guest-bar { display: none !important; }
+html.mlc-member-edit.mlc-in #dashboard, html.mlc-member-edit.mlc-in #welcome { display: none !important; }
+html.mlc-member-edit #top-auth { display: none !important; }
+#mlc-hub { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+.mlc-hub-in { background: #fff; border-radius: 18px; padding: 28px; box-shadow: 0 10px 30px rgba(16, 32, 58, .1); border: 1px solid #DCE5F2; }
+#mlc-hub .k { margin: 0 0 6px; color: #5B6B82; font-size: 14px; } #mlc-hub h1 { margin: 0 0 8px; font: 700 30px/1.15 'Fraunces', Georgia, serif; color: #10203A; }
+#mlc-hub .addr { margin: 0 0 18px; color: #33445F; } #mlc-hub .addr a { color: #1E5FD0; font-weight: 700; }
+#mlc-hub .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+#mlc-hub .btns > * { padding: 11px 18px; border-radius: 12px; font: 700 15px/1 'Public Sans', sans-serif; text-decoration: none; cursor: pointer; border: 1.5px solid #C9D6EA; background: #fff; color: #1E3F78; }
+#mlc-hub .b1 { background: linear-gradient(135deg, #1E3F78, #2F6FDB); color: #fff; border-color: transparent; }
+#mlc-hub .b3 { color: #B42318; border-color: #F4CFCF; }

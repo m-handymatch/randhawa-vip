@@ -2,7 +2,8 @@
 (function () {
   var SUPABASE_URL = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
   var SUPABASE_KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN'; // public, read-only key
-  var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // mylocalcircle.us: signing in only happens at /mypage, under its own storage key (the home page never sees it).
+  var db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, window.MLC_MEMBER ? { auth: { storageKey: 'mlc-auth' } } : undefined);
 
   var $ = function (id) { return document.getElementById(id); };
   var state = { user: null, profile: null, places: [] };
@@ -376,7 +377,7 @@
     lookupZip(zip).then(function (p) {
       if (!p) throw new Error('We don’t recognize ZIP code ' + zip + '. Check it and try again.');
       var data = { zip: zip, display_name: first, first_name: first, last_name: last, hobbies: hobbies,
-        age_group: f.age_group.value || null };
+        age_group: f.age_group.value || null, site: 'mlc' };
       return db.auth.signUp({
         email: email, password: pw,
         options: { data: data, emailRedirectTo: location.href.split('#')[0] }
@@ -515,7 +516,7 @@
     var f = e.target, msg = $('forgot-message'), btn = f.querySelector('button'), email = f.email.value.trim();
     if (!/^\S+@\S+\.\S+$/.test(email)) return message(msg, 'Enter the email you joined with.', 'bad');
     btn.disabled = true;
-    db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' }).then(function (r) {
+    db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/mypage' }).then(function (r) {
       track('password_reset_requested', { email: email, detail: r.error ? r.error.message : null });
       if (r.error) return message(msg, r.error.message, 'bad');
       message(msg, 'If ' + email + ' has an account, a reset link is on its way. Open it on this device.', 'ok');

@@ -6,7 +6,7 @@
 //   { v: 1, palette, accent, font, hero: { layout, tagline, cover }, sections: [ { id, type, on, ...content } ] }
 // Everything members type is shown as plain text (never as HTML); links must be http(s).
 (function (root) {
-  var BASE = 'localconnect.site';
+  var BASE = /(^|\.)mylocalcircle\.us$/.test(location.hostname) || /localconnect-m\./.test(location.hostname) ? 'mylocalcircle.us' : 'localconnect.site';   // m-site: members' pages are name.mylocalcircle.us
 
   var TYPES = {
     personal: { name: 'Personal', blurb: 'An about-me page for your neighbors: photo, a few words, links and a way to say hello.', icon: '👋' },
