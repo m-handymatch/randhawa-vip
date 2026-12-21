@@ -629,3 +629,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-b .t b { font-size: 11.5px !important; line-height: 1.1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .mlc-ziprow .mlc-hb-b .t small, .mlc-ziprow .mlc-hb-b .t i, .mlc-ziprow .mlc-hb-b .t em, .mlc-ziprow .mlc-hb-b .tags { display: none !important; }
 .mlc-ziprow .mlc-hb-b .go { width: 16px !important; height: 16px !important; font-size: 11px !important; flex: none; }
+
+.mlc-ziplab { font-size: 12px; }
+.mlc-ziprow .mlc-hb-b .go { display: none !important; }
+.mlc-ziprow .mlc-hb-b .t b { font-size: 11px !important; }

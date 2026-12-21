@@ -1025,7 +1025,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function put(zip, place) {
     var t = zipLab(); if (!t) return;
     t.innerHTML = zip ? 'Based on our data: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
-      '<small> · add your ZIP for a more specific circle</small>'
+      '<small> · add yours for a closer circle</small>'
       : 'Your ZIP code<small> · add it for a more specific circle</small>';
     t.title = 'Your ZIP code based on our data. Add your ZIP code below for a more specific local circle.';
   }
@@ -1049,6 +1049,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (document.querySelector('.mlc-ziprow')) return true;
     var r = document.createElement('div'); r.className = 'mlc-ziprow';
     form.parentNode.insertBefore(r, form); r.appendChild(form); r.appendChild(hb);
+    // shorter words so each slim button reads in full (the full wording stays as the tooltip)
+    [['.mlc-hb-disc .t b', 'Discover places in USA'], ['.mlc-hb-edit .t b', 'Customize your layout']].forEach(function (x) {
+      var b = hb.querySelector(x[0]); if (!b) return;
+      var full = b.textContent.trim(); b.textContent = x[1]; b.closest('button').title = full;
+    });
     zipLab();
     if (window.dispatchEvent) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 50);   // the map re-measures its bottom
     return true;
