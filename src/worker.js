@@ -363,7 +363,7 @@ async function mlcFlood(request, ctx, url) {
     const cat = String(o.floodCategory || '').toLowerCase(), fcat = String(fc.floodCategory || '').toLowerCase();
     return { id: g.lid, name: g.name, mi: mi(g.latitude, g.longitude), stage: o.primary, unit: o.primaryUnit, at: o.validTime,
       now: RANK[cat] ? cat : '', next: RANK[fcat] ? fcat : '', link: `https://water.noaa.gov/gauges/${String(g.lid || '').toLowerCase()}` };
-  }).filter((g) => g.mi <= 25 && g.id).sort((a, b) => (RANK[b.now] || 0) - (RANK[a.now] || 0) || (RANK[b.next] || 0) - (RANK[a.next] || 0) || a.mi - b.mi).slice(0, 12) : [];
+  }).filter((g) => g.mi <= 25 && g.id && !(g.stage <= -900)).sort((a, b) => (RANK[b.now] || 0) - (RANK[a.now] || 0) || (RANK[b.next] || 0) - (RANK[a.next] || 0) || a.mi - b.mi).slice(0, 12) : [];
   const flooding = gauges.filter((g) => RANK[g.now] >= 2).length, rising = gauges.filter((g) => !(RANK[g.now] >= 2) && RANK[g.next] >= 2).length;
   return send({ zip, place: z.name, state: z.state, alerts, gauges, flooding, rising,
     warn: alerts.filter((a) => /warning/i.test(a.title)).length, sources: { nws: nws.status, gauges: gg.status }, at: new Date().toISOString() }, 600);
@@ -388,6 +388,7 @@ async function mlcDui(request, ctx, url) {
   try {
     const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`, { headers: { 'User-Agent': ALERT_UA['User-Agent'] }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: 900 } });
     const x = await r.text();
+    if (url.searchParams.get('debug') === '1') return new Response(JSON.stringify({ status: r.status, q, n: (x.match(/<item>/g) || []).length, head: x.slice(0, 600) }), { headers: { 'content-type': 'application/json' } });
     items = [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
       const g = (tag) => dec((m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1]);
       return { title: g('title').replace(/\s+-\s+[^-]+$/, ''), source: g('source'), link: g('link'), at: g('pubDate') ? new Date(g('pubDate')).toISOString() : null };
@@ -445,7 +446,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261223b';
+const MLC_VER = '20261223c';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
