@@ -575,3 +575,6 @@ html.mlc-member #welcome .welcome::before, html.mlc-member #welcome .welcome::af
 .tf-two .tf-agree { margin-top: 16px; }
 .tf-two .tf-nav { margin-top: 16px; }
 @media (max-width: 480px) { .tf-two .tf-row { grid-template-columns: 1fr; } }
+.tf-two .tf-lab { display: block !important; }
+.tf-two .tf-lab .tf-input { display: block; margin-top: 2px; }
+.tf-two .tf-lab .tf-req { display: inline; }
