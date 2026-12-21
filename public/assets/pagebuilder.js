@@ -200,6 +200,7 @@
       b.addEventListener('click', function () { claimType = k; showClaim(); });
       list.appendChild(b);
     });
+    if (BASE === 'mylocalcircle.us') { var pn = el('p', 'pbc-blurb pb-pro-note', 'My Local Circle pages are for neighbors. Real estate agents, home services and local businesses can make a professional page on localconnect.site.'); pn.style.margin = '8px 0 0'; list.parentNode.insertBefore(pn, list.nextSibling); }
     var name = state.profile && state.profile.display_name;
     if (!$('pbc-title').value && name) $('pbc-title').value = name;
     if (!$('pbc-slug').value && name) $('pbc-slug').value = cleanSlug(name.split(/\s+/).pop());

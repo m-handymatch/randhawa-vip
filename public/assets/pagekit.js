@@ -14,6 +14,8 @@
     pro: { name: 'Home services', blurb: 'Handyman, plumber, cleaner, gardener: services and prices, service area, photos of your work, reviews and quote requests.', icon: '🛠️' },
     business: { name: 'Local business', blurb: 'Shop, café, salon or studio: what you offer, opening hours, location, photos and a contact form.', icon: '🏪' }
   };
+  // mylocalcircle.us is for local residents: personal pages only. Professional pages (agents, home services, businesses) live on localconnect.site.
+  if (BASE === 'mylocalcircle.us') TYPES = { personal: TYPES.personal };
 
   var PALETTES = [
     { id: 'navy', name: 'Navy', top: '#14284B', ink: '#FFFFFF', accent: '#2F8F4E', bg: '#EEF3EF' },
