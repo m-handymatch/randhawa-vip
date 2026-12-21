@@ -578,3 +578,6 @@ html.mlc-member #welcome .welcome::before, html.mlc-member #welcome .welcome::af
 .tf-two .tf-lab { display: block !important; }
 .tf-two .tf-lab .tf-input { display: block; margin-top: 2px; }
 .tf-two .tf-lab .tf-req { display: inline; }
+html.mlc-member .tf-agree { border-color: #CFDDF3 !important; background: #F5F9FF !important; }
+html.mlc-member .tf-agree a { color: #1E5FD0 !important; }
+html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf-key { border-color: #2F6FDB !important; color: #2F6FDB !important; background: #fff !important; }
