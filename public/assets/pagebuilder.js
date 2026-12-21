@@ -39,7 +39,7 @@
     return db.from('member_sites').select(FIELDS).eq('user_id', state.user.id).maybeSingle().then(function (r) {
       site = r.data || null;
       isNew = false;
-      if (!site) return starterPage();
+      if (!site) return K.NEW_TYPES ? null : starterPage();   // professional sites: no ready-made personal page; the member picks a type
       if (site) {
         draft = {
           title: site.title, phone: site.phone || '', brokerage: site.brokerage || '', license_no: site.license_no || '',
@@ -185,14 +185,14 @@
   document.addEventListener('rv:signed-out', function () { site = null; draft = null; close(); ownerCookie(null); });
 
   // ---------- Claim a page (first time) ----------
-  var claimType = 'personal';
+  var claimType = (K.NEW_TYPES && K.NEW_TYPES[0]) || 'personal';
   function showClaim() {
     $('pb-claim').hidden = false; $('pb-editor').hidden = true;
     $('pb-headbtns').hidden = true;
     $('pb-title-text').textContent = 'Make your page';
     $('pb-url').hidden = true; $('pb-unsaved').hidden = true;
     var list = $('pbc-types'); list.innerHTML = '';
-    Object.keys(K.TYPES).forEach(function (k) {
+    (K.NEW_TYPES || Object.keys(K.TYPES)).forEach(function (k) {
       var t = K.TYPES[k];
       var b = el('button', 'pbc-type' + (k === claimType ? ' is-on' : '')); b.type = 'button';
       b.setAttribute('aria-pressed', String(k === claimType));
@@ -200,6 +200,7 @@
       b.addEventListener('click', function () { claimType = k; showClaim(); });
       list.appendChild(b);
     });
+    if (K.NEW_TYPES) { var pn = el('p', 'pbc-blurb pb-pro-note', 'localconnect.site pages are for professionals. For a personal page for your neighbors, join mylocalcircle.us.'); pn.style.margin = '8px 0 0'; list.parentNode.insertBefore(pn, list.nextSibling); }
     var name = state.profile && state.profile.display_name;
     if (!$('pbc-title').value && name) $('pbc-title').value = name;
     if (!$('pbc-slug').value && name) $('pbc-slug').value = cleanSlug(name.split(/\s+/).pop());
@@ -460,7 +461,7 @@
   function paneTemplate(pane) {
     pane.appendChild(head('Page type', 'Each type starts with its own sections. Switching keeps your name, photos and details.'));
     var list = el('div', 'pb-types');
-    Object.keys(K.TYPES).forEach(function (k) {
+    Object.keys(K.TYPES).filter(function (k) { return !K.NEW_TYPES || K.NEW_TYPES.indexOf(k) >= 0 || k === draft.page_type; }).forEach(function (k) {
       var t = K.TYPES[k], on = draft.page_type === k;
       var b = el('button', 'pbc-type' + (on ? ' is-on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(on));
       b.append(el('span', 'pbc-ico', t.icon), el('b', null, t.name), el('span', 'pbc-blurb', t.blurb));

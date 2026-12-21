@@ -14,6 +14,9 @@
     pro: { name: 'Home services', blurb: 'Handyman, plumber, cleaner, gardener: services and prices, service area, photos of your work, reviews and quote requests.', icon: '🛠️' },
     business: { name: 'Local business', blurb: 'Shop, café, salon or studio: what you offer, opening hours, location, photos and a contact form.', icon: '🏪' }
   };
+  // localconnect.site is for professionals: new pages pick agent, home services or local business.
+  // Personal pages made before stay as they are (and keep their type); neighbors use mylocalcircle.us.
+  var NEW_TYPES = ['agent', 'pro', 'business'];
 
   var PALETTES = [
     { id: 'navy', name: 'Navy', top: '#14284B', ink: '#FFFFFF', accent: '#2F8F4E', bg: '#EEF3EF' },
@@ -883,6 +886,6 @@
     return null;
   }
 
-  root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
+  root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, NEW_TYPES: NEW_TYPES, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
     template: template, starter: starter, emptySec: emptySec, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
 })(window);
