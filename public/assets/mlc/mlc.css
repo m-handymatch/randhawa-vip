@@ -647,3 +647,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-b { height: 28px; }
 .mlc-ziprow { max-width: 440px; }
 .mlc-ziprow .hl-zip input { width: 100px !important; font-size: 12.5px !important; padding: 0 8px !important; }
+
+.mlc-zipreset { appearance: none; border: 0; background: none; padding: 0; font: 600 12px/1 inherit; color: #2F6FDB; cursor: pointer; }
+.mlc-zipreset:hover { text-decoration: underline; }
+.mlc-zipreset:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; border-radius: 3px; }
