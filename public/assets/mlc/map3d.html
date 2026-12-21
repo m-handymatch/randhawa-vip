@@ -937,6 +937,7 @@ body.more-open #show .xtra { display: inline-block; }
         return;
       }
     }
+    if (FLAT) { here.remove(); return; }            // Dec 21: the flat street map has no area card; places still open theirs
     var h = '', blIds = ['building-3d'].concat(GBA.active ? ['gba-' + GBA.active] : []).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
     var bl = blIds.length ? map.queryRenderedFeatures(e.point, { layers: blIds }) : [];
     if (bl.length) {
