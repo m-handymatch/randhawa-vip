@@ -1089,7 +1089,40 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 900); }
     }
   }
+  // The welcome side of the sign-in page: why join, and what we do with your information.
+  function welcome() {
+    var copy = document.querySelector('#welcome .welcome-copy'); if (!copy || copy.querySelector('.mlc-wel')) return;
+    [].forEach.call(copy.children, function (c) { if (c.id !== 'lp-back') c.style.display = 'none'; });
+    var w = document.createElement('div'); w.className = 'mlc-wel';
+    w.innerHTML =
+      '<p class="mlc-wel-k">My Local Circle · free for neighbors</p>' +
+      '<h1>Why create an account?</h1>' +
+      '<p class="mlc-wel-lead">Logging in ensures your personal tools and information stay strictly segregated, encrypted, and customized to your needs.</p>' +
+      '<ul class="mlc-wel-why">' +
+        '<li><b>🔒 Your account is yours alone</b><span>Your page and settings are tied to your login. Only you can change them, and everything travels over a secure, encrypted connection.</span></li>' +
+        '<li><b>👁 You choose what neighbors see</b><span>Your page stays private until you press Publish, and you can hide it again any time. Your calendar is only ever visible to you.</span></li>' +
+        '<li><b>✋ Just four things to join</b><span>Your first name, ZIP code, email and a password. No phone number and no card, because My Local Circle is free.</span></li>' +
+        '<li><b>🗑 Leave whenever you like</b><span>You can delete your account and your page yourself, at any time.</span></li>' +
+      '</ul>' +
+      '<h2>What you get</h2>' +
+      '<ul class="mlc-wel-get">' +
+        '<li>🏠 <b>Your own web page</b> at <i>yourname.mylocalcircle.us</i>: photos, a few words about you, links and a way for neighbors to say hello</li>' +
+        '<li>🚨 <b>Local alerts</b>, weather, police activity and traffic closures for your ZIP</li>' +
+        '<li>📰 <b>News, events and markets</b> from around the corner, all on one calm page</li>' +
+        '<li>🏡 <b>Open houses</b> and home prices in your town</li>' +
+        '<li>❤️ <b>Today’s wellness</b>: the day’s health news in brief</li>' +
+      '</ul>' +
+      '<p class="mlc-wel-note">Made for neighbors, not advertisers. Join in about a minute.</p>';
+    copy.appendChild(w);
+    var card = document.getElementById('auth-card');
+    if (card && !card.querySelector('.mlc-card-note')) {
+      var n = document.createElement('p'); n.className = 'mlc-card-note';
+      n.innerHTML = '🔒 Free and private. Your page stays hidden until you choose to publish it.';
+      var tabs = card.querySelector('.auth-tabs'); if (tabs) tabs.insertAdjacentElement('afterend', n);
+    }
+  }
   function boot() {
+    welcome();
     new MutationObserver(check).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     check();
     var pb = document.getElementById('pb'); if (pb) pb.addEventListener('close', function () { setTimeout(hub, 200); });

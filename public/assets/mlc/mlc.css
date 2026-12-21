@@ -543,3 +543,18 @@ html.mlc-member .tf-arrows { box-shadow: 0 2px 6px rgba(47, 111, 219, .25) !impo
 html.mlc-member .tf-progress { background: #DCE7F7 !important; }
 html.mlc-member .tf-progress > * { background: linear-gradient(90deg, #1E3F78, #2F6FDB) !important; }
 html.mlc-member .tf-choice.is-picked, html.mlc-member .tf-choice:has(input:checked) { border-color: #2F6FDB !important; background: #EEF5FF !important; }
+
+/* /mypage welcome side */
+.mlc-wel { max-width: 560px; }
+.mlc-wel-k { margin: 6px 0 8px; font: 800 12px/1.2 'Public Sans', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2F6FDB; }
+.mlc-wel h1 { margin: 0 0 10px; font: 700 clamp(30px, 3.2vw, 42px)/1.08 'Fraunces', Georgia, serif; color: #10203A; }
+.mlc-wel-lead { margin: 0 0 18px; font-size: 17px; line-height: 1.5; color: #33445F; }
+.mlc-wel-why { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+.mlc-wel-why li { display: grid; gap: 3px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #DCE5F2; box-shadow: 0 3px 10px rgba(30, 63, 120, .06); }
+.mlc-wel-why b { font: 700 15.5px/1.25 'Fraunces', Georgia, serif; color: #10203A; }
+.mlc-wel-why span { font-size: 14px; line-height: 1.45; color: #4A5A72; }
+.mlc-wel h2 { margin: 0 0 8px; font: 700 20px/1.2 'Fraunces', Georgia, serif; color: #10203A; }
+.mlc-wel-get { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.45; color: #33445F; }
+.mlc-wel-get b { color: #10203A; } .mlc-wel-get i { font-style: normal; font-weight: 700; color: #1E5FD0; }
+.mlc-wel-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: linear-gradient(90deg, #EEF5FF, #F3F0FF); color: #1E3F78; font-weight: 700; font-size: 14px; }
+.mlc-card-note { margin: 0; padding: 10px 26px; background: #EEF5FF; color: #1E3F78; font-size: 13px; font-weight: 600; border-bottom: 1px solid #DCE5F2; }
