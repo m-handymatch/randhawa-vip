@@ -384,6 +384,12 @@
       });
     }).then(function (r) {
       if (r.error) throw r.error;
+      // An email that already has an account: Supabase sends nothing and returns a user with no identities.
+      if (r.data && r.data.user && Array.isArray(r.data.user.identities) && r.data.user.identities.length === 0) {
+        message(msg, 'This email already has an account (on My Local Circle or localconnect.site). Sign in with that password, or use “Forgot your password?” to set a new one.', 'bad');
+        var si = document.querySelector('.auth-tab[data-show="signin"]'); if (si) setTimeout(function () { si.click(); var e2 = $('signin-form') && $('signin-form').email; if (e2) e2.value = email; }, 2200);
+        return;
+      }
       track('sign_up', { email: email, detail: name + ' · ZIP ' + zip }, r.data.session && r.data.session.access_token);
       try { localStorage.setItem('lc-invite-prompt', '1'); } catch (e) { /* private mode */ }
       if (!r.data.session) {
