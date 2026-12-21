@@ -1009,22 +1009,31 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 (function () {
   if (window.top !== window || !MLC_HOME) return;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function put(zip, place) {
-    var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'); if (!lab) return;
-    var t = lab.querySelector('.mlc-ziplab');
+  // Dec 20: one line, above the ZIP box and the three buttons beside it
+  function zipLab() {
+    var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'); if (!lab) return null;
+    var t = document.querySelector('.mlc-ziplab');
     if (!t) {
       [].slice.call(lab.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim()) n.remove(); });
-      t = document.createElement('span'); t.className = 'mlc-ziplab'; lab.insertBefore(t, lab.firstChild);
+      t = document.createElement('p'); t.className = 'mlc-ziplab';
     }
-    t.innerHTML = zip ? 'Your ZIP code based on our data: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
-      '<small>Add your ZIP code below for a more specific local circle</small>'
-      : 'Your ZIP code<small>Add your ZIP code below for a more specific local circle</small>';
+    var row = document.querySelector('.mlc-ziprow'), at = row || form;
+    if (t.nextElementSibling !== at) at.parentNode.insertBefore(t, at);
+    return t;
+  }
+  window.__mlcZipLab = zipLab;
+  function put(zip, place) {
+    var t = zipLab(); if (!t) return;
+    t.innerHTML = zip ? 'Based on our data: <b>' + esc(zip) + '</b>' + (place ? ' <span>(' + esc(place) + ')</span>' : '') +
+      '<small> · add your ZIP for a more specific circle</small>'
+      : 'Your ZIP code<small> · add it for a more specific circle</small>';
+    t.title = 'Your ZIP code based on our data. Add your ZIP code below for a more specific local circle.';
   }
   var typed = null;
   document.addEventListener('mlc-zip-typed', function (e) {
     typed = e.detail;
-    var form = document.getElementById('hl-zip'), lab = form && form.querySelector('label'), t = lab && lab.querySelector('.mlc-ziplab'); if (!t) return;
-    t.innerHTML = 'Showing ZIP code: <b>' + esc(typed) + '</b> <span class="mlc-zipplace"></span><small>Type another ZIP code to change it</small>';
+    var t = zipLab(); if (!t) return;
+    t.innerHTML = 'Showing ZIP code: <b>' + esc(typed) + '</b> <span class="mlc-zipplace"></span><small> · type another to change it</small>';
     var where = document.querySelector('.mlc-civ .civ-where');      // the facts panel names the town once it loads
     var n = 0, iv = setInterval(function () {
       var m = where && /^(.+?) · ZIP (\d{5})$/.exec(where.textContent || '');
@@ -1034,6 +1043,17 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }, 250);
   });
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
+  function row() {
+    var form = document.getElementById('hl-zip'), hb = document.querySelector('.mlc-hb');
+    if (!form || !hb) return false;
+    if (document.querySelector('.mlc-ziprow')) return true;
+    var r = document.createElement('div'); r.className = 'mlc-ziprow';
+    form.parentNode.insertBefore(r, form); r.appendChild(form); r.appendChild(hb);
+    zipLab();
+    if (window.dispatchEvent) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 50);   // the map re-measures its bottom
+    return true;
+  }
+  (function wait(n) { if (!row() && n < 120) setTimeout(function () { wait(n + 1); }, 250); })(0);
   function boot() {
     put(null);
     fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
