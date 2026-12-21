@@ -759,7 +759,8 @@ body.more-open #show .xtra { display: inline-block; }
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
     { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
     { k: 'play', label: 'Play & pets', what: 'Playground or dog park', color: '#0891B2', emo: '🐾', f: ['in', ['get', 'subclass'], ['literal', ['playground', 'dog_park']]] },
-    { k: 'errand', label: 'Errands', what: 'Post office or parking', color: '#B45309', emo: '📮', f: ['any', ['in', ['get', 'subclass'], ['literal', ['post_office', 'parking']]], ['==', ['get', 'class'], 'post']] },
+    { k: 'park', label: 'Parking', what: 'Parking', color: '#1D4ED8', emo: '🅿️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['parking', 'parking_garage', 'multi-storey', 'underground', 'parking_entrance']]], ['==', ['get', 'class'], 'parking']] },
+    { k: 'errand', label: 'Errands', what: 'Post office', color: '#B45309', emo: '📮', f: ['any', ['==', ['get', 'subclass'], 'post_office'], ['==', ['get', 'class'], 'post']] },
     { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
     { k: 'art', label: 'Murals & art', what: 'Public art', color: '#DB2777', emo: '🎨', f: ['any', ['in', ['get', 'subclass'], ['literal', ['artwork', 'gallery', 'arts_centre']]], ['==', ['get', 'class'], 'art_gallery']] },
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
@@ -802,6 +803,8 @@ body.more-open #show .xtra { display: inline-block; }
       if (map.getLayer('cat-' + k)) map.setLayoutProperty('cat-' + k, 'visibility', 'visible');
       bar.insertBefore(b, more);
     });
+    // Parking sits on the main row too, ready to switch on
+    (function () { var b = bar.querySelector('[data-c="park"]'); if (b) { b.classList.remove('xtra'); bar.insertBefore(b, more); } })();
     if (!addCats.done) {
       addCats.done = true;
       ['wiki', 'bank', 'poi', 'air'].forEach(function (k) { var b = bar.querySelector('[data-l="' + k + '"]'); if (b && show[k]) b.click(); });
