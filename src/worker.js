@@ -382,17 +382,13 @@ async function mlcDui(request, ctx, url) {
   let county = '';
   if (z.county_geoid) { try { county = ((await getJSON(`${SB_REST}map_areas?select=name&kind=eq.county&geoid=eq.${z.county_geoid}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {}).name || ''; } catch (e) { /* town only */ } }
   const town = String(z.name || '').replace(/,.*$/, ''), places = [town, county].filter(Boolean);
-  const q = `("DUI checkpoint" OR "sobriety checkpoint" OR "DUI/driver's license checkpoint") (${places.map((p) => '"' + p + '"').join(' OR ')}) when:10d`;
-  const dec = (t) => String(t || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  // Google News turns away requests from Cloudflare, so we read the site's own local-news function (it runs on Supabase).
   let items = [], ok = 'fulfilled';
   try {
-    const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`, { headers: { 'User-Agent': ALERT_UA['User-Agent'] }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: 900 } });
-    const x = await r.text();
-    if (url.searchParams.get('debug') === '1') return new Response(JSON.stringify({ status: r.status, q, n: (x.match(/<item>/g) || []).length, head: x.slice(0, 600) }), { headers: { 'content-type': 'application/json' } });
-    items = [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
-      const g = (tag) => dec((m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1]);
-      return { title: g('title').replace(/\s+-\s+[^-]+$/, ''), source: g('source'), link: g('link'), at: g('pubDate') ? new Date(g('pubDate')).toISOString() : null };
-    }).filter((i) => /checkpoint/i.test(i.title) && /dui|dwi|sobriety|impaired|driver.?s license/i.test(i.title) && /^https:\/\//.test(i.link))
+    const n = await getJSON(`${FN_BASE}local-news?zip=${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }, 12000);
+    const cut = Date.now() - 10 * 864e5;
+    items = (n.articles || []).map((a) => ({ title: String(a.title || ''), source: a.source || '', link: a.link || '', at: a.published || null }))
+      .filter((i) => /checkpoint/i.test(i.title) && /dui|dwi|sobriety|impaired|driver.?s license/i.test(i.title) && /^https:\/\//.test(i.link) && (!i.at || Date.parse(i.at) > cut))
       .sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 8);
   } catch (e) { ok = 'rejected'; }
   return send({ zip, place: town, county, items, sources: { news: ok }, at: new Date().toISOString() }, 1800);
@@ -446,7 +442,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261223c';
+const MLC_VER = '20261223d';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
