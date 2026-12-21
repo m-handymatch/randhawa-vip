@@ -670,3 +670,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-free .free { padding: 3px 7px; font-size: 10px; letter-spacing: .06em; }
 .mlc-ziprow .mlc-hb-free .t b { font-size: 11.5px !important; }
 .mlc-ziprow .mlc-hb-free .go { display: none !important; }
+.mlc-ziprow .mlc-hb-free .t b { font-size: 11px !important; letter-spacing: -.005em; }
+.mlc-ziprow .mlc-hb-free { gap: 5px; padding: 0 6px 0 3px !important; }
