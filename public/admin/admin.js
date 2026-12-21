@@ -311,6 +311,58 @@
     });
   }
 
+  // ---------- Notes (admins only; table admin_notes) ----------
+  function noteWhen(t) {
+    return new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+  function noteHint(msg) { $('notes-hint').textContent = msg; }
+  function noteItem(n) {
+    var li = document.createElement('li'); if (n.pinned) li.className = 'pinned';
+    var body = document.createElement('p'); body.className = 'note-body'; body.textContent = n.body;
+    var meta = document.createElement('div'); meta.className = 'note-meta';
+    var when = document.createElement('span'); when.textContent = (n.pinned ? '📌 ' : '') + noteWhen(n.updated_at) + (n.updated_at !== n.created_at ? ' (edited)' : '');
+    function btn(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn'; b.textContent = label; b.addEventListener('click', fn); return b; }
+    var pin = btn(n.pinned ? 'Unpin' : 'Pin', function () {
+      db.from('admin_notes').update({ pinned: !n.pinned }).eq('id', n.id).then(function (r) { if (r.error) noteHint('Could not change it: ' + r.error.message); else loadNotes(); });
+    });
+    var edit = btn('Edit', function () {
+      var ta = document.createElement('textarea'); ta.value = n.body; ta.rows = Math.min(12, Math.max(3, n.body.split('\n').length + 1)); ta.maxLength = 20000;
+      var save = btn('Save', function () {
+        var v = ta.value.trim(); if (!v) return;
+        db.from('admin_notes').update({ body: v, updated_at: new Date().toISOString() }).eq('id', n.id).then(function (r) { if (r.error) noteHint('Could not save: ' + r.error.message); else loadNotes(); });
+      });
+      var cancel = btn('Cancel', loadNotes);
+      body.replaceWith(ta); meta.replaceChildren(save, cancel); ta.focus();
+    });
+    var del = btn('Delete', function () {
+      if (del.dataset.sure) {
+        db.from('admin_notes').delete().eq('id', n.id).then(function (r) { if (r.error) noteHint('Could not delete: ' + r.error.message); else loadNotes(); });
+      } else { del.dataset.sure = '1'; del.textContent = 'Really delete?'; setTimeout(function () { delete del.dataset.sure; del.textContent = 'Delete'; }, 4000); }
+    });
+    meta.append(when, pin, edit, del);
+    li.append(body, meta);
+    return li;
+  }
+  function loadNotes() {
+    return db.from('admin_notes').select('*').order('pinned', { ascending: false }).order('updated_at', { ascending: false }).then(function (r) {
+      if (r.error) { noteHint('Notes could not load: ' + r.error.message); return; }
+      var rows = r.data || [];
+      $('notes').innerHTML = ''; rows.forEach(function (x) { $('notes').appendChild(noteItem(x)); });
+      $('notes-count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' note' : ' notes') : '';
+    });
+  }
+  $('notes-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var ta = $('notes-new'), v = ta.value.trim(); if (!v) return;
+    db.from('admin_notes').insert({ body: v }).then(function (r) {
+      if (r.error) { noteHint('Could not save: ' + r.error.message); return; }
+      ta.value = ''; noteHint('Saved.'); loadNotes();
+    });
+  });
+  $('notes-new').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('notes-form').requestSubmit(); }
+  });
+
   // ---------- Business money ----------
   function loadMoney() {
     return db.from('admin_money').select('*').order('happened_on', { ascending: false }).order('id', { ascending: false }).then(function (r) {
@@ -924,7 +976,7 @@
       $('app').hidden = false;
       return Promise.all([
         db.from('admin_ledger').select('*').order('sort').then(function (res) { ledger = res.data || []; renderLedger(); vaultLoad(); }),
-        loadNext(), loadStats(), loadMoney(), loadInvoices(), setupPaypal(), loadAccess()
+        loadNext(), loadNotes(), loadStats(), loadMoney(), loadInvoices(), setupPaypal(), loadAccess()
       ]);
     });
   }
