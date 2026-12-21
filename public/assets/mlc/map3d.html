@@ -44,6 +44,11 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 .pin-pop a { display: inline-block; margin: 6px 12px 0; color: #1F5FB8; font-weight: 600; }
 #show { position: absolute; left: 10px; bottom: 30px; z-index: 2; display: flex; gap: 4px; flex-wrap: wrap; max-width: 60%; }
 #show button[hidden] { display: none; }
+#show .xtra { display: none; }
+body.more-open #show { max-width: 92%; }
+body.more-open #show .xtra { display: inline-block; }
+#show .xtra[aria-pressed="true"] { color: #fff; background: var(--cc); border-color: #fff; }
+#more-btn { color: #CFE0FF !important; border-color: #4A6A9A !important; }
 #show button { appearance: none; border: 1px solid #5A4C27; border-radius: 14px; padding: 6px 11px; background: rgba(14, 22, 30, .9); color: #9AA3AF; font: 700 11.5px/1 Inter, sans-serif; cursor: pointer; }
 #show button[aria-pressed="true"] { color: #F3D48A; border-color: #F3D48A; }
 #show button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: 1px; }
@@ -74,7 +79,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
 <div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
-<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button></div>
+<div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button><button type="button" id="more-btn" aria-expanded="false">More places ▾</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><label class="lsel">Columns show <select id="lenses" aria-label="Figure the columns and shading show"></select></label></div>
 <div id="tip" hidden></div>
@@ -278,7 +283,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         if (z0) selectArea(z0[0], z0[8]);
         fitStart(z0, saved0());                                       // may play the night-sky opening first
         try { new ResizeObserver(function () { map.resize(); }).observe(document.getElementById('map')); } catch (e) { /* older browser */ }
-        photos(); loadPoi(); loadAirports(); addBanks(); gbaStart();   // opens on the aerial photo, like an Earth view
+        photos(); loadPoi(); loadAirports(); addBanks(); addCats(); gbaStart();   // opens on the aerial photo, like an Earth view
         document.getElementById('load').remove();
       };
       if (map.isStyleLoaded()) ready(); else map.once('load', ready);
@@ -745,6 +750,69 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     map.on('mouseleave', 'banks', function () { map.getCanvas().style.cursor = ''; });
   }
 
+  // ---- More places (Dec 20): ten kinds from the map's own OpenStreetMap data. Off until picked. ----
+  var CATS = [
+    { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]] },
+    { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'butcher']]], ['==', ['get', 'class'], 'grocery']] },
+    { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]] },
+    { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
+    { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
+    { k: 'play', label: 'Play & pets', what: 'Playground or dog park', color: '#0891B2', emo: '🐾', f: ['in', ['get', 'subclass'], ['literal', ['playground', 'dog_park']]] },
+    { k: 'errand', label: 'Errands', what: 'Post office or parking', color: '#B45309', emo: '📮', f: ['any', ['in', ['get', 'subclass'], ['literal', ['post_office', 'parking']]], ['==', ['get', 'class'], 'post']] },
+    { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
+    { k: 'art', label: 'Murals & art', what: 'Public art', color: '#DB2777', emo: '🎨', f: ['any', ['in', ['get', 'subclass'], ['literal', ['artwork', 'gallery', 'arts_centre']]], ['==', ['get', 'class'], 'art_gallery']] },
+    { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', line: true }
+  ];
+  function catIcon(c) {
+    var n = 64, cv = document.createElement('canvas'); cv.width = cv.height = n; var g = cv.getContext('2d');
+    g.fillStyle = c.color; g.strokeStyle = '#FFFFFF'; g.lineWidth = 5; g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.fillStyle = '#FFFFFF'; g.font = '30px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(c.emo, 32, 34);
+    return g.getImageData(0, 0, n, n);
+  }
+  function addCats() {
+    var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
+    CATS.forEach(function (c) {
+      if (map.getLayer('cat-' + c.k)) return;
+      if (c.line) {
+        map.addLayer({ id: 'cat-' + c.k, type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11, layout: { visibility: 'none', 'line-cap': 'round' },
+          filter: ['any', ['all', ['==', ['get', 'class'], 'path'], ['in', ['get', 'subclass'], ['literal', ['path', 'cycleway', 'bridleway']]]], ['==', ['get', 'class'], 'track']],
+          paint: { 'line-color': c.color, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.5, 16, 4], 'line-dasharray': [2, 1.2], 'line-opacity': 0.9 } });
+        return;
+      }
+      if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
+      map.addLayer({ id: 'cat-' + c.k, type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: c.f,
+        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 16, 0.85, 18, 1], 'icon-allow-overlap': true, 'icon-pitch-alignment': 'viewport',
+          'text-field': ['step', ['zoom'], '', 16, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
+        paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
+      map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
+    });
+    var bar = document.getElementById('show'), more = document.getElementById('more-btn');
+    CATS.forEach(function (c) {
+      if (bar.querySelector('[data-c="' + c.k + '"]')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'xtra'; b.dataset.c = c.k; b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = '<span aria-hidden="true">' + c.emo + '</span> ' + esc(c.label); b.style.setProperty('--cc', c.color); bar.appendChild(b);
+    });
+    more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer ▴' : 'More places ▾'; };
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-c]'); if (!b) return;
+      var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
+      if (map.getLayer('cat-' + b.dataset.c)) map.setLayoutProperty('cat-' + b.dataset.c, 'visibility', on ? 'visible' : 'none');
+      if (on && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
+    });
+  }
+  function catNear(pt) {                                // nearest shown place within 16 px of a click
+    var best = null, bd = 16 * 16;
+    CATS.forEach(function (c) {
+      if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
+      map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).forEach(function (ft) {
+        var p = map.project(ft.geometry.coordinates), dx = p.x - pt.x, dy = p.y - pt.y, d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = { ft: ft, c: c }; }
+      });
+    });
+    return best;
+  }
+
   // show / hide each kind of pin
   var show = { wiki: true, bank: true, poi: true, gba: true, air: true };
   document.getElementById('show').addEventListener('click', function (e) {
@@ -761,6 +829,18 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
+    var cn = catNear(e.point);
+    if (cn) {
+      var cp = cn.ft.properties, cname = cp['name:en'] || cp.name || cn.c.what, cl = cn.ft.geometry.coordinates;
+      var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
+      here.setLngLat(cl).setHTML('<b>' + esc(cname) + '</b><div class="meta">' + esc(cn.c.what + (kind && kind.toLowerCase() !== cn.c.what.toLowerCase() ? ' · ' + kind : '')) + '</div><div class="ad"></div>').addTo(map);
+      addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
+      return;
+    }
+    if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
+      var tr = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['cat-trail'] })[0];
+      if (tr) { here.setLngLat(e.lngLat).setHTML('<b>' + esc(tr.properties.name || 'Trail') + '</b><div class="meta">' + esc(({ cycleway: 'Bike path', bridleway: 'Bridle path', path: 'Walking path' })[tr.properties.subclass] || 'Track') + '</div>').addTo(map); return; }
+    }
     if (map.getLayer('banks') && show.bank) {                       // a bank (searched a little around the click: dots are small)
       // the hit test skips circles on 3D terrain, so find the nearest bank on screen ourselves
       var pt = e.point, near = null, nd = 16 * 16;
