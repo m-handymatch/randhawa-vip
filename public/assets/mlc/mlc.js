@@ -677,7 +677,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 
   function factsPanel() {
     var el = panelShell(), shown = null;
-    var mapQuery = '', mapMode = '3d';   // 3D first; the switch goes back to the flat map
+    var mapQuery = '', mapMode = '2d';   // Dec 20: 3D hidden for now (flat map only); set back to '3d' and show .civ-dim to bring it back
     function setMap(query, force) {
       if (query != null) mapQuery = query;
       var url = '/assets/mlc/map3d.html?' + (mapMode === '3d' ? '' : 'mode=2d&') + mapQuery + '&v=' + MLC_V;   // new address each release, so browsers never keep an old map
