@@ -23,6 +23,8 @@
     addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-open') return;
       if (e.data.what === 'traffic' && typeof openTraffic === 'function') openTraffic();
+      if (e.data.what === 'flood') openFlood();
+      if (e.data.what === 'dui') openDui();
       var sel = { claim: '[data-claim]', discover: '[data-discover]', edit: '[data-edit]' }[e.data.what];
       if (sel) { var el = document.querySelector(sel); if (el) el.click(); }
       if (e.data.what === 'bm') { bmOpen = true; renderBm(); }
@@ -961,6 +963,45 @@
         (later.length ? '<h3 class="pc-h">Coming up <small>next 24 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
         '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>. City streets aren’t included. Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
+  }
+
+  // ---------- Flooding (Dec 20): NWS flood alerts + NOAA river/creek gauges within 25 miles ----------
+  function openFlood() {
+    var b = openDlg('🌊', 'Flooding', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    fetch('/api/mlc-flood?zip=' + S.zip).then(function (r) { return r.json(); }).then(function (x) {
+      $('#pt-dlg-sub').textContent = (x.place ? x.place + ', ' + x.state : 'Near you') + ' · checked ' + ago(x.at);
+      var CAT = { major: 'Major flooding', moderate: 'Moderate flooding', minor: 'Minor flooding', action: 'Near flood stage' };
+      var al = (x.alerts || []).map(function (a) {
+        return '<li class="al ' + (/warning/i.test(a.title) ? 'red' : 'amber') + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' +
+          esc([a.headline !== a.title ? a.headline : '', a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · ').slice(0, 260)) + '</span>' +
+          (a.instruction ? '<span class="meta">' + esc(a.instruction.slice(0, 240)) + '</span>' : '') + '</span></li>';
+      }).join('');
+      var gs = (x.gauges || []).map(function (g) {
+        var st = g.now ? CAT[g.now] : g.next ? 'Forecast: ' + CAT[g.next].toLowerCase() : 'Normal';
+        var u = safeUrl(g.link);
+        return '<li class="al ' + (/major|moderate|minor/.test(g.now) ? 'red' : g.now || g.next ? 'amber' : '') + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(g.name) + '</a>' : '<b>' + esc(g.name) + '</b>') +
+          '<span class="meta">' + esc(st) + (g.stage != null ? ' · ' + esc(Number(g.stage).toFixed(1)) + ' ' + esc(g.unit || 'ft') : '') + ' · ' + esc(g.mi) + ' mi away</span></span></li>';
+      }).join('');
+      b.innerHTML = '<div class="pc-stats"><div class="a"><b>' + num((x.alerts || []).length) + '</b><span>flood alerts</span></div>' +
+          '<div class="u"><b>' + num(x.flooding) + '</b><span>gauges in flood</span></div><div><b>' + num(x.rising) + '</b><span>forecast to flood</span></div></div>' +
+        '<h3 class="pc-h">Flood watches, warnings &amp; advisories</h3>' + (al ? '<ul class="pt-list">' + al + '</ul>' : '<p class="pt-emg-ok">✓ No flood alerts for this spot right now.</p>') +
+        '<h3 class="pc-h">Rivers &amp; creeks nearby <small>within 25 miles</small></h3>' + (gs ? '<ul class="pt-list">' + gs + '</ul>' : '<p class="pt-empty">No river gauges within 25 miles.</p>') +
+        '<p class="pc-src">Alerts from the <a href="https://www.weather.gov/" target="_blank" rel="noopener">National Weather Service</a>; river levels from NOAA’s <a href="https://water.noaa.gov/" target="_blank" rel="noopener">National Water Prediction Service</a>. Never drive through flooded roads: turn around, don’t drown.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">Flood information couldn’t be loaded right now. Please try again in a moment.</p>'; });
+  }
+  // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
+  function openDui() {
+    var b = openDlg('🚔', 'DUI checkpoints', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    fetch('/api/mlc-dui?zip=' + S.zip).then(function (r) { return r.json(); }).then(function (x) {
+      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · last 10 days';
+      var it = (x.items || []).map(function (i) {
+        var u = safeUrl(i.link);
+        return '<li class="al amber"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') +
+          '<span class="meta">' + esc([i.source, i.at ? ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
+      }).join('');
+      b.innerHTML = (it ? '<ul class="pt-list">' + it + '</ul>' : '<p class="pt-emg-ok">✓ No DUI checkpoint announcements in local news in the last 10 days.</p>') +
+        '<p class="pc-src">Police usually announce checkpoints a day or two ahead, through local news. We list the reports we find; check your police department’s page for the full schedule. Plan a sober ride.</p>';
+    }, function () { b.innerHTML = '<p class="pt-empty">Couldn’t check right now. Please try again in a moment.</p>'; });
   }
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------

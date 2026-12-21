@@ -921,30 +921,51 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!z) { try { z = JSON.parse(localStorage.getItem('mlc-portal-zip') || 'null'); } catch (e) { z = null; } }
     return /^\d{5}$/.test(z || '') ? z : null;
   }
+  // Dec 20: three small buttons in one row: Traffic closures, Flooding, DUI checkpoints. Each opens its pop-up in the portal below.
+  function openIn(what) {
+    if (!frame || !frame.contentWindow) return;
+    var html = document.documentElement, sb = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';                       // jump, so the pop-up opens where the frame now is
+    window.scrollTo(0, Math.max(0, frame.getBoundingClientRect().top + window.scrollY - 12));
+    html.style.scrollBehavior = sb; vis();
+    requestAnimationFrame(function () { vis(); frame.contentWindow.postMessage({ type: 'mlc-open', what: what }, location.origin); });
+  }
   function trafficBtn(zip) {
     var lead = document.querySelector('.mlc-left .hl-lead'); if (!lead) return;
-    var b = document.querySelector('.mlc-trf');
-    if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.className = 'mlc-trf';
-      b.innerHTML = '<span class="i" aria-hidden="true">🚧</span><span class="t"><b>Traffic closures</b><small>Checking…</small></span><span class="n" hidden></span>';
-      lead.parentNode.insertBefore(b, lead.nextSibling);
-      b.addEventListener('click', function () {
-        if (!frame || !frame.contentWindow) return;
-        var html = document.documentElement, sb = html.style.scrollBehavior;
-        html.style.scrollBehavior = 'auto';                       // jump, so the pop-up opens where the frame now is
-        window.scrollTo(0, Math.max(0, frame.getBoundingClientRect().top + window.scrollY - 12));
-        html.style.scrollBehavior = sb; vis();
-        requestAnimationFrame(function () { vis(); frame.contentWindow.postMessage({ type: 'mlc-open', what: 'traffic' }, location.origin); });
-      });
+    var row = document.querySelector('.mlc-road');
+    if (!row) {
+      row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'On the road');
+      row.innerHTML =
+        '<button type="button" class="mlc-trf" data-w="traffic"><span class="i" aria-hidden="true">🚧</span><span class="t"><b>Traffic closures</b><small>Checking…</small></span><span class="n" hidden></span></button>' +
+        '<button type="button" class="mlc-trf fl" data-w="flood"><span class="i" aria-hidden="true">🌊</span><span class="t"><b>Flooding</b><small>Checking…</small></span><span class="n" hidden></span></button>' +
+        '<button type="button" class="mlc-trf du" data-w="dui"><span class="i" aria-hidden="true">🚔</span><span class="t"><b>DUI checkpoints</b><small>Checking…</small></span><span class="n" hidden></span></button>';
+      lead.parentNode.insertBefore(row, lead.nextSibling);
+      row.addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) openIn(b.dataset.w); });
     }
-    var sub = b.querySelector('small'), n = b.querySelector('.n');
-    sub.textContent = 'Checking…'; n.hidden = true;
+    function set(w, txt, badge, hot) {
+      var b = row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
+      b.querySelector('small').textContent = txt; n.hidden = !badge; n.textContent = badge || ''; n.classList.toggle('hot', !!hot);
+      b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
+    }
+    ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     fetch('/api/mlc-traffic?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
-      if (!x || !x.supported) { sub.textContent = 'Not available here yet'; return; }
-      n.hidden = !x.total; n.textContent = x.total + ' nearby'; n.classList.toggle('hot', x.full > 0 && x.active > 0);
-      sub.textContent = x.total ? (x.active ? x.active + ' happening now' : 'None right now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' in the next 24 h' : '') : 'No closures within ' + x.radius + ' mi';
-    }).catch(function () { sub.textContent = 'Couldn’t check right now'; });
+      if (!x || !x.supported) { set('traffic', 'Not available here yet'); return; }
+      set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' next 24 h' : '') : 'None within ' + x.radius + ' mi',
+        x.total ? String(x.total) : '', x.full > 0 && x.active > 0);
+    }).catch(function () { set('traffic', 'Couldn’t check'); });
+    fetch('/api/mlc-flood?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+      if (zip !== zipNow) return;
+      var al = (x.alerts || []).length, warn = x.warn || 0, g = x.flooding || 0, up = x.rising || 0;
+      var first = (x.alerts || [])[0];
+      set('flood', warn ? warn + ' warning' + (warn > 1 ? 's' : '') : g ? g + ' gauge' + (g > 1 ? 's' : '') + ' in flood' : al ? first.title : up ? up + ' forecast to flood' : 'None now',
+        al + g ? String(al + g) : '', warn > 0 || g > 0);
+    }).catch(function () { set('flood', 'Couldn’t check'); });
+    fetch('/api/mlc-dui?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+      if (zip !== zipNow) return;
+      var n = (x.items || []).length;
+      set('dui', n ? 'Reported in ' + (x.place || 'your area') : 'None reported', n ? String(n) : '', false);
+    }).catch(function () { set('dui', 'Couldn’t check'); });
   }
   function show(zip) {
     if (!frame || !/^\d{5}$/.test(zip || '') || zip === zipNow) return; zipNow = zip;

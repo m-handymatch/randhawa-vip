@@ -597,3 +597,17 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-civ > .civ-pane-facts { margin: 0 !important; }
 .mlc-civ .civ-pane-map iframe { border-radius: 14px; box-shadow: 0 10px 30px -18px rgba(8, 18, 34, .55); }
 @media (min-width: 1000px) { .mlc-civ.civ-nofacts > .civ-pane-map { margin-right: 0 !important; } }
+
+/* Dec 20: Traffic closures, Flooding and DUI checkpoints as three small buttons in one row */
+.mlc-road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; max-width: 420px; margin: 10px 0 0; }
+.mlc-road .mlc-trf { position: relative; max-width: none; margin: 0; gap: 6px; padding: 5px 7px; border-radius: 10px; min-width: 0; }
+.mlc-road .mlc-trf .i { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; }
+.mlc-road .mlc-trf .t b { font-size: 12px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlc-road .mlc-trf .t small { font-size: 10.5px; }
+.mlc-road .mlc-trf .n { position: absolute; top: -6px; right: -5px; padding: 1px 6px; font-size: 10px; box-shadow: 0 0 0 2px #fff; }
+.mlc-road .mlc-trf.fl { background: linear-gradient(#F3F8FF, #F3F8FF) padding-box, linear-gradient(120deg, #1D4ED8, #38BDF8, #93C5FD) border-box; box-shadow: 0 4px 14px rgba(29, 78, 216, .12); }
+.mlc-road .mlc-trf.fl .i { background: linear-gradient(135deg, #38BDF8, #1D4ED8); }
+.mlc-road .mlc-trf.fl .n:not(.hot) { background: #DBEAFE; color: #1E3A8A; }
+.mlc-road .mlc-trf.du { background: linear-gradient(#F8F6FF, #F8F6FF) padding-box, linear-gradient(120deg, #4C1D95, #8B5CF6, #C4B5FD) border-box; box-shadow: 0 4px 14px rgba(76, 29, 149, .12); }
+.mlc-road .mlc-trf.du .i { background: linear-gradient(135deg, #8B5CF6, #4C1D95); }
+.mlc-road .mlc-trf.du .n:not(.hot) { background: #EDE9FE; color: #4C1D95; }
