@@ -1109,8 +1109,6 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<li>🏠 <b>Your own web page</b> at <i>yourname.mylocalcircle.us</i>: photos, a few words about you, links and a way for neighbors to say hello</li>' +
         '<li>🚨 <b>Local alerts</b>, weather, police activity and traffic closures for your ZIP</li>' +
         '<li>📰 <b>News, events and markets</b> from around the corner, all on one calm page</li>' +
-        '<li>🏡 <b>Open houses</b> and home prices in your town</li>' +
-        '<li>❤️ <b>Today’s wellness</b>: the day’s health news in brief</li>' +
       '</ul>' +
       '<p class="mlc-wel-note">Made for neighbors, not advertisers. Join in about a minute.</p>';
     copy.appendChild(w);
