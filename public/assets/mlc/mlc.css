@@ -558,3 +558,8 @@ html.mlc-member .tf-choice.is-picked, html.mlc-member .tf-choice:has(input:check
 .mlc-wel-get b { color: #10203A; } .mlc-wel-get i { font-style: normal; font-weight: 700; color: #1E5FD0; }
 .mlc-wel-note { margin: 0; padding: 10px 14px; border-radius: 12px; background: linear-gradient(90deg, #EEF5FF, #F3F0FF); color: #1E3F78; font-weight: 700; font-size: 14px; }
 .mlc-card-note { margin: 0; padding: 10px 26px; background: #EEF5FF; color: #1E3F78; font-size: 13px; font-weight: 600; border-bottom: 1px solid #DCE5F2; }
+/* /mypage: the rest of localconnect's orange in mylocalcircle blue */
+html.mlc-member #auth-card .btn, html.mlc-member #welcome .btn { background: linear-gradient(120deg, #1E3F78, #2F6FDB) !important; box-shadow: 0 4px 14px rgba(47, 111, 219, .3) !important; border-color: transparent !important; color: #fff !important; }
+html.mlc-member #auth-card [class*="eyebrow"], html.mlc-member #auth-card .kicker, html.mlc-member #auth-card .auth-eyebrow { color: #2F6FDB !important; }
+html.mlc-member #auth-card :is(.new-here, .join-box, .signin-join, [class*="join"]):not(form):not(button):not(input) { background: linear-gradient(135deg, #EEF5FF, #F3F0FF) !important; border-color: #CFDDF3 !important; }
+html.mlc-member #welcome .welcome::before, html.mlc-member #welcome .welcome::after { background: radial-gradient(circle, rgba(47, 111, 219, .14), transparent 65%) !important; }
