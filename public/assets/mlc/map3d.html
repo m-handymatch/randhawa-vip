@@ -335,13 +335,13 @@ body.more-open #show .xtra { display: inline-block; }
     if (map.getLayer('bank-names')) { map.setPaintProperty('bank-names', 'text-color', glow || sat ? '#9AF6FF' : '#16573F'); map.setPaintProperty('bank-names', 'text-halo-color', glow || sat ? 'rgba(6,16,31,0.9)' : '#FFFFFF'); }
     ['glow-coast-wide', 'glow-coast', 'glow-borders', 'glow-cities', 'glow-grid'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', glow ? 'visible' : 'none'); });
     map.setLayoutProperty('sat', 'visibility', sat ? 'visible' : 'none');
-    if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', data || topo ? 'visible' : 'none');
-    ['contour-lines', 'contour-labels'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', topo ? 'visible' : 'none'); });
+    if (map.getLayer('hills')) map.setLayoutProperty('hills', 'visibility', data || (topo && !FLAT) ? 'visible' : 'none');   // Dec 20: plain street map in 2D, no hill shading
+    ['contour-lines', 'contour-labels'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', topo && !FLAT ? 'visible' : 'none'); });
     if (map.getLayer('hills')) map.setPaintProperty('hills', 'hillshade-exaggeration', topo ? 0.5 : 0.35);
     map.getStyle().layers.forEach(function (l) {
       var sl = l['source-layer'] || '', id = l.id;
       if (l.type === 'background') sp(id, 'background-color', glow ? '#06101F' : city ? '#F2F1EE' : undefined);
-      if (l.type === 'raster' && id !== 'sat') sp(id, 'visibility', glow ? 'none' : 'visible', true);   // relief picture off at night
+      if (l.type === 'raster' && id !== 'sat') sp(id, 'visibility', glow || FLAT ? 'none' : 'visible', true);   // relief picture off at night and on the flat street map   // relief picture off at night
       if (l.type === 'fill' && id !== 'sat') {
         sp(id, 'fill-color', glow ? (sl === 'water' ? '#071A33' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#0A1C2A' : '#0A1628') : city ? (sl === 'water' ? '#C9D6E2' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland/.test(id)) ? '#E3E9DD' : '#ECEBE6') : undefined);
         sp(id, 'fill-pattern', city || glow ? null : undefined);
