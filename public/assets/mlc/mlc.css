@@ -589,3 +589,11 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
   .mlc-civ:not(.civ-nofacts) { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
   .mlc-civ:not(.civ-nofacts) .civ-pane-facts > * { zoom: .84 !important; }
 }
+
+/* Dec 20: no dark frame around the map: just the map (and the facts strip when it's open) */
+.mlc-civ { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; min-height: 0 !important; }
+.mlc-civ > .civ-tabs { display: none !important; }
+.mlc-civ > .civ-pane-map, .mlc-civ .civ-pane-map { margin: 0 !important; }
+.mlc-civ > .civ-pane-facts { margin: 0 !important; }
+.mlc-civ .civ-pane-map iframe { border-radius: 14px; box-shadow: 0 10px 30px -18px rgba(8, 18, 34, .55); }
+@media (min-width: 1000px) { .mlc-civ.civ-nofacts > .civ-pane-map { margin-right: 0 !important; } }
