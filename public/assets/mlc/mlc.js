@@ -114,6 +114,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
       if (window.innerWidth < 1000) { f.style.height = ''; return; }
       var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Homes\s*$/.test(t.innerText || t.textContent); })[0];   // ends level with the Weather and alerts / Homes row
+      if (MLC_HOME) { f.style.height = '570px'; return; }          // Dec 21: the home map keeps its size (570 px); the panels below make room
       var edit = document.querySelector('.mlc-hb-edit');          // Dec 20: the panel's bottom lines up with "Customize the layout of your page"
       if (edit && edit.offsetHeight) {
         var panel = el.getBoundingClientRect(), fr = f.getBoundingClientRect(), pad = Math.max(0, panel.bottom - fr.bottom);
