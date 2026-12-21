@@ -709,3 +709,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why .mlc-hb-claim .t { min-width: 0; }
 .mlc-why .mlc-hb-claim .t b { font-size: 11.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .mlc-why .mlc-hb-claim .go { display: none !important; }
+.mlc-why-go { flex-wrap: nowrap; }
+.mlc-why .mlc-hb-claim { width: auto !important; flex: 0 1 auto; }
+.mlc-why-go > span:last-child { flex: none; white-space: nowrap; }
