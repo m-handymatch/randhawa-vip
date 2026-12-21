@@ -337,6 +337,66 @@ async function mlcTraffic(request, ctx, url) {
     closures: out.slice(0, 60), source: `https://cwwp2.dot.ca.gov/documentation/lcs/lcs.htm`, at: new Date().toISOString() }, 600);
 }
 
+// Flooding near a ZIP (Dec 20): NWS flood watches/warnings/advisories for the point, plus river and creek gauges
+// within ~25 miles from the NOAA National Water Prediction Service, with their flood category.
+async function mlcFlood(request, ctx, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  const send = (obj, ttl) => { const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } }); ctx.waitUntil(cache.put(key, res.clone())); return res; };
+  if (!z) return send({ error: 'unknown ZIP' }, 3600);
+  const lat = +z.lat, lon = +z.lon, dLat = 0.36, dLon = 0.36 / Math.cos(lat * Math.PI / 180);
+  const mi = (a, b) => Math.round(3958.8 * Math.hypot((b - lon) * Math.PI / 180 * Math.cos(lat * Math.PI / 180), (a - lat) * Math.PI / 180) * 10) / 10;
+  const [nws, gg] = await Promise.allSettled([
+    getJSON(`https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lon.toFixed(4)}`),
+    getJSON(`https://api.water.noaa.gov/nwps/v1/gauges?bbox.xmin=${(lon - dLon).toFixed(3)}&bbox.ymin=${(lat - dLat).toFixed(3)}&bbox.xmax=${(lon + dLon).toFixed(3)}&bbox.ymax=${(lat + dLat).toFixed(3)}&srid=EPSG_4326`, { Accept: 'application/json', 'User-Agent': ALERT_UA['User-Agent'] }),
+  ]);
+  const alerts = nws.status === 'fulfilled' ? (nws.value.features || []).map((f) => f.properties || {})
+    .filter((p) => /flood|hydrologic|high surf|storm surge|tsunami/i.test(p.event || ''))
+    .map((p) => ({ title: p.event, headline: p.headline, area: p.areaDesc, severity: p.severity, sent: p.sent, expires: p.expires || p.ends, by: p.senderName,
+      text: (p.description || '').slice(0, 700), instruction: (p.instruction || '').slice(0, 400) })) : [];
+  const RANK = { major: 4, moderate: 3, minor: 2, action: 1 };
+  const gauges = gg.status === 'fulfilled' ? (gg.value.gauges || []).map((g) => {
+    const o = (g.status && g.status.observed) || {}, fc = (g.status && g.status.forecast) || {};
+    const cat = String(o.floodCategory || '').toLowerCase(), fcat = String(fc.floodCategory || '').toLowerCase();
+    return { id: g.lid, name: g.name, mi: mi(g.latitude, g.longitude), stage: o.primary, unit: o.primaryUnit, at: o.validTime,
+      now: RANK[cat] ? cat : '', next: RANK[fcat] ? fcat : '', link: `https://water.noaa.gov/gauges/${String(g.lid || '').toLowerCase()}` };
+  }).filter((g) => g.mi <= 25 && g.id).sort((a, b) => (RANK[b.now] || 0) - (RANK[a.now] || 0) || (RANK[b.next] || 0) - (RANK[a.next] || 0) || a.mi - b.mi).slice(0, 12) : [];
+  const flooding = gauges.filter((g) => RANK[g.now] >= 2).length, rising = gauges.filter((g) => !(RANK[g.now] >= 2) && RANK[g.next] >= 2).length;
+  return send({ zip, place: z.name, state: z.state, alerts, gauges, flooding, rising,
+    warn: alerts.filter((a) => /warning/i.test(a.title)).length, sources: { nws: nws.status, gauges: gg.status }, at: new Date().toISOString() }, 600);
+}
+
+// DUI / sobriety checkpoints (Dec 20): police announce them to local news; we read Google News' public RSS search
+// for the town and county over the last 10 days. Links go to the publishers.
+async function mlcDui(request, ctx, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  const send = (obj, ttl) => { const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } }); ctx.waitUntil(cache.put(key, res.clone())); return res; };
+  if (!z) return send({ error: 'unknown ZIP' }, 3600);
+  let county = '';
+  if (z.county_geoid) { try { county = ((await getJSON(`${SB_REST}map_areas?select=name&kind=eq.county&geoid=eq.${z.county_geoid}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {}).name || ''; } catch (e) { /* town only */ } }
+  const town = String(z.name || '').replace(/,.*$/, ''), places = [town, county].filter(Boolean);
+  const q = `("DUI checkpoint" OR "sobriety checkpoint" OR "DUI/driver's license checkpoint") (${places.map((p) => '"' + p + '"').join(' OR ')}) when:10d`;
+  const dec = (t) => String(t || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  let items = [], ok = 'fulfilled';
+  try {
+    const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`, { headers: { 'User-Agent': ALERT_UA['User-Agent'] }, signal: AbortSignal.timeout(9000), cf: { cacheTtl: 900 } });
+    const x = await r.text();
+    items = [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
+      const g = (tag) => dec((m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1]);
+      return { title: g('title').replace(/\s+-\s+[^-]+$/, ''), source: g('source'), link: g('link'), at: g('pubDate') ? new Date(g('pubDate')).toISOString() : null };
+    }).filter((i) => /checkpoint/i.test(i.title) && /dui|dwi|sobriety|impaired|driver.?s license/i.test(i.title) && /^https:\/\//.test(i.link))
+      .sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 8);
+  } catch (e) { ok = 'rejected'; }
+  return send({ zip, place: town, county, items, sources: { news: ok }, at: new Date().toISOString() }, 1800);
+}
+
 async function mlcPolice(request, ctx, url) {
   const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
   const city = (url.searchParams.get('city') || '').toLowerCase();
@@ -385,7 +445,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261223a';
+const MLC_VER = '20261223b';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -593,6 +653,9 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if ((mUrl.pathname === '/api/mlc-flood' || mUrl.pathname === '/api/mlc-dui') && request.method === 'GET') {
+      try { return await (mUrl.pathname === '/api/mlc-flood' ? mlcFlood : mlcDui)(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     if (mUrl.pathname === '/api/mlc-wx' && request.method === 'GET') {
       try { return await mlcWeather(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
