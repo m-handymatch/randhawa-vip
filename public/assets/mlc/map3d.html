@@ -78,7 +78,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
 <div id="legend" hidden><div class="t" id="lg-name">Homeowners</div><div class="bar" id="lg-bar"></div><div class="ends"><span id="lg-lo"></span><span id="lg-mid"></span><span id="lg-hi"></span></div><div class="d" id="lg-d"></div><label class="lsel">Columns show <select id="lenses" aria-label="Figure the columns and shading show"></select></label></div>
 <div id="tip" hidden></div>
-<div id="load">Building the 3D map…</div>
+<div id="load">Loading the map…</div><script>if (!/[?&]mode=2d/.test(location.search)) document.getElementById('load').textContent = 'Building the 3D map…';</script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0.0.7/dist/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pmtiles@3.2.1/dist/pmtiles.js"></script>
