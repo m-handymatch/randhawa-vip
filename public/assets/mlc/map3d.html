@@ -793,6 +793,18 @@ body.more-open #show .xtra { display: inline-block; }
       var b = document.createElement('button'); b.type = 'button'; b.className = 'xtra'; b.dataset.c = c.k; b.setAttribute('aria-pressed', 'false');
       b.innerHTML = '<span aria-hidden="true">' + c.emo + '</span> ' + esc(c.label); b.style.setProperty('--cc', c.color); bar.appendChild(b);
     });
+    // Dec 20: the map opens on everyday places: Food & coffee, Groceries and Transit (always on the bar).
+    // Landmarks, Banks, Colleges & parks and Airports start off; one tap brings them back.
+    ['food', 'groc', 'transit'].forEach(function (k) {
+      var b = bar.querySelector('[data-c="' + k + '"]'); if (!b) return;
+      b.classList.remove('xtra'); b.setAttribute('aria-pressed', 'true');
+      if (map.getLayer('cat-' + k)) map.setLayoutProperty('cat-' + k, 'visibility', 'visible');
+      bar.insertBefore(b, more);
+    });
+    if (!addCats.done) {
+      addCats.done = true;
+      ['wiki', 'bank', 'poi', 'air'].forEach(function (k) { var b = bar.querySelector('[data-l="' + k + '"]'); if (b && show[k]) b.click(); });
+    }
     more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer ▴' : 'More places ▾'; };
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return;
