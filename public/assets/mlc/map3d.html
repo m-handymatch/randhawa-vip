@@ -840,8 +840,26 @@ body.more-open #show .xtra { display: inline-block; }
     // Dec 20 (later still): every other option rides a slow ticker under the three. Hover or touch it to stop and pick.
     var tick = document.createElement('div'); tick.id = 'opt-tick'; tick.setAttribute('aria-label', 'More options');
     var track = document.createElement('div'); track.className = 'opt-track'; tick.appendChild(track);
-    [].slice.call(bar.querySelectorAll('.xtra')).forEach(function (b) { track.appendChild(b); });
+    [].slice.call(bar.querySelectorAll('.xtra')).forEach(function (b) { b.setAttribute('data-tick', ''); track.appendChild(b); });
     bar.appendChild(tick); more.hidden = true;
+    // Dec 20: picking an option on the ticker moves it up beside Food, Transit and Parking; un-picking sends it back.
+    function settle(b) {
+      if (!b || !b.hasAttribute('data-tick')) return;
+      var on = b.getAttribute('aria-pressed') === 'true';
+      if (on && b.parentNode === track) { b.classList.remove('xtra'); bar.insertBefore(b, tick); }
+      else if (!on && b.parentNode !== track) {
+        b.classList.add('xtra');
+        var order = [].slice.call(track.children), at = null;          // back to its old place in the line
+        var all = tickOrder.indexOf(b);
+        for (var i = 0; i < order.length; i++) if (tickOrder.indexOf(order[i]) > all) { at = order[i]; break; }
+        track.insertBefore(b, at);
+      }
+    }
+    var tickOrder = [].slice.call(track.children);
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tick]'); if (!b) return;
+      setTimeout(function () { settle(b); }, 0);
+    });
     var held = false, pos = 0, last = 0;
     ['mouseenter', 'focusin', 'touchstart'].forEach(function (ev) { tick.addEventListener(ev, function () { held = true; }, { passive: true }); });
     ['mouseleave', 'focusout'].forEach(function (ev) { tick.addEventListener(ev, function () { held = false; pos = tick.scrollLeft; }); });
