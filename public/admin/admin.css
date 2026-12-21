@@ -328,5 +328,5 @@ td input[type="date"] { width: 140px; text-align: left; }
 .note-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.45; }
 .note-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--ink-soft); }
 .note-meta span { margin-right: auto; }
-.link-btn { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--forest); cursor: pointer; }
-.link-btn:hover { text-decoration: underline; }
+.note-meta .link-btn { font-size: 12px; font-weight: 600; color: var(--forest); text-decoration: none; }
+.note-meta .link-btn:hover { text-decoration: underline; }
