@@ -885,7 +885,18 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
       } else go(v);
     }
-    else if (!v && f.id === 'hl-zip') { e.preventDefault(); e.stopImmediatePropagation(); goKnown(); }
+    else if (!v && f.id === 'hl-zip') {
+      e.preventDefault(); e.stopImmediatePropagation();
+      var lp2 = document.getElementById('home-lp');
+      if (window.__mlcShowZip && lp2 && !lp2.hidden) {        // Dec 20: empty box = refresh this page with the visitor's own ZIP
+        fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
+          if (j && /^\d{5}$/.test(j.postal || '')) {
+            window.__mlcShowZip(j.postal);
+            document.dispatchEvent(new CustomEvent('mlc-zip-own', { detail: { zip: j.postal, place: [j.city, j.region].filter(Boolean).join(', ') } }));
+          } else if (inp) inp.focus();
+        }).catch(function () { if (inp) inp.focus(); });
+      } else goKnown();
+    }
   }, true);
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-view="preview"], #hl-snap-go, #lp-back');
@@ -1001,6 +1012,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (++n > 40 || typed !== e.detail) clearInterval(iv);
     }, 250);
   });
+  document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   function boot() {
     put(null);
     fetch('/api/whereami').then(function (r) { return r.json(); }).then(function (j) {
