@@ -417,7 +417,7 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
         try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], place] }); } catch (e) { /* no label data */ }
         lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
         var to = lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]];
-        setTimeout(function () { map.flyTo({ center: to, zoom: FLAT ? 17.2 : b === 'glow' ? 15.4 : 16.6, pitch: FLAT ? 0 : b === 'glow' ? 66 : 72, bearing: FLAT ? 0 : -25, duration: reduce ? 0 : 6500, curve: 1.3, essential: true }); }, reduce ? 0 : 700);
+        setTimeout(function () { map.flyTo({ center: to, zoom: FLAT ? 16.2 : b === 'glow' ? 15.4 : 16.6, pitch: FLAT ? 0 : b === 'glow' ? 66 : 72, bearing: FLAT ? 0 : -25, duration: reduce ? 0 : 6500, curve: 1.3, essential: true }); }, reduce ? 0 : 700);
       });
       return;
     }
