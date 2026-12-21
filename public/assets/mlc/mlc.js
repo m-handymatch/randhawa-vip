@@ -112,6 +112,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = el.querySelector('.civ-pane-map iframe'); if (!f) return;
       if (window.innerWidth < 1000) { f.style.height = ''; return; }
       var tile = [].slice.call(document.querySelectorAll('.mlc-town a, .mlc-town button')).filter(function (t) { return /^\s*Homes\s*$/.test(t.innerText || t.textContent); })[0];   // ends level with the Weather and alerts / Homes row
+      var edit = document.querySelector('.mlc-hb-edit');          // Dec 20: the panel's bottom lines up with "Customize the layout of your page"
+      if (edit && edit.offsetHeight) {
+        var panel = el.getBoundingClientRect(), fr = f.getBoundingClientRect(), pad = Math.max(0, panel.bottom - fr.bottom);
+        f.style.height = Math.max(380, Math.round(edit.getBoundingClientRect().bottom - fr.top - pad)) + 'px'; return;
+      }
       if (!tile) { f.style.height = '570px'; return; }
       var h = Math.round(tile.getBoundingClientRect().bottom - f.getBoundingClientRect().top);
       f.style.height = Math.max(380, Math.min(h, 570)) + 'px';   // Dec 20: capped at about 570 px (the size Mandeep picked)
@@ -1013,6 +1018,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       '<button type="button" class="mlc-hb-b mlc-hb-edit" data-hb="edit"><span class="i i-edit" aria-hidden="true">▦</span><span class="t"><b>Customize the layout of your page</b><small>Move, add or remove panels</small></span></button>' +
       '<button type="button" class="mlc-hb-b mlc-hb-soon" data-hb="soon"><span class="i i-soon" aria-hidden="true">✨</span><span class="t"><b>Coming soon</b><small>Something new for your neighborhood</small></span></button>';
     cta.parentNode.insertBefore(box, cta.nextSibling);
+    setTimeout(function () { var c = document.querySelector('.mlc-civ'); if (c && c.fitMap) c.fitMap(); }, 50);
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hb]'); if (!b) return;
       var w = b.getAttribute('data-hb');
