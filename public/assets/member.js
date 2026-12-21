@@ -20,6 +20,16 @@
   function missing() {
     $('pg-root').hidden = true;
     $('mp-missing').hidden = false;
+    // mylocalcircle.us: offer the name only if it's free (names are shared with localconnect.site)
+    if (BASE === 'mylocalcircle.us' && /^[a-z0-9-]{3,30}$/.test(slug)) {
+      var box = $('mp-missing'), ps = box.querySelectorAll('p');
+      if (ps[1]) { var a0 = ps[1].querySelector('a'); if (a0) { a0.href = 'https://mylocalcircle.us/mypage?join=1'; a0.textContent = 'Join My Local Circle'; } }
+      db.rpc('slug_status', { p: slug }).then(function (r) {
+        if (r && r.data && r.data !== 'ok' && ps[0]) {
+          ps[0].textContent = 'This address isn’t available on My Local Circle. Join free and pick another name for your own page.';
+        } else if (ps[0]) ps[0].textContent = 'Want ' + slug + '.mylocalcircle.us? Join My Local Circle free and make it yours.';
+      });
+    }
     document.title = 'Not found · ' + BASE;
   }
 
