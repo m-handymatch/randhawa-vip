@@ -701,3 +701,11 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why li b { font-size: 12px; }
 .mlc-why li span { font-size: 11px; line-height: 1.3; }
 .mlc-why-go { margin-top: 7px; padding-top: 6px; }
+
+/* Dec 21: your own page button inside the note, bottom line */
+.mlc-why-go { align-items: center; }
+.mlc-why .mlc-hb-claim { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px 0 5px !important; border-radius: 9px !important; min-height: 0 !important; max-width: 62%; }
+.mlc-why .mlc-hb-claim .i { width: 18px !important; height: 18px !important; font-size: 10px !important; border-radius: 5px !important; flex: none; }
+.mlc-why .mlc-hb-claim .t { min-width: 0; }
+.mlc-why .mlc-hb-claim .t b { font-size: 11.5px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mlc-why .mlc-hb-claim .go { display: none !important; }
