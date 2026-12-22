@@ -499,7 +499,7 @@ body.more-open #show .xtra { display: inline-block; }
         try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], z0[9]] }); } catch (e) { /* no label data */ }
         lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
         map.jumpTo({ center: lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]], zoom: 15.2, pitch: 0, bearing: 0 });
-        map.once('idle', show);
+        map.once('idle', function () { show(); window.__mlcOpened = true; });
       });
       return;
     }
@@ -1317,7 +1317,7 @@ body.more-open #show .xtra { display: inline-block; }
   });
   // opened straight into the planner (?hike=1): wait for the map's own opening jump to downtown, then go
   if (/[?&]hike=1/.test(location.search)) (function wait(n) {
-    var c = map.getCenter(); if (!map.loaded() || (map.getZoom() < 14.5 && n < 40)) { setTimeout(function () { wait(n + 1); }, 250); return; }
+    if (!window.__mlcOpened && n < 60) { setTimeout(function () { wait(n + 1); }, 250); return; }
     setTimeout(function () { hike(true); }, 300);
   })(0);
   (function () {

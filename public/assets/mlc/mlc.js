@@ -1149,7 +1149,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         if (e.target === v || e.target.closest('.tv-x')) v.close();
         if (e.target.closest('.tv-back')) { v.close(); tripPlanner(); }
       });
-      v.addEventListener('close', function () { var f = v.querySelector('iframe'); f.src = 'about:blank'; });
+      v.addEventListener('close', function () { if (v.open) return; var f = v.querySelector('iframe'); f.src = 'about:blank'; });   // not when it has just been reopened
       window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-hike-closed' && v.open) v.close(); });
     }
     v.querySelector('#mlc-tv-h').textContent = title;
