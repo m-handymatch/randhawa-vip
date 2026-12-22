@@ -981,7 +981,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var MAPDATA = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
-    fetch('/api/mlc-traffic?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['State highway closures from Caltrans, California only for now.'])); return; }
       var soon = x.total - x.active, first = (x.closures || [])[0];
@@ -997,7 +997,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           first ? esc('Nearest: ' + [first.route, first.dir].filter(Boolean).join(' ') + (first.from ? ' at ' + first.from : '') + ' · ' + first.mi + ' mi') : '',
           '<i>Caltrans · click to see them on the map</i>']));
     }).catch(function () { set('traffic', 'Couldn’t check'); });
-    fetch('/api/mlc-flood?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-flood?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       var al = x.alerts || [], warn = x.warn || 0, g = x.flooding || 0, up = x.rising || 0, gs = x.gauges || [];
       var CAT = { major: 'Major flooding', moderate: 'Moderate flooding', minor: 'Minor flooding', action: 'Near flood stage' };
@@ -1114,7 +1114,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<li><b>👁 You choose what’s seen</b><span>Private until you publish; hide it again any time.</span></li>' +
           '<li><b>✋ Four things to join</b><span>Name, ZIP, email, password. No phone, no card.</span></li>' +
         '</ul>' +
-        '<p class="mlc-why-go"><span class="slot"></span> <span>Already a member? <a href="/mypage?signin=1">Sign in</a></span></p>';
+        '<p class="mlc-why-go"><span class="slot"></span> <span class="mem">Already a member?<a href="/mypage?signin=1">Sign in</a></span></p>';
       r.parentNode.insertBefore(why, r.nextSibling);
       var cl = hb.querySelector('.mlc-hb-claim');           // your own page button sits in the note's bottom line
       if (cl) { why.querySelector('.slot').replaceWith(cl); cl.addEventListener('click', function () { location.href = '/mypage?join=1'; }); }
@@ -1158,7 +1158,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (window.top !== window || !MLC_HOME) return;
   var BOYS = ['liam', 'noah', 'oliver', 'theodore', 'henry', 'james', 'elijah', 'mateo', 'william', 'lucas'];
   var GIRLS = ['olivia', 'charlotte', 'emma', 'amelia', 'sophia', 'mia', 'isabella', 'evelyn', 'sofia', 'eliana'];
-  var CLAIM = [null]; for (var k = 0; k < 10; k++) { CLAIM.push(BOYS[k], GIRLS[k]); if (k % 2 === 1) CLAIM.push(null); }
+  var CLAIM = ['yourname']; for (var k = 0; k < 10; k++) { CLAIM.push(BOYS[k], GIRLS[k]); if (k % 2 === 1) CLAIM.push('yourname'); }   // Dec 21: 'yourname' instead of 'Your own page'
   var NEWT = ['Coming soon', 'Something new for your neighborhood', 'Stay tuned'];
   var FLAG = '<span class="fl">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (k) { return '<i style="--k:' + k + '"></i>'; }).join('') + '</span>';
   function frame() { return document.querySelector('.mlc-pt-frame'); }
@@ -1221,9 +1221,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, ci = 0, ni = 0;
     if (!reduce) setInterval(function () {
       if (document.hidden) return;
-      ci = (ci + 1) % CLAIM.length; var c = box.querySelector('.rot'), nm = CLAIM[ci];
+      ci = (ci + 1) % CLAIM.length; var c = document.querySelector('.mlc-hb-claim .rot'), nm = CLAIM[ci]; if (!c) return;
       c.innerHTML = nm ? '<span class="nm">' + nm + '</span>.mylocalcircle.us' : 'Your own page';
-      ni = (ni + 1) % NEWT.length; box.querySelector('.rot2').textContent = NEWT[ni];
+      var r2 = box.querySelector('.rot2'); if (r2) { ni = (ni + 1) % NEWT.length; r2.textContent = NEWT[ni]; }
     }, 2600);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
