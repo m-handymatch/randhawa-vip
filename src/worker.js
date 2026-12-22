@@ -463,27 +463,93 @@ async function mlcFlood(request, ctx, url) {
 
 // DUI / sobriety checkpoints (Dec 20): police announce them to local news; we read Google News' public RSS search
 // for the town and county over the last 10 days. Links go to the publishers.
+// DUI checkpoints (Dec 21): upcoming ones and recent results. Police announce checkpoints a day or a few ahead,
+// through local news. Sources, all public: the site's local-news feed for the ZIP; GDELT's worldwide news index
+// (one nationwide search, kept for an hour, then matched to the town or county); and Bing News search for the town
+// and county. Each story is sorted into "coming up" (with its date, when the headline or summary gives one) or "results".
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function duiWhen(text, pubIso) {
+  const t = String(text || '').toLowerCase(), pub = pubIso ? new Date(pubIso) : new Date();
+  const day0 = new Date(Date.UTC(pub.getUTCFullYear(), pub.getUTCMonth(), pub.getUTCDate()));
+  let m = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/);
+  if (m) {
+    const mo = MONTHS.indexOf(m[1].slice(0, 3)); let d = new Date(Date.UTC(pub.getUTCFullYear(), mo, +m[2]));
+    if (d < day0 - 200 * 864e5) d = new Date(Date.UTC(pub.getUTCFullYear() + 1, mo, +m[2]));
+    return d;
+  }
+  if (/\btonight\b|\btoday\b/.test(t)) return day0;
+  if (/\btomorrow\b/.test(t)) return new Date(+day0 + 864e5);
+  m = t.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
+  if (m) { const want = WEEKDAYS.indexOf(m[1]); let add = (want - day0.getUTCDay() + 7) % 7; return new Date(+day0 + add * 864e5); }
+  if (/\bthis weekend\b/.test(t)) { const add = (6 - day0.getUTCDay() + 7) % 7; return new Date(+day0 + add * 864e5); }
+  return null;
+}
+async function duiGdelt(ctx) {
+  const key = new Request('https://mylocalcircle.us/__dui-gdelt-v1');
+  const hit = await caches.default.match(key); if (hit) return hit.json();
+  const q = '("DUI checkpoint" OR "sobriety checkpoint" OR "DUI/driver\'s license checkpoint") sourcecountry:US sourcelang:english';
+  const r = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?' + new URLSearchParams({ query: q, mode: 'artlist', format: 'json', maxrecords: '250', timespan: '10d', sort: 'datedesc' }), { headers: { 'User-Agent': 'mylocalcircle.us local news' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error('gdelt ' + r.status);
+  const j = await r.json().catch(() => ({}));
+  const gd = (s) => { const m = String(s || '').match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null; };
+  const list = (j.articles || []).map((a) => ({ title: String(a.title || '').replace(/\s+/g, ' ').trim(), link: a.url || '', source: a.domain || '', at: gd(a.seendate) }));
+  ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(list), { headers: { 'cache-control': 'public, max-age=3600', 'content-type': 'application/json' } })));
+  return list;
+}
+async function duiBing(place, state) {
+  const q = `"${place}" ${state} (DUI checkpoint OR sobriety checkpoint)`;
+  const r = await fetch('https://www.bing.com/news/search?' + new URLSearchParams({ q, format: 'rss', qft: 'interval="8"' }), { headers: { 'User-Agent': 'mylocalcircle.us local news' }, signal: AbortSignal.timeout(8000), cf: { cacheTtl: 1800 } });
+  if (!r.ok) throw new Error('bing ' + r.status);
+  const x = await r.text(), dec = (t) => String(t || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  return [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => {
+    const g = (tag) => dec((m[1].match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1]);
+    let link = g('link'); const u = (link.match(/[?&]url=([^&]+)/) || [])[1]; if (u) { try { link = decodeURIComponent(u); } catch (e) { /* keep */ } }
+    return { title: g('title'), link, source: g('News:Source') || g('news:source') || '', at: g('pubDate') ? new Date(g('pubDate')).toISOString() : null, about: g('description').replace(/<[^>]+>/g, ' ').slice(0, 400) };
+  });
+}
 async function mlcDui(request, ctx, url) {
   const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
-  const hit = await cache.match(key); if (hit) return hit;
+  const dbg = url.searchParams.get('debug') === '1';
+  if (!dbg) { const hit = await cache.match(key); if (hit) return hit; }
   const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
   if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
   const z = (await getJSON(`${SB_REST}map_areas?select=name,state,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
-  const send = (obj, ttl) => { const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } }); ctx.waitUntil(cache.put(key, res.clone())); return res; };
+  const send = (obj, ttl) => { const res = new Response(JSON.stringify(obj), { headers: { 'content-type': 'application/json', 'cache-control': `public, max-age=${ttl}` } }); if (!dbg) ctx.waitUntil(cache.put(key, res.clone())); return res; };
   if (!z) return send({ error: 'unknown ZIP' }, 3600);
   let county = '';
   if (z.county_geoid) { try { county = ((await getJSON(`${SB_REST}map_areas?select=name&kind=eq.county&geoid=eq.${z.county_geoid}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {}).name || ''; } catch (e) { /* town only */ } }
-  const town = String(z.name || '').replace(/,.*$/, ''), places = [town, county].filter(Boolean);
-  // Google News turns away requests from Cloudflare, so we read the site's own local-news function (it runs on Supabase).
-  let items = [], ok = 'fulfilled';
-  try {
-    const n = await getJSON(`${FN_BASE}local-news?zip=${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }, 12000);
-    const cut = Date.now() - 3 * 864e5;   // Dec 21: past 24 h of checkpoints, plus the announcements for the next 48 h
-    items = (n.articles || []).map((a) => ({ title: String(a.title || ''), source: a.source || '', link: a.link || '', at: a.published || null }))
-      .filter((i) => /checkpoint/i.test(i.title) && /dui|dwi|sobriety|impaired|driver.?s license/i.test(i.title) && /^https:\/\//.test(i.link) && (!i.at || Date.parse(i.at) > cut))
-      .sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 8);
-  } catch (e) { ok = 'rejected'; }
-  return send({ zip, place: town, county, items, sources: { news: ok }, at: new Date().toISOString() }, 1800);
+  const town = String(z.name || '').replace(/,.*$/, ''), cty = county.replace(/\s+(County|Parish|Borough)$/i, '');
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const placeRe = new RegExp('\\b(' + [town, cty].filter(Boolean).map(esc).join('|') + ')\\b', 'i');
+  const isDui = (t) => /checkpoint/i.test(t) && /dui|dwi|sobriety|impaired|driver.?s license|drunk/i.test(t);
+  const [loc, gd, b1, b2] = await Promise.allSettled([
+    getJSON(`${FN_BASE}local-news?zip=${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }, 12000).then((n) => (n.articles || []).map((a) => ({ title: String(a.title || ''), source: a.source || '', link: a.link || '', at: a.published || null }))),
+    duiGdelt(ctx),
+    duiBing(town, z.state),
+    county ? duiBing(county, z.state) : Promise.resolve([]),
+  ]);
+  const all = [].concat(...[loc, gd, b1, b2].map((r) => (r.status === 'fulfilled' ? r.value : [])))
+    .filter((i) => i.title && /^https:\/\//.test(i.link) && isDui(i.title + ' ' + (i.about || '')) && placeRe.test(i.title + ' ' + (i.about || '')));
+  const now = Date.now(), today = new Date(new Date(now - 8 * 36e5).toISOString().slice(0, 10) + 'T00:00:00Z');   // Pacific-ish calendar day
+  const seen = new Set(), upcoming = [], recent = [];
+  for (const i of all.sort((a, b) => (b.at || '').localeCompare(a.at || ''))) {
+    const k = i.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k);
+    const txt = i.title + ' ' + (i.about || ''), age = i.at ? now - Date.parse(i.at) : 0;
+    const result = /\barrest|\bcited|\bcitations?\b|\bresults?\b|\bnets?\b|\byield|\bscreened|\bcontacted|\bimpounded|\btowed/i.test(i.title);
+    const ahead = /\bplann|\bschedul|\bwill (hold|conduct|be|host)|\bto (hold|conduct|host)\b|\bset for\b|\bslated|\bupcoming|\bannounc|\bthis weekend\b|\btonight\b|\bplans?\b/i.test(txt);
+    if (ahead && !result) {
+      const d = duiWhen(txt, i.at);
+      if (d && +d + 864e5 < +today) continue;                         // already happened
+      if (!d && age > 4 * 864e5) continue;                            // undated and old
+      if (d && +d > +today + 14 * 864e5) continue;
+      upcoming.push({ ...i, when: d ? d.toISOString().slice(0, 10) : null });
+    } else if (age <= 3 * 864e5) recent.push({ ...i, result });
+  }
+  upcoming.sort((a, b) => (a.when || '9').localeCompare(b.when || '9'));
+  const body = { zip, place: town, county, upcoming: upcoming.slice(0, 8), items: recent.slice(0, 8), at: new Date().toISOString() };
+  if (dbg) body.sources = { local: loc.status + (loc.reason ? ' ' + loc.reason : ''), gdelt: gd.status + (gd.reason ? ' ' + gd.reason : '') + (gd.value ? ' ' + gd.value.length : ''), bingTown: b1.status + (b1.reason ? ' ' + b1.reason : '') + (b1.value ? ' ' + b1.value.length : ''), bingCounty: b2.status + (b2.reason ? ' ' + b2.reason : '') + (b2.value ? ' ' + b2.value.length : '') };
+  return send(body, 1800);
 }
 
 async function mlcPolice(request, ctx, url) {
@@ -534,7 +600,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224h';
+const MLC_VER = '20261224i';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
