@@ -1224,7 +1224,7 @@ body.more-open #show .xtra { display: inline-block; }
     });
     HKS.mark = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).setPopup(pop).addTo(map);
     map.fitBounds([[g.bb[0], g.bb[1]], [g.bb[2], g.bb[3]]], { padding: { top: 60, bottom: 60, left: Math.min(360, innerWidth * .5), right: 60 }, maxZoom: 15, duration: 700 });
-    setTimeout(function () { if (HKS.mark && HKS.pick === name) pop.addTo(map); }, 750);
+    setTimeout(function () { if (HKS.mark && HKS.pick === name && !pop.isOpen()) HKS.mark.togglePopup(); }, 750);
   }
   map.on('moveend', function () { if (hk.on) hkListBuild(); });
   map.on('sourcedata', function (e) {
