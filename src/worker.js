@@ -337,6 +337,74 @@ async function mlcTraffic(request, ctx, url) {
     closures: out.slice(0, 60), source: `https://cwwp2.dot.ca.gov/documentation/lcs/lcs.htm`, at: new Date().toISOString() }, 600);
 }
 
+// Local video (Dec 21): the newest clips from the area's TV newsrooms, read from each YouTube channel's public feed
+// (no key, no scraping of pages beyond finding a channel's id once). Embedded on the portal with YouTube's own player.
+const VID_MARKETS = {
+  bay: { name: 'Bay Area', counties: ['06001', '06013', '06041', '06055', '06075', '06081', '06085', '06087', '06095', '06097'],
+    channels: [
+      { name: 'KTVU FOX 2', h: ['@KTVU', '@ktvufox2'] },
+      { name: 'ABC7 News Bay Area', id: 'UCYUbNjkuE4lsr2v1Id2O1oA' },
+      { name: 'NBC Bay Area', h: ['@nbcbayarea', '@NBCBayArea'] },
+      { name: 'KRON4', h: ['@KRON4', '@kron4news'] },
+      { name: 'CBS News Bay Area', h: ['@CBSSanFrancisco', 'user/CBSSanFrancisco', '@cbsnewsbayarea'] },
+      { name: 'KQED', h: ['@KQED', '@KQEDNews'] },
+    ] },
+};
+const VID_USA = { name: 'USA', channels: [{ name: 'PBS NewsHour', h: ['@PBSNewsHour'] }, { name: 'Associated Press', h: ['@AssociatedPress'] }] };
+async function ytChannelId(ch, ctx) {
+  if (ch.id) return ch.id;
+  const cache = caches.default;
+  for (const h of ch.h || []) {
+    const key = new Request('https://mylocalcircle.us/__yt-id/' + encodeURIComponent(h));
+    const hit = await cache.match(key); if (hit) { const v = await hit.text(); if (v) return v; continue; }
+    let id = '';
+    try {
+      const r = await fetch('https://www.youtube.com/' + h, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; mylocalcircle.us/1.0)', 'Accept-Language': 'en-US' }, signal: AbortSignal.timeout(8000) });
+      const x = r.ok ? await r.text() : '';
+      id = ((x.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) || x.match(/"externalId":"(UC[\w-]{22})"/) || [])[1]) || '';
+    } catch (e) { id = ''; }
+    ctx.waitUntil(cache.put(key, new Response(id, { headers: { 'cache-control': `public, max-age=${id ? 604800 : 3600}` } })));
+    if (id) return id;
+  }
+  return '';
+}
+async function ytFeed(ch, ctx) {
+  const id = await ytChannelId(ch, ctx); if (!id) return { name: ch.name, ok: false, items: [] };
+  try {
+    const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } });
+    const x = r.ok ? await r.text() : '';
+    const dec = (t) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+    const items = [...x.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => {
+      const e = m[1], vid = (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1];
+      return vid ? { id: vid, title: dec((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1]), at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null,
+        views: +((e.match(/<media:statistics views="(\d+)"/) || [])[1] || 0), short: /\/shorts\//.test((e.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || ''), by: ch.name, channel: id } : null;
+    }).filter(Boolean);
+    return { name: ch.name, ok: r.ok, items };
+  } catch (e) { return { name: ch.name, ok: false, items: [] }; }
+}
+async function mlcVideo(request, ctx, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
+  const dbg = url.searchParams.get('debug') === '1';
+  if (!dbg) { const hit = await cache.match(key); if (hit) return hit; }
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {};
+  const mk = Object.values(VID_MARKETS).find((m) => m.counties.includes(z.county_geoid)) || null;
+  const use = mk || VID_USA, feeds = await Promise.all(use.channels.map((c) => ytFeed(c, ctx)));
+  const town = String(z.name || '').replace(/,.*$/, ''), townRe = town ? new RegExp('\\b' + town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i') : null;
+  const cut = Date.now() - 4 * 864e5;
+  let items = [].concat(...feeds.map((f) => f.items)).filter((i) => !i.at || Date.parse(i.at) > cut);
+  items.forEach((i) => { i.here = !!(townRe && townRe.test(i.title)); });
+  // the town's own stories first, then the newest; no more than 3 in a row from one station
+  items.sort((a, b) => (b.here - a.here) || (b.at || '').localeCompare(a.at || ''));
+  const out = [], per = {};
+  for (const i of items) { if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue; out.push(i); if (out.length >= 12) break; }
+  const body = { zip, place: town, market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length })), at: new Date().toISOString() };
+  const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
+  if (!dbg) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 // Flooding near a ZIP (Dec 20): NWS flood watches/warnings/advisories for the point, plus river and creek gauges
 // within ~25 miles from the NOAA National Water Prediction Service, with their flood category.
 async function mlcFlood(request, ctx, url) {
@@ -442,7 +510,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261223u';
+const MLC_VER = '20261224a';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -650,6 +718,9 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (mUrl.pathname === '/api/mlc-video' && request.method === 'GET') {
+      try { return await mlcVideo(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     if ((mUrl.pathname === '/api/mlc-flood' || mUrl.pathname === '/api/mlc-dui') && request.method === 'GET') {
       try { return await (mUrl.pathname === '/api/mlc-flood' ? mlcFlood : mlcDui)(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
