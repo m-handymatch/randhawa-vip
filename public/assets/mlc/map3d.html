@@ -855,7 +855,7 @@ body.more-open #show .xtra { display: inline-block; }
     function settle(b) {
       if (!b || !b.hasAttribute('data-tick')) return;
       var on = b.getAttribute('aria-pressed') === 'true';
-      if (on && b.parentNode === track) { b.classList.remove('xtra'); bar.insertBefore(b, tick); }
+      if (on && b.parentNode === track) { b.classList.remove('xtra'); bar.insertBefore(b, dd || tick); }
       else if (!on && b.parentNode !== track) {
         b.classList.add('xtra');
         var order = [].slice.call(track.children), at = null;          // back to its old place in the line
@@ -870,7 +870,7 @@ body.more-open #show .xtra { display: inline-block; }
     dd.innerHTML = '<button type="button" class="opt-dd-b" aria-haspopup="true" aria-expanded="false">All places ▾</button><div class="opt-dd-p" role="menu" hidden></div>';
     bar.insertBefore(dd, tick);
     var ddb = dd.querySelector('.opt-dd-b'), ddp = dd.querySelector('.opt-dd-p');
-    function allOpts() { return [].slice.call(bar.querySelectorAll('[data-c], [data-l]')).filter(function (b) { return !b.closest('.opt-dd'); }); }
+    function allOpts() { return [].slice.call(bar.querySelectorAll('[data-c], [data-l]')).filter(function (b) { return !b.closest('.opt-dd') && (b.dataset.c || ['wiki', 'bank', 'poi', 'air'].indexOf(b.dataset.l) >= 0); }); }
     function fillDd() {
       ddp.innerHTML = '';
       allOpts().sort(function (a, b) { return a.textContent.trim().replace(/^\W+/, '').localeCompare(b.textContent.trim().replace(/^\W+/, '')); }).forEach(function (b) {
@@ -883,7 +883,7 @@ body.more-open #show .xtra { display: inline-block; }
     }
     function ddOpen(on) { ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) fillDd(); }
     ddb.addEventListener('click', function (e) { e.stopPropagation(); ddOpen(ddp.hidden); });
-    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) ddOpen(false); });
+    document.addEventListener('click', function (e) { if (e.isTrusted && !dd.contains(e.target)) ddOpen(false); });   // ticks from the list itself keep it open
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddOpen(false); });
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-tick]'); if (!b) return;
