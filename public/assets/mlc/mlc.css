@@ -743,3 +743,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 
 .mlc-why .mlc-hb-claim .su { flex: none; padding: 3px 8px; border-radius: 99px; background: #1E4FB8; color: #fff; font: 700 11px/1.2 'Public Sans', sans-serif; }
 .mlc-why .mlc-hb-claim .i { display: none !important; }
+/* Dec 21: Member? and Sign in centred on one another, same size */
+.mlc-why-go .mem { justify-items: center !important; text-align: center !important; gap: 2px; font-size: 12px !important; line-height: 1.15; }
+.mlc-why-go .mem a { font-size: 12px !important; text-underline-offset: 2px; }
