@@ -1080,6 +1080,14 @@ body.more-open #show .xtra { display: inline-block; }
       var fb = document.querySelector('#base [data-facts]'); if (fb) fb.setAttribute('aria-pressed', e.data.on ? 'true' : 'false'); return;
     }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-overlay') { overlay(e.data); return; }
+    if (e.origin === location.origin && e.data && e.data.type === 'mlc-cats') {      // Dec 22: Plan a trip switches place types on
+      (e.data.on || []).forEach(function (k) {
+        var b = document.querySelector('#show [data-c="' + k + '"], #show [data-l="' + k + '"]');
+        if (b && b.getAttribute('aria-pressed') !== 'true') b.click();
+      });
+      if (e.data.zoom) map.easeTo({ zoom: e.data.zoom, duration: 700 });
+      return;
+    }
     if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zoom') return;
     if (e.data.dir > 0) map.zoomIn(); else map.zoomOut();
   });

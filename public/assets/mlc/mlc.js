@@ -1105,6 +1105,46 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }, 250);
   });
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
+  // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
+  function tripPlanner() {
+    var d = document.getElementById('mlc-trip');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h');
+      var T = [
+        { k: 'hike', ic: '🥾', t: 'Hike', s: 'Trails, parks and the weather', c: 'hk', a: [['map', 'Show trails & parks on the map', ['trail', 'poi'], 13.6], ['panel', 'Check the weather', '.pt-w.weather'], ['frame', 'Top things to do nearby', '[data-guide="see"]']] },
+        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
+        { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
+      ];
+      d.innerHTML = '<div class="tp-in"><button type="button" class="tp-x" aria-label="Close">✕</button><p class="tp-k">🧭 Plan a trip</p><h2 id="mlc-trip-h">What are you up to?</h2>' +
+        '<div class="tp-grid">' + T.map(function (t) {
+          return '<section class="tp-c ' + t.c + '"><div class="tp-top"><span class="tp-ic" aria-hidden="true">' + t.ic + '</span><span><b>' + t.t + '</b><small>' + t.s + '</small></span></div><ul>' +
+            t.a.map(function (x, i) { return '<li><button type="button" data-tp="' + t.k + ':' + i + '">' + x[1] + '<i aria-hidden="true">→</i></button></li>'; }).join('') + '</ul></section>';
+        }).join('') + '</div></div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) {
+        if (e.target === d || e.target.closest('.tp-x')) { d.close(); return; }
+        var b = e.target.closest('[data-tp]'); if (!b) return;
+        var kk = b.dataset.tp.split(':'), t = T.filter(function (q) { return q.k === kk[0]; })[0], x = t && t.a[+kk[1]]; if (!x) return;
+        d.close();
+        var fr = document.querySelector('.mlc-pt-frame');
+        if (x[0] === 'map') {
+          var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ type: 'mlc-cats', on: x[2], zoom: x[3] }, location.origin);
+          var mp = document.querySelector('.mlc-civ'); if (mp) mp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } else if (x[0] === 'road') {
+          var rb = document.querySelector('.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); }
+        } else if (fr && fr.contentDocument) {
+          var el = fr.contentDocument.querySelector(x[2]);
+          if (!el) { fr.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+          var html = document.documentElement, sb = html.style.scrollBehavior; html.style.scrollBehavior = 'auto';
+          var top = fr.getBoundingClientRect().top + window.scrollY + (x[0] === 'panel' ? el.getBoundingClientRect().top - 12 : -12);
+          window.scrollTo(0, Math.max(0, top)); html.style.scrollBehavior = sb;
+          window.dispatchEvent(new Event('scroll'));
+          if (x[0] === 'frame') setTimeout(function () { el.click(); }, 120);
+        }
+      });
+    }
+    d.showModal();
+  }
   function row() {
     var form = document.getElementById('hl-zip'), hb = document.querySelector('.mlc-hb');
     if (!form || !hb) return false;
@@ -1131,9 +1171,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'mlc-hb-b mlc-hb-tbd'; tb.setAttribute('data-hb', 'soon');
       // Dec 22: TBD becomes "Plan a trip", toggling through the kinds of trip
       tb.innerHTML = '<span class="i" aria-hidden="true">🧭</span><span class="t"><b>Plan a trip: <span class="rot3">House hunting</span></b></span>';
-      tb.setAttribute('aria-label', 'Plan a trip: house hunting, a hike or a night out in town');
+      tb.setAttribute('aria-label', 'Plan a trip: a hike, house hunting or out and about');
+      tb.removeAttribute('data-hb');                      // opens the trip planner, not "coming soon"
+      tb.querySelector('b').innerHTML = '<span class="pfx-l">Plan a trip: </span><span class="pfx-s">Plan: </span><span class="rot3">House hunting</span>';
+      tb.addEventListener('click', function (e) { e.stopPropagation(); tripPlanner(); });
       hb.appendChild(tb);
-      var TRIPS = ['House hunting', 'Hike', 'Night out in town'], ti = 0;
+      var TRIPS = ['House hunting', 'Hike', 'Out and about'], ti = 0;
       if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(function () {
         if (document.hidden) return; var s = tb.querySelector('.rot3'); if (!s) return;
         ti = (ti + 1) % TRIPS.length; s.classList.add('out');
