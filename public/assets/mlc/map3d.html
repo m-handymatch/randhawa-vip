@@ -1193,6 +1193,7 @@ body.more-open #show .xtra { display: inline-block; }
     var out = [];
     Object.keys(by).forEach(function (k) {
       var g = by[k]; if (!g.vis || !g.lines.length) return;
+      if (g.k === 'track' && /\b(avenue|ave|street|st|boulevard|blvd|drive|dr|lane|ln|way|court|ct|place|pl|highway|hwy)\.?$/i.test(g.n)) return;   // farm and service roads named for streets
       var L = g.lines, n = L.length, par = L.map(function (_, i) { return i; });
       function root(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
       var ends = L.map(function (ln) { return [ln[0], ln[ln.length - 1]]; }), T = .004;
@@ -1232,13 +1233,17 @@ body.more-open #show .xtra { display: inline-block; }
     }
     ul.innerHTML = L.slice(0, 400).map(function (g) {
       var mi = g.len >= 10 ? Math.round(g.len) : Math.round(g.len * 10) / 10;
-      return '<li><button type="button" data-tn="' + esc(g.id) + '"' + (g.id === HKS.pick ? ' class="on"' : '') + '>' + esc(g.n) +
+      return '<li><button type="button" data-tn="' + esc(g.id) + '"' + (hkIsPick(g) ? ' class="on"' : '') + '>' + esc(g.n) +
         '<span>' + (g.k === 'track' ? 'fire rd · ' : '') + (mi ? mi + ' mi' : '') + '</span></button></li>';
     }).join('');
   }
+  function hkIsPick(g) {
+    var p = HKS.pickG; if (!p || p.n !== g.n) return false;
+    return !(g.bb[2] < p.bb[0] || g.bb[0] > p.bb[2] || g.bb[3] < p.bb[1] || g.bb[1] > p.bb[3]);
+  }
   function hkPick(id) {
     var g = HKS.all.filter(function (x) { return x.id === id; })[0]; if (!g) return;
-    var name = g.n; HKS.pick = id; hkListDraw();
+    var name = g.n; HKS.pick = id; HKS.pickG = { n: g.n, bb: g.bb.slice() }; hkListDraw();
     if (!map.getSource('hk-sel')) {
       map.addSource('hk-sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       var before = map.getLayer('hk-route-case') ? 'hk-route-case' : undefined;
@@ -1340,7 +1345,7 @@ body.more-open #show .xtra { display: inline-block; }
     } else {
       hkClear();
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
-      if (HKS.mark) { HKS.mark.remove(); HKS.mark = null; } HKS.pick = '';
+      if (HKS.mark) { HKS.mark.remove(); HKS.mark = null; } HKS.pick = ''; HKS.pickG = null;
       if (map.getSource('hk-sel')) map.getSource('hk-sel').setData({ type: 'FeatureCollection', features: [] });
       var bar = document.getElementById('hk-bar'); if (bar) bar.hidden = true; document.body.classList.remove('hk-on');
       var hz = document.getElementById('hk-zoom'); if (hz) hz.hidden = true;
