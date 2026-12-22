@@ -991,3 +991,17 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-w.video .pt-w-b { padding-top: 14px; }
 @media (max-width: 640px) { .vd-live { display: none; } }
 .pt-w.video .pt-w-b { overflow: hidden; }
+
+/* Dec 21: a warm, calm header band for Today's wellness (matches the Local video band's shape) */
+.pt-w.wellness .pt-w-h { background: linear-gradient(100deg, #881337 0%, #BE123C 32%, #E11D48 55%, #F97316 100%); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 12px 16px; color: #fff; }
+.pt-w.wellness .pt-w-h h2 { color: #fff; font-size: 19px; letter-spacing: -.01em; white-space: nowrap; }
+.pt-w.wellness .pt-w-ico { color: #E11D48 !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); }
+.pt-w.wellness .pt-w-ico svg { animation: wdBeat 2.4s ease-in-out infinite; }
+@keyframes wdBeat { 0%, 60%, 100% { transform: scale(1); } 10% { transform: scale(1.14); } 20% { transform: scale(1); } 30% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .pt-w.wellness .pt-w-ico svg { animation: none; } }
+.pt-w.wellness .wd2-mq { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.pt-w.wellness .wd2-mq-t span { color: #fff; }
+.pt-w.wellness .wd2-mq-t i { color: #FED7AA; }
+.pt-w.wellness .pt-w-sub { color: #FFE4E6 !important; font-weight: 600; }
+.pt-w.wellness .mlc-ai { background: #fff !important; color: #BE123C !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.pt-w.wellness .pt-w-b { padding-top: 14px; }
