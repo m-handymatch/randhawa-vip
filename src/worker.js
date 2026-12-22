@@ -549,6 +549,7 @@ async function mlcDui(request, ctx, url) {
   upcoming.sort((a, b) => (a.when || '9').localeCompare(b.when || '9'));
   const body = { zip, place: town, county, upcoming: upcoming.slice(0, 8), items: recent.slice(0, 8), at: new Date().toISOString() };
   if (dbg) body.sources = { local: loc.status + (loc.reason ? ' ' + loc.reason : ''), gdelt: gd.status + (gd.reason ? ' ' + gd.reason : '') + (gd.value ? ' ' + gd.value.length : ''), bingTown: b1.status + (b1.reason ? ' ' + b1.reason : '') + (b1.value ? ' ' + b1.value.length : ''), bingCounty: b2.status + (b2.reason ? ' ' + b2.reason : '') + (b2.value ? ' ' + b2.value.length : '') };
+  if (dbg) body.raw = [].concat(b1.value || [], b2.value || []).map((i) => (i.at || '').slice(0, 10) + ' | ' + i.title + ' || ' + (i.about || '').slice(0, 160));
   return send(body, 1800);
 }
 
@@ -600,7 +601,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224i';
+const MLC_VER = '20261224j';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
