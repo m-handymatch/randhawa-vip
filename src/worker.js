@@ -832,7 +832,7 @@ export default {
         const t0 = Date.now();
         try { const r = await fetch(host + '?data=' + encodeURIComponent(q), { headers: { 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(28000) });
           const x = await r.text(); let n = -1; try { n = JSON.parse(x).elements.length; } catch (e) { /* not json */ }
-          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0, head: n < 0 ? x.slice(0, 400) : '' }; if (n > 0) break;
+          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0, head: n < 0 ? x.slice(380, 700) : '' }; if (n > 0) break;
         } catch (e) { out[host] = { err: String(e), ms: Date.now() - t0 }; }
       }
       for (const u of ['https://routing.openstreetmap.de/routed-foot/route/v1/driving/-122.0626,37.3297;-122.0521,37.3105?overview=full&geometries=geojson&steps=true',
