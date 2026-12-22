@@ -768,8 +768,12 @@
     var g = $('#pt-grid'); if (!g) return;
     var wx = g.querySelector('.pt-w.weather'), nw = g.querySelector('.pt-w.news');
     [wx, nw].forEach(function (e) { if (e) e.style.gridColumn = ''; });
+    g.style.gridTemplateColumns = '';
     var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
     if (!wx || !nw || cols < 2 || S.editing) return;
+    // with Weather and News sharing a column, wide screens can have a column left empty: use fewer, wider columns then
+    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video)').length, need = cards - 1;
+    if (need >= 2 && need < cols) { g.style.gridTemplateColumns = 'repeat(' + need + ', minmax(0, 1fr))'; cols = need; }
     var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
     wx.style.gridColumn = nw.style.gridColumn = String(col);
   }
