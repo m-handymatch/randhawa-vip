@@ -439,17 +439,22 @@ body.more-open #show .xtra { display: inline-block; }
       return;
     }
     if (b !== 'map' && z0 && FLAT) {
-      // Dec 21: the flat map opens straight at its view (no long flight a click could interrupt), then settles on downtown
-      map.jumpTo({ center: [z0[2], z0[1]], zoom: 15.2, pitch: 0, bearing: 0 });
+      // Dec 21: the flat map finds the town's own centre (its map label, i.e. downtown) from the county view, then
+      // jumps there in one step: no long flight that a click could interrupt, and no landing on a ZIP's empty hillside
+      var cz2 = Z.filter(function (z) { return z[8] === z0[8]; });
+      var lo2 = cz2.map(function (z) { return z[2]; }), la2 = cz2.map(function (z) { return z[1]; });
+      var cv = map.getContainer(); cv.style.transition = 'opacity .35s'; cv.style.opacity = '0';
+      var shown = false, show = function () { if (shown) return; shown = true; cv.style.opacity = ''; };
+      setTimeout(show, 4000);
+      map.jumpTo(map.cameraForBounds([[Math.min.apply(null, lo2) - 0.05, Math.min.apply(null, la2) - 0.05], [Math.max.apply(null, lo2) + 0.05, Math.max.apply(null, la2) + 0.05]], { padding: 30 }) || { center: [z0[2], z0[1]], zoom: 10 });
       relens();
       map.once('idle', function () {
         var lab = [];
         try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], z0[9]] }); } catch (e) { /* no label data */ }
         lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
-        if (lab.length && !moved) map.easeTo({ center: lab[0].geometry.coordinates, duration: 600 });
+        map.jumpTo({ center: lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]], zoom: 15.2, pitch: 0, bearing: 0 });
+        map.once('idle', show);
       });
-      var moved = false;
-      ['dragstart', 'wheel', 'touchstart', 'mousedown'].forEach(function (ev) { map.once(ev, function () { moved = true; }); });
       return;
     }
     if (b !== 'map' && z0) {
