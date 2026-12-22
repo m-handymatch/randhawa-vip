@@ -16,7 +16,7 @@ TRAILY = ('trail', 'loop', 'path', 'ridge', 'creek', 'canyon', 'fire road', 'fir
 MARGIN = 50 * 1.609344 / 111.32          # 50 miles, in degrees of latitude
 
 
-def overpass(q, tries=6):
+def overpass(q, tries=10):
     data = urllib.parse.urlencode({'data': q}).encode()
     for k in range(tries):
         host = HOSTS[k % len(HOSTS)]
@@ -25,10 +25,10 @@ def overpass(q, tries=6):
             with urllib.request.urlopen(req, timeout=200) as r:
                 return json.loads(r.read())
         except Exception as e:  # busy (429/504), timeout or a bad gateway: wait and try again
-            wait = 20 * (k + 1)
+            wait = min(300, 30 * (k + 1))
             print(f'  {host}: {e}; retry in {wait}s', flush=True)
             time.sleep(wait)
-    raise RuntimeError('Overpass kept failing')
+    return None                    # this square is skipped; the run fails only if many are
 
 
 def main():
@@ -42,7 +42,7 @@ def main():
     w, e, s, n = w - dlon, e + dlon, s - MARGIN, n + MARGIN
     os.makedirs(a.out, exist_ok=True)
     seq = os.path.join(a.out, f'{a.cbsa}.geojsonl')
-    seen, kept = set(), 0
+    seen, kept, skipped, total = set(), 0, [], 0
     with open(seq, 'w') as f:
         la = math.floor(s * 2) / 2
         while la < n:
@@ -52,7 +52,12 @@ def main():
                 q = (f'[out:json][timeout:180];way["highway"~"^(path|track|bridleway|footway)$"]["footway"!~"sidewalk|crossing|access_aisle"]'
                      f'["access"!~"^(private|no)$"]["area"!="yes"]({bb});out tags geom;')
                 t0 = time.time()
-                els = overpass(q).get('elements', [])
+                total += 1
+                res = overpass(q)
+                if res is None:
+                    skipped.append(bb); print(f'square {bb}: SKIPPED (Overpass kept failing)', flush=True)
+                    lo += 0.5; continue
+                els = res.get('elements', [])
                 n_sq = 0
                 for el in els:
                     if el['id'] in seen or len(el.get('geometry') or []) < 2:
@@ -72,7 +77,9 @@ def main():
                 time.sleep(4)               # be gentle with the shared server
                 lo += 0.5
             la += 0.5
-    print(f'{kept} trails in total', flush=True)
+    print(f'{kept} trails in total; {len(skipped)} of {total} squares skipped', flush=True)
+    if total and len(skipped) > total * 0.2:
+        raise SystemExit(f'Too many squares failed: {skipped}')
     pm = os.path.join(a.out, f'{a.cbsa}.pmtiles')
     subprocess.run(['tippecanoe', '-o', pm, '--force', '-l', 'trails', '-Z', '7', '-z', '14', '--drop-densest-as-needed',
                     '--extend-zooms-if-still-dropping', '--simplification=4', '-n', f'Trails {m["name"]}',
