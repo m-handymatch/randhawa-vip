@@ -1034,7 +1034,12 @@
   }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
-  function triviaBox(x) { return x && x.place ? '<div class="vd-dyk" aria-live="polite"><b>💡 Did you know?</b> <span class="vd-dyk-t">Looking up ' + esc(x.place) + '…</span> <a class="vd-dyk-src" hidden target="_blank" rel="noopener">Wikipedia</a></div>' : ''; }
+  function triviaBox(x) {
+    return x && x.place ? '<div class="vd-dyk"><span class="dyk-ic" aria-hidden="true">💡</span><div class="dyk-b"><span class="dyk-k">Did you know? <em>' + esc(x.place) + '</em></span>' +
+      '<p class="vd-dyk-t" aria-live="polite">Looking up ' + esc(x.place) + '…</p></div>' +
+      '<div class="dyk-nav"><button type="button" class="dyk-p" aria-label="Previous fact" hidden>‹</button><button type="button" class="dyk-n" aria-label="Next fact" hidden>›</button>' +
+      '<a class="vd-dyk-src" hidden target="_blank" rel="noopener">Wikipedia ↗</a></div><i class="dyk-bar" aria-hidden="true"></i></div>' : '';
+  }
   var dykTimer = 0;
   function trivia(el, x) {
     if (!x || !x.place) return;
@@ -1044,9 +1049,19 @@
       var t = box.querySelector('.vd-dyk-t'), a = box.querySelector('.vd-dyk-src');
       if (!L.length) { box.remove(); return; }
       a.hidden = false; a.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.replace(/ /g, '_'));
-      var i = Math.floor(Math.random() * L.length); t.textContent = L[i];
-      clearInterval(dykTimer);
-      dykTimer = setInterval(function () { if (!document.body.contains(t)) return clearInterval(dykTimer); i = (i + 1) % L.length; t.textContent = L[i]; }, 12000);
+      var i = Math.floor(Math.random() * L.length), bar = box.querySelector('.dyk-bar');
+      var show = function (k) {
+        i = (k + L.length) % L.length; t.classList.add('out');
+        setTimeout(function () { t.textContent = L[i]; t.classList.remove('out'); }, 220);
+        if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
+      };
+      var go = function () { clearInterval(dykTimer); dykTimer = setInterval(function () { if (!document.body.contains(t)) return clearInterval(dykTimer); if (!box.matches(':hover')) show(i + 1); }, 12000); };
+      t.textContent = L[i]; if (bar) bar.classList.add('go');
+      if (L.length > 1) {
+        var p = box.querySelector('.dyk-p'), n = box.querySelector('.dyk-n'); p.hidden = n.hidden = false;
+        p.onclick = function () { show(i - 1); go(); }; n.onclick = function () { show(i + 1); go(); };
+      }
+      go();
     };
     if (S[key]) return put(S[key].L, S[key].page);
     fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts&explaintext=1&exsectionformat=plain&titles=' + encodeURIComponent(title))

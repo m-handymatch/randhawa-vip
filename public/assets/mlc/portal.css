@@ -1005,3 +1005,26 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-w.wellness .pt-w-sub { color: #FFE4E6 !important; font-weight: 600; }
 .pt-w.wellness .mlc-ai { background: #fff !important; color: #BE123C !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
 .pt-w.wellness .pt-w-b { padding-top: 14px; }
+
+/* Dec 22: "Did you know?" as a small feature card: lightbulb badge, serif fact, arrows, a quiet timer bar */
+.vd-dyk { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 12px 14px 14px 12px; border-radius: 14px;
+  background: linear-gradient(110deg, #FFF7E0 0%, #FFFBF0 45%, #F1F6FF 100%); border: 1px solid #F3DFA2; box-shadow: 0 6px 18px -10px rgba(138, 90, 0, .35); font-size: inherit; color: #2A2418; }
+.vd-dyk .dyk-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(135deg, #FDE68A, #F59E0B); box-shadow: 0 4px 12px rgba(245, 158, 11, .35), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.vd-dyk .dyk-b { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.vd-dyk .dyk-k { font: 800 10.5px/1.2 'Public Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #A16207; }
+.vd-dyk .dyk-k em { font-style: normal; color: #6B5A3A; letter-spacing: .04em; text-transform: none; font-weight: 600; margin-left: 4px; }
+.vd-dyk .vd-dyk-t { margin: 0; font: 500 15px/1.4 'Fraunces', Georgia, serif; color: #1F1A10; transition: opacity .22s, transform .22s; }
+.vd-dyk .vd-dyk-t.out { opacity: 0; transform: translateY(4px); }
+.vd-dyk .dyk-nav { flex: none; display: flex; align-items: center; gap: 6px; }
+.vd-dyk .dyk-nav button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #E9D49A; background: #fff; color: #8A5A00; font: 700 16px/1 'Public Sans', sans-serif; display: grid; place-items: center; padding-bottom: 2px; cursor: pointer; transition: background .15s, color .15s; }
+.vd-dyk .dyk-nav button[hidden] { display: none; }
+.vd-dyk .dyk-nav button:hover { background: #F59E0B; color: #fff; border-color: #F59E0B; }
+.vd-dyk .dyk-nav button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; }
+.vd-dyk .vd-dyk-src { margin-left: 4px; font: 600 11.5px/1 'Public Sans', sans-serif; color: #8A5A00; text-decoration: none; padding: 6px 9px; border-radius: 99px; background: rgba(245, 158, 11, .12); }
+.vd-dyk .vd-dyk-src:hover { background: rgba(245, 158, 11, .22); }
+.vd-dyk .dyk-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: linear-gradient(90deg, #F59E0B, #FBBF24); transform-origin: left; transform: scaleX(0); opacity: .7; }
+.vd-dyk .dyk-bar.go { animation: dykBar 12s linear forwards; }
+.vd-dyk:hover .dyk-bar.go { animation-play-state: paused; }
+@keyframes dykBar { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .vd-dyk .dyk-bar { display: none; } .vd-dyk .vd-dyk-t { transition: none; } }
+@media (max-width: 640px) { .vd-dyk { flex-wrap: wrap; } .vd-dyk .dyk-nav { margin-left: 54px; } }
