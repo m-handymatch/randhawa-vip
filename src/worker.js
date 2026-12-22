@@ -827,12 +827,12 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-probe' && request.method === 'GET') {      // temporary: which trail and routing services answer us
       const lat = 37.33, lon = -121.89, out = {};
-      const q = `[out:json][timeout:60];(relation["route"="hiking"](around:96560,${lat},${lon});node["highway"="trailhead"](around:96560,${lat},${lon}););out tags center;`;
-      for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']) {
+      const q = `[out:json][timeout:25];node["highway"="trailhead"](around:96560,${lat},${lon});out;`;
+      for (const host of ['https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']) {
         const t0 = Date.now();
-        try { const r = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(25000) });
+        try { const r = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(28000) });
           const x = await r.text(); let n = -1; try { n = JSON.parse(x).elements.length; } catch (e) { /* not json */ }
-          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0 }; if (n > 0) break;
+          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0, head: n < 0 ? x.slice(0, 400) : '' }; if (n > 0) break;
         } catch (e) { out[host] = { err: String(e), ms: Date.now() - t0 }; }
       }
       for (const u of ['https://routing.openstreetmap.de/routed-foot/route/v1/driving/-122.0626,37.3297;-122.0521,37.3105?overview=full&geometries=geojson&steps=true',
