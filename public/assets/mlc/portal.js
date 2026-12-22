@@ -36,7 +36,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'video' }, { t: 'links' }, { t: 'wellness' }];
+  var DEFAULT = [{ t: 'alerts' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'video' }, { t: 'links' }, { t: 'wellness' }];   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -758,10 +758,22 @@
     g.innerHTML = L.length ? html : '<p class="pt-empty">No widgets yet.' + (canEdit() ? ' Add some from the list above.' : '') + '</p>';
     g.querySelectorAll('.pt-w').forEach(function (el) { bodyFor(L[+el.dataset.i], el); });
     renderTray();
+    stackWeatherNews();
     evenBottoms();
   }
   // Stretch the last card in each column so every column ends on the same line
   // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
+  // Dec 21: Weather stacks on top of News in one column (the column after Open houses)
+  function stackWeatherNews() {
+    var g = $('#pt-grid'); if (!g) return;
+    var wx = g.querySelector('.pt-w.weather'), nw = g.querySelector('.pt-w.news');
+    [wx, nw].forEach(function (e) { if (e) e.style.gridColumn = ''; });
+    var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
+    if (!wx || !nw || cols < 2 || S.editing) return;
+    var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
+    wx.style.gridColumn = nw.style.gridColumn = String(col);
+  }
+  addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video)'));
@@ -1643,6 +1655,12 @@
     S.mode = 'zip';
     var saved = load(LS_LAYOUT);
     S.widgets = saved && Array.isArray(saved.widgets) ? saved.widgets.filter(function (w) { return w && W[w.t]; }) : JSON.parse(JSON.stringify(DEFAULT));
+    // Dec 21: Open houses moves ahead of Weather in saved layouts too (once), so Weather can sit over News
+    if (saved && !load('mlc-order-1221')) {
+      var ih = -1, iw = -1; S.widgets.forEach(function (w, i) { if (w.t === 'homes' && ih < 0) ih = i; if (w.t === 'weather' && iw < 0) iw = i; });
+      if (ih > iw && iw >= 0) { var hw = S.widgets.splice(ih, 1)[0]; S.widgets.splice(iw, 0, hw); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
+    }
+    store('mlc-order-1221', 1);
     // Dec 21: Local video is new; add it once to saved layouts, after Open houses
     if (saved && !load('mlc-video-added') && !S.widgets.some(function (w) { return w.t === 'video'; }) && S.widgets.length < 16) {
       var hi = -1; S.widgets.forEach(function (w, i) { if (w.t === 'homes') hi = i; });
