@@ -1951,13 +1951,22 @@
     d.style.top = Math.round(top + Math.max(12, (h - dh) / 2)) + 'px';
   }
   function placeAll() { [].slice.call(document.querySelectorAll('dialog[open]')).forEach(place); }
+  var backTo = null;
   function lock(on) {
-    if (on && keep == null) { keep = pdoc.documentElement.style.overflow; pdoc.documentElement.style.overflow = 'hidden'; }
-    if (!on && keep != null && !document.querySelector('dialog[open]')) { pdoc.documentElement.style.overflow = keep; keep = null; }
+    if (on && keep == null) {
+      // bring the portal up to fill the screen, so the pop-up and its shade sit in the middle of the whole screen
+      backTo = P.scrollY; var r = fe.getBoundingClientRect();
+      if (r.top > 0 && r.height >= P.innerHeight) P.scrollTo({ top: P.scrollY + r.top, behavior: 'instant' });
+      keep = pdoc.documentElement.style.overflow; pdoc.documentElement.style.overflow = 'hidden';
+    }
+    if (!on && keep != null && !document.querySelector('dialog[open]')) {
+      pdoc.documentElement.style.overflow = keep; keep = null;
+      if (backTo != null) P.scrollTo({ top: backTo, behavior: 'instant' }); backTo = null;
+    }
   }
   var show = HTMLDialogElement.prototype.showModal;
   HTMLDialogElement.prototype.showModal = function () {
-    var d = this; show.apply(d, arguments); place(d); lock(true);
+    var d = this; lock(true); show.apply(d, arguments); place(d);
     if (!d.__mlcPlaced) {
       d.__mlcPlaced = true;
       d.addEventListener('close', function () { setTimeout(function () { lock(false); }, 0); });
