@@ -1,0 +1,84 @@
+# Builds hiking-trail map files (PMTiles) from OpenStreetMap for metros (plus 50 miles around each) and uploads them
+# to Cloudflare R2, for the mylocalcircle.us hike planner. Runs when the trails-build branch is pushed, or by hand.
+# Uses the same secrets as the building job: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and variable R2_BUCKET.
+name: Hiking trails
+
+on:
+  push:
+    branches: [trails-build]
+    paths: ['tools/trails/**', '.github/workflows/trails.yml']
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'CBSA codes to build, comma-separated'
+        required: false
+        default: ''
+
+concurrency: { group: trails, cancel-in-progress: false }
+
+env:
+  R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  BUCKET: ${{ vars.R2_BUCKET }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      metros: ${{ steps.list.outputs.metros }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        env: { ONLY: '${{ github.event.inputs.only }}' }
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os
+          only = [c.strip() for c in os.environ.get("ONLY", "").split(",") if c.strip()]
+          if not only and os.path.exists("tools/trails/only.txt"):
+              only = [c.strip() for line in open("tools/trails/only.txt") if not line.startswith("#") for c in line.split(",") if c.strip()]
+          print("metros=" + json.dumps(only))
+          PY
+
+  build:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 1          # one at a time: Overpass is a shared server
+      matrix:
+        cbsa: ${{ fromJson(needs.plan.outputs.metros) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
+      - name: Install tippecanoe
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libsqlite3-dev zlib1g-dev
+          git clone -q --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" > /dev/null && sudo make -C /tmp/tippecanoe install > /dev/null
+      - name: Build
+        run: python3 tools/trails/build_trails.py "${{ matrix.cbsa }}" --out out
+      - name: Upload to R2
+        run: |
+          aws s3 cp "out/${{ matrix.cbsa }}.pmtiles" "s3://$BUCKET/trails/metros/${{ matrix.cbsa }}.pmtiles" --endpoint-url "$R2_ENDPOINT" --content-type application/vnd.pmtiles
+          aws s3 cp "out/${{ matrix.cbsa }}.json" "s3://$BUCKET/trails/metros/${{ matrix.cbsa }}.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json
+
+  index:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
+      - name: Write the list of built metros
+        run: |
+          mkdir meta && aws s3 cp "s3://$BUCKET/trails/metros/" meta/ --recursive --exclude "*" --include "*.json" --endpoint-url "$R2_ENDPOINT"
+          python3 -c "import json,glob; json.dump({'metros':[json.load(open(f)) for f in sorted(glob.glob('meta/*.json'))]}, open('index.json','w'))"
+          aws s3 cp index.json "s3://$BUCKET/trails/index.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "max-age=300"

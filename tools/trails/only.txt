@@ -1,0 +1,2 @@
+# Metros to build trails for (CBSA codes). San Jose and San Francisco first.
+41940,41860
