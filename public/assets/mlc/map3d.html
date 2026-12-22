@@ -1083,7 +1083,7 @@ body.more-open #show .xtra { display: inline-block; }
   // ======================================================================================================
   var HK_TIP = 'Green is parks and open space within 60 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
   var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
-  var HKL = ['usgs-trails', 'hk-parks', 'hk-parks-edge', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
+  var HKL = ['usgs-trails', 'hk-parks', 'hk-parks-edge', 'hk-walks', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
   var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
   function hkSunset(lat, lon) {
     var d = new Date(), J = Math.floor(d.getTime() / 864e5 - 0.5 + 2440588), n = J - 2451545 + 0.0008;
@@ -1107,7 +1107,7 @@ body.more-open #show .xtra { display: inline-block; }
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hk]'); if (!b) return; var k = b.dataset.hk;
       if (k === 'exit') hike(false);
-      if (k === 'start') { hk.mode = 'start'; map.getCanvas().style.cursor = 'crosshair'; tip('Click the map where you’ll start, a trailhead or parking lot.'); }
+      if (k === 'start') { hk.mode = 'start'; map.getCanvas().style.cursor = 'crosshair'; hkTip('Click the map where you’ll start, a trailhead or parking lot.'); }
       if (k === 'undo') { if (hk.pts.length) { hk.pts.pop(); var m = hk.marks.pop(); if (m) m.remove(); hkRoute(); } }
       if (k === 'loop' && hk.start) { hk.pts.push(hk.start.getLngLat().toArray()); hkMark(hk.pts[hk.pts.length - 1], false); hkRoute(); }
       if (k === 'clear') hkClear();
@@ -1119,7 +1119,7 @@ body.more-open #show .xtra { display: inline-block; }
       if (b.dataset.hk === 'fit' && hk.route) hkFit(hk.route.line);
     });
   }
-  function tip(t) { var e = document.getElementById('hk-tip'); if (e) e.textContent = t; }
+  function hkTip(t) { var e = document.getElementById('hk-tip'); if (e) e.textContent = t; }
   function hkBtns() {
     var b = document.getElementById('hk-bar'); if (!b) return;
     b.querySelector('[data-hk="undo"]').disabled = !hk.pts.length;
@@ -1142,7 +1142,7 @@ body.more-open #show .xtra { display: inline-block; }
     if (hk.start) hk.start.remove(); hk.start = null; hk.marks.forEach(function (m) { m.remove(); }); hk.marks = []; hk.pts = []; hk.route = null;
     if (map.getSource('hk-route')) map.getSource('hk-route').setData({ type: 'FeatureCollection', features: [] });
     var c = document.getElementById('hk-card'); if (c) c.hidden = true; hk.mode = ''; map.getCanvas().style.cursor = '';
-    tip(HK_TIP); hkBtns();
+    hkTip(HK_TIP); hkBtns();
   }
   function hkFit(line) {
     var lo = line.map(function (p) { return p[0]; }), la = line.map(function (p) { return p[1]; });
@@ -1161,7 +1161,10 @@ body.more-open #show .xtra { display: inline-block; }
         // parks and open space stand out at the 60-mile view; every trail and path (OpenStreetMap) appears from zoom 12
         map.addLayer({ id: 'hk-parks', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', paint: { 'fill-color': '#22C55E', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, .28, 13, .12] } }, firstSym);
         map.addLayer({ id: 'hk-parks-edge', type: 'line', source: 'openmaptiles', 'source-layer': 'park', paint: { 'line-color': '#15803D', 'line-width': 1, 'line-opacity': .55 } }, firstSym);
-        var PATHS = ['any', ['==', ['get', 'class'], 'track'], ['all', ['==', ['get', 'class'], 'path'], ['!', ['in', ['get', 'subclass'], ['literal', ['cycleway', 'pedestrian']]]]]];
+        // trails (paths, bridleways, dirt and fire roads) strong; footways (often sidewalks) and steps faint so towns don't turn brown
+        var PATHS = ['any', ['==', ['get', 'class'], 'track'], ['all', ['==', ['get', 'class'], 'path'], ['in', ['get', 'subclass'], ['literal', ['path', 'bridleway', '']]]]];
+        map.addLayer({ id: 'hk-walks', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 13, filter: ['all', ['==', ['get', 'class'], 'path'], ['in', ['get', 'subclass'], ['literal', ['footway', 'steps']]]],
+          paint: { 'line-color': '#B45309', 'line-opacity': .35, 'line-width': ['interpolate', ['linear'], ['zoom'], 13, .6, 16, 1.6] } }, firstSym);
         map.addLayer({ id: 'hk-paths-case', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5, filter: PATHS, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFF7ED', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 6] } }, firstSym);
         map.addLayer({ id: 'hk-paths', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5, filter: PATHS, layout: { 'line-cap': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'class'], 'track'], '#A16207', '#9A3412'], 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.4, 16, 3.2], 'line-dasharray': [2.2, 1.4] } }, firstSym);
         map.addLayer({ id: 'hk-path-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', minzoom: 13, filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]],
@@ -1206,8 +1209,8 @@ body.more-open #show .xtra { display: inline-block; }
     var a = list[0];
     if (!a) {
       var pt = map.project(ll), box = [[pt.x - 8, pt.y - 8], [pt.x + 8, pt.y + 8]];
-      var hits = map.queryRenderedFeatures(box, { layers: ['hk-paths', 'hk-path-names'].filter(function (id) { return map.getLayer(id); }) });
-      if (!hits.length) { if (map.getZoom() < 12) tip('Zoom in (from about the size of a town) to see and click every trail.'); return; }
+      var hits = map.queryRenderedFeatures(box, { layers: ['hk-paths', 'hk-walks', 'hk-path-names'].filter(function (id) { return map.getLayer(id); }) });
+      if (!hits.length) { if (map.getZoom() < 12) hkTip('Zoom in (from about the size of a town) to see and click every trail.'); return; }
       var nm = (hits.filter(function (h) { return h.properties.name; })[0] || {}).properties;
       var near = nm ? nm.name : '';
       if (!near) { try { var ns = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]] }); var best = 1e9; ns.forEach(function (f) { (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function (ln) { ln.forEach(function (c) { var d = Math.abs(c[0] - ll.lng) + Math.abs(c[1] - ll.lat); if (d < best) { best = d; near = f.properties.name; } }); }); }); if (best > 0.0015) near = ''; } catch (e) { near = ''; } }
@@ -1227,18 +1230,18 @@ body.more-open #show .xtra { display: inline-block; }
     hkBtns();
     if (!hk.start) return;
     var all = [hk.start.getLngLat().toArray()].concat(hk.pts);
-    if (all.length < 2) { tip('Now click along the trails, point by point. The route follows the paths like driving directions do.'); return; }
+    if (all.length < 2) { hkTip('Now click along the trails, point by point. The route follows the paths like driving directions do.'); return; }
     clearTimeout(hkTimer);
     hkTimer = setTimeout(function () {
-      var my = ++hkSeq; tip('Finding the trail route…');
+      var my = ++hkSeq; hkTip('Finding the trail route…');
       fetch('/api/mlc-hike-route?pts=' + all.map(function (p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }).join(';')).then(function (r) { return r.json(); }).then(function (x) {
         if (my !== hkSeq) return;
-        if (!x || x.error) { tip(x && x.error ? x.error + '. Try a point closer to a trail.' : 'No route found. Try a point closer to a trail.'); return; }
+        if (!x || x.error) { hkTip(x && x.error ? x.error + '. Try a point closer to a trail.' : 'No route found. Try a point closer to a trail.'); return; }
         hk.route = x;
         map.getSource('hk-route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: x.line } });
-        tip('Keep clicking to extend it, drag any point to reshape it, or ⟲ to come back to the start.');
+        hkTip('Keep clicking to extend it, drag any point to reshape it, or ⟲ to come back to the start.');
         hkCard(x);
-      }).catch(function () { if (my === hkSeq) tip('The route couldn’t be worked out right now. Please try again.'); });
+      }).catch(function () { if (my === hkSeq) hkTip('The route couldn’t be worked out right now. Please try again.'); });
     }, 250);
   }
   function profileSVG(p) {
