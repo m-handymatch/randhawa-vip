@@ -1087,22 +1087,46 @@
     }, function () { b.innerHTML = '<p class="pt-empty">Flood information couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
   // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
+  // Dec 21: the Police pop-up: police & safety alerts, police activity (calls for service where the city publishes them,
+  // police news everywhere), then DUI checkpoints
   function openDui() {
     var b = openDlg('🚔', 'Police', 'Checking…', '<p class="pt-empty">Loading…</p>');
-    fetch('/api/mlc-dui?zip=' + S.zip + '&v=4').then(function (r) { return r.json(); }).then(function (x) {
-      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '');
-      var li = function (i, up) {
-        var u = safeUrl(i.link), d = i.when ? new Date(i.when + 'T12:00:00Z') : null;
-        var chip = up ? '<span class="du-date">' + (d ? '<b>' + esc(d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })) + '</b>' + esc(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })) : '<b>Soon</b>date TBA') + '</span>' : '<i aria-hidden="true"></i>';
-        return '<li class="al ' + (up ? 'du-up' : 'amber') + '">' + chip + '<span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') +
-          '<span class="meta">' + esc([i.source, i.at ? 'posted ' + ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
+    var POLRE = /\b(police|sheriff|deput|officers?|chp|highway patrol|arrest|suspect|shooting|shot|stabb|robber|burglar|theft|stolen|homicide|murder|assault|carjack|pursuit|chase|swat|standoff|investigat)/i;
+    var ED = emergencyData().catch(function () { return { police: [], amber: [], e911: [] }; });
+    var PD = policeData().catch(function () { return null; });
+    var NW = (S.data.news || Promise.resolve({})).then(function (n) { return n; }).catch(function () { return {}; });
+    var DU = fetch('/api/mlc-dui?zip=' + S.zip + '&v=4').then(function (r) { return r.json(); }).catch(function () { return {}; });
+    Promise.all([ED, PD, NW, DU]).then(function (r) {
+      var x = r[0] || {}, pc = r[1], nw = r[2] || {}, du = r[3] || {};
+      $('#pt-dlg-sub').textContent = (S.place || du.place || 'Near you') + (du.county ? ' · ' + du.county : '') + (x.at ? ' · checked ' + ago(x.at) : '');
+      var arow = function (a, sev) {
+        return '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>' + esc(a.title) + '</b><span class="meta">' + esc([a.headline !== a.title ? a.headline : '', a.area, a.expires ? 'ends ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · ').slice(0, 240)) + '</span></span></li>';
       };
-      var up = x.upcoming || [], rec = x.items || [];
-      b.innerHTML = '<h3 class="pc-h">DUI checkpoints coming up</h3>' + (up.length ? '<ul class="pt-list">' + up.map(function (i) { return li(i, true); }).join('') + '</ul>' : '<p class="pt-emg-ok">✓ No checkpoints announced in ' + esc(x.county || x.place || 'your area') + ' for the coming days.</p>') +
-        (rec.length ? '<h3 class="pc-h">Recent results <small>last few days</small></h3><ul class="pt-list">' + rec.map(function (i) { return li(i, false); }).join('') + '</ul>' : '') +
-        '<p class="pc-src">Police announce checkpoints a day or a few ahead, through local news; we find them in news searches for your town and county, so one can be missed. The exact spot is usually kept quiet until that night. Plan a sober ride.</p>';
+      var alerts = [].concat((x.amber || []).map(function (a) { return arow(a, 'red'); }), (x.police || []).map(function (a) { return arow(a, 'red'); }), (x.e911 || []).map(function (a) { return arow(a, 'amber'); }));
+      var cut = Date.now() - 2 * 864e5, seen = {};
+      var news = (nw.articles || []).filter(function (a) { var t = String(a.title || ''); if (!POLRE.test(t) || seen[t]) return false; seen[t] = 1; return !a.published || Date.parse(a.published) > cut; }).slice(0, 8);
+      var nrow = function (a) { var u = safeUrl(a.link); return '<li class="al"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a>' : '<b>' + esc(a.title) + '</b>') + '<span class="meta">' + esc([a.source, a.published ? ago(a.published) : ''].filter(Boolean).join(' · ')) + '</span></span></li>'; };
+      var up = du.upcoming || [], rec = du.items || [];
+      var drow = function (i, isUp) {
+        var u = safeUrl(i.link), d = i.when ? new Date(i.when + 'T12:00:00Z') : null;
+        var chip = isUp ? '<span class="du-date">' + (d ? '<b>' + esc(d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })) + '</b>' + esc(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })) : '<b>Soon</b>date TBA') + '</span>' : '<i aria-hidden="true"></i>';
+        return '<li class="al ' + (isUp ? 'du-up' : 'amber') + '">' + chip + '<span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') + '<span class="meta">' + esc([i.source, i.at ? 'posted ' + ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
+      };
+      b.innerHTML =
+        '<div class="pc-stats"><div class="' + (alerts.length ? 'a' : '') + '"><b>' + alerts.length + '</b><span>police &amp; safety alerts</span></div>' +
+          '<div class="u"><b>' + (pc && pc.supported && pc.total ? num(pc.total) : news.length) + '</b><span>' + (pc && pc.supported && pc.total ? 'police calls (latest day)' : 'police stories, last 2 days') + '</span></div>' +
+          '<div><b>' + up.length + '</b><span>DUI checkpoints coming up</span></div></div>' +
+        '<h3 class="pc-h">Police &amp; safety alerts</h3>' + (alerts.length ? '<ul class="pt-list">' + alerts.join('') + '</ul>' : '<p class="pt-emg-ok">✓ No police, AMBER or emergency alerts for your area right now.</p>') +
+        '<h3 class="pc-h">Police activity</h3>' +
+          (pc && pc.supported && pc.total ? policeHTML(pc) : '') +
+          (news.length ? (pc && pc.supported ? '<h3 class="pc-h">In the news <small>last 2 days</small></h3>' : '') + '<ul class="pt-list">' + news.map(nrow).join('') + '</ul>'
+            : (pc && pc.supported ? '' : '<p class="pt-empty">No police stories in local news in the last 2 days.</p>')) +
+        '<h3 class="pc-h">DUI checkpoints coming up</h3>' + (up.length ? '<ul class="pt-list">' + up.map(function (i) { return drow(i, true); }).join('') + '</ul>' : '<p class="pt-emg-ok">✓ None announced in ' + esc(du.county || du.place || 'your area') + ' for the coming days.</p>') +
+          (rec.length ? '<h3 class="pc-h">Checkpoint results <small>last few days</small></h3><ul class="pt-list">' + rec.map(function (i) { return drow(i, false); }).join('') + '</ul>' : '') +
+        '<p class="pc-src">Alerts from the National Weather Service and county emergency feeds; police calls from the city’s open data where published (San Jose today); stories and checkpoints from local news. In an emergency, call 911.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Couldn’t check right now. Please try again in a moment.</p>'; });
   }
+
 
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------

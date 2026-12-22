@@ -1010,16 +1010,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<b>Flooding near ' + esc(x.place || 'you') + '</b>' + L(al.map(function (a) { return esc(a.title) + (a.expires ? ' · until ' + esc(new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : ''); })
           .concat([al.length ? '' : 'No flood alerts right now', esc(gs.length + ' river and creek gauges within 25 mi: ' + (g ? g + ' in flood' : 'none in flood') + (up ? ', ' + up + ' forecast to flood' : '')), '<i>NWS · NOAA · click to see gauges on the map</i>'])));
     }).catch(function () { set('flood', 'Couldn’t check'); });
-    fetch('/api/mlc-dui?zip=' + zip + '&v=4')
-      .then(function (r) { return r.json(); }).then(function (x) {
+    // Dec 21: Police = police & safety alerts + police news + DUI checkpoints
+    var J = function (url) { return fetch(url).then(function (r) { return r.json(); }).catch(function () { return {}; }); };
+    Promise.all([J('/api/mlc-dui?zip=' + zip + '&v=4'), J('/api/mlc-alerts?zip=' + zip + '&f=2'), J('/api/mlc-alerts?scope=county&zip=' + zip + '&f=2')]).then(function (r) {
       if (zip !== zipNow) return;
-      var up = x.upcoming || [], rec = x.items || [], nx = up[0];
+      var x = r[0] || {}, A = (r[1] && r[1].alerts) || {}, C = r[2] || {};
+      var crime = (A.crime || []).concat(C.emergency || []);
+      var civil = (A.county || []).concat(A.city || []).filter(function (a) { return /evacuat|shelter|civil|emergency|911|hazard|danger/i.test((a.title || '') + ' ' + (a.headline || '')); });
+      var al = crime.concat(civil), up = x.upcoming || [], rec = x.items || [], nx = up[0];
       var fmt = function (d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); };
-      set('dui', nx ? 'Checkpoint ' + (nx.when ? fmt(nx.when) : 'soon') : rec.length ? 'Checkpoint results' : 'No checkpoints', up.length + rec.length ? String(up.length + rec.length) : '', up.length > 0,
-        '<b>DUI checkpoints · ' + esc(x.county || x.place || 'your area') + '</b>' + L(up.slice(0, 3).map(function (i) { return esc((i.when ? fmt(i.when) + ': ' : 'Soon: ') + i.title); })
-          .concat(up.length ? [] : ['None announced for the coming days'])
-          .concat(rec.slice(0, 2).map(function (i) { return esc('Recent: ' + i.title); }))
-          .concat(['<i>From local news · click for details</i>'])));
+      set('dui', al.length ? al.length + ' alert' + (al.length > 1 ? 's' : '') + ' now' : nx ? 'Checkpoint ' + (nx.when ? fmt(nx.when) : 'soon') : 'No alerts now',
+        al.length + up.length ? String(al.length + up.length) : '', al.length > 0 || up.length > 0,
+        '<b>Police · ' + esc(x.county || x.place || 'your area') + '</b>' + L(al.slice(0, 3).map(function (a) { return esc('Alert: ' + (a.title || '')); })
+          .concat(al.length ? [] : ['No police or safety alerts right now'])
+          .concat(up.slice(0, 2).map(function (i) { return esc('Checkpoint ' + (i.when ? fmt(i.when) : 'soon') + ': ' + i.title); }))
+          .concat(up.length ? [] : ['No DUI checkpoints announced'])
+          .concat(rec.slice(0, 1).map(function (i) { return esc('Recent: ' + i.title); }))
+          .concat(['<i>Click for alerts, police activity and checkpoints</i>'])));
     }).catch(function () { set('dui', 'Couldn’t check'); });
   }
   function show(zip) {
