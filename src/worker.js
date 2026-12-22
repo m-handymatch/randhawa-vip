@@ -541,7 +541,7 @@ async function mlcDui(request, ctx, url) {
     const k = i.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k);
     const txt = i.title + ' ' + (i.about || ''), age = i.at ? now - Date.parse(i.at) : 0;
     const result = /\barrest|\bcited|\bcitations?\b|\bresults?\b|\bnets?\b|\byield|\bscreened|\bcontacted|\bimpounded|\btowed/i.test(i.title);
-    const ahead = /\bplann|\bschedul|\bwill (hold|conduct|be|host)|\bto (hold|conduct|host)\b|\bset for\b|\bslated|\bupcoming|\bannounc|\bthis weekend\b|\btonight\b|\bplans?\b/i.test(txt);
+    const ahead = /\bplann|\bschedul|\bhold(ing|s)?\b|\bconduct(ing|s)?\b|\bwill (hold|conduct|be|host)|\bto (hold|conduct|host)\b|\bset for\b|\bslated|\bupcoming|\bannounc|\bthis weekend\b|\btonight\b|\bplans?\b/i.test(txt);
     if (ahead && !result) {
       const d = duiWhen(txt, i.at);
       if (d && +d + 864e5 < +today) continue;                         // already happened
@@ -605,7 +605,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224k';
+const MLC_VER = '20261224l';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
