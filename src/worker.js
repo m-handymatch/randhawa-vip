@@ -338,6 +338,56 @@ async function mlcTraffic(request, ctx, url) {
     closures: out.slice(0, 60), source: `https://cwwp2.dot.ca.gov/documentation/lcs/lcs.htm`, at: new Date().toISOString() }, 600);
 }
 
+// Hike route (Dec 22): the walking route through the clicked points, kept to paths and trails (OSRM's foot profile on
+// OpenStreetMap, run by FOSSGIS), with its elevation (Open-Meteo) and the numbers a hiker wants.
+async function mlcHikeRoute(request, ctx, url) {
+  const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
+  const hit = await cache.match(key); if (hit) return hit;
+  const pts = String(url.searchParams.get('pts') || '').split(';').map((p) => p.split(',').map(Number)).filter((p) => p.length === 2 && p.every(isFinite) && Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90);
+  const bad = (m, st = 400) => new Response(JSON.stringify({ error: m }), { status: st, headers: { 'content-type': 'application/json' } });
+  if (pts.length < 2 || pts.length > 25) return bad('2 to 25 points');
+  const r = await fetch('https://routing.openstreetmap.de/routed-foot/route/v1/driving/' + pts.map((p) => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join(';') + '?overview=full&geometries=geojson&steps=true&continue_straight=false',
+    { headers: { 'User-Agent': 'mylocalcircle.us hike planner' }, signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.code !== 'Ok' || !j.routes || !j.routes[0]) return bad(j.message || 'No walking route found between those points', 422);
+  const rt = j.routes[0], line = rt.geometry.coordinates;
+  const hav = (a, b) => { const R = 6371008.8, la1 = a[1] * Math.PI / 180, la2 = b[1] * Math.PI / 180, dl = la2 - la1, dn = (b[0] - a[0]) * Math.PI / 180; const h = Math.sin(dl / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const cum = [0]; for (let k = 1; k < line.length; k++) cum.push(cum[k - 1] + hav(line[k - 1], line[k]));
+  const total = cum[cum.length - 1] || rt.distance;
+  // up to 100 evenly spaced samples for the elevation profile
+  const N = Math.min(100, Math.max(2, Math.round(total / 40))), samp = [];
+  for (let k = 0, s2 = 0; k < N; k++) {
+    const d = total * k / (N - 1); while (s2 < cum.length - 2 && cum[s2 + 1] < d) s2++;
+    const seg = cum[s2 + 1] - cum[s2] || 1, f = Math.min(1, Math.max(0, (d - cum[s2]) / seg)), a = line[s2], b = line[s2 + 1] || a;
+    samp.push({ d, lon: a[0] + (b[0] - a[0]) * f, lat: a[1] + (b[1] - a[1]) * f });
+  }
+  let elev = [];
+  try {
+    const e = await fetch('https://api.open-meteo.com/v1/elevation?latitude=' + samp.map((p) => p.lat.toFixed(5)).join(',') + '&longitude=' + samp.map((p) => p.lon.toFixed(5)).join(','), { signal: AbortSignal.timeout(10000) }).then((x) => x.json());
+    elev = e.elevation || [];
+  } catch (e) { elev = []; }
+  let gain = 0, loss = 0, lo = Infinity, hi = -Infinity, last = null;
+  elev.forEach((m) => { if (!isFinite(m)) return; lo = Math.min(lo, m); hi = Math.max(hi, m); if (last == null) { last = m; return; } const dd = m - last; if (Math.abs(dd) >= 3) { if (dd > 0) gain += dd; else loss -= dd; last = m; } });
+  const mi = total / 1609.344, gainFt = gain * 3.28084;
+  const hours = mi / 2.5 + gainFt / 2000;                                   // a steady hiking pace, plus an hour per 2,000 ft of climb
+  const score = Math.sqrt(gainFt * 2 * mi), level = score < 50 ? 'Easy' : score < 100 ? 'Moderate' : score < 150 ? 'Moderately strenuous' : score < 200 ? 'Strenuous' : 'Very strenuous';
+  const names = []; const byName = {};
+  (rt.legs || []).forEach((lg) => (lg.steps || []).forEach((st) => { const n = (st.name || '').trim(); if (!n) return; if (!(n in byName)) { byName[n] = 0; names.push(n); } byName[n] += st.distance; }));
+  const off = (j.waypoints || []).map((w) => Math.round(w.distance || 0));
+  const body = {
+    miles: Math.round(mi * 100) / 100, km: Math.round(total / 10) / 100, hours: Math.round(hours * 10) / 10,
+    gain_ft: Math.round(gainFt), loss_ft: Math.round(loss * 3.28084), low_ft: isFinite(lo) ? Math.round(lo * 3.28084) : null, high_ft: isFinite(hi) ? Math.round(hi * 3.28084) : null,
+    level, score: Math.round(score), loop: hav(pts[0], pts[pts.length - 1]) < 150,
+    trails: names.map((n) => ({ name: n, mi: Math.round(byName[n] / 1609.344 * 100) / 100 })).filter((t) => t.mi >= 0.05).slice(0, 12),
+    profile: samp.map((p, k) => [Math.round(p.d / 1609.344 * 100) / 100, isFinite(elev[k]) ? Math.round(elev[k] * 3.28084) : null]),
+    snap_m: off, line, start: line[0], end: line[line.length - 1],
+    credit: 'Route: OSRM on OpenStreetMap (FOSSGIS). Elevation: Open-Meteo.'
+  };
+  const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' } });
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 // Local video (Dec 21): the newest clips from the area's TV newsrooms, read from each YouTube channel's public feed
 // (no key, no scraping of pages beyond finding a channel's id once). Embedded on the portal with YouTube's own player.
 const VID_MARKETS = {
@@ -616,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226d';
+const MLC_VER = '20261226e';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -825,21 +875,8 @@ export default {
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
-    if (mUrl.pathname === '/api/mlc-probe' && request.method === 'GET') {      // temporary: which trail and routing services answer us
-      const lat = 37.33, lon = -121.89, out = {};
-      const q = `[out:json][timeout:25];node["highway"="trailhead"](around:96560,${lat},${lon});out;`;
-      for (const host of ['https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']) {
-        const t0 = Date.now();
-        try { const r = await fetch(host + '?data=' + encodeURIComponent(q), { headers: { 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(28000) });
-          const x = await r.text(); let n = -1; try { n = JSON.parse(x).elements.length; } catch (e) { /* not json */ }
-          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0, head: n < 0 ? x.slice(380, 700) : '' }; if (n > 0) break;
-        } catch (e) { out[host] = { err: String(e), ms: Date.now() - t0 }; }
-      }
-      for (const u of ['https://routing.openstreetmap.de/routed-foot/route/v1/driving/-122.0626,37.3297;-122.0521,37.3105?overview=full&geometries=geojson&steps=true',
-        'https://api.open-meteo.com/v1/elevation?latitude=37.3297,37.3105&longitude=-122.0626,-122.0521']) {
-        try { const r = await fetch(u, { headers: { 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(15000) }); const x = await r.text(); out[u.slice(0, 60)] = { status: r.status, head: x.slice(0, 200) }; } catch (e) { out[u.slice(0, 60)] = { err: String(e) }; }
-      }
-      return new Response(JSON.stringify(out, null, 1), { headers: { 'content-type': 'application/json' } });
+    if (mUrl.pathname === '/api/mlc-hike-route' && request.method === 'GET') {
+      try { return await mlcHikeRoute(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     if (mUrl.pathname === '/api/mlc-video' && request.method === 'GET') {
       try { return await mlcVideo(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
