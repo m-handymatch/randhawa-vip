@@ -1104,7 +1104,7 @@
       };
       var alerts = [].concat((x.amber || []).map(function (a) { return arow(a, 'red'); }), (x.police || []).map(function (a) { return arow(a, 'red'); }), (x.e911 || []).map(function (a) { return arow(a, 'amber'); }));
       var cut = Date.now() - 2 * 864e5, seen = {};
-      var news = (nw.articles || []).filter(function (a) { var t = String(a.title || ''); if (!POLRE.test(t) || /checkpoint/i.test(t) || seen[t]) return false;   // checkpoint stories have their own section seen[t] = 1; return !a.published || Date.parse(a.published) > cut; }).slice(0, 8);
+      var news = (nw.articles || []).filter(function (a) { var t = String(a.title || ''); if (!POLRE.test(t) || /checkpoint/i.test(t) || seen[t]) return false;   /* checkpoint stories have their own section */ seen[t] = 1; return !a.published || Date.parse(a.published) > cut; }).slice(0, 8);
       var nrow = function (a) { var u = safeUrl(a.link); return '<li class="al"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(a.title) + '</a>' : '<b>' + esc(a.title) + '</b>') + '<span class="meta">' + esc([a.source, a.published ? ago(a.published) : ''].filter(Boolean).join(' · ')) + '</span></span></li>'; };
       var up = du.upcoming || [], rec = du.items || [];
       var drow = function (i, isUp) {
