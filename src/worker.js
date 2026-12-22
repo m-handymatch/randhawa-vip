@@ -369,7 +369,7 @@ async function ytChannelId(ch, ctx) {
   return '';
 }
 async function ytFeed(ch, ctx) {
-  const id = await ytChannelId(ch, ctx); if (!id) return { name: ch.name, ok: false, items: [] };
+  const id = await ytChannelId(ch, ctx); if (!id) return { name: ch.name, ok: false, why: 'no channel id', items: [] };
   try {
     const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } });
     const x = r.ok ? await r.text() : '';
@@ -379,8 +379,8 @@ async function ytFeed(ch, ctx) {
       return vid ? { id: vid, title: dec((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1]), at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null,
         views: +((e.match(/<media:statistics views="(\d+)"/) || [])[1] || 0), short: /\/shorts\//.test((e.match(/<link rel="alternate" href="([^"]+)"/) || [])[1] || ''), by: ch.name, channel: id } : null;
     }).filter(Boolean);
-    return { name: ch.name, ok: r.ok, items };
-  } catch (e) { return { name: ch.name, ok: false, items: [] }; }
+    return { name: ch.name, ok: r.ok, why: r.ok ? '' : 'feed ' + r.status, id, items };
+  } catch (e) { return { name: ch.name, ok: false, why: String(e && e.message || e), id, items: [] }; }
 }
 async function mlcVideo(request, ctx, url) {
   const cache = caches.default, key = new Request(url.toString(), { method: 'GET' });
@@ -399,7 +399,7 @@ async function mlcVideo(request, ctx, url) {
   items.sort((a, b) => (b.here - a.here) || (b.at || '').localeCompare(a.at || ''));
   const out = [], per = {};
   for (const i of items) { if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue; out.push(i); if (out.length >= 12) break; }
-  const body = { zip, place: town, market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length })), at: new Date().toISOString() };
+  const body = { zip, place: town, market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
   if (!dbg) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
@@ -510,7 +510,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224a';
+const MLC_VER = '20261224b';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
