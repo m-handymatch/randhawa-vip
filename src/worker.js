@@ -351,7 +351,11 @@ const VID_MARKETS = {
       { name: 'KQED', h: ['@KQED', '@KQEDNews'] },
     ] },
 };
-const VID_USA = { name: 'USA', channels: [{ name: 'PBS NewsHour', h: ['@PBSNewsHour'] }, { name: 'Associated Press', h: ['@AssociatedPress'] }] };
+// Dec 21: national newsrooms too, for everyone (local ones first in the strip; a USA tab shows these alone)
+const VID_USA = { name: 'USA', channels: [
+  { name: 'PBS NewsHour', h: ['@PBSNewsHour'] }, { name: 'Associated Press', h: ['@AssociatedPress'] }, { name: 'NBC News', h: ['@NBCNews'] },
+  { name: 'ABC News', h: ['@ABCNews'] }, { name: 'CBS News', h: ['@CBSNews'] }, { name: 'Reuters', h: ['@Reuters'] }, { name: 'NPR', h: ['@NPR'] },
+  { name: 'Scripps News', h: ['@ScrippsNews'] }, { name: 'FOX Weather', h: ['@foxweather'] } ] };
 async function ytChannelId(ch, ctx) {
   if (ch.id) return ch.id;
   const cache = caches.default;
@@ -397,13 +401,14 @@ async function mlcVideo(request, ctx, url) {
   if (zip.length !== 5) return new Response('{"error":"zip"}', { status: 400, headers: { 'content-type': 'application/json' } });
   const z = (await getJSON(`${SB_REST}map_areas?select=name,state,county_geoid&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {};
   const mk = Object.values(VID_MARKETS).find((m) => m.counties.includes(z.county_geoid)) || null;
-  const use = mk || VID_USA, feeds = await Promise.all(use.channels.map((c) => ytFeed(c, ctx)));
+  const chans = (mk ? mk.channels.map((c) => ({ ...c, scope: 'local' })) : []).concat(VID_USA.channels.map((c) => ({ ...c, scope: 'usa' })));
+  const use = mk || VID_USA, feeds = await Promise.all(chans.map((c) => ytFeed(c, ctx).then((f) => { f.items.forEach((i) => { i.scope = c.scope; }); return f; })));
   const town = String(z.name || '').replace(/,.*$/, ''), townRe = town ? new RegExp('\\b' + town.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i') : null;
   const cut = Date.now() - 4 * 864e5;
   let items = [].concat(...feeds.map((f) => f.items)).filter((i) => !i.at || Date.parse(i.at) > cut);
   items.forEach((i) => { i.here = !!(townRe && townRe.test(i.title)); });
   // the town's own stories first, then the newest; no more than 3 in a row from one station
-  items.sort((a, b) => (b.here - a.here) || (b.at || '').localeCompare(a.at || ''));
+  items.sort((a, b) => (b.here - a.here) || ((a.scope === 'local' ? 0 : 1) - (b.scope === 'local' ? 0 : 1)) || (b.at || '').localeCompare(a.at || ''));
   // Dec 21: no duplicates. The same clip twice, the same story from two stations (most of the same key words),
   // and the shows that repeat every day (forecasts, full newscasts, live streams) once each.
   const STOP = new Set('the a an and or of in on at to for from with by as is are was were be after before over into about this that its it his her their new news bay area live watch video update says say said'.split(' '));
@@ -420,7 +425,7 @@ async function mlcVideo(request, ctx, url) {
     if (kept.some((k) => same(w, k))) continue;
     per[i.by] = (per[i.by] || 0) + 1;
     seenIds.add(i.id); if (showKey) seenShow.add(showKey); kept.push(w); out.push(i);
-    if (out.length >= 60) break;      // Dec 21: every clip from the last 4 days (the strip scrolls)
+    if (out.length >= 120) break;     // Dec 21: every clip from the last 4 days (the strip scrolls)
   }
   const body = { zip, place: town, state: z.state || '', market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
@@ -605,7 +610,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224n';
+const MLC_VER = '20261224o';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
