@@ -961,3 +961,12 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-list li.du-up { align-items: flex-start; }
 .du-date { flex: none; display: grid; place-items: center; width: 46px; padding: 4px 0; border-radius: 9px; background: #EDE9FE; color: #4C1D95; font: 600 11px/1.2 'Public Sans', sans-serif; text-align: center; }
 .du-date b { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Dec 21: All / local / USA tabs and the USA tag on national clips */
+.vd-tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 99px; background: #EEF2F8; }
+.vd-tabs button { border: 0; background: none; padding: 3px 10px; border-radius: 99px; font: 600 11.5px/1.3 'Public Sans', sans-serif; color: #44546C; cursor: pointer; }
+.vd-tabs button small { font-size: 10px; opacity: .7; }
+.vd-tabs button[aria-pressed="true"] { background: #fff; color: #10203A; box-shadow: 0 1px 3px rgba(15, 27, 46, .16); }
+.vd-tabs button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 1px; }
+.vd-card[hidden] { display: none; }
+.vd-usa { position: absolute; left: 6px; top: 6px; padding: 2px 7px; border-radius: 99px; background: #1E3A6E; color: #fff; font: 700 10px/1.4 'Public Sans', sans-serif; letter-spacing: .05em; }

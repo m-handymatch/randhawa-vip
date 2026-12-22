@@ -593,13 +593,17 @@
       if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
       fill(b, S.data.video, function (x) {
         var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
-        sub.textContent = x && x.market ? (x.local ? 'From ' + x.market + ' newsrooms' : 'National · local stations coming soon') : '';
+        var nl = it.filter(function (v) { return v.scope === 'local'; }).length, nu = it.length - nl;
+        sub.innerHTML = it.length ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
+          [['all', 'All', it.length], ['local', x.local ? x.market : 'Local', nl], ['usa', 'USA', nu]].filter(function (k) { return k[0] === 'all' || k[2]; }).map(function (k) {
+            return '<button type="button" data-vt="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + ' <small>' + k[2] + '</small></button>';
+          }).join('') + '</span>' : '';
         S.vids = it;
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>' + triviaBox(x);
         setTimeout(function () { vdArrows(b); }, 0);
         return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
-          return '<button type="button" class="vd-card" data-vd="' + i + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
-            (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
+          return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
+            (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
         }).join('') + '</div></div>' + triviaBox(x);
       });
       S.data.video.then(function (x) { trivia(el, x); }).catch(function () {});
@@ -992,6 +996,14 @@
       '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
   });
   $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); });   // stop the clip when the dialog closes
+  // All / local / USA tabs on the video panel
+  document.addEventListener('click', function (e) {
+    var tb = e.target.closest && e.target.closest('[data-vt]'); if (!tb) return;
+    var w = tb.closest('.pt-w'), want = tb.getAttribute('data-vt'), row = w && w.querySelector('.vd-row'); if (!row) return;
+    [].slice.call(w.querySelectorAll('[data-vt]')).forEach(function (b) { b.setAttribute('aria-pressed', b === tb ? 'true' : 'false'); });
+    [].slice.call(row.children).forEach(function (c) { c.hidden = want !== 'all' && c.getAttribute('data-sc') !== want; });
+    row.scrollLeft = 0; row.dispatchEvent(new Event('scroll'));
+  });
   // Arrows at both ends of the clip strip: they page through every clip and hide at the ends
   function vdArrows(box) {
     var row = box.querySelector('.vd-row'); if (!row || row.dataset.arr) return; row.dataset.arr = '1';
