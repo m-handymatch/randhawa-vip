@@ -99,6 +99,8 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 @media (max-width: 560px) { .hk-list ul { max-height: 22vh; } #hk-card { top: auto; left: 10px; width: auto; max-height: 48%; } }
 #hk-zoom { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; border: 0; border-radius: 99px; padding: 8px 14px; background: #0F766E; color: #fff; font: 700 12.5px/1 'Public Sans', system-ui, sans-serif; box-shadow: 0 8px 20px rgba(8, 18, 34, .3); cursor: pointer; }
 #hk-zoom[hidden] { display: none; }
+#wz-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; padding: 9px 15px; border-radius: 99px; background: rgba(16, 32, 58, .86); color: #fff; font: 600 13px/1.2 'Public Sans', system-ui, sans-serif; pointer-events: none; opacity: 0; transition: opacity .2s; }
+#wz-hint.on { opacity: 1; }
 /* Dec 21: banner over the map while closures / flooding are shown on it */
 #ov-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 14px; border-radius: 99px; background: #10203A; color: #fff; box-shadow: 0 8px 22px rgba(8, 18, 34, .35); font: 600 12.5px/1.2 'Public Sans', system-ui, sans-serif; white-space: nowrap; max-width: calc(100% - 200px); }
 #ov-bar[hidden] { display: none; }
@@ -267,7 +269,21 @@ body.more-open #show .xtra { display: inline-block; }
     document.getElementById('base').innerHTML = '<button type="button" data-b="topo" aria-pressed="true">Map</button>' + (window.parent !== window ? '<button type="button" data-facts aria-pressed="false">Facts</button>' : '');
     document.getElementById('base').style.top = '10px'; document.getElementById('base').style.left = '96px';
   } else { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); }
-  map.scrollZoom.setWheelZoomRate(1 / 900);   // gentle, like the 2D map
+  // Dec 22: gentler zoom (mouse wheel and trackpad pinch), and on the home page the wheel zooms the map only after a click on it,
+  // so scrolling the page (or a refresh that leaves the pointer over the map) never zooms by accident
+  map.scrollZoom.setWheelZoomRate(1 / 1500); map.scrollZoom.setZoomRate(1 / 220);
+  var WZ = { lock: window.parent !== window && !/[?&]hike=1/.test(location.search), t: 0 };
+  if (WZ.lock) {
+    map.scrollZoom.disable();
+    var wzH = document.createElement('div'); wzH.id = 'wz-hint'; wzH.textContent = 'Click the map, then scroll to zoom'; document.body.appendChild(wzH);
+    var mapEl = document.getElementById('map');
+    mapEl.addEventListener('wheel', function () {
+      if (map.scrollZoom.isEnabled()) return;
+      wzH.classList.add('on'); clearTimeout(WZ.t); WZ.t = setTimeout(function () { wzH.classList.remove('on'); }, 1400);
+    }, { passive: true });
+    mapEl.addEventListener('pointerdown', function () { map.scrollZoom.enable(); wzH.classList.remove('on'); });
+    mapEl.addEventListener('mouseleave', function () { if (!(hk && hk.on)) map.scrollZoom.disable(); });
+  }
 
   Promise.all(['/data/map/zips.json', '/data/map/counties.json', '/data/map/acs_zip.json', '/data/map/bld_zip.json'].map(function (u) { return fetch(u).then(function (r) { return r.json(); }); }))
     .then(function (d) {
@@ -1089,8 +1105,8 @@ body.more-open #show .xtra { display: inline-block; }
     a.onclick = function (ev) { ev.preventDefault(); try { parent.postMessage({ type: 'mlc-zip', zip: best[0], place: best[9] }, location.origin); } catch (err) { /* not in the panel */ } };
   });
 
-  document.getElementById('zin').onclick = function () { map.zoomIn(); };
-  document.getElementById('zout').onclick = function () { map.zoomOut(); };
+  document.getElementById('zin').onclick = function () { map.easeTo({ zoom: map.getZoom() + .6, duration: 300 }); };
+  document.getElementById('zout').onclick = function () { map.easeTo({ zoom: map.getZoom() - .6, duration: 300 }); };
   document.getElementById('tilt').onclick = function () { map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55 }); };
   document.getElementById('north').onclick = function () { map.easeTo({ bearing: 0 }); };
   // ======================================================================================================
@@ -1292,7 +1308,7 @@ body.more-open #show .xtra { display: inline-block; }
         map.addLayer({ id: 'hk-route', type: 'line', source: 'hk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2563EB', 'line-width': 5 } });
       }
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
-      hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on');
+      hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on'); map.scrollZoom.enable();
       hkFit60(); hkBtns(); hkTrails();
     } else {
       hkClear();
@@ -1547,7 +1563,7 @@ body.more-open #show .xtra { display: inline-block; }
       return;
     }
     if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zoom') return;
-    if (e.data.dir > 0) map.zoomIn(); else map.zoomOut();
+    map.easeTo({ zoom: map.getZoom() + (e.data.dir > 0 ? .6 : -.6), duration: 300 });
   });
 })();
 </script>

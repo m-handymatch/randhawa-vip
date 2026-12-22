@@ -1409,3 +1409,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (window.MLC_MEMBER || window.top !== window) return;
   try { if (localStorage.getItem('mlc-after-out') === 'join') { localStorage.removeItem('mlc-after-out'); location.replace('/mypage?join=1'); } } catch (e) { /* storage off */ }
 })();
+
+/* Dec 22: on opening or refreshing the page nothing has focus (not the map or a box), so the first click or key is never caught
+   by the map; the browser's restored scroll can still put the pointer over the map, which then zooms only after a click */
+(function () {
+  function rest() {
+    var a = document.activeElement;
+    if (a && a.tagName === 'IFRAME' && a.closest('.mlc-civ')) a.blur();
+  }
+  window.addEventListener('load', function () { rest(); setTimeout(rest, 600); setTimeout(rest, 1800); });
+  window.addEventListener('pageshow', rest);
+})();
