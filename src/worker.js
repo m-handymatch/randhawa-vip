@@ -374,7 +374,8 @@ async function ytFeed(ch, ctx) {
   const good = new Request('https://mylocalcircle.us/__yt-feed/' + id);
   try {
     let r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } });
-    if (!r.ok) { await new Promise((ok) => setTimeout(ok, 600)); r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id + '&r=1', { signal: AbortSignal.timeout(8000) }); }
+    if (!r.ok) { await new Promise((ok) => setTimeout(ok, 500)); r = await fetch('https://www.youtube.com/feeds/videos.xml?playlist_id=UU' + id.slice(2), { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } }); }   // the uploads playlist feed
+    if (!r.ok) { await new Promise((ok) => setTimeout(ok, 700)); r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id + '&r=1', { signal: AbortSignal.timeout(8000) }); }
     let x = r.ok ? await r.text() : '';
     if (r.ok && x.includes('<entry>')) ctx.waitUntil(caches.default.put(good, new Response(x, { headers: { 'cache-control': 'public, max-age=43200' } })));
     else { const old = await caches.default.match(good); if (old) { x = await old.text(); r = { ok: true, status: 200, stale: true }; } }
@@ -515,7 +516,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224c';
+const MLC_VER = '20261224d';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
