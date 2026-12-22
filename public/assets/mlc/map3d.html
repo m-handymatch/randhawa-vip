@@ -1039,7 +1039,7 @@ body.more-open #show .xtra { display: inline-block; }
   document.getElementById('tilt').onclick = function () { map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55 }); };
   document.getElementById('north').onclick = function () { map.easeTo({ bearing: 0 }); };
   // Dec 21: "see on map" for the page's Road closures / Flooding buttons: their points, a banner with List and ✕
-  var ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
+  var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
   function overlay(d) {
     var pts = (d.points || []).filter(function (p) { return isFinite(p.lng) && isFinite(p.lat); });
     var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626' } }; }) };
@@ -1054,7 +1054,8 @@ body.more-open #show .xtra { display: inline-block; }
     ['ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
     ovPop.remove();
     var bar = document.getElementById('ov-bar');
-    if (d.clear) { if (bar) bar.hidden = true; if (ovCam) { map.easeTo(ovCam); ovCam = null; } ovKind = ''; return; }
+    if (d.clear) { if (bar) bar.hidden = true; if (ovCam) { map.easeTo(ovCam); ovBack = setTimeout(function () { ovCam = null; }, 800); } ovKind = ''; return; }
+    clearTimeout(ovBack);   // switching straight to the other button keeps the view to come back to
     if (!ovCam) ovCam = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch(), duration: 700 };
     ovKind = d.kind || '';
     if (!bar) {
