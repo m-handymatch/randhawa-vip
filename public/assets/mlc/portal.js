@@ -36,7 +36,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'links' }, { t: 'wellness' }];
+  var DEFAULT = [{ t: 'alerts' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'homes' }, { t: 'video' }, { t: 'links' }, { t: 'wellness' }];
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -73,6 +73,7 @@
     facts: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     quakes: '<path d="M2.5 12h4l2-5 3 10 3-8 2 3h5"/>',
+    video: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M10.5 9.3v5.4l4.6-2.7-4.6-2.7Z"/>',
     wellness: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M7.5 12h2.5l1.2-2.2 1.8 4 1.2-1.8h2.3"/>',
     links: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
     note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>',
@@ -484,11 +485,12 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
+    video: { name: 'Local video', rows: 9, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'facts', 'wellness', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -586,6 +588,20 @@
       fillExplore(b);
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
+    }
+    else if (w.t === 'video') {
+      if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
+      fill(b, S.data.video, function (x) {
+        var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
+        sub.textContent = x && x.market ? (x.local ? 'From ' + x.market + ' newsrooms' : 'National · local stations coming soon') : '';
+        S.vids = it;
+        if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>' + triviaBox(x);
+        return '<div class="vd-row">' + it.map(function (v, i) {
+          return '<button type="button" class="vd-card" data-vd="' + i + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
+            (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
+        }).join('') + '</div>' + triviaBox(x);
+      });
+      S.data.video.then(function (x) { trivia(el, x); }).catch(function () {});
     }
     else if (w.t === 'wellness') {
       if (!S.wellness) S.wellness = rpc('mlc_wellness_latest', {});
@@ -740,7 +756,7 @@
   // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video)'));
     cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
@@ -963,6 +979,45 @@
         (later.length ? '<h3 class="pc-h">Coming up <small>next 24 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
         '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>. City streets aren’t included. Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
+  }
+
+  // ---------- Local video (Dec 21): clips play in YouTube's privacy-enhanced player, in the big dialog ----------
+  document.addEventListener('click', function (e) {
+    var c = e.target.closest && e.target.closest('[data-vd]'); if (!c || !S.vids) return;
+    var v = S.vids[+c.getAttribute('data-vd')]; if (!v || !/^[\w-]{11}$/.test(v.id)) return;
+    openDlg('▶', v.by, v.at ? new Date(v.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '',
+      '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+      '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
+  });
+  $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); });   // stop the clip when the dialog closes
+  // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
+  var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
+  function triviaBox(x) { return x && x.place ? '<div class="vd-dyk" aria-live="polite"><b>💡 Did you know?</b> <span class="vd-dyk-t">Looking up ' + esc(x.place) + '…</span> <a class="vd-dyk-src" hidden target="_blank" rel="noopener">Wikipedia</a></div>' : ''; }
+  var dykTimer = 0;
+  function trivia(el, x) {
+    if (!x || !x.place) return;
+    var st = STATES[x.state] || x.state || '', title = x.place + (st ? ', ' + st : '');
+    var key = 'dyk:' + title, put = function (L, page) {
+      var box = el.querySelector('.vd-dyk'); if (!box) return;
+      var t = box.querySelector('.vd-dyk-t'), a = box.querySelector('.vd-dyk-src');
+      if (!L.length) { box.remove(); return; }
+      a.hidden = false; a.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.replace(/ /g, '_'));
+      var i = Math.floor(Math.random() * L.length); t.textContent = L[i];
+      clearInterval(dykTimer);
+      dykTimer = setInterval(function () { if (!document.body.contains(t)) return clearInterval(dykTimer); i = (i + 1) % L.length; t.textContent = L[i]; }, 12000);
+    };
+    if (S[key]) return put(S[key].L, S[key].page);
+    fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts&explaintext=1&exsectionformat=plain&titles=' + encodeURIComponent(title))
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var pg = j && j.query && j.query.pages ? Object.values(j.query.pages)[0] : null, txt = pg && pg.extract || '';
+        // keep sentences that tell a story: a year, a name's origin, a first or a famous resident; skip census tables and lists
+        var L = txt.split(/\n+/).filter(function (para) { return para.length > 120; }).join(' ')
+          .split(/(?<=[.!?])\s+(?=[A-Z])/).map(function (s) { return s.trim(); })
+          .filter(function (s) { return s.length >= 60 && s.length <= 230 && !/census|population|households|per capita|median|%|km2|sq mi|racial|demograph|=/i.test(s); })
+          .filter(function (s) { return /\b(1[5-9]\d\d|20[0-2]\d)\b|named|founded|first|oldest|largest|known as|known for|home to|nicknam|famous|originally|incorporated/i.test(s); });
+        L = L.filter(function (s, i) { return L.indexOf(s) === i; }).slice(0, 14);
+        S[key] = { L: L, page: pg && pg.title || title }; put(L, S[key].page);
+      }).catch(function () { var box = el.querySelector('.vd-dyk'); if (box) box.remove(); });
   }
 
   // ---------- Flooding (Dec 20): NWS flood alerts + NOAA river/creek gauges within 25 miles ----------
@@ -1558,6 +1613,12 @@
     S.mode = 'zip';
     var saved = load(LS_LAYOUT);
     S.widgets = saved && Array.isArray(saved.widgets) ? saved.widgets.filter(function (w) { return w && W[w.t]; }) : JSON.parse(JSON.stringify(DEFAULT));
+    // Dec 21: Local video is new; add it once to saved layouts, after Open houses
+    if (saved && !load('mlc-video-added') && !S.widgets.some(function (w) { return w.t === 'video'; }) && S.widgets.length < 16) {
+      var hi = -1; S.widgets.forEach(function (w, i) { if (w.t === 'homes') hi = i; });
+      S.widgets.splice(hi >= 0 ? hi + 1 : S.widgets.length, 0, { t: 'video' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-video-added', 1);
     // Dec 20: the wellness panel is new; add it once to layouts saved before it existed
     if (saved && !load('mlc-wellness-added') && !S.widgets.some(function (w) { return w.t === 'wellness'; }) && S.widgets.length < 16) { S.widgets.push({ t: 'wellness' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     store('mlc-wellness-added', 1);

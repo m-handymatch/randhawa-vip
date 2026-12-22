@@ -345,7 +345,7 @@ const VID_MARKETS = {
       { name: 'KTVU FOX 2', h: ['@KTVU', '@ktvufox2'] },
       { name: 'ABC7 News Bay Area', id: 'UCYUbNjkuE4lsr2v1Id2O1oA' },
       { name: 'NBC Bay Area', h: ['@nbcbayarea', '@NBCBayArea'] },
-      { name: 'KRON4', h: ['@KRON4', '@kron4news'] },
+      { name: 'KRON4', h: ['@KRON4News', '@kron4', 'user/KRONNEWS', 'c/KRON4News'] },
       { name: 'CBS News Bay Area', h: ['@CBSSanFrancisco', 'user/CBSSanFrancisco', '@cbsnewsbayarea'] },
       { name: 'KQED', h: ['@KQED', '@KQEDNews'] },
     ] },
@@ -370,9 +370,14 @@ async function ytChannelId(ch, ctx) {
 }
 async function ytFeed(ch, ctx) {
   const id = await ytChannelId(ch, ctx); if (!id) return { name: ch.name, ok: false, why: 'no channel id', items: [] };
+  // YouTube sometimes answers 503 to cloud servers: try twice, and keep the last good copy for 12 hours to fall back on
+  const good = new Request('https://mylocalcircle.us/__yt-feed/' + id);
   try {
-    const r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } });
-    const x = r.ok ? await r.text() : '';
+    let r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 900 } });
+    if (!r.ok) { await new Promise((ok) => setTimeout(ok, 600)); r = await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + id + '&r=1', { signal: AbortSignal.timeout(8000) }); }
+    let x = r.ok ? await r.text() : '';
+    if (r.ok && x.includes('<entry>')) ctx.waitUntil(caches.default.put(good, new Response(x, { headers: { 'cache-control': 'public, max-age=43200' } })));
+    else { const old = await caches.default.match(good); if (old) { x = await old.text(); r = { ok: true, status: 200, stale: true }; } }
     const dec = (t) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
     const items = [...x.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => {
       const e = m[1], vid = (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1];
@@ -399,7 +404,7 @@ async function mlcVideo(request, ctx, url) {
   items.sort((a, b) => (b.here - a.here) || (b.at || '').localeCompare(a.at || ''));
   const out = [], per = {};
   for (const i of items) { if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue; out.push(i); if (out.length >= 12) break; }
-  const body = { zip, place: town, market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
+  const body = { zip, place: town, state: z.state || '', market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
   if (!dbg) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
@@ -510,7 +515,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224b';
+const MLC_VER = '20261224c';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
