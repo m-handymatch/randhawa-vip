@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226y';
+const MLC_VER = '20261226z';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -848,7 +848,7 @@ async function mlcAddr(request, ctx, url) {
   const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
   const q = (url.searchParams.get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
   if (q.length < 5) return jres({ error: 'Enter a street address' }, 0);
-  const cache = caches.default, key = new Request('https://cache.mlc/addr/v2/' + encodeURIComponent(q.toLowerCase()));
+  const cache = caches.default, key = new Request('https://cache.mlc/addr/v3/' + encodeURIComponent(q.toLowerCase()));
   const hit = await cache.match(key); if (hit) return hit;
   const UA = { 'User-Agent': 'mylocalcircle.us address report (contact via mylocalcircle.us)' };
   const get = async (u, ms = 9000, h = UA) => {
@@ -867,8 +867,12 @@ async function mlcAddr(request, ctx, url) {
     src = 'osm';
     const n = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=us&limit=1&q=' + encodeURIComponent(q));
     const n0 = n && n[0]; if (!n0) return jres({ error: 'We couldn’t find that address. Try the full street address with city and state, or a ZIP code.' }, 0);
-    lat = +n0.lat; lon = +n0.lon; addr = n0.display_name.replace(/, United States$/, '');
+    lat = +n0.lat; lon = +n0.lon;
     const a = n0.address || {}; zip = (a.postcode || '').slice(0, 5); city = a.city || a.town || a.village || a.hamlet || '';
+    const ST = { California: 'CA' }; const stn = a['ISO3166-2-lvl4'] ? a['ISO3166-2-lvl4'].replace('US-', '') : (ST[a.state] || a.state || '');
+    const street = [a.house_number, a.road].filter(Boolean).join(' ');
+    addr = street ? [street, city, [stn, zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : n0.display_name.replace(/, United States$/, '');
+    state = stn.length === 2 ? stn : '';
     const c2 = await get(CEN + 'coordinates?x=' + lon + '&y=' + lat + tail, 12000);
     geo = (c2 && c2.result && c2.result.geographies) || {};
   }
@@ -890,7 +894,7 @@ async function mlcAddr(request, ctx, url) {
   const pt = `geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json`;
   const jobs = [
     get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 10000),
-    get(`https://epqs.nationalmap.gov/v1/json?x=${lon}&y=${lat}&units=Feet&wkid=4326&includeDate=false`, 14000),
+    get(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, 8000),
   ];
   if (state === 'CA') {
     jobs.push(get('https://socogis.sonomacounty.ca.gov/map/rest/services/CALFIREPublic/State_Responsibility_Area_Fire_Hazard_Severity_Zones/FeatureServer/0/query?outFields=FHSZ_Description,SRA&' + pt, 9000));
@@ -901,7 +905,7 @@ async function mlcAddr(request, ctx, url) {
     const a = fz.features[0] && fz.features[0].attributes;
     out.flood = a ? { zone: a.FLD_ZONE, sub: a.ZONE_SUBTY || '', sfha: a.SFHA_TF === 'T', bfe: a.STATIC_BFE > -9000 ? a.STATIC_BFE : null } : { zone: '', none: true };
   }
-  if (el && el.value != null && +el.value > -1000) out.elev_ft = Math.round(+el.value);
+  if (el && el.elevation && el.elevation[0] != null && el.elevation[0] > -500) out.elev_ft = Math.round(el.elevation[0] * 3.28084);
   if (state === 'CA') {
     const f = (r) => r && r.features && r.features[0] && r.features[0].attributes;
     const s = f(sra), l = f(lra);

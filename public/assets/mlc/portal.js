@@ -339,12 +339,12 @@
       getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
       if (!live()) return;
       var wx = r[0], al = r[1], tr = r[2], fd = r[3], h = wx && wx.hourly && wx.hourly[0], d1 = wx && wx.days && wx.days[0];
-      var alerts = []; if (al && al.alerts) Object.keys(al.alerts).forEach(function (k) { (al.alerts[k] || []).forEach(function (a) { alerts.push(a.title); }); });
+      var alerts = []; if (al && al.alerts) Object.keys(al.alerts).forEach(function (k) { (al.alerts[k] || []).forEach(function (a) { if (alerts.indexOf(a.title) < 0) alerts.push(a.title); }); });
       var cl = tr && tr.closures ? tr.closures.filter(function (c) { return !c.ended && c.lat; }).map(function (c) { c.d = miles(A.lat, A.lon, c.lat, c.lon); return c; }).filter(function (c) { return c.d < 5; }).sort(function (a, b) { return a.d - b.d; }) : [];
       var gs = fd && fd.gauges ? fd.gauges.filter(function (q) { return isFinite(q.lat); }).map(function (q) { q.d = miles(A.lat, A.lon, q.lat, q.lon); return q; }).sort(function (a, b) { return a.d - b.d; }) : [];
       arSet('now', arRows([['Weather', h ? esc(h.temp + '° · ' + h.short) : null, d1 ? esc(d1.name + ': ' + d1.short) : ''],
         ['Alerts', alerts.length ? esc(alerts.slice(0, 3).join(' · ')) : 'None right now', ''],
-        ['Road closures within 5 mi', tr && tr.supported ? (cl.length ? esc(cl.slice(0, 2).map(function (c) { return [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : '') + ' · ' + mi(c.d); }).join(' · ')) : 'None') : null, ''],
+        ['Road closures within 5 mi', tr && tr.supported ? (cl.length ? esc(cl.map(function (c) { return [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : '') + ' · ' + mi(c.d); }).filter(function (s, i, a) { return a.indexOf(s) === i; }).slice(0, 2).join(' · ')) : 'None') : null, ''],
         ['Nearest river gauge', gs[0] ? esc(gs[0].name) + ' · ' + mi(gs[0].d) : null, gs[0] ? (gs[0].now ? 'Flooding now' : gs[0].next ? 'Forecast to flood' : 'Normal') : '']]));
     });
     else arSet('now', '<p class="ar-none">No ZIP code for this spot.</p>');
