@@ -1315,7 +1315,11 @@ body.more-open #show .xtra { display: inline-block; }
     if (hk.start && hk.mode === 'draw') { hk.pts.push(ll.toArray()); hkMark(ll.toArray(), false); hkRoute(); return; }
     trailInfo(ll, function (list) { trailPopup(ll, list); });
   });
-  if (/[?&]hike=1/.test(location.search)) map.once('idle', function () { hike(true); });
+  // opened straight into the planner (?hike=1): wait for the map's own opening jump to downtown, then go
+  if (/[?&]hike=1/.test(location.search)) (function wait(n) {
+    var c = map.getCenter(); if (!map.loaded() || (map.getZoom() < 14.5 && n < 40)) { setTimeout(function () { wait(n + 1); }, 250); return; }
+    setTimeout(function () { hike(true); }, 300);
+  })(0);
   (function () {
     var c = /[?&]cats=([a-z,]+)/.exec(location.search), z = /[?&]z=([\d.]+)/.exec(location.search); if (!c) return;
     map.once('idle', function () { setTimeout(function () {
