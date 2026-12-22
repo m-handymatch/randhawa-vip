@@ -990,3 +990,4 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-w.video .vd-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pt-w.video .pt-w-b { padding-top: 14px; }
 @media (max-width: 640px) { .vd-live { display: none; } }
+.pt-w.video .pt-w-b { overflow: hidden; }

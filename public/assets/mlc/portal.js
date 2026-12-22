@@ -485,7 +485,7 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
-    video: { name: 'Local video', rows: 8, sub: '' },
+    video: { name: 'Local video', rows: 9, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
