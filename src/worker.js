@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226s';
+const MLC_VER = '20261226t';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -841,6 +841,19 @@ const ADMIN_HOSTS = ['mandeepsr.us', 'www.mandeepsr.us'];
 // HandyMatch: its own homepage, served from public/handymatch/.
 const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 
+const TILE_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range, If-Match, If-None-Match',
+  'Access-Control-Expose-Headers': 'ETag, Content-Range, Content-Length, Accept-Ranges', 'Access-Control-Max-Age': '86400' };
+async function tilesPass(request) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: TILE_CORS });
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: TILE_CORS });
+  let r;
+  try { r = await fetch(request); } catch (e) { r = null; }
+  if (!r || r.status >= 520) return new Response('Tiles are not connected yet', { status: 503, headers: TILE_CORS });
+  const out = new Response(r.body, r);
+  Object.keys(TILE_CORS).forEach((k) => out.headers.set(k, TILE_CORS[k]));
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const host = new URL(request.url).hostname.toLowerCase();
@@ -850,6 +863,9 @@ export default {
       const to = new URL(request.url); to.hostname = MIRROR_DOMAIN;
       return Response.redirect(to.toString(), 301);
     }
+    // Dec 22: tiles.mylocalcircle.us is the R2 bucket's own address (map tiles: buildings, trails). The wildcard Worker route
+    // catches it too, so pass it straight through to R2 and add the CORS headers the map needs for its range reads.
+    if (host === 'tiles.' + MIRROR_DOMAIN) return tilesPass(request);
     // name.mylocalcircle.us: a claimed page (needs the wildcard DNS record and Worker route).
     const mSub = host.match(/^([a-z0-9-]+)\.mylocalcircle\.us$/);
     const isSub = !!mSub && mSub[1] !== 'www';
