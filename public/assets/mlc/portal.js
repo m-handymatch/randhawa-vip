@@ -280,7 +280,7 @@
         '<section class="ar-c ar-mapc"><div id="ar-map" role="region" aria-label="Map of the address and what’s nearby"></div><p class="ar-key"><i class="me"></i>this address <i class="k1"></i>groceries <i class="k2"></i>schools <i class="k3"></i>parks <i class="k4"></i>transit <i class="k5"></i>health</p></section>' +
         arCard('risk', '⚠️', 'Risks at this spot') + arCard('where', '🏛️', 'Districts and schools') +
         arCard('near', '🚶', 'Within a mile') + arCard('zip', '👥', 'The neighborhood (ZIP ' + (A.zip || '') + ')') +
-        arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
+        arCard('prop', '🧾', 'Property tax and sale history', '', true) + arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
         '</div><p class="pt-small ar-src">Sources: U.S. Census Bureau (geocoder, ACS 2020–24), FEMA flood maps, USGS elevation' + (A.state === 'CA' ? ', CAL FIRE fire hazard zones' : '') +
         ', OpenStreetMap, National Weather Service, NOAA, BLS, BEA, FEMA disaster declarations, NOAA billion-dollar disasters' + (A.state === 'CA' ? ', Caltrans' : '') +
         ', RentCast listings. Always check the official sources before you buy, rent or build.</p>';
@@ -334,6 +334,7 @@
         ['Federal disasters since 2000', dis.length ? dis.slice(0, 4).map(function (d) { return esc(d.incident_type) + ' ' + d.declarations; }).join(' · ') : 'None', dis[0] ? 'last ' + new Date(dis.reduce(function (a, d) { return d.last_declared > a ? d.last_declared : a; }, '') + 'T12:00:00').getFullYear() : ''],
         [A.state + '’s costliest hazards', hz.length ? hz.map(function (h) { return esc(h.hazard); }).join(' · ') : null, 'billion-dollar disasters since 1980']]));
     });
+    addrProp(A, live);
     // ---- right now: weather, alerts, road closures, rivers ----
     if (zip) Promise.all([getJSON('/api/mlc-wx?zip=' + zip).catch(function () { return null; }), getJSON('/api/mlc-alerts?zip=' + zip + '&f=2').catch(function () { return null; }),
       getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
@@ -396,6 +397,50 @@
         ADDR.loaded = true; addrPins();
       });
     }).catch(function () { var e = document.getElementById('ar-map'); if (e) e.innerHTML = '<p class="ar-none">The map couldn’t load.</p>'; });
+  }
+  // Tax assessments, property taxes and sale history (RentCast property records). Saved per address; a new lookup is paid,
+  // so only signed-in members can start one. Owner names are never shown.
+  function memberToken() { try { var v = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); return v && v.user && v.access_token ? v.access_token : ''; } catch (e) { return ''; } }
+  function addrProp(A, live) {
+    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
+    var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
+    var cty = A.county ? A.county.name : 'county';
+    var links = '<p class="ar-more"><a href="https://www.google.com/search?q=' + encodeURIComponent(cty + ' ' + A.state + ' assessor parcel search') + '" target="_blank" rel="noopener">' + esc(cty) + ' assessor</a> · ' +
+      '<a href="https://www.google.com/search?q=' + encodeURIComponent(cty + ' ' + A.state + ' property tax lookup') + '" target="_blank" rel="noopener">' + esc(cty) + ' tax collector</a> · ' +
+      '<a href="https://www.zillow.com/homes/' + encodeURIComponent(A.address) + '_rb/" target="_blank" rel="noopener nofollow">Price history on Zillow</a></p>';
+    fetch('/__fn/property-record', { method: 'POST', headers: h, body: JSON.stringify({ address: addr }) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (!live()) return;
+      if (!x.configured) { arSet('prop', '<p class="ar-none">Property records aren’t set up yet.</p>' + links); return; }
+      if (x.member_only && !x.record) {
+        arSet('prop', '<p class="ar-none">Tax and sale history for this home hasn’t been looked up yet. <a href="/mypage?signin=1">Sign in</a> as a member to look it up; after that it shows for everyone.</p>' + links); return;
+      }
+      if (x.error === 'budget') { arSet('prop', '<p class="ar-none">This month’s property lookups are used up. Try again next month.</p>' + links); return; }
+      if (x.error) { arSet('prop', '<p class="ar-none">The property lookup isn’t answering right now. Try again in a minute.</p>' + links); return; }
+      var p = x.record;
+      if (!x.found || !p) { arSet('prop', '<p class="ar-none">No property record was found for this address. It may be new, a unit in a larger building, or written differently in county records.</p>' + links); return; }
+      var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''; };
+      var $$ = function (n) { return n == null ? '—' : '$' + num(Math.round(n)); };
+      var facts = arRows([['Last sold', p.last_sale_price ? $$(p.last_sale_price) : (p.last_sale_date ? 'Price not recorded' : null), d(p.last_sale_date)],
+        ['Home', [p.type, p.beds != null ? p.beds + ' bd' : '', p.baths != null ? p.baths + ' ba' : '', p.sqft ? num(p.sqft) + ' sq ft' : ''].filter(Boolean).join(' · ') || null, p.year ? 'built ' + p.year : ''],
+        ['Lot', p.lot ? num(p.lot) + ' sq ft' : null, p.lot ? (p.lot / 43560).toFixed(2) + ' acres' : ''], ['Parcel number (APN)', p.apn ? esc(p.apn) : null, p.zoning ? 'zoning ' + esc(p.zoning) : ''],
+        ['HOA', p.hoa ? $$(p.hoa) + ' a month' : null, '']]);
+      var tx = {}; (p.taxes || []).forEach(function (t) { tx[t.year] = t.total; });
+      var yrs = (p.assessments || []).map(function (a) { return a.year; }); (p.taxes || []).forEach(function (t) { if (yrs.indexOf(t.year) < 0) yrs.push(t.year); });
+      yrs.sort(function (a, b) { return b - a; });
+      var asOf = {}; (p.assessments || []).forEach(function (a) { asOf[a.year] = a; });
+      var tax = yrs.length ? '<table class="ar-tab"><thead><tr><th>Year</th><th>Assessed value</th><th>Land</th><th>Building</th><th>Property tax</th></tr></thead><tbody>' + yrs.slice(0, 8).map(function (y) {
+        var a = asOf[y] || {}; return '<tr><td>' + y + '</td><td>' + $$(a.value) + '</td><td>' + $$(a.land) + '</td><td>' + $$(a.improvements) + '</td><td><b>' + $$(tx[y]) + '</b></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="ar-none">No tax figures on record.</p>';
+      var sales = (p.history || []).filter(function (e) { return e.date; });
+      var hist = sales.length ? '<ul class="ar-sales">' + sales.slice(0, 12).map(function (e, i) {
+        var prev = sales.slice(i + 1).filter(function (q) { return q.price && /sale/i.test(q.event || '') ; })[0];
+        var ch = e.price && prev && /sale/i.test(e.event || '') ? Math.round((e.price / prev.price - 1) * 100) : null;
+        return '<li><span class="dt">' + esc(d(e.date)) + '</span><span class="ev">' + esc(e.event || 'Record') + '</span><b>' + (e.price ? $$(e.price) : '') + '</b>' + (ch != null ? '<small class="' + (ch >= 0 ? 'up' : 'dn') + '">' + (ch >= 0 ? '+' : '') + ch + '% since ' + esc(d(prev.date)) + '</small>' : '') + '</li>';
+      }).join('') + '</ul>' : '<p class="ar-none">No sales on record.</p>';
+      var ca = A.state === 'CA' ? '<p class="pt-small">In California, a buyer’s yearly property tax is reset from the price paid, roughly 1.1% to 1.3% of it, so the taxes above can be much lower than a new owner would pay.</p>' : '';
+      arSet('prop', '<div class="ar-prop"><div>' + facts + '<h4>Sales</h4>' + hist + '</div><div><h4>Assessed value and taxes</h4>' + tax + ca + '</div></div>' +
+        '<p class="pt-small">County records via RentCast' + (x.fetched_at ? ', looked up ' + esc(ago(x.fetched_at)) : '') + '. Check the county before you rely on them.</p>' + links);
+    }).catch(function () { if (live()) arSet('prop', '<p class="ar-none">The property lookup isn’t answering right now.</p>' + links); });
   }
   function addrPins() {
     var m = ADDR.map, by = ADDR.near; if (!m || !ADDR.loaded || !by || m.getSource('ar-pins')) return;

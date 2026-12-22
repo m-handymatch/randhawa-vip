@@ -1099,3 +1099,16 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 @media (max-width: 520px) { .ar-form { flex-direction: column; } .ar-go { padding: 10px; } .ar-mapc { grid-row: auto; } }
 .pt-oh-row { align-items: stretch; }
 .pt-oh-row .pt-ohmap { display: flex; align-items: center; justify-content: center; height: auto; min-height: 40px; font-size: 13.5px; padding: 6px 8px; }
+.ar-c.wide { grid-column: 1 / -1; }
+.ar-prop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; }
+.ar-prop h4 { margin: 12px 0 6px; font: 700 13px/1.2 'Public Sans', system-ui, sans-serif; color: #334155; }
+.ar-prop > div > h4:first-child { margin-top: 0; }
+.ar-tab { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ar-tab th { text-align: right; color: #64748B; font-weight: 600; padding: 4px 6px; border-bottom: 1px solid #E2E8F0; }
+.ar-tab td { text-align: right; padding: 5px 6px; border-bottom: 1px solid #F1F5F9; }
+.ar-tab th:first-child, .ar-tab td:first-child { text-align: left; }
+.ar-sales { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.ar-sales li { display: grid; grid-template-columns: 80px 1fr auto; gap: 2px 8px; padding: 5px 0; border-top: 1px solid #F1F5F9; align-items: baseline; }
+.ar-sales .dt { color: #64748B; } .ar-sales .ev { color: #334155; }
+.ar-sales small { grid-column: 2 / -1; font-size: 11.5px; } .ar-sales small.up { color: #15803D; } .ar-sales small.dn { color: #B91C1C; }
+@media (max-width: 700px) { .ar-prop { grid-template-columns: 1fr; } }
