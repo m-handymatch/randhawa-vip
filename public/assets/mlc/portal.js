@@ -596,10 +596,11 @@
         sub.textContent = x && x.market ? (x.local ? 'From ' + x.market + ' newsrooms' : 'National · local stations coming soon') : '';
         S.vids = it;
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>' + triviaBox(x);
-        return '<div class="vd-row">' + it.map(function (v, i) {
+        setTimeout(function () { vdArrows(b); }, 0);
+        return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
           return '<button type="button" class="vd-card" data-vd="' + i + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
-        }).join('') + '</div>' + triviaBox(x);
+        }).join('') + '</div></div>' + triviaBox(x);
       });
       S.data.video.then(function (x) { trivia(el, x); }).catch(function () {});
     }
@@ -990,6 +991,15 @@
       '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
   });
   $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); });   // stop the clip when the dialog closes
+  // Arrows at both ends of the clip strip: they page through every clip and hide at the ends
+  function vdArrows(box) {
+    var row = box.querySelector('.vd-row'); if (!row || row.dataset.arr) return; row.dataset.arr = '1';
+    var l = box.querySelector('.vd-arr.l'), r = box.querySelector('.vd-arr.r');
+    function upd() { var max = row.scrollWidth - row.clientWidth - 2; l.hidden = row.scrollLeft <= 2; r.hidden = row.scrollLeft >= max; }
+    [l, r].forEach(function (a) { a.addEventListener('click', function () { row.scrollBy({ left: +a.dataset.dir * row.clientWidth * 0.9, behavior: 'smooth' }); }); });
+    row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+    [].slice.call(row.querySelectorAll('img')).forEach(function (im) { im.addEventListener('load', upd, { once: true }); });
+  }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
   function triviaBox(x) { return x && x.place ? '<div class="vd-dyk" aria-live="polite"><b>💡 Did you know?</b> <span class="vd-dyk-t">Looking up ' + esc(x.place) + '…</span> <a class="vd-dyk-src" hidden target="_blank" rel="noopener">Wikipedia</a></div>' : ''; }

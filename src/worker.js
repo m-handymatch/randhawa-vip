@@ -417,9 +417,9 @@ async function mlcVideo(request, ctx, url) {
     if (showKey && seenShow.has(showKey)) continue;
     const w = words(i.title);
     if (kept.some((k) => same(w, k))) continue;
-    if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue;
+    per[i.by] = (per[i.by] || 0) + 1;
     seenIds.add(i.id); if (showKey) seenShow.add(showKey); kept.push(w); out.push(i);
-    if (out.length >= 12) break;
+    if (out.length >= 60) break;      // Dec 21: every clip from the last 4 days (the strip scrolls)
   }
   const body = { zip, place: town, state: z.state || '', market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
@@ -532,7 +532,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224f';
+const MLC_VER = '20261224g';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
