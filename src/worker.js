@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226z';
+const MLC_VER = '20261227a';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -893,7 +893,8 @@ async function mlcAddr(request, ctx, url) {
   // the spot itself: FEMA flood zone, ground elevation, CAL FIRE hazard zone (CA)
   const pt = `geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json`;
   const jobs = [
-    get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 10000),
+    get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 16000)
+      .then((r) => r || get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 12000)),
     get(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, 8000),
   ];
   if (state === 'CA') {
@@ -911,8 +912,9 @@ async function mlcAddr(request, ctx, url) {
     const s = f(sra), l = f(lra);
     out.fire = (s || l) ? { zone: (s || l).FHSZ_Description || '', area: s ? 'State responsibility area' : 'Local responsibility area' } : ((sra || lra) ? { zone: '' } : null);
   }
-  const res = jres(out, 86400);
-  ctx.waitUntil(cache.put(key, res.clone()));
+  const whole = out.flood && out.elev_ft != null && (state !== 'CA' || out.fire);
+  const res = jres(out, whole ? 86400 : 0);
+  if (whole) ctx.waitUntil(cache.put(key, res.clone()));
   return res;
 }
 
