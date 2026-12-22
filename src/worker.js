@@ -830,7 +830,7 @@ export default {
       const q = `[out:json][timeout:25];node["highway"="trailhead"](around:96560,${lat},${lon});out;`;
       for (const host of ['https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter']) {
         const t0 = Date.now();
-        try { const r = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(28000) });
+        try { const r = await fetch(host + '?data=' + encodeURIComponent(q), { headers: { 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(28000) });
           const x = await r.text(); let n = -1; try { n = JSON.parse(x).elements.length; } catch (e) { /* not json */ }
           out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0, head: n < 0 ? x.slice(0, 400) : '' }; if (n > 0) break;
         } catch (e) { out[host] = { err: String(e), ms: Date.now() - t0 }; }
