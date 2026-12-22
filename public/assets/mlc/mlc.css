@@ -746,3 +746,9 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* Dec 21: Member? and Sign in centred on one another, same size */
 .mlc-why-go .mem { justify-items: center !important; text-align: center !important; gap: 2px; font-size: 12px !important; line-height: 1.15; }
 .mlc-why-go .mem a { font-size: 12px !important; text-underline-offset: 2px; }
+
+/* Dec 22: Plan a trip (was TBD) */
+.mlc-hb-tbd .i { background: linear-gradient(135deg, #34D399, #0F766E) !important; }
+.mlc-hb-tbd .t b { color: #10203A !important; letter-spacing: 0 !important; }
+.mlc-hb-tbd .rot3 { color: #0F766E; display: inline-block; transition: opacity .2s, transform .2s; }
+.mlc-hb-tbd .rot3.out { opacity: 0; transform: translateY(3px); }

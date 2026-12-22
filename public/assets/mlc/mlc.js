@@ -1129,8 +1129,16 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     // Dec 21: a placeholder beside Discover, for a tool still to be decided
     if (!hb.querySelector('.mlc-hb-tbd')) {
       var tb = document.createElement('button'); tb.type = 'button'; tb.className = 'mlc-hb-b mlc-hb-tbd'; tb.setAttribute('data-hb', 'soon');
-      tb.innerHTML = '<span class="i" aria-hidden="true">✦</span><span class="t"><b>TBD</b></span>';
+      // Dec 22: TBD becomes "Plan a trip", toggling through the kinds of trip
+      tb.innerHTML = '<span class="i" aria-hidden="true">🧭</span><span class="t"><b>Plan a trip: <span class="rot3">House hunting</span></b></span>';
+      tb.setAttribute('aria-label', 'Plan a trip: house hunting, a hike or a night out in town');
       hb.appendChild(tb);
+      var TRIPS = ['House hunting', 'Hike', 'Night out in town'], ti = 0;
+      if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(function () {
+        if (document.hidden) return; var s = tb.querySelector('.rot3'); if (!s) return;
+        ti = (ti + 1) % TRIPS.length; s.classList.add('out');
+        setTimeout(function () { s.textContent = TRIPS[ti]; s.classList.remove('out'); }, 200);
+      }, 2600);
     }
     // shorter words so each slim button reads in full (the full wording stays as the tooltip)
     [['.mlc-hb-disc .t b', 'Discover places in USA'], ['.mlc-hb-edit .t b', 'Customize your layout']].forEach(function (x) {
