@@ -1185,7 +1185,7 @@ body.more-open #show .xtra { display: inline-block; }
       }
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
       hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on');
-      hkFit60(); hkBtns();
+      hkFit60(); hkBtns(); hkTrails();
     } else {
       hkClear();
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
@@ -1195,6 +1195,42 @@ body.more-open #show .xtra { display: inline-block; }
       try { parent.postMessage({ type: 'mlc-hike-closed' }, location.origin); } catch (e) { /* not framed */ }
     }
   }
+  // Dec 22: every trail at every zoom, from our own trail tiles (OpenStreetMap, built per metro by a GitHub job, on R2)
+  var TRL = { idx: null, on: {}, base: 'https://tiles.mylocalcircle.us/' };
+  function hkTrails() {
+    if (!hk.on) return;
+    if (!TRL.idx) {
+      TRL.idx = 'loading';
+      try { maplibregl.addProtocol('pmtiles', new pmtiles.Protocol().tile); } catch (e) { /* already added */ }
+      fetch(TRL.base + 'trails/index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : { metros: [] }; })
+        .then(function (d) { TRL.idx = (d && d.metros) || []; hkTrails(); }).catch(function () { TRL.idx = []; });
+      return;
+    }
+    if (TRL.idx === 'loading') return;
+    var b = map.getBounds(), any = false;
+    TRL.idx.forEach(function (mt) {
+      var bb = mt.bbox; if (!bb) return;
+      var hitV = !(bb[2] < b.getWest() || bb[0] > b.getEast() || bb[3] < b.getSouth() || bb[1] > b.getNorth());
+      if (hitV && !TRL.on[mt.cbsa]) {
+        var src = 'trl-' + mt.cbsa;
+        map.addSource(src, { type: 'vector', url: 'pmtiles://' + TRL.base + 'trails/metros/' + mt.cbsa + '.pmtiles', attribution: 'Trails © OpenStreetMap contributors' });
+        var before = map.getLayer('hk-ring') ? 'hk-ring' : undefined;
+        map.addLayer({ id: src + '-c', type: 'line', source: src, 'source-layer': 'trails', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFF7ED', 'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0, 12, .9], 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.2, 12, 3, 16, 6] } }, before);
+        map.addLayer({ id: src, type: 'line', source: src, 'source-layer': 'trails', layout: { 'line-cap': 'round' },
+          paint: { 'line-color': ['match', ['get', 'k'], 'track', '#B45309', 'bridleway', '#7C2D12', '#C2410C'], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, .75, 11, .95],
+            'line-width': ['interpolate', ['linear'], ['zoom'], 7, .55, 10, 1, 12, 1.5, 16, 3.2], 'line-dasharray': [2.4, 1.2] } }, before);
+        map.addLayer({ id: src + '-n', type: 'symbol', source: src, 'source-layer': 'trails', minzoom: 12.5, filter: ['!=', ['get', 'n'], ''],
+          layout: { 'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-max-angle': 30 }, paint: { 'text-color': '#7C2D12', 'text-halo-color': '#FFF7ED', 'text-halo-width': 1.6 } });
+        TRL.on[mt.cbsa] = true; HKL.push(src + '-c', src, src + '-n');
+      }
+      if (hitV) any = true;
+    });
+    // where our trail tiles cover the view, the map's own (zoom 12+) paths would only double them
+    ['hk-paths', 'hk-paths-case', 'hk-path-names'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', any ? 'none' : 'visible'); });
+    TRL.any = any;
+    var z = document.getElementById('hk-zoom'); if (z && any) z.hidden = true;
+  }
+  map.on('moveend', function () { if (hk.on) hkTrails(); });
   function hkFit60() {
     var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = HK_MI * 1.609344 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);   // Dec 22: 50 miles
     var ring = []; for (var k = 0; k <= 64; k++) { var a = k / 64 * 2 * Math.PI; ring.push([lo + dLo * Math.cos(a), la + dLa * Math.sin(a)]); }
@@ -1217,9 +1253,22 @@ body.more-open #show .xtra { display: inline-block; }
   function trailPopup(ll, list) {
     var a = list[0];
     if (!a) {
-      var pt = map.project(ll), box = [[pt.x - 8, pt.y - 8], [pt.x + 8, pt.y + 8]];
+      var pt = map.project(ll), box = [[pt.x - 9, pt.y - 9], [pt.x + 9, pt.y + 9]];
+      var trl = Object.keys(TRL.on).map(function (c) { return 'trl-' + c; });
+      var th = trl.length ? map.queryRenderedFeatures(box, { layers: trl }) : [];
+      if (th.length) {
+        var tp = th.filter(function (h) { return h.properties.n; })[0] || th[0], q = tp.properties, us = [];
+        if (q.dg) us.push(/^(yes|leashed|designated)$/.test(q.dg) ? '🐕 Dogs ' + (q.dg === 'leashed' ? 'on leash' : 'OK') : '🚫🐕 No dogs');
+        if (q.bk) us.push(/^(yes|designated|permissive)$/.test(q.bk) ? '🚲 Bikes OK' : '🚫🚲 No bikes');
+        if (q.hs) us.push(/^(yes|designated|permissive)$/.test(q.hs) ? '🐎 Horses OK' : '🚫🐎 No horses');
+        var SAC = { hiking: 'Easy hiking', mountain_hiking: 'Mountain hiking', demanding_mountain_hiking: 'Demanding', alpine_hiking: 'Alpine' };
+        new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }).setLngLat(ll).setHTML('<b>' + esc(q.n || 'Unnamed trail') + '</b><div class="meta">' +
+          esc([q.k === 'track' ? 'Dirt or fire road' : q.k === 'bridleway' ? 'Bridle path' : 'Trail', q.sf ? q.sf.replace(/_/g, ' ') : '', SAC[q.sac] || ''].filter(Boolean).join(' · ')) + '</div>' +
+          (us.length ? '<div class="meta">' + esc(us.join(' · ')) + '</div>' : '') + '<div class="meta">Set a start point to plan a route along it.</div>').addTo(map);
+        return;
+      }
       var hits = map.queryRenderedFeatures(box, { layers: ['hk-paths', 'hk-walks', 'hk-path-names'].filter(function (id) { return map.getLayer(id); }) });
-      if (!hits.length) { if (map.getZoom() < 12) hkTip('Zoom in (from about the size of a town) to see and click every trail.'); return; }
+      if (!hits.length) { if (map.getZoom() < 12 && !TRL.any) hkTip('Zoom in (from about the size of a town) to see and click every trail.'); return; }
       var nm = (hits.filter(function (h) { return h.properties.name; })[0] || {}).properties;
       var near = nm ? nm.name : '';
       if (!near) { try { var ns = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]] }); var best = 1e9; ns.forEach(function (f) { (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function (ln) { ln.forEach(function (c) { var d = Math.abs(c[0] - ll.lng) + Math.abs(c[1] - ll.lat); if (d < best) { best = d; near = f.properties.name; } }); }); }); if (best > 0.0015) near = ''; } catch (e) { near = ''; } }
@@ -1333,7 +1382,7 @@ body.more-open #show .xtra { display: inline-block; }
     if (!hk.on) return; var z = document.getElementById('hk-zoom');
     if (!z) { z = document.createElement('button'); z.type = 'button'; z.id = 'hk-zoom'; z.textContent = '🔍 Zoom in to see every trail'; document.body.appendChild(z);
       z.onclick = function () { map.easeTo({ zoom: 12.6, duration: 700 }); }; }
-    z.hidden = map.getZoom() >= 11.8;
+    z.hidden = map.getZoom() >= 11.8 || !!TRL.any;
   });
 
   // Dec 21: "see on map" for the page's Road closures / Flooding buttons: their points, a banner with List and ✕
