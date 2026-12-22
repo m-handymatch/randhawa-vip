@@ -406,8 +406,9 @@ async function mlcVideo(request, ctx, url) {
   // Dec 21: no duplicates. The same clip twice, the same story from two stations (most of the same key words),
   // and the shows that repeat every day (forecasts, full newscasts, live streams) once each.
   const STOP = new Set('the a an and or of in on at to for from with by as is are was were be after before over into about this that its it his her their new news bay area live watch video update says say said'.split(' '));
-  const words = (t) => new Set(String(t).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w)));
-  const same = (a, b) => { let n = 0; a.forEach((w) => { if (b.has(w)) n++; }); return n >= 3 && n / Math.min(a.size, b.size) >= 0.5; };
+  const stem = (w) => w.replace(/(ings?|ed|es|s)$/, '').replace(/e$/, '');            // saving / saves / saved -> sav
+  const words = (t) => new Set(String(t).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w)).map(stem));
+  const same = (a, b) => { let n = 0; a.forEach((w) => { if (b.has(w)) n++; }); return n >= 4 || (n >= 3 && n / Math.min(a.size, b.size) >= 0.34); };
   const SHOW = /forecast|first alert|weather (update|outlook)|full (newscast|broadcast|episode)|news at \d|newscast|morning edition|evening edition|headlines for|top stories|live:|livestream|live stream|\d{1,2}\s?(am|pm)\b/i;
   const out = [], per = {}, seenIds = new Set(), seenShow = new Set(), kept = [];
   for (const i of items) {
@@ -531,7 +532,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224e';
+const MLC_VER = '20261224f';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
