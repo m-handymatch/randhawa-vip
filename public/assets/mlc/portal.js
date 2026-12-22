@@ -231,6 +231,180 @@
         '<p class="pt-small">Listings from RentCast. Each opens on Zillow in a new tab.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
+  // ---------- Dec 22: Address report: paste an address, see everything we know about that spot in one place ----------
+  var ADDR = { map: null, n: 0 };
+  function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
+  function addrSave(a) { try { var l = addrSaved().filter(function (x) { return x !== a; }); l.unshift(a); localStorage.setItem('mlc-addr-recent', JSON.stringify(l.slice(0, 6))); } catch (e) { /* storage off */ } }
+  function miles(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 3958.8; }
+  function mi(v) { return v < 0.1 ? Math.round(v * 5280 / 10) * 10 + ' ft' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' mi'; }
+  function openAddr(pre) {
+    var rec = addrSaved();
+    var b = openDlg('📍', 'Address report', 'Paste any U.S. address to see the area, risks, schools, what’s nearby and more, all in one place',
+      '<form class="ar-form" data-ar-form><label for="ar-q" class="pt-sr">Street address</label>' +
+      '<input id="ar-q" autocomplete="street-address" placeholder="e.g. 200 E Santa Clara St, San Jose, CA 95113" value="' + esc(pre || '') + '">' +
+      '<button class="pt-btn ar-go">Get report</button></form>' +
+      (rec.length ? '<p class="ar-rec"><span>Recent:</span>' + rec.map(function (a) { return '<button type="button" data-ar-again="' + esc(a) + '">' + esc(a.length > 42 ? a.slice(0, 40) + '…' : a) + '</button>'; }).join('') + '</p>' : '') +
+      '<div id="ar-out"></div>');
+    $('#pt-dlg').classList.add('pt-wide');
+    var f = b.querySelector('[data-ar-form]');
+    f.addEventListener('submit', function (e) { e.preventDefault(); addrRun($('#ar-q').value); });
+    b.addEventListener('click', function (e) { var a = e.target.closest('[data-ar-again]'); if (a) { $('#ar-q').value = a.dataset.arAgain; addrRun(a.dataset.arAgain); } });
+    setTimeout(function () { $('#ar-q').focus(); }, 50);
+    if (pre) addrRun(pre);
+  }
+  function arCard(id, ico, title, html, wide) {
+    return '<section class="ar-c' + (wide ? ' wide' : '') + '" id="ar-' + id + '"><h3><span aria-hidden="true">' + ico + '</span>' + esc(title) + '</h3><div class="ar-b">' + (html || '<p class="ar-wait">Loading…</p>') + '</div></section>';
+  }
+  function arSet(id, html) { var e = document.querySelector('#ar-' + id + ' .ar-b'); if (e) e.innerHTML = html; }
+  function arRows(rows) {
+    rows = rows.filter(function (r) { return r && r[1] != null && r[1] !== '' && r[1] !== '—'; });
+    return rows.length ? '<dl class="ar-dl">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</dd>'; }).join('') + '</dl>' : '<p class="ar-none">Nothing found.</p>';
+  }
+  function addrRun(q) {
+    q = String(q || '').trim(); if (q.length < 5) { $('#ar-q').focus(); return; }
+    var run = ++ADDR.n, out = $('#ar-out');
+    if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; } ADDR.loaded = false; ADDR.near = null;
+    out.innerHTML = '<p class="ar-wait big">Looking up the address…</p>';
+    getJSON('/api/mlc-addr?q=' + encodeURIComponent(q)).then(function (A) {
+      if (run !== ADDR.n) return;
+      if (A.error) { out.innerHTML = '<p class="pt-empty">' + esc(A.error) + '</p>'; return; }
+      addrSave(q);
+      var ll = A.lat.toFixed(6) + ',' + A.lon.toFixed(6), full = A.address;
+      out.innerHTML = '<div class="ar-head"><div><b>' + esc(full) + '</b><span>' + esc([A.place || A.city, A.county && A.county.name, A.zip && 'ZIP ' + A.zip].filter(Boolean).join(' · ')) + '</span>' +
+        (A.source === 'osm' ? '<small>Matched by OpenStreetMap, so the spot may be approximate.</small>' : '') + '</div>' +
+        '<div class="ar-links"><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(full) + '" target="_blank" rel="noopener">Google Maps</a>' +
+        '<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + ll + '" target="_blank" rel="noopener">Street View</a>' +
+        '<a href="https://www.zillow.com/homes/' + encodeURIComponent(full) + '_rb/" target="_blank" rel="noopener nofollow">Zillow</a>' +
+        '<a href="https://www.redfin.com/search?q=' + encodeURIComponent(full) + '" target="_blank" rel="noopener nofollow">Redfin</a></div></div>' +
+        '<div class="ar-grid">' +
+        '<section class="ar-c ar-mapc"><div id="ar-map" role="region" aria-label="Map of the address and what’s nearby"></div><p class="ar-key"><i class="me"></i>this address <i class="k1"></i>groceries <i class="k2"></i>schools <i class="k3"></i>parks <i class="k4"></i>transit <i class="k5"></i>health</p></section>' +
+        arCard('risk', '⚠️', 'Risks at this spot') + arCard('where', '🏛️', 'Districts and schools') +
+        arCard('near', '🚶', 'Within a mile') + arCard('zip', '👥', 'The neighborhood (ZIP ' + (A.zip || '') + ')') +
+        arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
+        '</div><p class="pt-small ar-src">Sources: U.S. Census Bureau (geocoder, ACS 2020–24), FEMA flood maps, USGS elevation' + (A.state === 'CA' ? ', CAL FIRE fire hazard zones' : '') +
+        ', OpenStreetMap, National Weather Service, NOAA, BLS, BEA, FEMA disaster declarations, NOAA billion-dollar disasters' + (A.state === 'CA' ? ', Caltrans' : '') +
+        ', RentCast listings. Always check the official sources before you buy, rent or build.</p>';
+      // ---- risks ----
+      var fl = A.flood, fire = A.fire, rows = [];
+      if (fl) {
+        var high = fl.sfha, z = fl.zone, lbl = !z ? 'Not mapped' : high ? 'High risk (zone ' + z + ')' : /^X/.test(z) ? (/0.2/.test(fl.sub) ? 'Moderate risk (zone X, 0.2% shaded)' : 'Low risk (zone X)') : 'Zone ' + z;
+        rows.push(['Flood zone (FEMA)', '<span class="ar-pill ' + (high ? 'r' : /Moderate/.test(lbl) ? 'a' : z ? 'g' : '') + '">' + esc(lbl) + '</span>', high ? 'Flood insurance usually required with a mortgage' + (fl.bfe ? ' · base flood elevation ' + fl.bfe + ' ft' : '') : '']);
+      } else rows.push(['Flood zone (FEMA)', 'Couldn’t check', '']);
+      if (A.state === 'CA') rows.push(['Fire hazard (CAL FIRE)', fire ? (fire.zone ? '<span class="ar-pill ' + (/very high/i.test(fire.zone) ? 'r' : /high/i.test(fire.zone) ? 'a' : 'g') + '">' + esc(fire.zone) + '</span>' : '<span class="ar-pill g">Not in a mapped zone</span>') : 'Couldn’t check', fire && fire.area ? esc(fire.area) : '']);
+      if (A.elev_ft != null) rows.push(['Ground elevation', num(A.elev_ft) + ' ft', A.elev_ft < 15 ? 'Low-lying: check flooding and sea-level maps' : '']);
+      arSet('risk', arRows(rows) + '<div id="ar-risk2"></div><p class="ar-more"><a href="https://msc.fema.gov/portal/search?AddressQuery=' + encodeURIComponent(full) + '" target="_blank" rel="noopener">FEMA flood map</a>' +
+        (A.state === 'CA' ? ' · <a href="https://experience.arcgis.com/experience/03beab8511814e79a0e4eabf0d3e7247" target="_blank" rel="noopener">CAL FIRE zone viewer</a> · <a href="https://maps.conservation.ca.gov/cgs/EQZApp/app/" target="_blank" rel="noopener">Earthquake zones (CGS)</a>' : '') + '</p>');
+      // ---- districts ----
+      arSet('where', arRows([['City or place', esc(A.place || A.city || 'Unincorporated')], ['County', A.county ? esc(A.county.name) : null],
+        ['School district', A.schools.length ? esc(A.schools.join(' · ')) : null, '<a href="https://www.greatschools.org/search/search.page?q=' + encodeURIComponent(full) + '" target="_blank" rel="noopener nofollow">Schools for this address on GreatSchools</a>'],
+        ['U.S. House', A.congress ? esc(A.congress) : null], ['State Senate', A.state_senate ? esc(A.state_senate) : null], ['State Assembly / House', A.state_assembly ? esc(A.state_assembly) : null],
+        ['Census tract', A.tract ? esc(A.tract.name) : null], ['Coordinates', esc(A.lat.toFixed(5) + ', ' + A.lon.toFixed(5))]]));
+      addrMore(A, run);
+    }).catch(function () { if (run === ADDR.n) out.innerHTML = '<p class="pt-empty">The address lookup isn’t answering right now. Try again in a minute.</p>'; });
+  }
+  function addrMore(A, run) {
+    var zip = A.zip, cg = A.county && A.county.geoid, live = function () { return run === ADDR.n; };
+    var sb = function (path) { return getJSON(SB + '/rest/v1/' + path, SBH).catch(function () { return []; }); };
+    // ---- neighborhood: ZIP compared with the county ----
+    Promise.all([zip ? sb('map_areas?select=geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct,land_sqmi&geoid=eq.Z' + zip) : [], cg ? sb('map_areas?select=geoid,population,median_home_value,owner_pct,mean_commute_min,broadband_pct,land_sqmi&geoid=eq.' + cg) : [],
+      sb('map_acs_extra?select=geoid,median_age,median_income,poverty_pct,uninsured_pct,bachelors_pct,foreign_born_pct,veterans_pct&geoid=in.(' + ['Z' + zip, cg].filter(Boolean).join(',') + ')'),
+      zip ? sb('map_zip_buildings?select=buildings,n_large&zip=eq.' + zip) : []]).then(function (r) {
+      if (!live()) return;
+      var z = r[0][0] || {}, c = r[1][0] || {}, ex = {}; r[2].forEach(function (x) { ex[x.geoid] = x; }); var ze = ex['Z' + zip] || {}, ce = ex[cg] || {}, bd = r[3][0];
+      var P = function (v) { return v == null ? null : Math.round(v) + '%'; }, cmp = function (v) { return v == null ? '' : 'county ' + v; };
+      var dens = z.population && z.land_sqmi ? Math.round(z.population / z.land_sqmi) : null;
+      arSet('zip', arRows([['People', z.population != null ? num(z.population) : null, dens ? num(dens) + ' per sq mi' : ''],
+        ['Median home value', z.median_home_value ? money(z.median_home_value) : null, cmp(c.median_home_value && money(c.median_home_value))],
+        ['Median household income', ze.median_income ? '$' + num(ze.median_income) : null, cmp(ce.median_income && '$' + num(ce.median_income))],
+        ['Own their home', P(z.owner_pct), cmp(P(c.owner_pct))], ['Median age', ze.median_age, cmp(ce.median_age)],
+        ['College degree', P(ze.bachelors_pct), cmp(P(ce.bachelors_pct))], ['Below poverty line', P(ze.poverty_pct), cmp(P(ce.poverty_pct))],
+        ['No health insurance', P(ze.uninsured_pct), cmp(P(ce.uninsured_pct))], ['Born abroad', P(ze.foreign_born_pct), cmp(P(ce.foreign_born_pct))],
+        ['Average commute', z.mean_commute_min ? Math.round(z.mean_commute_min) + ' min' : null, cmp(c.mean_commute_min && Math.round(c.mean_commute_min) + ' min')],
+        ['Home broadband', P(z.broadband_pct), cmp(P(c.broadband_pct))], ['Buildings', bd ? num(bd.buildings) : null, '']]));
+    });
+    // ---- county: jobs, economy, disaster history; state's costliest hazards ----
+    Promise.all([cg ? sb('map_jobs?select=year,employment,avg_annual_pay,emp_change_pct&geoid=eq.' + cg) : [], cg ? sb('map_gdp?select=year,gdp_k,gdp_prev_k,top&geoid=eq.' + cg) : [],
+      cg ? sb('map_county_disasters?select=incident_type,declarations,last_declared&geoid=eq.' + cg + '&order=declarations.desc') : [], A.state ? sb('map_state_hazards?select=hazard,cost_musd,events&state=eq.' + A.state + '&order=cost_musd.desc&limit=3') : []]).then(function (r) {
+      if (!live()) return;
+      var j = r[0][0], g = r[1][0], dis = r[2], hz = r[3];
+      var gr = g && g.gdp_prev_k ? ((g.gdp_k / g.gdp_prev_k - 1) * 100).toFixed(1) + '% from a year before' : '';
+      arSet('county', arRows([['Jobs', j ? num(j.employment) : null, j && j.emp_change_pct != null ? (j.emp_change_pct > 0 ? '+' : '') + Number(j.emp_change_pct).toFixed(1) + '% in a year' : ''],
+        ['Average pay', j && j.avg_annual_pay ? '$' + num(j.avg_annual_pay) + ' a year' : null, j ? String(j.year) : ''],
+        ['Economy (GDP)', g ? (g.gdp_k >= 1e6 ? '$' + (g.gdp_k / 1e6).toFixed(1) + 'B' : '$' + Math.round(g.gdp_k / 1e3) + 'M') : null, gr],
+        ['Federal disasters since 2000', dis.length ? dis.slice(0, 4).map(function (d) { return esc(d.incident_type) + ' ' + d.declarations; }).join(' · ') : 'None', dis[0] ? 'last ' + new Date(dis.reduce(function (a, d) { return d.last_declared > a ? d.last_declared : a; }, '') + 'T12:00:00').getFullYear() : ''],
+        [A.state + '’s costliest hazards', hz.length ? hz.map(function (h) { return esc(h.hazard); }).join(' · ') : null, 'billion-dollar disasters since 1980']]));
+    });
+    // ---- right now: weather, alerts, road closures, rivers ----
+    if (zip) Promise.all([getJSON('/api/mlc-wx?zip=' + zip).catch(function () { return null; }), getJSON('/api/mlc-alerts?zip=' + zip + '&f=2').catch(function () { return null; }),
+      getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
+      if (!live()) return;
+      var wx = r[0], al = r[1], tr = r[2], fd = r[3], h = wx && wx.hourly && wx.hourly[0], d1 = wx && wx.days && wx.days[0];
+      var alerts = []; if (al && al.alerts) Object.keys(al.alerts).forEach(function (k) { (al.alerts[k] || []).forEach(function (a) { alerts.push(a.title); }); });
+      var cl = tr && tr.closures ? tr.closures.filter(function (c) { return !c.ended && c.lat; }).map(function (c) { c.d = miles(A.lat, A.lon, c.lat, c.lon); return c; }).filter(function (c) { return c.d < 5; }).sort(function (a, b) { return a.d - b.d; }) : [];
+      var gs = fd && fd.gauges ? fd.gauges.filter(function (q) { return isFinite(q.lat); }).map(function (q) { q.d = miles(A.lat, A.lon, q.lat, q.lon); return q; }).sort(function (a, b) { return a.d - b.d; }) : [];
+      arSet('now', arRows([['Weather', h ? esc(h.temp + '° · ' + h.short) : null, d1 ? esc(d1.name + ': ' + d1.short) : ''],
+        ['Alerts', alerts.length ? esc(alerts.slice(0, 3).join(' · ')) : 'None right now', ''],
+        ['Road closures within 5 mi', tr && tr.supported ? (cl.length ? esc(cl.slice(0, 2).map(function (c) { return [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : '') + ' · ' + mi(c.d); }).join(' · ')) : 'None') : null, ''],
+        ['Nearest river gauge', gs[0] ? esc(gs[0].name) + ' · ' + mi(gs[0].d) : null, gs[0] ? (gs[0].now ? 'Flooding now' : gs[0].next ? 'Forecast to flood' : 'Normal') : '']]));
+    });
+    else arSet('now', '<p class="ar-none">No ZIP code for this spot.</p>');
+    // ---- homes for sale nearby, from this page's saved listings (no new paid searches) ----
+    Promise.resolve(S.data && S.data.homes).then(function (x) {
+      if (!live()) return;
+      var rows = x ? homesRows(x).filter(function (h) { return h.lat != null; }).map(function (h) { h._d = miles(A.lat, A.lon, h.lat, h.lon); return h; }).filter(function (h) { return h._d <= 2; }).sort(function (a, b) { return a._d - b._d; }) : [];
+      var num0 = String(A.address).match(/^\d+/), self = num0 && rows.filter(function (h) { return h._d < 0.05 && String(h.address || '').indexOf(num0[0]) === 0; })[0];
+      if (!rows.length) { arSet('homes', '<p class="ar-none">No saved listings within 2 miles. Listings cover the area around ' + esc(S.zip || 'this page') + '’s ZIP code.</p>'); return; }
+      var pr = rows.map(function (h) { return h.price; }), ppsf = median(rows.map(function (h) { return h.sqft ? h.price / h.sqft : null; }));
+      arSet('homes', (self ? '<p class="ar-self"><b>This home is listed: ' + esc(money(self.price)) + '</b> · ' + esc([self.beds != null ? self.beds + ' bd' : '', self.baths != null ? self.baths + ' ba' : '', self.sqft ? num(self.sqft) + ' sq ft' : '', self.days != null ? self.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</p>' : '') +
+        arRows([['For sale within 2 mi', String(rows.length), ''], ['Median asking price', money(median(pr)), money(Math.min.apply(null, pr)) + ' to ' + money(Math.max.apply(null, pr))], ['Median price per sq ft', ppsf ? '$' + num(Math.round(ppsf)) : null, '']]) +
+        '<ul class="ar-hl">' + rows.slice(0, 5).map(function (h) {
+          return '<li><a href="https://www.zillow.com/homes/' + encodeURIComponent([h.address, h.city, h.zip].filter(Boolean).join(' ')) + '_rb/" target="_blank" rel="noopener nofollow"><b>' + esc(money(h.price)) + '</b> ' + esc(h.address || '') + '<small>' + esc([h.beds != null ? h.beds + ' bd' : '', h.sqft ? num(h.sqft) + ' sq ft' : '', mi(h._d)].filter(Boolean).join(' · ')) + '</small></a></li>';
+        }).join('') + '</ul>');
+    });
+    // ---- within a mile (OpenStreetMap) + the map ----
+    var CATS = [['groc', 'Groceries', 'nwr["shop"~"^(supermarket|greengrocer)$"]'], ['school', 'Schools', 'nwr["amenity"~"^(school|kindergarten)$"]'], ['park', 'Parks & playgrounds', 'nwr["leisure"~"^(park|playground)$"]["name"]'],
+      ['transit', 'Transit stops', 'nwr["highway"="bus_stop"];nwr["railway"~"^(station|tram_stop|halt)$"];nwr["public_transport"="station"]'], ['health', 'Health care', 'nwr["amenity"~"^(hospital|clinic|doctors|pharmacy)$"]'],
+      ['eat', 'Restaurants & cafes', 'nwr["amenity"~"^(restaurant|cafe|fast_food)$"]'], ['safe', 'Fire & police stations', 'nwr["amenity"~"^(fire_station|police)$"]'], ['lib', 'Libraries', 'nwr["amenity"="library"]']];
+    var around = '(around:1609,' + A.lat + ',' + A.lon + ')';
+    var oq = '[out:json][timeout:25];(' + CATS.map(function (c) { return c[2].split(';').map(function (s) { return s + around + ';'; }).join(''); }).join('') + ');out center tags 1500;';
+    var near = fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(oq) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    near.then(function (j) {
+      if (!live()) return;
+      var by = {}; CATS.forEach(function (c) { by[c[0]] = []; });
+      (j.elements || []).forEach(function (e) {
+        var t = e.tags || {}, la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon); if (la == null) return;
+        var k = /supermarket|greengrocer/.test(t.shop) ? 'groc' : /school|kindergarten/.test(t.amenity) ? 'school' : /park|playground/.test(t.leisure) ? 'park' : t.highway === 'bus_stop' || t.railway || t.public_transport === 'station' ? 'transit' :
+          /hospital|clinic|doctors|pharmacy/.test(t.amenity) ? 'health' : /restaurant|cafe|fast_food/.test(t.amenity) ? 'eat' : /fire_station|police/.test(t.amenity) ? 'safe' : t.amenity === 'library' ? 'lib' : null;
+        if (k) by[k].push({ n: t.name || '', la: la, lo: lo, d: miles(A.lat, A.lon, la, lo) });
+      });
+      ADDR.near = by;
+      arSet('near', arRows(CATS.map(function (c) {
+        var L = by[c[0]].sort(function (a, b) { return a.d - b.d; }), named = L.filter(function (x) { return x.n; })[0], half = L.filter(function (x) { return x.d <= 0.5; }).length;
+        return [c[1], L.length ? String(L.length) : 'None', L.length ? (named ? 'nearest ' + esc(named.n) + ' · ' + mi(named.d) : 'nearest ' + mi(L[0].d)) + (half ? ' · ' + half + ' within ½ mi' : '') : ''];
+      })) + '<p class="pt-small">From OpenStreetMap, which can miss places.</p>');
+      addrPins();
+    }).catch(function () { if (live()) arSet('near', '<p class="ar-none">The map server is busy, so nearby places couldn’t be counted. Try again in a minute.</p>'); });
+    loadMapLibre().then(function () {
+      if (!live() || !document.getElementById('ar-map')) return;
+      var m = ADDR.map = new maplibregl.Map({ container: 'ar-map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [A.lon, A.lat], zoom: 14.6, attributionControl: { compact: true } });
+      m.scrollZoom.setWheelZoomRate(1 / 1500);
+      var el = document.createElement('div'); el.className = 'ar-me'; new maplibregl.Marker({ element: el }).setLngLat([A.lon, A.lat]).addTo(m);
+      m.on('load', function () {
+        var c = [], n = 64; for (var i = 0; i <= n; i++) { var t = i / n * 2 * Math.PI; c.push([A.lon + Math.cos(t) / 69.17 / Math.cos(A.lat * Math.PI / 180), A.lat + Math.sin(t) / 69.17]); }
+        m.addSource('ar-ring', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: {} } });
+        m.addLayer({ id: 'ar-ring', type: 'line', source: 'ar-ring', paint: { 'line-color': '#2563EB', 'line-width': 1.5, 'line-dasharray': [2, 2] } });
+        ADDR.loaded = true; addrPins();
+      });
+    }).catch(function () { var e = document.getElementById('ar-map'); if (e) e.innerHTML = '<p class="ar-none">The map couldn’t load.</p>'; });
+  }
+  function addrPins() {
+    var m = ADDR.map, by = ADDR.near; if (!m || !ADDR.loaded || !by || m.getSource('ar-pins')) return;
+    var COL = { groc: '#16A34A', school: '#7C3AED', park: '#65A30D', transit: '#0EA5E9', health: '#DC2626' }, fs = [];
+    Object.keys(COL).forEach(function (k) { (by[k] || []).forEach(function (p) { fs.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { c: COL[k], n: p.n } }); }); });
+    m.addSource('ar-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: fs } });
+    m.addLayer({ id: 'ar-pins', type: 'circle', source: 'ar-pins', paint: { 'circle-radius': 4.5, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } });
+    m.on('click', 'ar-pins', function (e) { var n = e.features[0].properties.n; if (n) new maplibregl.Popup({ offset: 6 }).setLngLat(e.lngLat).setText(n).addTo(m); });
+  }
   // Map of the area around the ZIP with every saved listing as a pin (MapLibre, OpenFreeMap streets)
   var mlLoad = null;
   function loadMapLibre() {
@@ -282,7 +456,7 @@
       if (!rows.length) $('#pt-dlg-sub').textContent = 'No saved listings for this area yet. The map shows ZIP ' + S.zip + '.';
     }, function () { b.innerHTML = '<p class="pt-empty">The map couldn’t be loaded right now.</p>'; });
   }
-  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); ADDR.n++; if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; ADDR.loaded = false; } if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
 
   // ---------- Discover other places: a town, a ZIP code or a state ----------
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
@@ -646,7 +820,8 @@
         sub.textContent = f ? 'Around ' + f.name : '';
         var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale near you</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
           '<div class="pt-row pt-oh-row"><button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>' +
-          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher">Find your neighborhood</button>' : '') + '</div>';
+          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher">Find your neighborhood</button>' : '') +
+          '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-ar" data-open="addr">Address report</button></div>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
         rows.forEach(function (h) { var k = townOf(h); (by[k] = by[k] || []).push(h); });
@@ -1316,7 +1491,7 @@
   // Dec 22: the home page's Plan a trip pop-up loads this page with ?open=… to show one thing straight away
   (function () {
     var m = /[?&]open=([a-z]+)/.exec(location.search); if (!m) return;
-    var SEL = { eat: '[data-open="eat"]', events: '[data-open="events"]', homes: '[data-open="homes"]', homemap: '[data-open="homemap"]', matcher: '[data-open="matcher"]', see: '[data-guide="see"]', weather: '.pt-w.weather' };
+    var SEL = { eat: '[data-open="eat"]', events: '[data-open="events"]', homes: '[data-open="homes"]', homemap: '[data-open="homemap"]', matcher: '[data-open="matcher"]', addr: '[data-open="addr"]', see: '[data-guide="see"]', weather: '.pt-w.weather' };
     var sel = SEL[m[1]]; if (!sel) return;
     var n = 0, iv = setInterval(function () {
       var el = document.querySelector(sel); if (++n > 80) clearInterval(iv); if (!el) return;
@@ -1404,6 +1579,7 @@
     if (t.dataset.open === 'estate') return openSales('estate');
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
+    if (t.dataset.open === 'addr') return openAddr();
     if (t.dataset.open === 'matcher') {
       openDlg('🧭', 'Find your neighborhood', 'Built by Riddhant · California ZIP areas ranked by your budget and priorities · prototype',
         '<iframe class="pt-nm-frame" title="Neighborhood matcher" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>');
@@ -1620,6 +1796,7 @@
     if (k === 'events') return openEvents();
     if (k === 'garage' || k === 'estate') return openSales(k);
     if (k === 'homemap') return openHomeMap();
+    if (k === 'addr') return openAddr();
     if (k === 'claim') return openClaim();
     if (k === 'discover') return openDiscover();
     if (k === 'guide-see') return openGuide('see');

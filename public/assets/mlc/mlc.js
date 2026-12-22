@@ -1112,7 +1112,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h');
       var T = [
         { k: 'hike', ic: '🥾', t: 'Hike', s: 'Trails, parks and the weather', c: 'hk', a: [['hike', 'Plan a hike: draw it on the trail map'], ['map', 'Show trails & parks around here', ['trail', 'poi'], 13.6], ['panel', 'Check the weather', '.pt-w.weather'], ['frame', 'Top things to do nearby', '[data-guide="see"]']] },
-        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
+        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
       d.innerHTML = '<div class="tp-in"><button type="button" class="tp-x" aria-label="Close">✕</button><p class="tp-k">🧭 Plan a trip</p><h2 id="mlc-trip-h">What are you up to?</h2>' +
@@ -1129,7 +1129,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         // Dec 22: everything opens in a large pop-up right here, not further down the page
         var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
         var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
-        var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
+        var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
         if (x[0] === 'road') { var rb = document.querySelector('.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
         var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
           : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]

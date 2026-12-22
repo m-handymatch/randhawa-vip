@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226v';
+const MLC_VER = '20261226w';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -841,6 +841,77 @@ const ADMIN_HOSTS = ['mandeepsr.us', 'www.mandeepsr.us'];
 // HandyMatch: its own homepage, served from public/handymatch/.
 const HANDYMATCH_HOSTS = ['handymatch.us', 'www.handymatch.us'];
 
+// Dec 22: address report. One call finds the address (Census geocoder, OpenStreetMap as fallback) and gathers what is known
+// about that exact spot: county, tract, school districts, legislative districts, FEMA flood zone, elevation and, in
+// California, the CAL FIRE fire hazard zone. Free public sources only; cached a day.
+async function mlcAddr(request, ctx, url) {
+  const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
+  const q = (url.searchParams.get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
+  if (q.length < 5) return jres({ error: 'Enter a street address' }, 0);
+  const cache = caches.default, key = new Request('https://cache.mlc/addr/v1/' + encodeURIComponent(q.toLowerCase()));
+  const hit = await cache.match(key); if (hit) return hit;
+  const UA = { 'User-Agent': 'mylocalcircle.us address report (contact via mylocalcircle.us)' };
+  const get = async (u, ms = 9000, h = UA) => {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(u, { headers: h, signal: c.signal }); if (!r.ok) return null; return await r.json(); } catch (e) { return null; } finally { clearTimeout(t); }
+  };
+  const CEN = 'https://geocoding.geo.census.gov/geocoder/geographies/';
+  const tail = '&benchmark=Public_AR_Current&vintage=Current_Current&layers=all&format=json';
+  let src = 'census', addr = null, lat = null, lon = null, zip = '', city = '', state = '', geo = null;
+  const c1 = await get(CEN + 'onelineaddress?address=' + encodeURIComponent(q) + tail, 12000);
+  const m1 = c1 && c1.result && c1.result.addressMatches && c1.result.addressMatches[0];
+  if (m1) {
+    addr = m1.matchedAddress; lon = m1.coordinates.x; lat = m1.coordinates.y; geo = m1.geographies || {};
+    const ac = m1.addressComponents || {}; zip = ac.zip || ''; city = ac.city || ''; state = ac.state || '';
+  } else {
+    src = 'osm';
+    const n = await get('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=us&limit=1&q=' + encodeURIComponent(q));
+    const n0 = n && n[0]; if (!n0) return jres({ error: 'We couldn’t find that address. Try the full street address with city and state, or a ZIP code.' }, 0);
+    lat = +n0.lat; lon = +n0.lon; addr = n0.display_name.replace(/, United States$/, '');
+    const a = n0.address || {}; zip = (a.postcode || '').slice(0, 5); city = a.city || a.town || a.village || a.hamlet || '';
+    const c2 = await get(CEN + 'coordinates?x=' + lon + '&y=' + lat + tail, 12000);
+    geo = (c2 && c2.result && c2.result.geographies) || {};
+  }
+  const first = (re) => { const k = Object.keys(geo || {}).find((x) => re.test(x)); const v = k && geo[k] && geo[k][0]; return v || null; };
+  const cty = first(/^Counties$/), tr = first(/^Census Tracts$/), bg = first(/^Census Block Groups$/), st = first(/^States$/);
+  const place = first(/^Incorporated Places$/) || first(/^Census Designated Places$/);
+  const cd = first(/Congressional Districts$/), up = first(/Legislative Districts - Upper$/), lo = first(/Legislative Districts - Lower$/);
+  const usd = first(/^Unified School Districts$/), esd = first(/^Elementary School Districts$/), ssd = first(/^Secondary School Districts$/);
+  if (!state && st) state = st.STUSAB || '';
+  const nm = (x) => x ? (x.NAME || x.BASENAME || '').trim() : '';
+  const out = {
+    q, source: src, address: addr, lat, lon, zip, city: city || nm(place), state,
+    county: cty ? { geoid: cty.GEOID, name: nm(cty) } : null,
+    place: place ? nm(place) : '', tract: tr ? { geoid: tr.GEOID, name: nm(tr) } : null, block_group: bg ? bg.GEOID : '',
+    congress: nm(cd), state_senate: nm(up), state_assembly: nm(lo),
+    schools: [usd, esd, ssd].filter(Boolean).map(nm),
+  };
+  // the spot itself: FEMA flood zone, ground elevation, CAL FIRE hazard zone (CA)
+  const pt = `geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json`;
+  const jobs = [
+    get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 10000),
+    get(`https://epqs.nationalmap.gov/v1/json?x=${lon}&y=${lat}&units=Feet&wkid=4326&includeDate=false`, 8000),
+  ];
+  if (state === 'CA') {
+    jobs.push(get('https://socogis.sonomacounty.ca.gov/map/rest/services/CALFIREPublic/State_Responsibility_Area_Fire_Hazard_Severity_Zones/FeatureServer/0/query?outFields=FHSZ_Description,SRA&' + pt, 9000));
+    jobs.push(get('https://socogis.sonomacounty.ca.gov/map/rest/services/CALFIREPublic/Local_Responsibility_Area_Fire_Hazard_Severity_Zones/FeatureServer/0/query?outFields=FHSZ_Description,LRA&' + pt, 9000));
+  }
+  const [fz, el, sra, lra] = await Promise.all(jobs);
+  if (fz && fz.features) {
+    const a = fz.features[0] && fz.features[0].attributes;
+    out.flood = a ? { zone: a.FLD_ZONE, sub: a.ZONE_SUBTY || '', sfha: a.SFHA_TF === 'T', bfe: a.STATIC_BFE > -9000 ? a.STATIC_BFE : null } : { zone: '', none: true };
+  }
+  if (el && el.value != null && +el.value > -1000) out.elev_ft = Math.round(+el.value);
+  if (state === 'CA') {
+    const f = (r) => r && r.features && r.features[0] && r.features[0].attributes;
+    const s = f(sra), l = f(lra);
+    out.fire = (s || l) ? { zone: (s || l).FHSZ_Description || '', area: s ? 'State responsibility area' : 'Local responsibility area' } : ((sra || lra) ? { zone: '' } : null);
+  }
+  const res = jres(out, 86400);
+  ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
 const TILE_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range, If-Match, If-None-Match',
   'Access-Control-Expose-Headers': 'ETag, Content-Range, Content-Length, Accept-Ranges', 'Access-Control-Max-Age': '86400' };
 async function tilesPass(request) {
@@ -890,6 +961,9 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (mUrl.pathname === '/api/mlc-addr' && request.method === 'GET') {
+      try { return await mlcAddr(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     if (mUrl.pathname === '/api/mlc-hike-route' && request.method === 'GET') {
       try { return await mlcHikeRoute(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
