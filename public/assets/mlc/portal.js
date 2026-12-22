@@ -961,7 +961,7 @@
         return '<li class="' + (full ? 'full' : '') + '"><span class="tr-rt' + (/^I/.test(c.route) ? ' i' : /^US/.test(c.route) ? ' us' : '') + '">' + esc(shield) + '</span>' +
           '<span class="tr-d"><b>' + esc(c.dir ? c.dir.replace(/bound$/i, '') + 'bound' : '') + (c.dir ? ' · ' : '') + esc(c.type ? c.type + (/closure/i.test(c.type) ? '' : ' closure') : 'Closure') + (c.lanes && !full ? ' · ' + esc(lanesTxt(c.lanes)) : '') + '</b>' +
           '<span class="w">📍 ' + esc(cap(c.from)) + (c.to && c.to !== c.from ? ' → ' + esc(cap(c.to)) : '') + (c.near ? ' · near ' + esc(cap(c.near)) : '') + '</span>' +
-          '<span class="t">' + (c.now ? '<em class="on">Now</em>' : '<em>' + esc(tm(c.start)) + '</em>') + (c.open_ended ? ' until further notice' : c.end ? ' until ' + esc(tm(c.end)) : '') +
+          '<span class="t">' + (c.now ? '<em class="on">Now</em>' : c.ended ? '<em>Reopened</em> ' + esc(tm(c.end)) + ' · was from ' + esc(tm(c.start)) : '<em>' + esc(tm(c.start)) + '</em>') + (c.ended ? '' : c.open_ended ? ' until further notice' : c.end ? ' until ' + esc(tm(c.end)) : '') +
           (c.work ? ' · ' + esc(c.work) : '') + (delayOk(c.delay) && c.delay !== '0' ? ' · delay ' + esc(c.delay) + ' min' : '') + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
       };
       var lanesTxt = function (l) {
@@ -970,14 +970,15 @@
         return parts.join(', ') + ' closed (of ' + m[2] + ')';
       };
       var delayOk = function (d) { return /^\d+$/.test(d || ''); };
-      var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now; });
+      var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now && !c.ended; }), done = x.closures.filter(function (c) { return c.ended; });
       b.innerHTML = '<div class="pc-stats">' +
           '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +
-          '<div class="u"><b>' + num(x.total - x.active) + '</b><span>starting in the next 24 h</span></div>' +
+          '<div class="u"><b>' + num(x.total - x.active) + '</b><span>starting in the next 48 h</span></div>' +
           '<div><b>' + num(x.full) + '</b><span>full road closures</span></div></div>' +
-        (x.total ? '' : '<p class="pt-empty">No highway closures within ' + x.radius + ' miles right now or in the next 24 hours.</p>') +
+        (x.total ? '' : '<p class="pt-empty">No highway closures within ' + x.radius + ' miles right now or in the next 48 hours.</p>') +
         (now.length ? '<h3 class="pc-h">Happening now</h3><ul class="tr-list">' + now.map(row).join('') + '</ul>' : '') +
-        (later.length ? '<h3 class="pc-h">Coming up <small>next 24 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
+        (later.length ? '<h3 class="pc-h">Coming up <small>next 48 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
+        (done.length ? '<h3 class="pc-h">Reopened <small>past 24 hours</small></h3><ul class="tr-list">' + done.map(row).join('') + '</ul>' : '') +
         '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>. City streets aren’t included. Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
@@ -1058,13 +1059,13 @@
   function openDui() {
     var b = openDlg('🚔', 'DUI checkpoints', 'Checking…', '<p class="pt-empty">Loading…</p>');
     fetch('/api/mlc-dui?zip=' + S.zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
-      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · last 10 days';
+      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · past 24 h and next 48 h';
       var it = (x.items || []).map(function (i) {
         var u = safeUrl(i.link);
         return '<li class="al amber"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') +
           '<span class="meta">' + esc([i.source, i.at ? ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
       }).join('');
-      b.innerHTML = (it ? '<ul class="pt-list">' + it + '</ul>' : '<p class="pt-emg-ok">✓ No DUI checkpoint announcements in local news in the last 10 days.</p>') +
+      b.innerHTML = (it ? '<ul class="pt-list">' + it + '</ul>' : '<p class="pt-emg-ok">✓ No DUI checkpoints reported in the past 24 hours or announced for the next 48.</p>') +
         '<p class="pc-src">Police usually announce checkpoints a day or two ahead, through local news. We list the reports we find; check your police department’s page for the full schedule. Plan a sober ride.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Couldn’t check right now. Please try again in a moment.</p>'; });
   }

@@ -309,7 +309,7 @@ async function mlcTraffic(request, ctx, url) {
   if (!z) return send({ error: 'unknown ZIP' }, 3600);
   const cty = String(z.county_geoid || '');
   if (!cty.startsWith('06') || !CA_DIST[cty.slice(2)]) return send({ supported: false, place: z.name, state: z.state }, 86400);
-  const dd = String(CA_DIST[cty.slice(2)]).padStart(2, '0'), lat = +z.lat, lon = +z.lon, R = 15, now = Date.now() / 1000, soon = now + 24 * 3600;
+  const dd = String(CA_DIST[cty.slice(2)]).padStart(2, '0'), lat = +z.lat, lon = +z.lon, R = 15, now = Date.now() / 1000, soon = now + 48 * 3600, back = now - 24 * 3600;   // Dec 21: past 24 h and next 48 h
   const r = await fetch(`https://cwwp2.dot.ca.gov/data/d${+dd}/lcs/lcsStatusD${dd}.json`, { headers: ALERT_UA, signal: AbortSignal.timeout(20000), cf: { cacheTtl: 300, cacheEverything: true } });
   if (!r.ok) throw new Error('caltrans ' + r.status);
   const j = await r.json(), out = [];
@@ -320,7 +320,8 @@ async function mlcTraffic(request, ctx, url) {
     if ((c.code1022 || {}).isCode1022 === 'true' || (c.code1098 || {}).isCode1098 === 'true') continue;   // cancelled or already reopened
     const st = +ts.closureStartEpoch || 0, en = ts.isClosureEndIndefinite === 'true' ? 0 : (+ts.closureEndEpoch || 0);
     const onNow = (c.code1097 || {}).isCode1097 === 'true' || (st <= now && (!en || en >= now));
-    if (en && en < now) continue;
+    if (en && en < back) continue;                                   // ended more than a day ago
+    const ended = !!(en && en < now && !onNow);
     if (!onNow && st > soon) continue;
     const route = (b.beginRoute || '').replace(/^([A-Z]+)-?/, '$1-') + (b.beginRouteSuffix && b.beginRouteSuffix !== 'Not Applicable' ? '' : '');
     out.push({
@@ -328,12 +329,12 @@ async function mlcTraffic(request, ctx, url) {
       lanes: c.lanesClosed && c.totalExistingLanes ? `${c.lanesClosed} of ${c.totalExistingLanes} lanes` : '', facility: c.facility || '',
       from: b.beginLocationName || b.beginFreeFormDescription || '', to: e.endLocationName || e.endFreeFormDescription || '', near: b.beginNearbyPlace || '', county: b.beginCounty || '',
       start: st ? new Date(st * 1000).toISOString() : null, end: en ? new Date(en * 1000).toISOString() : null, open_ended: ts.isClosureEndIndefinite === 'true',
-      delay: /^\d+$/.test(c.estimatedDelay || '') && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, mi: Math.round(mi * 10) / 10,
+      delay: /^\d+$/.test(c.estimatedDelay || '') && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, ended, mi: Math.round(mi * 10) / 10,
     });
   }
-  const rank = (x) => (x.now ? 0 : 1) * 10 + (/full/i.test(x.type) ? 0 : 1);
+  const rank = (x) => (x.now ? 0 : x.ended ? 2 : 1) * 10 + (/full/i.test(x.type) ? 0 : 1);
   out.sort((a, b) => rank(a) - rank(b) || a.mi - b.mi);
-  return send({ supported: true, place: z.name, state: z.state, district: +dd, radius: R, total: out.length, active: out.filter((x) => x.now).length, full: out.filter((x) => /full/i.test(x.type)).length,
+  return send({ supported: true, place: z.name, state: z.state, district: +dd, radius: R, total: out.filter((x) => !x.ended).length, active: out.filter((x) => x.now).length, ended: out.filter((x) => x.ended).length, hours: { back: 24, ahead: 48 }, full: out.filter((x) => /full/i.test(x.type)).length,
     closures: out.slice(0, 60), source: `https://cwwp2.dot.ca.gov/documentation/lcs/lcs.htm`, at: new Date().toISOString() }, 600);
 }
 
@@ -445,6 +446,7 @@ async function mlcFlood(request, ctx, url) {
   ]);
   const alerts = nws.status === 'fulfilled' ? (nws.value.features || []).map((f) => f.properties || {})
     .filter((p) => /flood|hydrologic|high surf|storm surge|tsunami/i.test(p.event || ''))
+    .filter((p) => { const on = Date.parse(p.onset || p.effective || p.sent || 0), off = Date.parse(p.ends || p.expires || 0); return (!on || on <= Date.now() + 48 * 36e5) && (!off || off >= Date.now() - 24 * 36e5); })
     .map((p) => ({ title: p.event, headline: p.headline, area: p.areaDesc, severity: p.severity, sent: p.sent, expires: p.expires || p.ends, by: p.senderName,
       text: (p.description || '').slice(0, 700), instruction: (p.instruction || '').slice(0, 400) })) : [];
   const RANK = { major: 4, moderate: 3, minor: 2, action: 1 };
@@ -476,7 +478,7 @@ async function mlcDui(request, ctx, url) {
   let items = [], ok = 'fulfilled';
   try {
     const n = await getJSON(`${FN_BASE}local-news?zip=${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }, 12000);
-    const cut = Date.now() - 10 * 864e5;
+    const cut = Date.now() - 3 * 864e5;   // Dec 21: past 24 h of checkpoints, plus the announcements for the next 48 h
     items = (n.articles || []).map((a) => ({ title: String(a.title || ''), source: a.source || '', link: a.link || '', at: a.published || null }))
       .filter((i) => /checkpoint/i.test(i.title) && /dui|dwi|sobriety|impaired|driver.?s license/i.test(i.title) && /^https:\/\//.test(i.link) && (!i.at || Date.parse(i.at) > cut))
       .sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 8);
@@ -532,7 +534,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224g';
+const MLC_VER = '20261224h';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')

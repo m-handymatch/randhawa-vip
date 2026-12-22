@@ -957,7 +957,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     fetch('/api/mlc-traffic?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not available here yet'); return; }
-      set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' next 24 h' : '') : 'None within ' + x.radius + ' mi',
+      set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (x.total - x.active ? ' · ' + (x.total - x.active) + ' next 48 h' : '') : 'None within ' + x.radius + ' mi',
         x.total ? String(x.total) : '', x.full > 0 && x.active > 0);
     }).catch(function () { set('traffic', 'Couldn’t check'); });
     fetch('/api/mlc-flood?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
