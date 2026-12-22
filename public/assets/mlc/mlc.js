@@ -1292,7 +1292,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (siteOf === null) { lookSite(ses); return; }
       if (siteOf === 'lc') { var pbd = document.getElementById('pb'); if (pbd && pbd.open) pbd.close(); lcNotice(ses); return; }
       hub();
-      if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 900); }
+      if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 250); }   // Dec 21: straight into the full editor, like localconnect
     }
   }
   // The welcome side of the sign-in page: why join, and what we do with your information.
