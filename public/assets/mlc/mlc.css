@@ -712,3 +712,22 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why-go { flex-wrap: nowrap; }
 .mlc-why .mlc-hb-claim { width: auto !important; flex: 0 1 auto; }
 .mlc-why-go > span:last-child { flex: none; white-space: nowrap; }
+
+/* Dec 21: the three buttons line up: same height, one line of status each, badge in the same spot; hover shows details */
+.mlc-road { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.mlc-road .mlc-trf { height: 40px; align-items: center !important; padding: 0 8px 0 6px !important; gap: 7px !important; overflow: visible; }
+.mlc-road .mlc-trf .i { width: 22px !important; height: 22px !important; font-size: 12px !important; border-radius: 6px !important; margin: 0 !important; flex: none; }
+.mlc-road .mlc-trf .t { display: grid; gap: 1px; min-width: 0; }
+.mlc-road .mlc-trf .t b { font-size: 12px !important; line-height: 1.15 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mlc-road .mlc-trf .t small { display: block !important; -webkit-line-clamp: unset !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px !important; line-height: 1.2 !important; }
+.mlc-road .mlc-trf .n { top: -7px !important; right: -6px !important; }
+.mlc-tip { position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: #10203A; color: #E8EEF8;
+  box-shadow: 0 12px 30px rgba(8, 18, 34, .35); font: 400 12px/1.4 'Public Sans', sans-serif; text-align: left; display: grid; gap: 3px;
+  opacity: 0; visibility: hidden; transform: translateY(-3px); transition: opacity .15s, transform .15s, visibility .15s; pointer-events: none; }
+.mlc-tip::before { content: ''; position: absolute; left: 18px; top: -5px; width: 10px; height: 10px; background: #10203A; transform: rotate(45deg); }
+.mlc-tip b { font-weight: 700; color: #fff; font-size: 12.5px; }
+.mlc-tip i { font-style: normal; color: #9FB1CC; font-size: 11px; margin-top: 2px; }
+.mlc-road .mlc-trf:nth-child(3) .mlc-tip { left: auto; right: 0; }
+.mlc-road .mlc-trf:nth-child(3) .mlc-tip::before { left: auto; right: 18px; }
+.mlc-road .mlc-trf:hover .mlc-tip, .mlc-road .mlc-trf:focus-visible .mlc-tip { opacity: 1; visibility: visible; transform: none; }
+@media (hover: none) { .mlc-tip { display: none; } }
