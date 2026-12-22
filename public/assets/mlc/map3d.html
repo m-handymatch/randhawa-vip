@@ -1084,8 +1084,8 @@ body.more-open #show .xtra { display: inline-block; }
   // then click along the trails: the route follows the paths (OSRM foot, OpenStreetMap) and shows distance,
   // time, climb, an elevation profile, which trails it uses (and what's allowed on them), parking and sunset.
   // ======================================================================================================
-  var HK_MI = 200;
-  var HK_TIP = 'Colored lines are hiking routes and green is parks, within 200 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
+  var HK_MI = 50;
+  var HK_TIP = 'Colored lines are hiking routes and green is parks, within 50 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
   var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
   var HKL = ['usgs-trails', 'wmt-hiking', 'hk-parks', 'hk-parks-edge', 'hk-walks', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
   var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
@@ -1196,7 +1196,7 @@ body.more-open #show .xtra { display: inline-block; }
     }
   }
   function hkFit60() {
-    var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = HK_MI * 1.609344 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);   // Dec 22: 200 miles
+    var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = HK_MI * 1.609344 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);   // Dec 22: 50 miles
     var ring = []; for (var k = 0; k <= 64; k++) { var a = k / 64 * 2 * Math.PI; ring.push([lo + dLo * Math.cos(a), la + dLa * Math.sin(a)]); }
     map.getSource('hk-ring').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ring } });
     map.fitBounds([[lo - dLo, la - dLa], [lo + dLo, la + dLa]], { padding: 24, duration: 900 });
