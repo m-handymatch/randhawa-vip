@@ -83,6 +83,8 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 .hk-c-btns button:first-child { background: #2563EB; color: #fff; }
 .hk-src { margin: 8px 0 0; font-size: 10.5px; color: #7A889C; }
 @media (max-width: 560px) { #hk-card { top: auto; left: 10px; width: auto; max-height: 48%; } }
+#hk-zoom { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; border: 0; border-radius: 99px; padding: 8px 14px; background: #0F766E; color: #fff; font: 700 12.5px/1 'Public Sans', system-ui, sans-serif; box-shadow: 0 8px 20px rgba(8, 18, 34, .3); cursor: pointer; }
+#hk-zoom[hidden] { display: none; }
 /* Dec 21: banner over the map while closures / flooding are shown on it */
 #ov-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 14px; border-radius: 99px; background: #10203A; color: #fff; box-shadow: 0 8px 22px rgba(8, 18, 34, .35); font: 600 12.5px/1.2 'Public Sans', system-ui, sans-serif; white-space: nowrap; max-width: calc(100% - 200px); }
 #ov-bar[hidden] { display: none; }
@@ -1187,6 +1189,7 @@ body.more-open #show .xtra { display: inline-block; }
       hkClear();
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
       var bar = document.getElementById('hk-bar'); if (bar) bar.hidden = true; document.body.classList.remove('hk-on');
+      var hz = document.getElementById('hk-zoom'); if (hz) hz.hidden = true;
       if (hk.home) map.easeTo(Object.assign({ duration: 700 }, hk.home));
       try { parent.postMessage({ type: 'mlc-hike-closed' }, location.origin); } catch (e) { /* not framed */ }
     }
@@ -1313,6 +1316,13 @@ body.more-open #show .xtra { display: inline-block; }
     trailInfo(ll, function (list) { trailPopup(ll, list); });
   });
   if (/[?&]hike=1/.test(location.search)) map.once('idle', function () { hike(true); });
+  // a hint on the map itself while zoomed out past where every trail is drawn
+  map.on('zoomend', function () {
+    if (!hk.on) return; var z = document.getElementById('hk-zoom');
+    if (!z) { z = document.createElement('button'); z.type = 'button'; z.id = 'hk-zoom'; z.textContent = '🔍 Zoom in to see every trail'; document.body.appendChild(z);
+      z.onclick = function () { map.easeTo({ zoom: 12.6, duration: 700 }); }; }
+    z.hidden = map.getZoom() >= 11.8;
+  });
 
   // Dec 21: "see on map" for the page's Road closures / Flooding buttons: their points, a banner with List and ✕
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
