@@ -1115,7 +1115,7 @@ body.more-open #show .xtra { display: inline-block; }
   // time, climb, an elevation profile, which trails it uses (and what's allowed on them), parking and sunset.
   // ======================================================================================================
   var HK_MI = 50;
-  var HK_TIP = 'Colored lines are hiking routes and green is parks, within 50 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
+  var HK_TIP = 'Brown dashes are trails and green is parks, within 50 miles. Pick a trail from the list or click one on the map, or set a start point to plan a route.';
   var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
   var HKL = ['usgs-trails', 'wmt-hiking', 'hk-parks', 'hk-parks-edge', 'hk-walks', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
   var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
@@ -1189,8 +1189,35 @@ body.more-open #show .xtra { display: inline-block; }
     });
     else if (map.getZoom() >= 12) map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]] })
       .forEach(function (f) { add(f.properties.name, f.properties.class, lines(f)); });
-    HKS.all = Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.vis && g.lines.length; })
-      .sort(function (a, b) { return b.len - a.len; });
+    // trails that share a name ("Ridge Trail") but don't touch are different trails: split them by joining pieces whose ends meet
+    var out = [];
+    Object.keys(by).forEach(function (k) {
+      var g = by[k]; if (!g.vis || !g.lines.length) return;
+      var L = g.lines, n = L.length, par = L.map(function (_, i) { return i; });
+      function root(i) { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; }
+      var ends = L.map(function (ln) { return [ln[0], ln[ln.length - 1]]; }), T = .004;
+      if (n > 1 && n < 900) for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) {
+        if (root(i) === root(j)) continue;
+        var hit = ends[i].some(function (a) { return ends[j].some(function (b) { return Math.abs(a[0] - b[0]) < T && Math.abs(a[1] - b[1]) < T; }); });
+        if (hit) par[root(i)] = root(j);
+      }
+      var parts = {};
+      L.forEach(function (ln, i) {
+        var r = n < 900 ? root(i) : 0, q = parts[r] || (parts[r] = { n: g.n, k: g.k, lines: [], len: 0, bb: [180, 90, -180, -90] });
+        q.lines.push(ln);
+        for (var t = 0; t < ln.length; t++) {
+          var x = ln[t][0], y = ln[t][1];
+          if (x < q.bb[0]) q.bb[0] = x; if (y < q.bb[1]) q.bb[1] = y; if (x > q.bb[2]) q.bb[2] = x; if (y > q.bb[3]) q.bb[3] = y;
+          if (t) { var dx = (x - ln[t - 1][0]) * Math.cos(y * Math.PI / 180), dy = y - ln[t - 1][1]; q.len += Math.sqrt(dx * dx + dy * dy) * 69.05; }
+        }
+      });
+      Object.keys(parts).forEach(function (r) {
+        var q = parts[r];
+        if (q.bb[2] < W || q.bb[0] > E || q.bb[3] < S || q.bb[1] > N) return;
+        q.id = q.n + '@' + q.bb[0].toFixed(3) + ',' + q.bb[1].toFixed(3); out.push(q);
+      });
+    });
+    HKS.all = out.sort(function (a, b) { return b.len - a.len; });
     hkListDraw();
   }
   function hkListDraw() {
@@ -1205,13 +1232,13 @@ body.more-open #show .xtra { display: inline-block; }
     }
     ul.innerHTML = L.slice(0, 400).map(function (g) {
       var mi = g.len >= 10 ? Math.round(g.len) : Math.round(g.len * 10) / 10;
-      return '<li><button type="button" data-tn="' + esc(g.n) + '"' + (g.n === HKS.pick ? ' class="on"' : '') + '>' + esc(g.n) +
+      return '<li><button type="button" data-tn="' + esc(g.id) + '"' + (g.id === HKS.pick ? ' class="on"' : '') + '>' + esc(g.n) +
         '<span>' + (g.k === 'track' ? 'fire rd · ' : '') + (mi ? mi + ' mi' : '') + '</span></button></li>';
     }).join('');
   }
-  function hkPick(name) {
-    var g = HKS.all.filter(function (x) { return x.n === name; })[0]; if (!g) return;
-    HKS.pick = name; hkListDraw();
+  function hkPick(id) {
+    var g = HKS.all.filter(function (x) { return x.id === id; })[0]; if (!g) return;
+    var name = g.n; HKS.pick = id; hkListDraw();
     if (!map.getSource('hk-sel')) {
       map.addSource('hk-sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       var before = map.getLayer('hk-route-case') ? 'hk-route-case' : undefined;
@@ -1240,7 +1267,7 @@ body.more-open #show .xtra { display: inline-block; }
     });
     HKS.mark = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).setPopup(pop).addTo(map);
     map.fitBounds([[g.bb[0], g.bb[1]], [g.bb[2], g.bb[3]]], { padding: { top: 60, bottom: 60, left: Math.min(360, innerWidth * .5), right: 60 }, maxZoom: 15, duration: 700 });
-    setTimeout(function () { if (HKS.mark && HKS.pick === name && !pop.isOpen()) HKS.mark.togglePopup(); }, 750);
+    setTimeout(function () { if (HKS.mark && HKS.pick === id && !pop.isOpen()) HKS.mark.togglePopup(); }, 750);
   }
   map.on('moveend', function () { if (hk.on) hkListBuild(); });
   map.on('sourcedata', function (e) {
