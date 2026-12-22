@@ -329,7 +329,7 @@ async function mlcTraffic(request, ctx, url) {
       lanes: c.lanesClosed && c.totalExistingLanes ? `${c.lanesClosed} of ${c.totalExistingLanes} lanes` : '', facility: c.facility || '',
       from: b.beginLocationName || b.beginFreeFormDescription || '', to: e.endLocationName || e.endFreeFormDescription || '', near: b.beginNearbyPlace || '', county: b.beginCounty || '',
       start: st ? new Date(st * 1000).toISOString() : null, end: en ? new Date(en * 1000).toISOString() : null, open_ended: ts.isClosureEndIndefinite === 'true',
-      delay: /^\d+$/.test(c.estimatedDelay || '') && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, ended, mi: Math.round(mi * 10) / 10,
+      delay: /^\d+$/.test(c.estimatedDelay || '') && c.estimatedDelay !== '0' ? c.estimatedDelay : '', now: onNow, ended, mi: Math.round(mi * 10) / 10, lat: Math.round(bl * 1e5) / 1e5, lon: Math.round(bo * 1e5) / 1e5,
     });
   }
   const rank = (x) => (x.now ? 0 : x.ended ? 2 : 1) * 10 + (/full/i.test(x.type) ? 0 : 1);
@@ -458,7 +458,7 @@ async function mlcFlood(request, ctx, url) {
   const gauges = gg.status === 'fulfilled' ? (gg.value.gauges || []).map((g) => {
     const o = (g.status && g.status.observed) || {}, fc = (g.status && g.status.forecast) || {};
     const cat = String(o.floodCategory || '').toLowerCase(), fcat = String(fc.floodCategory || '').toLowerCase();
-    return { id: g.lid, name: g.name, mi: mi(g.latitude, g.longitude), stage: o.primary, unit: o.primaryUnit, at: o.validTime,
+    return { id: g.lid, name: g.name, lat: g.latitude, lon: g.longitude, mi: mi(g.latitude, g.longitude), stage: o.primary, unit: o.primaryUnit, at: o.validTime,
       now: RANK[cat] ? cat : '', next: RANK[fcat] ? fcat : '', link: `https://water.noaa.gov/gauges/${String(g.lid || '').toLowerCase()}` };
   }).filter((g) => g.mi <= 25 && g.id && !(g.stage <= -900)).sort((a, b) => (RANK[b.now] || 0) - (RANK[a.now] || 0) || (RANK[b.next] || 0) - (RANK[a.next] || 0) || a.mi - b.mi).slice(0, 12) : [];
   const flooding = gauges.filter((g) => RANK[g.now] >= 2).length, rising = gauges.filter((g) => !(RANK[g.now] >= 2) && RANK[g.next] >= 2).length;
@@ -616,7 +616,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261225b';
+const MLC_VER = '20261225c';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')

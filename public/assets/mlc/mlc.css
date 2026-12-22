@@ -732,3 +732,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-road .mlc-trf:hover .mlc-tip, .mlc-road .mlc-trf:focus-visible .mlc-tip { opacity: 1; visibility: visible; transform: none; }
 @media (hover: none) { .mlc-tip { display: none; } }
 .mlc-road { position: relative; z-index: 40; }
+
+/* Dec 21: a button whose points are on the map */
+.mlc-road .mlc-trf.on-map { box-shadow: 0 0 0 2px #10203A, 0 6px 16px rgba(16, 32, 58, .25) !important; }

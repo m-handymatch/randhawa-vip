@@ -949,7 +949,16 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') + btn('dui', 'du', '🚔', 'Police');
       lead.parentNode.insertBefore(row, lead.nextSibling);
-      row.addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) openIn(b.dataset.w); });
+      row.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-w]'); if (!b) return;
+        // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
+        if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
+      });
+      window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin || !e.data) return;
+        if (e.data.type === 'mlc-overlay-list' && e.data.kind) openIn(e.data.kind);
+        if (e.data.type === 'mlc-overlay-closed') [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+      });
     }
     function set(w, txt, badge, hot, tip) {
       var b = row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
@@ -957,27 +966,49 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       b.querySelector('.mlc-tip').innerHTML = tip || esc(txt);
       b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
     }
+    function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
+    function onMap(w, b) {
+      var mw = mapWin(), d = MAPDATA[w]; if (!mw || !d) return false;
+      var on = !b.classList.contains('on-map');
+      [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+      if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
+      if (!d.points.length) return false;                                 // nothing to place: show the list instead
+      b.classList.add('on-map');
+      mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title, points: d.points }, location.origin);
+      var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return true;
+    }
+    var MAPDATA = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     fetch('/api/mlc-traffic?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['State highway closures from Caltrans, California only for now.'])); return; }
       var soon = x.total - x.active, first = (x.closures || [])[0];
+      MAPDATA.traffic = { title: '🚧 ' + x.total + ' road closure' + (x.total === 1 ? '' : 's') + ' · ' + x.active + ' now', points: (x.closures || []).filter(function (c) { return !c.ended && c.lat; }).map(function (c) {
+        return { lng: c.lon, lat: c.lat, c: c.now ? (/full/i.test(c.type) ? '#B91C1C' : '#EA580C') : '#F59E0B', t: [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : ''),
+          s: (c.now ? 'Now' : 'Starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · ' + (c.type || 'Closure') + (c.lanes ? ' · ' + c.lanes : '') };
+      }) };
       set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (soon ? ' · ' + soon + ' soon' : '') : 'None nearby', x.total ? String(x.total) : '', x.full > 0 && x.active > 0,
         '<b>Road closures within ' + x.radius + ' miles</b>' + L([
           esc(x.active + ' happening now' + (x.full ? ' (' + x.full + ' full closure' + (x.full > 1 ? 's' : '') + ')' : '')),
           esc(soon + ' starting in the next 48 hours'),
           x.ended ? esc(x.ended + ' reopened in the past 24 hours') : '',
           first ? esc('Nearest: ' + [first.route, first.dir].filter(Boolean).join(' ') + (first.from ? ' at ' + first.from : '') + ' · ' + first.mi + ' mi') : '',
-          '<i>Caltrans · click for the full list</i>']));
+          '<i>Caltrans · click to see them on the map</i>']));
     }).catch(function () { set('traffic', 'Couldn’t check'); });
     fetch('/api/mlc-flood?zip=' + zip).then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       var al = x.alerts || [], warn = x.warn || 0, g = x.flooding || 0, up = x.rising || 0, gs = x.gauges || [];
+      var CAT = { major: 'Major flooding', moderate: 'Moderate flooding', minor: 'Minor flooding', action: 'Near flood stage' };
+      MAPDATA.flood = { title: '🌊 ' + (al.length ? al.map(function (a) { return a.title; }).join(' · ') + ' · ' : '') + gs.length + ' river gauges', points: gs.filter(function (q) { return isFinite(q.lat); }).map(function (q) {
+        return { lng: q.lon, lat: q.lat, c: /major|moderate|minor/.test(q.now) ? '#B91C1C' : q.now || q.next ? '#F59E0B' : '#2563EB', t: q.name,
+          s: (q.now ? CAT[q.now] : q.next ? 'Forecast: ' + CAT[q.next].toLowerCase() : 'Normal') + (q.stage != null ? ' · ' + Number(q.stage).toFixed(1) + ' ' + (q.unit || 'ft') : '') + ' · ' + q.mi + ' mi away' };
+      }) };
       set('flood', warn ? warn + ' warning' + (warn > 1 ? 's' : '') : g ? g + ' river' + (g > 1 ? 's' : '') + ' flooding' : al.length ? al.length + ' advisor' + (al.length > 1 ? 'ies' : 'y') : up ? up + ' may flood' : 'None now',
         al.length + g ? String(al.length + g) : '', warn > 0 || g > 0,
         '<b>Flooding near ' + esc(x.place || 'you') + '</b>' + L(al.map(function (a) { return esc(a.title) + (a.expires ? ' · until ' + esc(new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : ''); })
-          .concat([al.length ? '' : 'No flood alerts right now', esc(gs.length + ' river and creek gauges within 25 mi: ' + (g ? g + ' in flood' : 'none in flood') + (up ? ', ' + up + ' forecast to flood' : '')), '<i>National Weather Service · NOAA</i>'])));
+          .concat([al.length ? '' : 'No flood alerts right now', esc(gs.length + ' river and creek gauges within 25 mi: ' + (g ? g + ' in flood' : 'none in flood') + (up ? ', ' + up + ' forecast to flood' : '')), '<i>NWS · NOAA · click to see gauges on the map</i>'])));
     }).catch(function () { set('flood', 'Couldn’t check'); });
     fetch('/api/mlc-dui?zip=' + zip + '&v=4')
       .then(function (r) { return r.json(); }).then(function (x) {
