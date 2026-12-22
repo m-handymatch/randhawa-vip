@@ -780,3 +780,14 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 #mlc-trip ul button:hover i { transform: translateX(3px); color: #10203A; }
 #mlc-trip ul button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 1px; }
 @media (max-width: 720px) { #mlc-trip .tp-grid { grid-template-columns: 1fr; } }
+
+/* Dec 22: the trip pop-up (map, hike planner or one portal panel), large, over the page */
+#mlc-tripview { border: 0; padding: 0; width: min(1280px, calc(100vw - 24px)); height: calc(100vh - 32px); max-height: none; border-radius: 18px; overflow: hidden; background: #F3F6FB; box-shadow: 0 30px 80px rgba(8, 18, 34, .5); display: none; }
+#mlc-tripview[open] { display: flex; flex-direction: column; }
+#mlc-tripview::backdrop { background: rgba(10, 20, 40, .6); backdrop-filter: blur(3px); }
+#mlc-tripview .tv-h { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: linear-gradient(110deg, #0F1B2E, #0F766E); color: #fff; }
+#mlc-tripview .tv-h h2 { flex: 1; margin: 0; font: 700 17px/1.2 'Fraunces', Georgia, serif; }
+#mlc-tripview .tv-back, #mlc-tripview .tv-x { border: 0; border-radius: 99px; padding: 7px 12px; background: rgba(255, 255, 255, .14); color: #fff; font: 600 12.5px/1 'Public Sans', sans-serif; cursor: pointer; }
+#mlc-tripview .tv-x { width: 34px; height: 34px; padding: 0; }
+#mlc-tripview .tv-back:hover, #mlc-tripview .tv-x:hover { background: rgba(255, 255, 255, .26); }
+#mlc-tripview iframe { flex: 1; width: 100%; border: 0; background: #fff; }

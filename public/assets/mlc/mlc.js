@@ -1126,27 +1126,36 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var b = e.target.closest('[data-tp]'); if (!b) return;
         var kk = b.dataset.tp.split(':'), t = T.filter(function (q) { return q.k === kk[0]; })[0], x = t && t.a[+kk[1]]; if (!x) return;
         d.close();
-        var fr = document.querySelector('.mlc-pt-frame');
-        if (x[0] === 'hike') {
-          var hf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (hf && hf.contentWindow) hf.contentWindow.postMessage({ type: 'mlc-hike', on: true }, location.origin);
-          var hp = document.querySelector('.mlc-civ'); if (hp) hp.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        } else if (x[0] === 'map') {
-          var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ type: 'mlc-cats', on: x[2], zoom: x[3] }, location.origin);
-          var mp = document.querySelector('.mlc-civ'); if (mp) mp.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        } else if (x[0] === 'road') {
-          var rb = document.querySelector('.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); }
-        } else if (fr && fr.contentDocument) {
-          var el = fr.contentDocument.querySelector(x[2]);
-          if (!el) { fr.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-          var html = document.documentElement, sb = html.style.scrollBehavior; html.style.scrollBehavior = 'auto';
-          var top = fr.getBoundingClientRect().top + window.scrollY + (x[0] === 'panel' ? el.getBoundingClientRect().top - 12 : -12);
-          window.scrollTo(0, Math.max(0, top)); html.style.scrollBehavior = sb;
-          window.dispatchEvent(new Event('scroll'));
-          if (x[0] === 'frame') setTimeout(function () { el.click(); }, 120);
-        }
+        // Dec 22: everything opens in a large pop-up right here, not further down the page
+        var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
+        var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
+        var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
+        if (x[0] === 'road') { var rb = document.querySelector('.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
+        var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
+          : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]
+          : '/' + zip + '?embed=1&open=' + (OPEN[x[2]] || '');
+        tripView(src, t.ic + ' ' + x[1].replace(/:.*$/, ''), x[0] === 'hike' || x[0] === 'map');
       });
     }
     d.showModal();
+  }
+  function tripView(src, title, isMap) {
+    var v = document.getElementById('mlc-tripview');
+    if (!v) {
+      v = document.createElement('dialog'); v.id = 'mlc-tripview'; v.setAttribute('aria-labelledby', 'mlc-tv-h');
+      v.innerHTML = '<div class="tv-h"><button type="button" class="tv-back">‹ Plan a trip</button><h2 id="mlc-tv-h"></h2><button type="button" class="tv-x" aria-label="Close">✕</button></div><iframe title="Trip planner" allow="fullscreen; geolocation" allowfullscreen></iframe>';
+      document.body.appendChild(v);
+      v.addEventListener('click', function (e) {
+        if (e.target === v || e.target.closest('.tv-x')) v.close();
+        if (e.target.closest('.tv-back')) { v.close(); tripPlanner(); }
+      });
+      v.addEventListener('close', function () { var f = v.querySelector('iframe'); f.src = 'about:blank'; });
+      window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-hike-closed' && v.open) v.close(); });
+    }
+    v.querySelector('#mlc-tv-h').textContent = title;
+    v.classList.toggle('is-map', !!isMap);
+    v.querySelector('iframe').src = src;
+    v.showModal();
   }
   function row() {
     var form = document.getElementById('hl-zip'), hb = document.querySelector('.mlc-hb');

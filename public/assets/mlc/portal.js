@@ -1313,6 +1313,18 @@
     store('mlc-dock-min', load('mlc-dock-min') ? null : 1); renderDock();
   });
   function render() { renderHero(); renderGrid(); renderFoot(); renderDock(); }
+  // Dec 22: the home page's Plan a trip pop-up loads this page with ?open=… to show one thing straight away
+  (function () {
+    var m = /[?&]open=([a-z]+)/.exec(location.search); if (!m) return;
+    var SEL = { eat: '[data-open="eat"]', events: '[data-open="events"]', homes: '[data-open="homes"]', homemap: '[data-open="homemap"]', matcher: '[data-open="matcher"]', see: '[data-guide="see"]', weather: '.pt-w.weather' };
+    var sel = SEL[m[1]]; if (!sel) return;
+    var n = 0, iv = setInterval(function () {
+      var el = document.querySelector(sel); if (++n > 80) clearInterval(iv); if (!el) return;
+      clearInterval(iv);
+      if (m[1] === 'weather') { document.documentElement.classList.add('pt-only-wx'); el.scrollIntoView({ block: 'start' }); return; }
+      setTimeout(function () { el.click(); }, 300);
+    }, 150);
+  })();
 
   // ---------- editing ----------
   function startEdit() {

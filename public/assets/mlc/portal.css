@@ -1047,3 +1047,7 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .vd-dyk .vd-dyk-src { background: #fff !important; color: #4338CA !important; }
 .vd-dyk .vd-dyk-src:hover { background: #FDE68A !important; color: #1E1B4B !important; }
 .vd-dyk .dyk-bar { background: linear-gradient(90deg, #FDE68A, #F472B6) !important; opacity: .95 !important; }
+
+/* Dec 22: weather only, inside the Plan a trip pop-up */
+html.pt-only-wx #pt-grid > .pt-w:not(.weather) { display: none; }
+html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }

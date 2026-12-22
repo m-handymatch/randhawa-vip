@@ -1316,6 +1316,13 @@ body.more-open #show .xtra { display: inline-block; }
     trailInfo(ll, function (list) { trailPopup(ll, list); });
   });
   if (/[?&]hike=1/.test(location.search)) map.once('idle', function () { hike(true); });
+  (function () {
+    var c = /[?&]cats=([a-z,]+)/.exec(location.search), z = /[?&]z=([\d.]+)/.exec(location.search); if (!c) return;
+    map.once('idle', function () { setTimeout(function () {
+      c[1].split(',').forEach(function (k) { var b = document.querySelector('#show [data-c="' + k + '"], #show [data-l="' + k + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+      if (z) map.easeTo({ zoom: +z[1], duration: 600 });
+    }, 1200); });
+  })();
   // a hint on the map itself while zoomed out past where every trail is drawn
   map.on('zoomend', function () {
     if (!hk.on) return; var z = document.getElementById('hk-zoom');
