@@ -46,6 +46,15 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 /* Dec 20: smaller buttons; the other options scroll past on a ticker underneath */
 #show { bottom: 22px; max-width: 56%; }
 #show button { padding: 4px 8px !important; font-size: 10.5px !important; border-radius: 11px !important; }
+/* the drop-down of every option */
+.opt-dd { position: relative; display: inline-block; }
+#show .opt-dd-b { background: #fff !important; color: #10203A !important; border: 1px solid #C9D6EA !important; }
+.opt-dd-p { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 190px; max-height: 260px; overflow: auto; padding: 5px; border-radius: 12px; background: #fff; box-shadow: 0 14px 34px rgba(8, 18, 34, .32); display: grid; gap: 1px; }
+.opt-dd-p[hidden] { display: none; }
+.opt-dd-p button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px !important; border: 0 !important; border-radius: 8px !important; background: none !important; color: #10203A !important; font: 600 12px/1.2 'Public Sans', system-ui, sans-serif !important; text-align: left; cursor: pointer; white-space: nowrap; }
+.opt-dd-p button:hover, .opt-dd-p button:focus-visible { background: #EEF3FB !important; outline: none; }
+.opt-dd-p .ck { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #9FB1CC; display: grid; place-items: center; font-size: 11px; color: #fff; }
+.opt-dd-p [aria-checked="true"] .ck { background: #2F6FDB; border-color: #2F6FDB; }
 #opt-tick { flex: 0 0 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; margin-top: 3px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
 #opt-tick::-webkit-scrollbar { display: none; }
@@ -782,7 +791,7 @@ body.more-open #show .xtra { display: inline-block; }
     { k: 'park', label: 'Parking', what: 'Parking', color: '#1D4ED8', emo: '🅿️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['parking', 'parking_garage', 'multi-storey', 'underground', 'parking_entrance']]], ['==', ['get', 'class'], 'parking']] },
     { k: 'errand', label: 'Post offices', what: 'Post office', color: '#B45309', emo: '📮', f: ['any', ['==', ['get', 'subclass'], 'post_office'], ['==', ['get', 'class'], 'post']] },
     { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
-    { k: 'art', label: 'Murals & art', what: 'Public art', color: '#DB2777', emo: '🎨', f: ['any', ['in', ['get', 'subclass'], ['literal', ['artwork', 'gallery', 'arts_centre']]], ['==', ['get', 'class'], 'art_gallery']] },
+    { k: 'atm', label: 'ATMs', what: 'ATM', color: '#0F766E', emo: '🏧', f: ['any', ['==', ['get', 'class'], 'atm'], ['==', ['get', 'subclass'], 'atm']] },   // Dec 21: replaces Murals & art
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
   ];
   function catIcon(c) {
@@ -856,6 +865,26 @@ body.more-open #show .xtra { display: inline-block; }
       }
     }
     var tickOrder = [].slice.call(track.children);
+    // Dec 21: a drop-down list of every option (ticks show what's on); the ticker keeps running underneath
+    var dd = document.createElement('div'); dd.className = 'opt-dd';
+    dd.innerHTML = '<button type="button" class="opt-dd-b" aria-haspopup="true" aria-expanded="false">All places ▾</button><div class="opt-dd-p" role="menu" hidden></div>';
+    bar.insertBefore(dd, tick);
+    var ddb = dd.querySelector('.opt-dd-b'), ddp = dd.querySelector('.opt-dd-p');
+    function allOpts() { return [].slice.call(bar.querySelectorAll('[data-c], [data-l]')).filter(function (b) { return !b.closest('.opt-dd'); }); }
+    function fillDd() {
+      ddp.innerHTML = '';
+      allOpts().sort(function (a, b) { return a.textContent.trim().replace(/^\W+/, '').localeCompare(b.textContent.trim().replace(/^\W+/, '')); }).forEach(function (b) {
+        var on = b.getAttribute('aria-pressed') === 'true', it = document.createElement('button');
+        it.type = 'button'; it.setAttribute('role', 'menuitemcheckbox'); it.setAttribute('aria-checked', on ? 'true' : 'false');
+        it.innerHTML = '<span class="ck" aria-hidden="true">' + (on ? '✓' : '') + '</span>'; it.appendChild(document.createTextNode(b.textContent.trim()));
+        it.addEventListener('click', function (e) { e.stopPropagation(); b.click(); setTimeout(fillDd, 30); });
+        ddp.appendChild(it);
+      });
+    }
+    function ddOpen(on) { ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) fillDd(); }
+    ddb.addEventListener('click', function (e) { e.stopPropagation(); ddOpen(ddp.hidden); });
+    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) ddOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddOpen(false); });
     bar.addEventListener('click', function (e) {
       var b = e.target.closest('[data-tick]'); if (!b) return;
       setTimeout(function () { settle(b); }, 0);
