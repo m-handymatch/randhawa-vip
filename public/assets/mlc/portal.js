@@ -555,7 +555,7 @@
         }).join('') + '</div>' +
         '<ul class="wx-days">' + pairs.map(function (p) {
           return '<li><span>' + esc(p.name) + '</span>' + wxIcon(p.short, p.day).replace('class="wx-ico"', '') + '<span class="s">' + esc(p.short) + (p.pop ? ' · ' + esc(p.pop) + '%' : '') + '</span><span>' +
-            (p.lo != null ? '<span class="lo">' + esc(p.lo) + '°</span>' : '') + (p.lo != null && p.hi != null ? '<span class="to" aria-hidden="true">–</span>' : '') + (p.hi != null ? '<span class="hi">' + esc(p.hi) + '°</span>' : '') + '</span></li>';
+            (p.lo != null ? '<span class="lo">' + esc(p.lo) + '°</span>' : '') + (p.lo != null && p.hi != null ? '<span class="to" aria-hidden="true"> </span>' : '') + (p.hi != null ? '<span class="hi">' + esc(p.hi) + '°</span>' : '') + '</span></li>';
         }).join('') + '</ul>';
     });
     else if (w.t === 'alerts') alertsInto(b, sub);
