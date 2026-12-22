@@ -1081,9 +1081,10 @@ body.more-open #show .xtra { display: inline-block; }
   // then click along the trails: the route follows the paths (OSRM foot, OpenStreetMap) and shows distance,
   // time, climb, an elevation profile, which trails it uses (and what's allowed on them), parking and sunset.
   // ======================================================================================================
-  var HK_TIP = 'Green is parks and open space within 60 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
+  var HK_MI = 200;
+  var HK_TIP = 'Colored lines are hiking routes and green is parks, within 200 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
   var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
-  var HKL = ['usgs-trails', 'hk-parks', 'hk-parks-edge', 'hk-walks', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
+  var HKL = ['usgs-trails', 'wmt-hiking', 'hk-parks', 'hk-parks-edge', 'hk-walks', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
   var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
   function hkSunset(lat, lon) {
     var d = new Date(), J = Math.floor(d.getTime() / 864e5 - 0.5 + 2440588), n = J - 2451545 + 0.0008;
@@ -1158,6 +1159,10 @@ body.more-open #show .xtra { display: inline-block; }
           tiles: [TRAILS + '/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image'] });
         var firstSym = (map.getStyle().layers.filter(function (l) { return l.type === 'symbol'; })[0] || {}).id;
         map.addLayer({ id: 'usgs-trails', type: 'raster', source: 'usgs-trails', paint: { 'raster-opacity': .95 } }, firstSym);
+        // Dec 22: named hiking routes at every zoom (Waymarked Trails' overlay of OpenStreetMap), so trails stay when zoomed out
+        map.addSource('wmt-hiking', { type: 'raster', tileSize: 256, maxzoom: 17, tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'],
+          attribution: 'Hiking routes: <a href="https://hiking.waymarkedtrails.org" target="_blank" rel="noopener">Waymarked Trails</a>' });
+        map.addLayer({ id: 'wmt-hiking', type: 'raster', source: 'wmt-hiking', paint: { 'raster-opacity': ['interpolate', ['linear'], ['zoom'], 5, 1, 13, .9, 15, .55] } }, firstSym);
         // parks and open space stand out at the 60-mile view; every trail and path (OpenStreetMap) appears from zoom 12
         map.addLayer({ id: 'hk-parks', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', paint: { 'fill-color': '#22C55E', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, .28, 13, .12] } }, firstSym);
         map.addLayer({ id: 'hk-parks-edge', type: 'line', source: 'openmaptiles', 'source-layer': 'park', paint: { 'line-color': '#15803D', 'line-width': 1, 'line-opacity': .55 } }, firstSym);
@@ -1187,7 +1192,7 @@ body.more-open #show .xtra { display: inline-block; }
     }
   }
   function hkFit60() {
-    var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = 96.56 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);
+    var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = HK_MI * 1.609344 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);   // Dec 22: 200 miles
     var ring = []; for (var k = 0; k <= 64; k++) { var a = k / 64 * 2 * Math.PI; ring.push([lo + dLo * Math.cos(a), la + dLa * Math.sin(a)]); }
     map.getSource('hk-ring').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ring } });
     map.fitBounds([[lo - dLo, la - dLa], [lo + dLo, la + dLa]], { padding: 24, duration: 900 });
