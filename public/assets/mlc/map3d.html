@@ -63,6 +63,20 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 .hk-pin.start { width: 26px; height: 26px; border: 3px solid #fff; background: #0F766E; color: #fff; font: 800 12px/20px 'Public Sans', sans-serif; text-align: center; }
 #hk-card { position: absolute; right: 10px; top: 10px; bottom: 10px; z-index: 7; width: min(330px, 46%); overflow: auto; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .98); box-shadow: 0 10px 28px rgba(8, 18, 34, .28); font: 400 12.5px/1.4 'Public Sans', system-ui, sans-serif; color: #10203A; }
 #hk-card[hidden] { display: none; }
+#hk-bar { display: flex; flex-direction: column; max-height: calc(100% - 20px); box-sizing: border-box; }
+.hk-list { margin-top: 10px; border-top: 1px solid #E5ECF6; padding-top: 8px; display: flex; flex-direction: column; min-height: 0; }
+.hk-list .hk-lh { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.hk-list .hk-lh b { font: 700 12.5px/1.2 'Public Sans', sans-serif; }
+.hk-list .hk-lh small { color: #64748B; }
+.hk-list input { margin: 6px 0; width: 100%; box-sizing: border-box; border: 1px solid #D6E2F5; border-radius: 8px; padding: 6px 9px; font: 400 12.5px/1.2 'Public Sans', sans-serif; }
+.hk-list ul { list-style: none; margin: 0; padding: 0; overflow: auto; min-height: 0; max-height: 46vh; }
+.hk-list li button { width: 100%; text-align: left; border: 0; background: none; padding: 6px 6px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; font: 500 12.5px/1.3 'Public Sans', sans-serif; color: #10203A; }
+.hk-list li button:hover, .hk-list li button.on { background: #FFF1E6; }
+.hk-list li button.on { box-shadow: inset 3px 0 0 #C2410C; }
+.hk-list li button span { color: #8A6A52; font-weight: 400; white-space: nowrap; font-size: 11.5px; }
+.hk-list .hk-empty { color: #64748B; padding: 6px 2px; }
+.hk-tmark { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #C2410C; border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); cursor: pointer; }
+.hk-tmark::after { content: '🥾'; display: block; transform: rotate(45deg); font-size: 13px; line-height: 22px; text-align: center; }
 .hk-c-top { display: flex; gap: 6px; align-items: center; }
 .hk-lvl { padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 11.5px; }
 .hk-lvl.e { background: #DCFCE7; color: #166534; } .hk-lvl.m { background: #FEF3C7; color: #92400E; } .hk-lvl.h { background: #FEE2E2; color: #991B1B; }
@@ -82,7 +96,7 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 .hk-c-btns button { flex: 1; border: 0; border-radius: 10px; padding: 8px; font: 700 12px/1 'Public Sans', sans-serif; cursor: pointer; background: #EEF2F8; color: #10203A; }
 .hk-c-btns button:first-child { background: #2563EB; color: #fff; }
 .hk-src { margin: 8px 0 0; font-size: 10.5px; color: #7A889C; }
-@media (max-width: 560px) { #hk-card { top: auto; left: 10px; width: auto; max-height: 48%; } }
+@media (max-width: 560px) { .hk-list ul { max-height: 22vh; } #hk-card { top: auto; left: 10px; width: auto; max-height: 48%; } }
 #hk-zoom { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 6; border: 0; border-radius: 99px; padding: 8px 14px; background: #0F766E; color: #fff; font: 700 12.5px/1 'Public Sans', system-ui, sans-serif; box-shadow: 0 8px 20px rgba(8, 18, 34, .3); cursor: pointer; }
 #hk-zoom[hidden] { display: none; }
 /* Dec 21: banner over the map while closures / flooding are shown on it */
@@ -1104,7 +1118,10 @@ body.more-open #show .xtra { display: inline-block; }
       '<p class="hk-tip" id="hk-tip">' + HK_TIP + '</p>' +
       '<div class="hk-btns"><button type="button" class="hk-go" data-hk="start">📍 Set start point</button>' +
       '<button type="button" data-hk="undo" disabled>↶ Undo</button><button type="button" data-hk="loop" disabled>⟲ Back to start</button>' +
-      '<button type="button" data-hk="clear" disabled>Clear</button><button type="button" data-hk="full" aria-label="Full screen">⤢</button></div>';
+      '<button type="button" data-hk="clear" disabled>Clear</button><button type="button" data-hk="full" aria-label="Full screen">⤢</button></div>' +
+      '<div class="hk-list"><div class="hk-lh"><b>Trails on the map</b><small id="hk-lcount"></small></div>' +
+      '<input type="search" id="hk-lq" placeholder="Find a trail by name" aria-label="Find a trail by name">' +
+      '<ul id="hk-lul" aria-label="Trails on the map"></ul></div>';
     document.body.appendChild(bar);
     var card = document.createElement('aside'); card.id = 'hk-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
     document.body.appendChild(card);
@@ -1117,12 +1134,103 @@ body.more-open #show .xtra { display: inline-block; }
       if (k === 'clear') hkClear();
       if (k === 'full') { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); }
     });
+    document.getElementById('hk-lq').addEventListener('input', hkListDraw);
+    document.getElementById('hk-lul').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tn]'); if (b) hkPick(b.dataset.tn);
+    });
     card.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hk]'); if (!b) return;
       if (b.dataset.hk === 'gpx') hkGpx();
       if (b.dataset.hk === 'fit' && hk.route) hkFit(hk.route.line);
     });
   }
+  // Dec 22: list of the named trails in view on the left; a click marks that trail on the map
+  var HKS = { all: [], pick: '', mark: null };
+  function hkListBuild() {
+    if (!hk.on) return;
+    var b = map.getBounds(), W = b.getWest(), E = b.getEast(), S = b.getSouth(), N = b.getNorth(), by = {};
+    function add(name, kind, lines) {
+      if (!name) return;
+      var g = by[name] || (by[name] = { n: name, k: kind, lines: [], len: 0, bb: [180, 90, -180, -90], seen: {} });
+      lines.forEach(function (ln) {
+        if (ln.length < 2) return;
+        var key = ln[0].join() + ln[ln.length - 1].join(); if (g.seen[key]) return; g.seen[key] = 1;
+        var inView = false;
+        for (var i = 0; i < ln.length; i++) {
+          var x = ln[i][0], y = ln[i][1];
+          if (x < g.bb[0]) g.bb[0] = x; if (y < g.bb[1]) g.bb[1] = y; if (x > g.bb[2]) g.bb[2] = x; if (y > g.bb[3]) g.bb[3] = y;
+          if (!inView && x >= W && x <= E && y >= S && y <= N) inView = true;
+          if (i) { var dx = (x - ln[i - 1][0]) * Math.cos(y * Math.PI / 180), dy = y - ln[i - 1][1]; g.len += Math.sqrt(dx * dx + dy * dy) * 69.05; }
+        }
+        if (inView) g.vis = true;
+        g.lines.push(ln);
+      });
+    }
+    function lines(f) { var gm = f.geometry; return gm.type === 'LineString' ? [gm.coordinates] : gm.type === 'MultiLineString' ? gm.coordinates : []; }
+    var ours = Object.keys(TRL.on);
+    if (ours.length) ours.forEach(function (c) {
+      map.querySourceFeatures('trl-' + c, { sourceLayer: 'trails' }).forEach(function (f) { add(f.properties.n, f.properties.k, lines(f)); });
+    });
+    else if (map.getZoom() >= 12) map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]] })
+      .forEach(function (f) { add(f.properties.name, f.properties.class, lines(f)); });
+    HKS.all = Object.keys(by).map(function (k) { return by[k]; }).filter(function (g) { return g.vis && g.lines.length; })
+      .sort(function (a, b) { return b.len - a.len; });
+    hkListDraw();
+  }
+  function hkListDraw() {
+    var ul = document.getElementById('hk-lul'); if (!ul) return;
+    var q = (document.getElementById('hk-lq').value || '').trim().toLowerCase();
+    var L = HKS.all.filter(function (g) { return !q || g.n.toLowerCase().indexOf(q) >= 0; });
+    document.getElementById('hk-lcount').textContent = L.length ? L.length + (L.length === 1 ? ' trail' : ' trails') : '';
+    if (!L.length) {
+      ul.innerHTML = '<li class="hk-empty">' + (q ? 'No trail by that name here. Move or zoom out the map to see more.' :
+        Object.keys(TRL.on).length ? 'No named trails in this part of the map.' : 'Zoom in (about town size) to list the trails here.') + '</li>';
+      return;
+    }
+    ul.innerHTML = L.slice(0, 400).map(function (g) {
+      var mi = g.len >= 10 ? Math.round(g.len) : Math.round(g.len * 10) / 10;
+      return '<li><button type="button" data-tn="' + esc(g.n) + '"' + (g.n === HKS.pick ? ' class="on"' : '') + '>' + esc(g.n) +
+        '<span>' + (g.k === 'track' ? 'fire rd · ' : '') + (mi ? mi + ' mi' : '') + '</span></button></li>';
+    }).join('');
+  }
+  function hkPick(name) {
+    var g = HKS.all.filter(function (x) { return x.n === name; })[0]; if (!g) return;
+    HKS.pick = name; hkListDraw();
+    if (!map.getSource('hk-sel')) {
+      map.addSource('hk-sel', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      var before = map.getLayer('hk-route-case') ? 'hk-route-case' : undefined;
+      map.addLayer({ id: 'hk-sel-glow', type: 'line', source: 'hk-sel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#FDBA74', 'line-width': 10, 'line-opacity': .75 } }, before);
+      map.addLayer({ id: 'hk-sel', type: 'line', source: 'hk-sel', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#C2410C', 'line-width': 3.5 } }, before);
+      HKL.push('hk-sel-glow', 'hk-sel');
+    }
+    map.getSource('hk-sel').setData({ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: g.lines } });
+    // marker on the middle of the trail's longest piece
+    var best = g.lines.reduce(function (a, b) { return b.length > a.length ? b : a; });
+    var at = best[Math.floor(best.length / 2)];
+    if (HKS.mark) HKS.mark.remove();
+    var el = document.createElement('div'); el.className = 'hk-tmark'; el.title = name;
+    var mi = g.len >= 10 ? Math.round(g.len) : Math.round(g.len * 10) / 10;
+    var pop = new maplibregl.Popup({ offset: 22, maxWidth: '240px', className: 'pin-pop' }).setHTML('<b>' + esc(name) + '</b><div class="meta">' +
+      esc((g.k === 'track' ? 'Dirt or fire road' : 'Trail') + (mi ? ' · about ' + mi + ' mi of it on the map' : '')) + '</div>' +
+      '<div class="meta"><button type="button" class="hk-here" style="margin-top:6px;border:0;border-radius:99px;padding:5px 10px;background:#0F766E;color:#fff;font:600 12px/1 \'Public Sans\',sans-serif;cursor:pointer">📍 Start here</button></div>');
+    pop.on('open', function () {
+      var bt = pop.getElement() && pop.getElement().querySelector('.hk-here');
+      if (bt) bt.onclick = function () {
+        var ll = maplibregl.LngLat.convert(at);
+        if (hk.start) hk.start.setLngLat(ll); else hk.start = hkMark(ll.toArray(), true);
+        hk.mode = 'draw'; map.getCanvas().style.cursor = 'crosshair'; pop.remove(); hkRoute(); hkBtns();
+        hkTip('Start set on ' + name + '. Click along the trail to draw your route.');
+      };
+    });
+    HKS.mark = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).setPopup(pop).addTo(map);
+    map.fitBounds([[g.bb[0], g.bb[1]], [g.bb[2], g.bb[3]]], { padding: { top: 60, bottom: 60, left: Math.min(360, innerWidth * .5), right: 60 }, maxZoom: 15, duration: 700 });
+    setTimeout(function () { if (HKS.mark && HKS.pick === name) pop.addTo(map); }, 750);
+  }
+  map.on('moveend', function () { if (hk.on) hkListBuild(); });
+  map.on('sourcedata', function (e) {
+    if (!hk.on || !e.isSourceLoaded || !(e.sourceId === 'openmaptiles' || /^trl-/.test(e.sourceId))) return;
+    clearTimeout(HKS.t); HKS.t = setTimeout(hkListBuild, 400);
+  });
   function hkTip(t) { var e = document.getElementById('hk-tip'); if (e) e.textContent = t; }
   function hkBtns() {
     var b = document.getElementById('hk-bar'); if (!b) return;
@@ -1189,6 +1297,8 @@ body.more-open #show .xtra { display: inline-block; }
     } else {
       hkClear();
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
+      if (HKS.mark) { HKS.mark.remove(); HKS.mark = null; } HKS.pick = '';
+      if (map.getSource('hk-sel')) map.getSource('hk-sel').setData({ type: 'FeatureCollection', features: [] });
       var bar = document.getElementById('hk-bar'); if (bar) bar.hidden = true; document.body.classList.remove('hk-on');
       var hz = document.getElementById('hk-zoom'); if (hz) hz.hidden = true;
       if (hk.home) map.easeTo(Object.assign({ duration: 700 }, hk.home));
