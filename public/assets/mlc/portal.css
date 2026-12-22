@@ -1028,3 +1028,22 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 @keyframes dykBar { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .vd-dyk .dyk-bar { display: none; } .vd-dyk .vd-dyk-t { transition: none; } }
 @media (max-width: 640px) { .vd-dyk { flex-wrap: wrap; } .vd-dyk .dyk-nav { margin-left: 54px; } }
+
+/* Dec 22: Did you know?, bolder: deep indigo-to-violet-to-pink with a glowing bulb and soft sparkles */
+.vd-dyk { background: radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, .14) 0%, transparent 45%),
+    radial-gradient(60% 120% at 100% 100%, rgba(244, 114, 182, .45) 0%, transparent 60%),
+    linear-gradient(105deg, #1E1B4B 0%, #4338CA 42%, #7C3AED 72%, #DB2777 100%) !important;
+  border: 0 !important; color: #fff !important; box-shadow: 0 12px 28px -12px rgba(67, 56, 202, .6) !important; }
+.vd-dyk::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(circle at 18% 30%, rgba(255,255,255,.9) 0 1px, transparent 1.5px), radial-gradient(circle at 63% 22%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 82% 70%, rgba(255,255,255,.7) 0 1px, transparent 1.5px), radial-gradient(circle at 40% 80%, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 93% 28%, rgba(255,255,255,.8) 0 1.2px, transparent 1.7px); }
+.vd-dyk .dyk-ic { background: radial-gradient(circle at 35% 30%, #FFF7C2, #FBBF24 55%, #F59E0B) !important; box-shadow: 0 0 0 4px rgba(251, 191, 36, .22), 0 0 22px rgba(251, 191, 36, .75) !important; }
+.vd-dyk .dyk-k { color: #FDE68A !important; }
+.vd-dyk .dyk-k em { color: #E0E7FF !important; }
+.vd-dyk .vd-dyk-t { color: #fff !important; text-shadow: 0 1px 2px rgba(15, 10, 60, .35); }
+.vd-dyk .dyk-nav button { background: rgba(255, 255, 255, .14) !important; border: 1px solid rgba(255, 255, 255, .35) !important; color: #fff !important; }
+.vd-dyk .dyk-nav button:hover { background: #FBBF24 !important; border-color: #FBBF24 !important; color: #1E1B4B !important; }
+.vd-dyk .vd-dyk-src { background: #fff !important; color: #4338CA !important; }
+.vd-dyk .vd-dyk-src:hover { background: #FDE68A !important; color: #1E1B4B !important; }
+.vd-dyk .dyk-bar { background: linear-gradient(90deg, #FDE68A, #F472B6) !important; opacity: .95 !important; }
