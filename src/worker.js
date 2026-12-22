@@ -825,6 +825,22 @@ export default {
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
+    if (mUrl.pathname === '/api/mlc-probe' && request.method === 'GET') {      // temporary: which trail and routing services answer us
+      const lat = 37.33, lon = -121.89, out = {};
+      const q = `[out:json][timeout:60];(relation["route"="hiking"](around:96560,${lat},${lon});node["highway"="trailhead"](around:96560,${lat},${lon}););out tags center;`;
+      for (const host of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']) {
+        const t0 = Date.now();
+        try { const r = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'content-type': 'application/x-www-form-urlencoded', 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(25000) });
+          const x = await r.text(); let n = -1; try { n = JSON.parse(x).elements.length; } catch (e) { /* not json */ }
+          out[host] = { status: r.status, bytes: x.length, n, ms: Date.now() - t0 }; if (n > 0) break;
+        } catch (e) { out[host] = { err: String(e), ms: Date.now() - t0 }; }
+      }
+      for (const u of ['https://routing.openstreetmap.de/routed-foot/route/v1/driving/-122.0626,37.3297;-122.0521,37.3105?overview=full&geometries=geojson&steps=true',
+        'https://api.open-meteo.com/v1/elevation?latitude=37.3297,37.3105&longitude=-122.0626,-122.0521']) {
+        try { const r = await fetch(u, { headers: { 'User-Agent': 'mylocalcircle.us trail planner' }, signal: AbortSignal.timeout(15000) }); const x = await r.text(); out[u.slice(0, 60)] = { status: r.status, head: x.slice(0, 200) }; } catch (e) { out[u.slice(0, 60)] = { err: String(e) }; }
+      }
+      return new Response(JSON.stringify(out, null, 1), { headers: { 'content-type': 'application/json' } });
+    }
     if (mUrl.pathname === '/api/mlc-video' && request.method === 'GET') {
       try { return await mlcVideo(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
