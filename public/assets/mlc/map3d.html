@@ -1081,7 +1081,9 @@ body.more-open #show .xtra { display: inline-block; }
   // then click along the trails: the route follows the paths (OSRM foot, OpenStreetMap) and shows distance,
   // time, climb, an elevation profile, which trails it uses (and what's allowed on them), parking and sunset.
   // ======================================================================================================
+  var HK_TIP = 'Green is parks and open space within 60 miles. Zoom in to see every trail (brown dashes); click one to see what it is, or set a start point to plan a route.';
   var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
+  var HKL = ['usgs-trails', 'hk-parks', 'hk-parks-edge', 'hk-paths-case', 'hk-paths', 'hk-path-names', 'hk-ring', 'hk-route-case', 'hk-route'];
   var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
   function hkSunset(lat, lon) {
     var d = new Date(), J = Math.floor(d.getTime() / 864e5 - 0.5 + 2440588), n = J - 2451545 + 0.0008;
@@ -1095,7 +1097,7 @@ body.more-open #show .xtra { display: inline-block; }
     if (document.getElementById('hk-bar')) return;
     var bar = document.createElement('div'); bar.id = 'hk-bar';
     bar.innerHTML = '<div class="hk-h"><b>🥾 Plan a hike</b><button type="button" data-hk="exit" aria-label="Close the hike planner">✕</button></div>' +
-      '<p class="hk-tip" id="hk-tip">Brown lines are trails. Click one to see what it is, or set a start point to plan a route.</p>' +
+      '<p class="hk-tip" id="hk-tip">' + HK_TIP + '</p>' +
       '<div class="hk-btns"><button type="button" class="hk-go" data-hk="start">📍 Set start point</button>' +
       '<button type="button" data-hk="undo" disabled>↶ Undo</button><button type="button" data-hk="loop" disabled>⟲ Back to start</button>' +
       '<button type="button" data-hk="clear" disabled>Clear</button><button type="button" data-hk="full" aria-label="Full screen">⤢</button></div>';
@@ -1140,7 +1142,7 @@ body.more-open #show .xtra { display: inline-block; }
     if (hk.start) hk.start.remove(); hk.start = null; hk.marks.forEach(function (m) { m.remove(); }); hk.marks = []; hk.pts = []; hk.route = null;
     if (map.getSource('hk-route')) map.getSource('hk-route').setData({ type: 'FeatureCollection', features: [] });
     var c = document.getElementById('hk-card'); if (c) c.hidden = true; hk.mode = ''; map.getCanvas().style.cursor = '';
-    tip('Brown lines are trails. Click one to see what it is, or set a start point to plan a route.'); hkBtns();
+    tip(HK_TIP); hkBtns();
   }
   function hkFit(line) {
     var lo = line.map(function (p) { return p[0]; }), la = line.map(function (p) { return p[1]; });
@@ -1156,18 +1158,26 @@ body.more-open #show .xtra { display: inline-block; }
           tiles: [TRAILS + '/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image'] });
         var firstSym = (map.getStyle().layers.filter(function (l) { return l.type === 'symbol'; })[0] || {}).id;
         map.addLayer({ id: 'usgs-trails', type: 'raster', source: 'usgs-trails', paint: { 'raster-opacity': .95 } }, firstSym);
+        // parks and open space stand out at the 60-mile view; every trail and path (OpenStreetMap) appears from zoom 12
+        map.addLayer({ id: 'hk-parks', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', paint: { 'fill-color': '#22C55E', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, .28, 13, .12] } }, firstSym);
+        map.addLayer({ id: 'hk-parks-edge', type: 'line', source: 'openmaptiles', 'source-layer': 'park', paint: { 'line-color': '#15803D', 'line-width': 1, 'line-opacity': .55 } }, firstSym);
+        var PATHS = ['any', ['==', ['get', 'class'], 'track'], ['all', ['==', ['get', 'class'], 'path'], ['!', ['in', ['get', 'subclass'], ['literal', ['cycleway', 'pedestrian']]]]]];
+        map.addLayer({ id: 'hk-paths-case', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5, filter: PATHS, layout: { 'line-cap': 'round' }, paint: { 'line-color': '#FFF7ED', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3, 16, 6] } }, firstSym);
+        map.addLayer({ id: 'hk-paths', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 11.5, filter: PATHS, layout: { 'line-cap': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'class'], 'track'], '#A16207', '#9A3412'], 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.4, 16, 3.2], 'line-dasharray': [2.2, 1.4] } }, firstSym);
+        map.addLayer({ id: 'hk-path-names', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', minzoom: 13, filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]],
+          layout: { 'symbol-placement': 'line', 'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-max-angle': 30 }, paint: { 'text-color': '#7C2D12', 'text-halo-color': '#FFF7ED', 'text-halo-width': 1.6 } });
         map.addSource('hk-ring', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'hk-ring', type: 'line', source: 'hk-ring', paint: { 'line-color': '#0F766E', 'line-width': 2, 'line-dasharray': [2, 2], 'line-opacity': .8 } });
         map.addSource('hk-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         map.addLayer({ id: 'hk-route-case', type: 'line', source: 'hk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
         map.addLayer({ id: 'hk-route', type: 'line', source: 'hk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2563EB', 'line-width': 5 } });
       }
-      ['usgs-trails', 'hk-ring', 'hk-route-case', 'hk-route'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', 'visible'); });
+      HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
       hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on');
       hkFit60(); hkBtns();
     } else {
       hkClear();
-      ['usgs-trails', 'hk-ring', 'hk-route-case', 'hk-route'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
+      HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
       var bar = document.getElementById('hk-bar'); if (bar) bar.hidden = true; document.body.classList.remove('hk-on');
       if (hk.home) map.easeTo(Object.assign({ duration: 700 }, hk.home));
       try { parent.postMessage({ type: 'mlc-hike-closed' }, location.origin); } catch (e) { /* not framed */ }
@@ -1194,7 +1204,17 @@ body.more-open #show .xtra { display: inline-block; }
   }
   function trailPopup(ll, list) {
     var a = list[0];
-    if (!a) return;
+    if (!a) {
+      var pt = map.project(ll), box = [[pt.x - 8, pt.y - 8], [pt.x + 8, pt.y + 8]];
+      var hits = map.queryRenderedFeatures(box, { layers: ['hk-paths', 'hk-path-names'].filter(function (id) { return map.getLayer(id); }) });
+      if (!hits.length) { if (map.getZoom() < 12) tip('Zoom in (from about the size of a town) to see and click every trail.'); return; }
+      var nm = (hits.filter(function (h) { return h.properties.name; })[0] || {}).properties;
+      var near = nm ? nm.name : '';
+      if (!near) { try { var ns = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name', filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]] }); var best = 1e9; ns.forEach(function (f) { (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach(function (ln) { ln.forEach(function (c) { var d = Math.abs(c[0] - ll.lng) + Math.abs(c[1] - ll.lat); if (d < best) { best = d; near = f.properties.name; } }); }); }); if (best > 0.0015) near = ''; } catch (e) { near = ''; } }
+      var h0 = hits[0].properties;
+      new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }).setLngLat(ll).setHTML('<b>' + esc(near || 'Unnamed trail') + '</b><div class="meta">' + esc(h0.class === 'track' ? 'Dirt or fire road' : (h0.subclass === 'steps' ? 'Steps' : 'Footpath')) + ' · OpenStreetMap</div><div class="meta">Set a start point to plan a route along it.</div>').addTo(map);
+      return;
+    }
     var name = a.name || a.maplabel || 'Unnamed trail', u = useIcons(a);
     new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' }).setLngLat(ll).setHTML(
       '<b>' + esc(name) + '</b><div class="meta">' + esc([a.lengthmiles ? (+a.lengthmiles).toFixed(1) + ' mi' : '', a.trailsurface, a.trailtype].filter(Boolean).join(' · ')) + '</div>' +
