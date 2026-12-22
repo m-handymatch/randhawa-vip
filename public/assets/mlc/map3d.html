@@ -489,6 +489,7 @@ body.more-open #show .xtra { display: inline-block; }
       // jumps there in one step: no long flight that a click could interrupt, and no landing on a ZIP's empty hillside
       var cz2 = Z.filter(function (z) { return z[8] === z0[8]; });
       var lo2 = cz2.map(function (z) { return z[2]; }), la2 = cz2.map(function (z) { return z[1]; });
+      if (/[?&]hike=1/.test(location.search)) { map.jumpTo({ center: [z0[2], z0[1]], zoom: 9, pitch: 0, bearing: 0 }); relens(); window.__mlcOpened = true; return; }   // the planner zooms out itself
       var cv = map.getContainer(); cv.style.transition = 'opacity .35s'; cv.style.opacity = '0';
       var shown = false, show = function () { if (shown) return; shown = true; cv.style.opacity = ''; };
       setTimeout(show, 4000);
