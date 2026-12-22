@@ -287,10 +287,10 @@
       // ---- risks ----
       var fl = A.flood, fire = A.fire, rows = [];
       if (fl) {
-        var high = fl.sfha, z = fl.zone, lbl = !z ? 'Not mapped' : high ? 'High risk (zone ' + z + ')' : /^X/.test(z) ? (/0.2/.test(fl.sub) ? 'Moderate risk (zone X, 0.2% shaded)' : 'Low risk (zone X)') : 'Zone ' + z;
-        rows.push(['Flood zone (FEMA)', '<span class="ar-pill ' + (high ? 'r' : /Moderate/.test(lbl) ? 'a' : z ? 'g' : '') + '">' + esc(lbl) + '</span>', high ? 'Flood insurance usually required with a mortgage' + (fl.bfe ? ' · base flood elevation ' + fl.bfe + ' ft' : '') : '']);
+        var high = fl.sfha, z = fl.zone, lbl = !z ? 'Not mapped' : high ? 'High risk (zone ' + z + ')' : z === 'D' ? 'Not studied (zone D)' : /^X/.test(z) ? (/0.2/.test(fl.sub) ? 'Moderate risk (zone X, 0.2% shaded)' : 'Low risk (zone X)') : 'Zone ' + z;
+        rows.push(['Flood zone (FEMA)', '<span class="ar-pill ' + (high ? 'r' : /Moderate/.test(lbl) ? 'a' : z ? 'g' : '') + '">' + esc(lbl) + '</span>', z === 'D' ? 'FEMA hasn’t studied flood risk here; ask the city or county' : high ? 'Flood insurance usually required with a mortgage' + (fl.bfe ? ' · base flood elevation ' + fl.bfe + ' ft' : '') : '']);
       } else rows.push(['Flood zone (FEMA)', 'Couldn’t check', '']);
-      if (A.state === 'CA') rows.push(['Fire hazard (CAL FIRE)', fire ? (fire.zone ? '<span class="ar-pill ' + (/very high/i.test(fire.zone) ? 'r' : /high/i.test(fire.zone) ? 'a' : 'g') + '">' + esc(fire.zone) + '</span>' : '<span class="ar-pill g">Not in a mapped zone</span>') : 'Couldn’t check', fire && fire.area ? esc(fire.area) : '']);
+      if (A.state === 'CA') rows.push(['Fire hazard (CAL FIRE)', fire ? (fire.zone && !/non.?wildland/i.test(fire.zone) ? '<span class="ar-pill ' + (/very high/i.test(fire.zone) ? 'r' : /high/i.test(fire.zone) ? 'a' : 'g') + '">' + esc(fire.zone) + '</span>' : '<span class="ar-pill g">' + (/non.?wildland/i.test(fire.zone) ? 'Not a wildland fire zone' : 'Not in a mapped zone') + '</span>') : 'Couldn’t check', fire && fire.area ? esc(fire.area) : '']);
       if (A.elev_ft != null) rows.push(['Ground elevation', num(A.elev_ft) + ' ft', A.elev_ft < 15 ? 'Low-lying: check flooding and sea-level maps' : '']);
       arSet('risk', arRows(rows) + '<div id="ar-risk2"></div><p class="ar-more"><a href="https://msc.fema.gov/portal/search?AddressQuery=' + encodeURIComponent(full) + '" target="_blank" rel="noopener">FEMA flood map</a>' +
         (A.state === 'CA' ? ' · <a href="https://experience.arcgis.com/experience/03beab8511814e79a0e4eabf0d3e7247" target="_blank" rel="noopener">CAL FIRE zone viewer</a> · <a href="https://maps.conservation.ca.gov/cgs/EQZApp/app/" target="_blank" rel="noopener">Earthquake zones (CGS)</a>' : '') + '</p>');

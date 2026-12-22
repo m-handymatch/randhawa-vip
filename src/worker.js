@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261226w';
+const MLC_VER = '20261226x';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -848,7 +848,7 @@ async function mlcAddr(request, ctx, url) {
   const jres = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': ttl ? `public, max-age=${ttl}` : 'no-store' } });
   const q = (url.searchParams.get('q') || '').trim().replace(/\s+/g, ' ').slice(0, 200);
   if (q.length < 5) return jres({ error: 'Enter a street address' }, 0);
-  const cache = caches.default, key = new Request('https://cache.mlc/addr/v1/' + encodeURIComponent(q.toLowerCase()));
+  const cache = caches.default, key = new Request('https://cache.mlc/addr/v2/' + encodeURIComponent(q.toLowerCase()));
   const hit = await cache.match(key); if (hit) return hit;
   const UA = { 'User-Agent': 'mylocalcircle.us address report (contact via mylocalcircle.us)' };
   const get = async (u, ms = 9000, h = UA) => {
@@ -890,7 +890,7 @@ async function mlcAddr(request, ctx, url) {
   const pt = `geometry=${lon},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&returnGeometry=false&f=json`;
   const jobs = [
     get('https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query?outFields=FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE&' + pt, 10000),
-    get(`https://epqs.nationalmap.gov/v1/json?x=${lon}&y=${lat}&units=Feet&wkid=4326&includeDate=false`, 8000),
+    get(`https://epqs.nationalmap.gov/v1/json?x=${lon}&y=${lat}&units=Feet&wkid=4326&includeDate=false`, 14000),
   ];
   if (state === 'CA') {
     jobs.push(get('https://socogis.sonomacounty.ca.gov/map/rest/services/CALFIREPublic/State_Responsibility_Area_Fire_Hazard_Severity_Zones/FeatureServer/0/query?outFields=FHSZ_Description,SRA&' + pt, 9000));
