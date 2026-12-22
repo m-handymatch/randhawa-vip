@@ -1097,3 +1097,5 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .ar-hl small { display: block; color: #64748B; }
 .ar-src { margin-top: 12px; }
 @media (max-width: 520px) { .ar-form { flex-direction: column; } .ar-go { padding: 10px; } .ar-mapc { grid-row: auto; } }
+.pt-oh-row { align-items: stretch; }
+.pt-oh-row .pt-ohmap { display: flex; align-items: center; justify-content: center; height: auto; min-height: 40px; font-size: 13.5px; padding: 6px 8px; }
