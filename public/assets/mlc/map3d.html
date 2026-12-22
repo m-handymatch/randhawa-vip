@@ -46,6 +46,43 @@ html, body { margin: 0; height: 100%; background: #0B1726 !important; font: 13px
 /* Dec 20: smaller buttons; the other options scroll past on a ticker underneath */
 #show { bottom: 22px; max-width: 56%; }
 #show button { padding: 4px 8px !important; font-size: 10.5px !important; border-radius: 11px !important; }
+/* Dec 22: hike planner */
+#hk-bar { position: absolute; left: 10px; top: 10px; z-index: 7; width: min(330px, calc(100% - 20px)); padding: 10px 12px 12px; border-radius: 14px; background: rgba(255, 255, 255, .97); box-shadow: 0 10px 28px rgba(8, 18, 34, .28); font: 400 12.5px/1.4 'Public Sans', system-ui, sans-serif; color: #10203A; }
+#hk-bar[hidden] { display: none; }
+body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !important; }
+#hk-bar .hk-h { display: flex; align-items: center; justify-content: space-between; }
+#hk-bar .hk-h b { font: 700 15px/1.2 Georgia, serif; }
+#hk-bar .hk-h button { border: 0; background: #EEF2F8; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; }
+#hk-bar .hk-tip { margin: 6px 0 8px; color: #44546C; }
+#hk-bar .hk-btns { display: flex; flex-wrap: wrap; gap: 5px; }
+#hk-bar .hk-btns button { border: 1px solid #D6E2F5; background: #fff; color: #10203A; border-radius: 99px; padding: 6px 11px; font: 600 12px/1 'Public Sans', sans-serif; cursor: pointer; }
+#hk-bar .hk-btns button:disabled { opacity: .4; cursor: default; }
+#hk-bar .hk-btns .hk-go { background: #0F766E; border-color: #0F766E; color: #fff; }
+#hk-bar .hk-btns button:focus-visible, #hk-card button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; }
+.hk-pin { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #2563EB; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); cursor: grab; }
+.hk-pin.start { width: 26px; height: 26px; border: 3px solid #fff; background: #0F766E; color: #fff; font: 800 12px/20px 'Public Sans', sans-serif; text-align: center; }
+#hk-card { position: absolute; right: 10px; top: 10px; bottom: 10px; z-index: 7; width: min(330px, 46%); overflow: auto; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .98); box-shadow: 0 10px 28px rgba(8, 18, 34, .28); font: 400 12.5px/1.4 'Public Sans', system-ui, sans-serif; color: #10203A; }
+#hk-card[hidden] { display: none; }
+.hk-c-top { display: flex; gap: 6px; align-items: center; }
+.hk-lvl { padding: 3px 10px; border-radius: 99px; font-weight: 700; font-size: 11.5px; }
+.hk-lvl.e { background: #DCFCE7; color: #166534; } .hk-lvl.m { background: #FEF3C7; color: #92400E; } .hk-lvl.h { background: #FEE2E2; color: #991B1B; }
+.hk-loop { font-size: 11.5px; color: #5B6B82; font-weight: 600; }
+.hk-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 6px; }
+.hk-stats div { background: #F3F6FB; border-radius: 10px; padding: 6px 4px; text-align: center; }
+.hk-stats b { display: block; font: 700 16px/1.1 Georgia, serif; }
+.hk-stats span { font-size: 10.5px; color: #5B6B82; }
+.hk-prof { width: 100%; height: auto; display: block; margin: 4px 0 6px; }
+.hk-prof text { font: 600 9px 'Public Sans', sans-serif; fill: #5B6B82; }
+.hk-trails h4 { margin: 8px 0 4px; font: 700 12px/1.2 'Public Sans', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #0F766E; }
+.hk-trails ul, .hk-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.hk-trails li { display: grid; } .hk-trails li span { color: #5B6B82; font-size: 11.5px; }
+.hk-muted { color: #5B6B82; margin: 0; }
+.hk-facts { margin-top: 10px; padding-top: 8px; border-top: 1px solid #E6ECF5; }
+.hk-c-btns { display: flex; gap: 6px; margin-top: 10px; }
+.hk-c-btns button { flex: 1; border: 0; border-radius: 10px; padding: 8px; font: 700 12px/1 'Public Sans', sans-serif; cursor: pointer; background: #EEF2F8; color: #10203A; }
+.hk-c-btns button:first-child { background: #2563EB; color: #fff; }
+.hk-src { margin: 8px 0 0; font-size: 10.5px; color: #7A889C; }
+@media (max-width: 560px) { #hk-card { top: auto; left: 10px; width: auto; max-height: 48%; } }
 /* Dec 21: banner over the map while closures / flooding are shown on it */
 #ov-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 14px; border-radius: 99px; background: #10203A; color: #fff; box-shadow: 0 8px 22px rgba(8, 18, 34, .35); font: 600 12.5px/1.2 'Public Sans', system-ui, sans-serif; white-space: nowrap; max-width: calc(100% - 200px); }
 #ov-bar[hidden] { display: none; }
@@ -965,6 +1002,7 @@ body.more-open #show .xtra { display: inline-block; }
   // ---- Click anywhere: what is here (building height, and that ZIP's figures) ----
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
   map.on('click', function (e) {
+    if (hk && hk.on) return;                                     // Dec 22: while planning a hike, clicks belong to the planner
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
@@ -1038,6 +1076,216 @@ body.more-open #show .xtra { display: inline-block; }
   document.getElementById('zout').onclick = function () { map.zoomOut(); };
   document.getElementById('tilt').onclick = function () { map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55 }); };
   document.getElementById('north').onclick = function () { map.easeTo({ bearing: 0 }); };
+  // ======================================================================================================
+  // Dec 22: HIKE PLANNER. 60 miles around downtown, every trail (USGS National Digital Trails), a Start point,
+  // then click along the trails: the route follows the paths (OSRM foot, OpenStreetMap) and shows distance,
+  // time, climb, an elevation profile, which trails it uses (and what's allowed on them), parking and sunset.
+  // ======================================================================================================
+  var TRAILS = 'https://partnerships.nationalmap.gov/arcgis/rest/services/USGSTrails/MapServer';
+  var hk = { on: false, mode: '', start: null, pts: [], marks: [], route: null, busy: 0, home: null };
+  function hkSunset(lat, lon) {
+    var d = new Date(), J = Math.floor(d.getTime() / 864e5 - 0.5 + 2440588), n = J - 2451545 + 0.0008;
+    var Js = n - lon / 360, M = (357.5291 + 0.98560028 * Js) % 360, R = Math.PI / 180;
+    var C = 1.9148 * Math.sin(M * R) + 0.02 * Math.sin(2 * M * R) + 0.0003 * Math.sin(3 * M * R), L = (M + C + 180 + 102.9372) % 360;
+    var Jt = 2451545 + Js + 0.0053 * Math.sin(M * R) - 0.0069 * Math.sin(2 * L * R), dec = Math.asin(Math.sin(L * R) * Math.sin(23.44 * R));
+    var w = Math.acos((Math.sin(-0.833 * R) - Math.sin(lat * R) * Math.sin(dec)) / (Math.cos(lat * R) * Math.cos(dec))) / R;
+    return new Date((Jt + w / 360 - 2440587.5) * 864e5);
+  }
+  function hkUI() {
+    if (document.getElementById('hk-bar')) return;
+    var bar = document.createElement('div'); bar.id = 'hk-bar';
+    bar.innerHTML = '<div class="hk-h"><b>🥾 Plan a hike</b><button type="button" data-hk="exit" aria-label="Close the hike planner">✕</button></div>' +
+      '<p class="hk-tip" id="hk-tip">Brown lines are trails. Click one to see what it is, or set a start point to plan a route.</p>' +
+      '<div class="hk-btns"><button type="button" class="hk-go" data-hk="start">📍 Set start point</button>' +
+      '<button type="button" data-hk="undo" disabled>↶ Undo</button><button type="button" data-hk="loop" disabled>⟲ Back to start</button>' +
+      '<button type="button" data-hk="clear" disabled>Clear</button><button type="button" data-hk="full" aria-label="Full screen">⤢</button></div>';
+    document.body.appendChild(bar);
+    var card = document.createElement('aside'); card.id = 'hk-card'; card.hidden = true; card.setAttribute('aria-live', 'polite');
+    document.body.appendChild(card);
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hk]'); if (!b) return; var k = b.dataset.hk;
+      if (k === 'exit') hike(false);
+      if (k === 'start') { hk.mode = 'start'; map.getCanvas().style.cursor = 'crosshair'; tip('Click the map where you’ll start, a trailhead or parking lot.'); }
+      if (k === 'undo') { if (hk.pts.length) { hk.pts.pop(); var m = hk.marks.pop(); if (m) m.remove(); hkRoute(); } }
+      if (k === 'loop' && hk.start) { hk.pts.push(hk.start.getLngLat().toArray()); hkMark(hk.pts[hk.pts.length - 1], false); hkRoute(); }
+      if (k === 'clear') hkClear();
+      if (k === 'full') { var el = document.documentElement; if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); }
+    });
+    card.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hk]'); if (!b) return;
+      if (b.dataset.hk === 'gpx') hkGpx();
+      if (b.dataset.hk === 'fit' && hk.route) hkFit(hk.route.line);
+    });
+  }
+  function tip(t) { var e = document.getElementById('hk-tip'); if (e) e.textContent = t; }
+  function hkBtns() {
+    var b = document.getElementById('hk-bar'); if (!b) return;
+    b.querySelector('[data-hk="undo"]').disabled = !hk.pts.length;
+    b.querySelector('[data-hk="loop"]').disabled = !hk.start || !hk.pts.length;
+    b.querySelector('[data-hk="clear"]').disabled = !hk.start;
+    b.querySelector('[data-hk="start"]').textContent = hk.start ? '📍 Move start point' : '📍 Set start point';
+  }
+  function hkMark(ll, isStart) {
+    var el = document.createElement('div'); el.className = isStart ? 'hk-pin start' : 'hk-pin';
+    if (isStart) el.textContent = 'S';
+    var mk = new maplibregl.Marker({ element: el, draggable: true }).setLngLat(ll).addTo(map);
+    mk.on('dragend', function () {
+      if (isStart) { hkRoute(); return; }
+      var i = hk.marks.indexOf(mk); if (i >= 0) { hk.pts[i] = mk.getLngLat().toArray(); hkRoute(); }
+    });
+    if (!isStart) hk.marks.push(mk);
+    return mk;
+  }
+  function hkClear() {
+    if (hk.start) hk.start.remove(); hk.start = null; hk.marks.forEach(function (m) { m.remove(); }); hk.marks = []; hk.pts = []; hk.route = null;
+    if (map.getSource('hk-route')) map.getSource('hk-route').setData({ type: 'FeatureCollection', features: [] });
+    var c = document.getElementById('hk-card'); if (c) c.hidden = true; hk.mode = ''; map.getCanvas().style.cursor = '';
+    tip('Brown lines are trails. Click one to see what it is, or set a start point to plan a route.'); hkBtns();
+  }
+  function hkFit(line) {
+    var lo = line.map(function (p) { return p[0]; }), la = line.map(function (p) { return p[1]; });
+    map.fitBounds([[Math.min.apply(null, lo), Math.min.apply(null, la)], [Math.max.apply(null, lo), Math.max.apply(null, la)]], { padding: { top: 120, bottom: 60, left: 40, right: Math.min(360, innerWidth * .45) }, maxZoom: 15.5, duration: 700 });
+  }
+  function hike(on) {
+    if (on === hk.on) { if (on) hkFit60(); return; }
+    hk.on = on;
+    if (on) {
+      hk.home = { center: map.getCenter(), zoom: map.getZoom(), bearing: 0, pitch: 0 };
+      if (!map.getSource('usgs-trails')) {
+        map.addSource('usgs-trails', { type: 'raster', tileSize: 256, attribution: 'Trails: USGS National Digital Trails',
+          tiles: [TRAILS + '/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&dpi=96&f=image'] });
+        var firstSym = (map.getStyle().layers.filter(function (l) { return l.type === 'symbol'; })[0] || {}).id;
+        map.addLayer({ id: 'usgs-trails', type: 'raster', source: 'usgs-trails', paint: { 'raster-opacity': .95 } }, firstSym);
+        map.addSource('hk-ring', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'hk-ring', type: 'line', source: 'hk-ring', paint: { 'line-color': '#0F766E', 'line-width': 2, 'line-dasharray': [2, 2], 'line-opacity': .8 } });
+        map.addSource('hk-route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+        map.addLayer({ id: 'hk-route-case', type: 'line', source: 'hk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 9 } });
+        map.addLayer({ id: 'hk-route', type: 'line', source: 'hk-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2563EB', 'line-width': 5 } });
+      }
+      ['usgs-trails', 'hk-ring', 'hk-route-case', 'hk-route'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', 'visible'); });
+      hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on');
+      hkFit60(); hkBtns();
+    } else {
+      hkClear();
+      ['usgs-trails', 'hk-ring', 'hk-route-case', 'hk-route'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
+      var bar = document.getElementById('hk-bar'); if (bar) bar.hidden = true; document.body.classList.remove('hk-on');
+      if (hk.home) map.easeTo(Object.assign({ duration: 700 }, hk.home));
+      try { parent.postMessage({ type: 'mlc-hike-closed' }, location.origin); } catch (e) { /* not framed */ }
+    }
+  }
+  function hkFit60() {
+    var c = (hk.home && hk.home.center) || map.getCenter(), la = c.lat, lo = c.lng, dLa = 96.56 / 111.32, dLo = dLa / Math.cos(la * Math.PI / 180);
+    var ring = []; for (var k = 0; k <= 64; k++) { var a = k / 64 * 2 * Math.PI; ring.push([lo + dLo * Math.cos(a), la + dLa * Math.sin(a)]); }
+    map.getSource('hk-ring').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: ring } });
+    map.fitBounds([[lo - dLo, la - dLa], [lo + dLo, la + dLa]], { padding: 24, duration: 900 });
+  }
+  // what a trail is: name, length, surface, who may use it
+  function trailInfo(ll, cb) {
+    var q = new URLSearchParams({ geometry: ll.lng + ',' + ll.lat, geometryType: 'esriGeometryPoint', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', distance: String(Math.max(12, 40 * Math.pow(2, 14 - map.getZoom()))), units: 'esriSRUnit_Meter',
+      outFields: 'name,maplabel,lengthmiles,trailsurface,trailtype,hikerpedestrian,bicycle,packsaddle,pets,primarytrailmaintainer,seasonopen,nationaltraildesignation', returnGeometry: 'false', resultRecordCount: '3', f: 'json' });
+    fetch(TRAILS + '/0/query?' + q).then(function (r) { return r.json(); }).then(function (j) { cb((j.features || []).map(function (f) { return f.attributes; })); }).catch(function () { cb([]); });
+  }
+  var YES = function (v) { return /^(y|yes|true|1|designated|permitted|allowed)/i.test(String(v || '')); };
+  function useIcons(a) {
+    var u = [];
+    if (YES(a.hikerpedestrian)) u.push('🥾 Hiking'); if (YES(a.bicycle)) u.push('🚲 Bikes'); if (YES(a.packsaddle)) u.push('🐎 Horses');
+    if (a.pets) u.push(YES(a.pets) ? '🐕 Dogs OK' : /leash/i.test(a.pets) ? '🐕 Dogs on leash' : '🚫🐕 No dogs');
+    return u;
+  }
+  function trailPopup(ll, list) {
+    var a = list[0];
+    if (!a) return;
+    var name = a.name || a.maplabel || 'Unnamed trail', u = useIcons(a);
+    new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' }).setLngLat(ll).setHTML(
+      '<b>' + esc(name) + '</b><div class="meta">' + esc([a.lengthmiles ? (+a.lengthmiles).toFixed(1) + ' mi' : '', a.trailsurface, a.trailtype].filter(Boolean).join(' · ')) + '</div>' +
+      (u.length ? '<div class="meta">' + esc(u.join(' · ')) + '</div>' : '') +
+      (a.primarytrailmaintainer ? '<div class="meta">Managed by ' + esc(a.primarytrailmaintainer) + '</div>' : '') +
+      (a.seasonopen ? '<div class="meta">Open: ' + esc(a.seasonopen) + '</div>' : '')).addTo(map);
+  }
+  var hkTimer = 0, hkSeq = 0;
+  function hkRoute() {
+    hkBtns();
+    if (!hk.start) return;
+    var all = [hk.start.getLngLat().toArray()].concat(hk.pts);
+    if (all.length < 2) { tip('Now click along the trails, point by point. The route follows the paths like driving directions do.'); return; }
+    clearTimeout(hkTimer);
+    hkTimer = setTimeout(function () {
+      var my = ++hkSeq; tip('Finding the trail route…');
+      fetch('/api/mlc-hike-route?pts=' + all.map(function (p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }).join(';')).then(function (r) { return r.json(); }).then(function (x) {
+        if (my !== hkSeq) return;
+        if (!x || x.error) { tip(x && x.error ? x.error + '. Try a point closer to a trail.' : 'No route found. Try a point closer to a trail.'); return; }
+        hk.route = x;
+        map.getSource('hk-route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: x.line } });
+        tip('Keep clicking to extend it, drag any point to reshape it, or ⟲ to come back to the start.');
+        hkCard(x);
+      }).catch(function () { if (my === hkSeq) tip('The route couldn’t be worked out right now. Please try again.'); });
+    }, 250);
+  }
+  function profileSVG(p) {
+    var pts = p.filter(function (q) { return q[1] != null; }); if (pts.length < 2) return '';
+    var W = 300, H = 74, mx = pts[pts.length - 1][0] || 1, lo = Math.min.apply(null, pts.map(function (q) { return q[1]; })), hi = Math.max.apply(null, pts.map(function (q) { return q[1]; }));
+    if (hi - lo < 40) { hi = lo + 40; }
+    var X = function (d) { return (d / mx * (W - 4) + 2).toFixed(1); }, Y = function (e) { return (H - 4 - (e - lo) / (hi - lo) * (H - 14)).toFixed(1); };
+    var d = pts.map(function (q, i) { return (i ? 'L' : 'M') + X(q[0]) + ' ' + Y(q[1]); }).join('');
+    return '<svg class="hk-prof" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Elevation profile from ' + Math.round(lo) + ' to ' + Math.round(hi) + ' feet">' +
+      '<defs><linearGradient id="hkg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563EB" stop-opacity=".45"/><stop offset="1" stop-color="#2563EB" stop-opacity="0"/></linearGradient></defs>' +
+      '<path d="' + d + 'L' + X(pts[pts.length - 1][0]) + ' ' + H + 'L' + X(0) + ' ' + H + 'Z" fill="url(#hkg)"/><path d="' + d + '" fill="none" stroke="#1D4ED8" stroke-width="2"/>' +
+      '<text x="4" y="11">' + Math.round(hi).toLocaleString() + ' ft</text><text x="4" y="' + (H - 6) + '">' + Math.round(lo).toLocaleString() + ' ft</text><text x="' + (W - 4) + '" y="' + (H - 6) + '" text-anchor="end">' + mx.toFixed(1) + ' mi</text></svg>';
+  }
+  function hkCard(x) {
+    var c = document.getElementById('hk-card'); c.hidden = false;
+    var h = Math.floor(x.hours), m = Math.round((x.hours - h) * 60), s = x.start, ss = hkSunset(s[1], s[0]);
+    var lvlC = /^Easy/.test(x.level) ? 'e' : /^Moderate$/.test(x.level) ? 'm' : 'h';
+    var parks = [];
+    try { parks = map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: ['==', ['get', 'class'], 'parking'] }); } catch (e) { parks = []; }
+    var near = parks.map(function (f) { var g = f.geometry.coordinates, dx = (g[0] - s[0]) * Math.cos(s[1] * Math.PI / 180), dy = g[1] - s[1]; return { f: f, mi: Math.sqrt(dx * dx + dy * dy) * 69.05 }; }).sort(function (a, b) { return a.mi - b.mi; })[0];
+    c.innerHTML = '<div class="hk-c-top"><span class="hk-lvl ' + lvlC + '">' + esc(x.level) + '</span><span class="hk-loop">' + (x.loop ? '⟲ Loop' : '→ One way') + '</span></div>' +
+      '<div class="hk-stats"><div><b>' + x.miles.toFixed(1) + '</b><span>miles</span></div><div><b>' + (h ? h + 'h ' : '') + m + 'm</b><span>about</span></div>' +
+      '<div><b>' + x.gain_ft.toLocaleString() + '</b><span>ft climb</span></div><div><b>' + (x.high_ft != null ? x.high_ft.toLocaleString() : '–') + '</b><span>ft highest</span></div></div>' +
+      profileSVG(x.profile) +
+      '<div class="hk-trails" id="hk-trails"><h4>Trails on this route</h4><p class="hk-muted">Checking…</p></div>' +
+      '<ul class="hk-facts">' +
+        '<li>🌅 Sunset today ' + esc(ss.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + (x.hours ? ' · start by ' + esc(new Date(ss.getTime() - (x.hours + 0.5) * 36e5).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</li>' +
+        (near && near.mi < 1.5 ? '<li>🅿️ Parking ' + (near.mi < 0.1 ? 'at the start' : near.mi.toFixed(1) + ' mi from the start') + (near.f.properties.name ? ': ' + esc(near.f.properties.name) : '') + '</li>' : '') +
+        '<li>📉 ' + x.loss_ft.toLocaleString() + ' ft descent · lowest ' + (x.low_ft != null ? x.low_ft.toLocaleString() : '–') + ' ft</li>' +
+        '<li>🚗 <a href="https://www.google.com/maps/dir/?api=1&destination=' + s[1].toFixed(5) + ',' + s[0].toFixed(5) + '" target="_blank" rel="noopener">Driving directions to the start</a></li>' +
+      '</ul>' +
+      '<div class="hk-c-btns"><button type="button" data-hk="gpx">⬇ Download GPX</button><button type="button" data-hk="fit">Show whole route</button></div>' +
+      '<p class="hk-src">Times assume 2.5 mph plus an hour per 2,000 ft of climb. Trails: USGS National Digital Trails; route: OpenStreetMap (OSRM); elevation: Open-Meteo. Check closures and conditions before you go.</p>';
+    // the trails the route uses, with what's allowed on them
+    var line = x.line, step = Math.max(1, Math.ceil(line.length / 180)), thin = line.filter(function (p, i) { return i % step === 0 || i === line.length - 1; });
+    var body = new URLSearchParams({ geometry: JSON.stringify({ paths: [thin], spatialReference: { wkid: 4326 } }), geometryType: 'esriGeometryPolyline', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', distance: '15', units: 'esriSRUnit_Meter',
+      outFields: 'name,maplabel,lengthmiles,trailsurface,hikerpedestrian,bicycle,packsaddle,pets,primarytrailmaintainer', returnGeometry: 'false', resultRecordCount: '40', f: 'json' });
+    fetch(TRAILS + '/0/query', { method: 'POST', body: body }).then(function (r) { return r.json(); }).then(function (j) {
+      var by = {}, list = [];
+      (j.features || []).forEach(function (f) { var a = f.attributes, n = a.name || a.maplabel; if (!n || by[n]) return; by[n] = 1; list.push(a); });
+      var el = document.getElementById('hk-trails'); if (!el) return;
+      var osm = (x.trails || []).filter(function (t) { return !by[t.name] && !/\b(road|rd|street|st|drive|dr|avenue|ave|way|lane|ln|blvd|boulevard|court|ct|parkway)\b/i.test(t.name); });
+      if (!list.length && !osm.length) { el.innerHTML = '<h4>Trails on this route</h4><p class="hk-muted">Mostly unnamed paths.</p>'; return; }
+      el.innerHTML = '<h4>Trails on this route</h4><ul>' + list.slice(0, 6).map(function (a) {
+        var u = useIcons(a); return '<li><b>' + esc(a.name || a.maplabel) + '</b><span>' + esc([a.trailsurface, u.join(' · '), a.primarytrailmaintainer].filter(Boolean).join(' · ')) + '</span></li>';
+      }).join('') + osm.slice(0, 4).map(function (t) { return '<li><b>' + esc(t.name) + '</b><span>' + t.mi.toFixed(1) + ' mi of this route</span></li>'; }).join('') + '</ul>';
+    }).catch(function () { var el = document.getElementById('hk-trails'); if (el) el.innerHTML = '<h4>Trails on this route</h4><p class="hk-muted">' + (x.trails || []).map(function (t) { return esc(t.name); }).join(' · ') + '</p>'; });
+  }
+  function hkGpx() {
+    if (!hk.route) return;
+    var g = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="mylocalcircle.us" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>My Local Circle hike</name><trkseg>' +
+      hk.route.line.map(function (p) { return '<trkpt lat="' + p[1].toFixed(6) + '" lon="' + p[0].toFixed(6) + '"/>'; }).join('') + '</trkseg></trk></gpx>';
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([g], { type: 'application/gpx+xml' })); a.download = 'hike-' + hk.route.miles.toFixed(1) + 'mi.gpx';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  map.on('click', function (e) {
+    if (!hk.on) return;
+    var ll = e.lngLat;
+    if (hk.mode === 'start') {
+      if (hk.start) hk.start.setLngLat(ll); else hk.start = hkMark(ll.toArray(), true);
+      hk.mode = 'draw'; map.getCanvas().style.cursor = 'crosshair'; hkRoute(); return;
+    }
+    if (hk.start && hk.mode === 'draw') { hk.pts.push(ll.toArray()); hkMark(ll.toArray(), false); hkRoute(); return; }
+    trailInfo(ll, function (list) { trailPopup(ll, list); });
+  });
+  if (/[?&]hike=1/.test(location.search)) map.once('idle', function () { hike(true); });
+
   // Dec 21: "see on map" for the page's Road closures / Flooding buttons: their points, a banner with List and ✕
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
   function overlay(d) {
@@ -1080,6 +1328,7 @@ body.more-open #show .xtra { display: inline-block; }
       var fb = document.querySelector('#base [data-facts]'); if (fb) fb.setAttribute('aria-pressed', e.data.on ? 'true' : 'false'); return;
     }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-overlay') { overlay(e.data); return; }
+    if (e.origin === location.origin && e.data && e.data.type === 'mlc-hike') { hike(e.data.on !== false); return; }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-cats') {      // Dec 22: Plan a trip switches place types on
       (e.data.on || []).forEach(function (k) {
         var b = document.querySelector('#show [data-c="' + k + '"], #show [data-l="' + k + '"]');

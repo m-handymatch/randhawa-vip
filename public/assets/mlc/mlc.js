@@ -106,7 +106,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     el.innerHTML = '<div class="civ-tabs">' +
         '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="false">2D</button><button type="button" data-dim="3d" aria-pressed="true">3D</button></span>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
-      '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area"></iframe>' +
+      '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area" allow="fullscreen" allowfullscreen></iframe>' +
         '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
       '<section class="civ-pane civ-pane-facts" id="civ-pane-facts" aria-label="Facts about your town" tabindex="0"><div class="civ-loading">Loading facts about your town…</div></section>';
     // The map's bottom lines up with the "Weather and alerts" / "Homes" row on the left (wide screens only).
@@ -1111,7 +1111,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!d) {
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h');
       var T = [
-        { k: 'hike', ic: '🥾', t: 'Hike', s: 'Trails, parks and the weather', c: 'hk', a: [['map', 'Show trails & parks on the map', ['trail', 'poi'], 13.6], ['panel', 'Check the weather', '.pt-w.weather'], ['frame', 'Top things to do nearby', '[data-guide="see"]']] },
+        { k: 'hike', ic: '🥾', t: 'Hike', s: 'Trails, parks and the weather', c: 'hk', a: [['hike', 'Plan a hike: draw it on the trail map'], ['map', 'Show trails & parks around here', ['trail', 'poi'], 13.6], ['panel', 'Check the weather', '.pt-w.weather'], ['frame', 'Top things to do nearby', '[data-guide="see"]']] },
         { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
@@ -1127,7 +1127,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var kk = b.dataset.tp.split(':'), t = T.filter(function (q) { return q.k === kk[0]; })[0], x = t && t.a[+kk[1]]; if (!x) return;
         d.close();
         var fr = document.querySelector('.mlc-pt-frame');
-        if (x[0] === 'map') {
+        if (x[0] === 'hike') {
+          var hf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (hf && hf.contentWindow) hf.contentWindow.postMessage({ type: 'mlc-hike', on: true }, location.origin);
+          var hp = document.querySelector('.mlc-civ'); if (hp) hp.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } else if (x[0] === 'map') {
           var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ type: 'mlc-cats', on: x[2], zoom: x[3] }, location.origin);
           var mp = document.querySelector('.mlc-civ'); if (mp) mp.scrollIntoView({ block: 'center', behavior: 'smooth' });
         } else if (x[0] === 'road') {
