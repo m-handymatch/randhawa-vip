@@ -403,8 +403,23 @@ async function mlcVideo(request, ctx, url) {
   items.forEach((i) => { i.here = !!(townRe && townRe.test(i.title)); });
   // the town's own stories first, then the newest; no more than 3 in a row from one station
   items.sort((a, b) => (b.here - a.here) || (b.at || '').localeCompare(a.at || ''));
-  const out = [], per = {};
-  for (const i of items) { if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue; out.push(i); if (out.length >= 12) break; }
+  // Dec 21: no duplicates. The same clip twice, the same story from two stations (most of the same key words),
+  // and the shows that repeat every day (forecasts, full newscasts, live streams) once each.
+  const STOP = new Set('the a an and or of in on at to for from with by as is are was were be after before over into about this that its it his her their new news bay area live watch video update says say said'.split(' '));
+  const words = (t) => new Set(String(t).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length > 2 && !STOP.has(w)));
+  const same = (a, b) => { let n = 0; a.forEach((w) => { if (b.has(w)) n++; }); return n >= 3 && n / Math.min(a.size, b.size) >= 0.5; };
+  const SHOW = /forecast|first alert|weather (update|outlook)|full (newscast|broadcast|episode)|news at \d|newscast|morning edition|evening edition|headlines for|top stories|live:|livestream|live stream|\d{1,2}\s?(am|pm)\b/i;
+  const out = [], per = {}, seenIds = new Set(), seenShow = new Set(), kept = [];
+  for (const i of items) {
+    if (seenIds.has(i.id)) continue;
+    const m = i.title.match(SHOW), showKey = m ? i.by + '|' + m[0].toLowerCase().replace(/\d.*/, '#') : '';
+    if (showKey && seenShow.has(showKey)) continue;
+    const w = words(i.title);
+    if (kept.some((k) => same(w, k))) continue;
+    if ((per[i.by] = (per[i.by] || 0) + 1) > 4) continue;
+    seenIds.add(i.id); if (showKey) seenShow.add(showKey); kept.push(w); out.push(i);
+    if (out.length >= 12) break;
+  }
   const body = { zip, place: town, state: z.state || '', market: use.name, local: !!mk, items: out, stations: feeds.map((f) => ({ name: f.name, ok: f.ok, n: f.items.length, ...(dbg ? { why: f.why, id: f.id } : {}) })), at: new Date().toISOString() };
   const res = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=900' } });
   if (!dbg) ctx.waitUntil(cache.put(key, res.clone()));
@@ -516,7 +531,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224d';
+const MLC_VER = '20261224e';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
