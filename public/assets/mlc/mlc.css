@@ -740,3 +740,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why .mlc-hb-claim { max-width: none; flex: 1 1 auto; min-width: 0; }
 .mlc-why-go .mem { display: grid; justify-items: end; gap: 1px; line-height: 1.2; font-size: 11px; text-align: right; }
 .mlc-why-go .mem a { font-size: 12.5px; font-weight: 700; }
+
+.mlc-why .mlc-hb-claim .su { flex: none; padding: 3px 8px; border-radius: 99px; background: #1E4FB8; color: #fff; font: 700 11px/1.2 'Public Sans', sans-serif; }
+.mlc-why .mlc-hb-claim .i { display: none !important; }

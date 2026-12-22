@@ -1114,10 +1114,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<li><b>👁 You choose what’s seen</b><span>Private until you publish; hide it again any time.</span></li>' +
           '<li><b>✋ Four things to join</b><span>Name, ZIP, email, password. No phone, no card.</span></li>' +
         '</ul>' +
-        '<p class="mlc-why-go"><span class="slot"></span> <span class="mem">Already a member?<a href="/mypage?signin=1">Sign in</a></span></p>';
+        '<p class="mlc-why-go"><span class="slot"></span> <span class="mem">Member?<a href="/mypage?signin=1">Sign in</a></span></p>';
       r.parentNode.insertBefore(why, r.nextSibling);
       var cl = hb.querySelector('.mlc-hb-claim');           // your own page button sits in the note's bottom line
-      if (cl) { why.querySelector('.slot').replaceWith(cl); cl.addEventListener('click', function () { location.href = '/mypage?join=1'; }); }
+      if (cl) { why.querySelector('.slot').replaceWith(cl); if (!cl.querySelector('.su')) cl.querySelector('.t').insertAdjacentHTML('beforebegin', '<span class="su">Sign up</span>'); cl.addEventListener('click', function () { location.href = '/mypage?join=1'; }); }
     }
     // Dec 21: a placeholder beside Discover, for a tool still to be decided
     if (!hb.querySelector('.mlc-hb-tbd')) {
