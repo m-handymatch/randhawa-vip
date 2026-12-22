@@ -1934,3 +1934,36 @@
     }).catch(function () { $('#pt-hero').innerHTML = '<p class="pt-empty">This page couldn’t be loaded right now. Please try again.</p>'; });
   }
 })();
+
+/* Dec 22: when the portal sits inside the home page, its frame is as tall as the whole portal, so a pop-up would centre
+   on the frame, often far from what you're looking at. Centre every pop-up on the visible part of the screen instead,
+   size it to fit, and hold the home page still while it is open. */
+(function () {
+  var fe = null; try { fe = window.frameElement; } catch (e) { fe = null; }
+  if (!fe || !window.HTMLDialogElement) return;
+  var P = window.parent, pdoc = P.document, keep = null;
+  function place(d) {
+    var r = fe.getBoundingClientRect(), vh = P.innerHeight;
+    var top = Math.max(0, -r.top), bot = Math.min(r.height, vh - r.top), h = Math.max(240, bot - top);
+    d.style.position = 'fixed'; d.style.margin = '0 auto'; d.style.inset = 'auto 0 auto 0';
+    d.style.maxHeight = Math.round(Math.min(h - 24, 900)) + 'px';
+    var dh = d.getBoundingClientRect().height || Math.min(h - 24, 600);
+    d.style.top = Math.round(top + Math.max(12, (h - dh) / 2)) + 'px';
+  }
+  function placeAll() { [].slice.call(document.querySelectorAll('dialog[open]')).forEach(place); }
+  function lock(on) {
+    if (on && keep == null) { keep = pdoc.documentElement.style.overflow; pdoc.documentElement.style.overflow = 'hidden'; }
+    if (!on && keep != null && !document.querySelector('dialog[open]')) { pdoc.documentElement.style.overflow = keep; keep = null; }
+  }
+  var show = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    var d = this; show.apply(d, arguments); place(d); lock(true);
+    if (!d.__mlcPlaced) {
+      d.__mlcPlaced = true;
+      d.addEventListener('close', function () { setTimeout(function () { lock(false); }, 0); });
+      if (window.ResizeObserver) new ResizeObserver(function () { if (d.open) place(d); }).observe(d);
+    }
+  };
+  P.addEventListener('scroll', placeAll, { passive: true });
+  P.addEventListener('resize', placeAll);
+})();
