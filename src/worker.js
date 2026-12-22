@@ -541,9 +541,15 @@ async function mlcDui(request, ctx, url) {
   const all = [].concat(...[loc, gd, b1, b2].map((r) => (r.status === 'fulfilled' ? r.value : [])))
     .filter((i) => i.title && /^https:\/\//.test(i.link) && isDui(i.title + ' ' + (i.about || '')) && placeRe.test(i.title + ' ' + (i.about || '')));
   const now = Date.now(), today = new Date(new Date(now - 8 * 36e5).toISOString().slice(0, 10) + 'T00:00:00Z');   // Pacific-ish calendar day
-  const seen = new Set(), upcoming = [], recent = [];
+  // Dec 21: one story told twice (two outlets, two wordings) shows once: compare the headlines' own words,
+  // leaving out the words every checkpoint story shares
+  const DSTOP = new Set('the and for with from after before into that this was were are has have had his her their its at in on of to by dui dwi checkpoint checkpoints sobriety police department driver drivers license impaired motorists motorist'.split(' '));
+  const dstem = (w) => w.replace(/(ings?|ed|es|s)$/, '').replace(/e$/, '');
+  const dwords = (t) => new Set(String(t).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9 ]+/g, ' ').split(' ').filter((w) => w.length > 2 && !DSTOP.has(w)).map(dstem));
+  const dsame = (x, y) => { let n = 0; x.forEach((w) => { if (y.has(w)) n++; }); return n >= 3 || (n >= 2 && n / Math.min(x.size || 1, y.size || 1) >= 0.6); };
+  const kept = [], upcoming = [], recent = [];
   for (const i of all.sort((a, b) => (b.at || '').localeCompare(a.at || ''))) {
-    const k = i.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); if (seen.has(k)) continue; seen.add(k);
+    const w = dwords(i.title); if (kept.some((k) => dsame(w, k))) continue; kept.push(w);
     const txt = i.title + ' ' + (i.about || ''), age = i.at ? now - Date.parse(i.at) : 0;
     const result = /\barrest|\bcited|\bcitations?\b|\bresults?\b|\bnets?\b|\byield|\bscreened|\bcontacted|\bimpounded|\btowed/i.test(i.title);
     const ahead = /\bplann|\bschedul|\bhold(ing|s)?\b|\bconduct(ing|s)?\b|\bwill (hold|conduct|be|host)|\bto (hold|conduct|host)\b|\bset for\b|\bslated|\bupcoming|\bannounc|\bthis weekend\b|\btonight\b|\bplans?\b/i.test(txt);
@@ -610,7 +616,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261225a';
+const MLC_VER = '20261225b';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')

@@ -979,7 +979,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<b>Flooding near ' + esc(x.place || 'you') + '</b>' + L(al.map(function (a) { return esc(a.title) + (a.expires ? ' · until ' + esc(new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) : ''); })
           .concat([al.length ? '' : 'No flood alerts right now', esc(gs.length + ' river and creek gauges within 25 mi: ' + (g ? g + ' in flood' : 'none in flood') + (up ? ', ' + up + ' forecast to flood' : '')), '<i>National Weather Service · NOAA</i>'])));
     }).catch(function () { set('flood', 'Couldn’t check'); });
-    fetch('/api/mlc-dui?zip=' + zip + '&v=3')
+    fetch('/api/mlc-dui?zip=' + zip + '&v=4')
       .then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       var up = x.upcoming || [], rec = x.items || [], nx = up[0];
