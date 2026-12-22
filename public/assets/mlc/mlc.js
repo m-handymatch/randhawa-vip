@@ -967,10 +967,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       set('flood', warn ? warn + ' warning' + (warn > 1 ? 's' : '') : g ? g + ' gauge' + (g > 1 ? 's' : '') + ' in flood' : al ? first.title : up ? up + ' forecast to flood' : 'None now',
         al + g ? String(al + g) : '', warn > 0 || g > 0);
     }).catch(function () { set('flood', 'Couldn’t check'); });
-    fetch('/api/mlc-dui?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-dui?zip=' + zip + '&v=3')
+      .then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
-      var n = (x.items || []).length;
-      set('dui', n ? 'Reported in ' + (x.place || 'your area') : 'None reported', n ? String(n) : '', false);
+      var up = x.upcoming || [], n = (x.items || []).length, nx = up[0];
+      var day = nx && nx.when ? new Date(nx.when + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+      set('dui', nx ? 'Next: ' + (day || 'date to come') : n ? 'Results reported nearby' : 'None announced', up.length + n ? String(up.length + n) : '', up.length > 0);
     }).catch(function () { set('dui', 'Couldn’t check'); });
   }
   function show(zip) {

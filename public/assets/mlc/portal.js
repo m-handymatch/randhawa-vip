@@ -1058,17 +1058,21 @@
   // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
   function openDui() {
     var b = openDlg('🚔', 'DUI checkpoints', 'Checking…', '<p class="pt-empty">Loading…</p>');
-    fetch('/api/mlc-dui?zip=' + S.zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
-      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '') + ' · past 24 h and next 48 h';
-      var it = (x.items || []).map(function (i) {
-        var u = safeUrl(i.link);
-        return '<li class="al amber"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') +
-          '<span class="meta">' + esc([i.source, i.at ? ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
-      }).join('');
-      b.innerHTML = (it ? '<ul class="pt-list">' + it + '</ul>' : '<p class="pt-emg-ok">✓ No DUI checkpoints reported in the past 24 hours or announced for the next 48.</p>') +
-        '<p class="pc-src">Police usually announce checkpoints a day or two ahead, through local news. We list the reports we find; check your police department’s page for the full schedule. Plan a sober ride.</p>';
+    fetch('/api/mlc-dui?zip=' + S.zip + '&v=3').then(function (r) { return r.json(); }).then(function (x) {
+      $('#pt-dlg-sub').textContent = (x.place || 'Near you') + (x.county ? ' · ' + x.county : '');
+      var li = function (i, up) {
+        var u = safeUrl(i.link), d = i.when ? new Date(i.when + 'T12:00:00Z') : null;
+        var chip = up ? '<span class="du-date">' + (d ? '<b>' + esc(d.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })) + '</b>' + esc(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })) : '<b>Soon</b>date TBA') + '</span>' : '<i aria-hidden="true"></i>';
+        return '<li class="al ' + (up ? 'du-up' : 'amber') + '">' + chip + '<span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(i.title) + '</a>' : '<b>' + esc(i.title) + '</b>') +
+          '<span class="meta">' + esc([i.source, i.at ? 'posted ' + ago(i.at) : ''].filter(Boolean).join(' · ')) + '</span></span></li>';
+      };
+      var up = x.upcoming || [], rec = x.items || [];
+      b.innerHTML = '<h3 class="pc-h">Coming up</h3>' + (up.length ? '<ul class="pt-list">' + up.map(function (i) { return li(i, true); }).join('') + '</ul>' : '<p class="pt-emg-ok">✓ No checkpoints announced in ' + esc(x.county || x.place || 'your area') + ' for the coming days.</p>') +
+        (rec.length ? '<h3 class="pc-h">Recent results <small>last few days</small></h3><ul class="pt-list">' + rec.map(function (i) { return li(i, false); }).join('') + '</ul>' : '') +
+        '<p class="pc-src">Police announce checkpoints a day or a few ahead, through local news; we find them in news searches for your town and county, so one can be missed. The exact spot is usually kept quiet until that night. Plan a sober ride.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Couldn’t check right now. Please try again in a moment.</p>'; });
   }
+
 
   // ---------- Emergency alerts: 911, police, fire, earthquakes, AMBER (retired from the top area) ----------
   function emergencyBtn() {

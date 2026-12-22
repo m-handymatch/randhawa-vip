@@ -956,3 +956,8 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .vd-arr.l { left: -6px; } .vd-arr.r { right: -6px; }
 .vd-arr:hover { background: #10203A; color: #fff; transform: scale(1.06); }
 .vd-arr:focus-visible { outline: 3px solid #2F6FDB; outline-offset: 2px; }
+
+/* Dec 21: upcoming DUI checkpoints get a date chip */
+.pt-list li.du-up { align-items: flex-start; }
+.du-date { flex: none; display: grid; place-items: center; width: 46px; padding: 4px 0; border-radius: 9px; background: #EDE9FE; color: #4C1D95; font: 600 11px/1.2 'Public Sans', sans-serif; text-align: center; }
+.du-date b { display: block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }

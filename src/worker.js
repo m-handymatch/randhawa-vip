@@ -489,7 +489,7 @@ async function duiGdelt(ctx) {
   const key = new Request('https://mylocalcircle.us/__dui-gdelt-v1');
   const hit = await caches.default.match(key); if (hit) return hit.json();
   const q = '("DUI checkpoint" OR "sobriety checkpoint" OR "DUI/driver\'s license checkpoint") sourcecountry:US sourcelang:english';
-  const r = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?' + new URLSearchParams({ query: q, mode: 'artlist', format: 'json', maxrecords: '250', timespan: '10d', sort: 'datedesc' }), { headers: { 'User-Agent': 'mylocalcircle.us local news' }, signal: AbortSignal.timeout(9000) });
+  const r = await fetch('https://api.gdeltproject.org/api/v2/doc/doc?' + new URLSearchParams({ query: q, mode: 'artlist', format: 'json', maxrecords: '250', timespan: '10d', sort: 'datedesc' }), { headers: { 'User-Agent': 'mylocalcircle.us local news' }, signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error('gdelt ' + r.status);
   const j = await r.json().catch(() => ({}));
   const gd = (s) => { const m = String(s || '').match(/^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z$/); return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : null; };
@@ -521,7 +521,11 @@ async function mlcDui(request, ctx, url) {
   if (z.county_geoid) { try { county = ((await getJSON(`${SB_REST}map_areas?select=name&kind=eq.county&geoid=eq.${z.county_geoid}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0] || {}).name || ''; } catch (e) { /* town only */ } }
   const town = String(z.name || '').replace(/,.*$/, ''), cty = county.replace(/\s+(County|Parish|Borough)$/i, '');
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const placeRe = new RegExp('\\b(' + [town, cty].filter(Boolean).map(esc).join('|') + ')\\b', 'i');
+  // the town, its county and every other town in that county (so Glendale counts for Los Angeles County)
+  let towns = [];
+  if (z.county_geoid) { try { towns = (await getJSON(`${SB_REST}map_areas?select=name&kind=eq.zcta&county_geoid=eq.${z.county_geoid}&limit=400`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB })).map((r) => String(r.name || '').replace(/,.*$/, '')); } catch (e) { towns = []; } }
+  const names = [...new Set([town, cty].concat(towns).filter((n) => n && n.length > 2))].sort((a, b) => b.length - a.length);
+  const placeRe = new RegExp('\\b(' + names.map(esc).join('|') + ')\\b', 'i');
   const isDui = (t) => /checkpoint/i.test(t) && /dui|dwi|sobriety|impaired|driver.?s license|drunk/i.test(t);
   const [loc, gd, b1, b2] = await Promise.allSettled([
     getJSON(`${FN_BASE}local-news?zip=${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }, 12000).then((n) => (n.articles || []).map((a) => ({ title: String(a.title || ''), source: a.source || '', link: a.link || '', at: a.published || null }))),
@@ -601,7 +605,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261224j';
+const MLC_VER = '20261224k';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
