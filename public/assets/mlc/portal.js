@@ -37,7 +37,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }];   // Dec 23: Local video on top   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -75,6 +75,9 @@
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     quakes: '<path d="M2.5 12h4l2-5 3 10 3-8 2 3h5"/>',
     video: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M10.5 9.3v5.4l4.6-2.7-4.6-2.7Z"/>',
+    comics: '<path d="M4 5h16v11H9l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+    games: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/>',
+    quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><circle cx="12" cy="17" r=".6"/>',
     wellness: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M7.5 12h2.5l1.2-2.2 1.8 4 1.2-1.8h2.3"/>',
     links: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
     note: '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4M8.5 12h7M8.5 15.5h5"/>',
@@ -233,6 +236,156 @@
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
   // ---------- Dec 22: Address report: paste an address, see everything we know about that spot in one place ----------
+  // ---------- Dec 23: Comics, Games and Quiz (below Today's wellness) ----------
+  // Comics: xkcd by Randall Munroe (CC BY-NC 2.5) through /api/mlc-comic. Games: Sudoku and Word search, made here in the
+  // browser, a new puzzle each day (the same for everyone). Quiz: five questions from the Open Trivia Database (CC BY-SA 4.0).
+  var FUN = { comic: null, latest: 0 };
+  function comicLoad(b, n) {
+    var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
+    getJSON('/api/mlc-comic' + (n ? '?n=' + n : '')).then(function (c) {
+      if (!c || !c.num) throw new Error('none');
+      if (!n) FUN.latest = c.num; FUN.comic = c;
+      b.innerHTML = '<div class="cm-body"><p class="cm-t"><b>' + esc(c.title) + '</b><span>#' + c.num + ' · ' + esc(new Date(c.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</span></p>' +
+        '<button type="button" class="cm-pic" data-cm-zoom title="' + esc(c.alt) + '"><img src="' + esc(c.img) + '" alt="' + esc(c.title + '. ' + c.alt) + '" referrerpolicy="no-referrer" loading="lazy"></button>' +
+        '<div class="cm-nav"><button type="button" data-cm="prev" aria-label="Earlier comic"' + (c.num <= 1 ? ' disabled' : '') + '>‹</button><button type="button" data-cm="rand">🎲 Random</button>' +
+        '<button type="button" data-cm="next" aria-label="Later comic"' + (c.num >= FUN.latest ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + (c.num >= FUN.latest ? ' hidden' : '') + '>Today</button></div>' +
+        '<p class="pt-small cm-src"><a href="https://xkcd.com/' + c.num + '/" target="_blank" rel="noopener">xkcd</a> by Randall Munroe · CC BY-NC 2.5</p></div>';
+    }).catch(function () { b.innerHTML = '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-cm]'), z = e.target.closest('[data-cm-zoom]');
+    if (z && FUN.comic) { var c = FUN.comic; openDlg('😄', c.title, 'xkcd #' + c.num + ' by Randall Munroe', '<figure class="cm-big"><img src="' + esc(c.img) + '" alt="' + esc(c.title) + '" referrerpolicy="no-referrer"><figcaption>' + esc(c.alt) + '</figcaption></figure>'); return; }
+    if (!t || !FUN.comic) return;
+    var b = t.closest('[data-body]'), n = FUN.comic.num, k = t.dataset.cm;
+    if (k === 'prev') comicLoad(b, Math.max(1, n - 1));
+    if (k === 'next') comicLoad(b, Math.min(FUN.latest, n + 1));
+    if (k === 'today') comicLoad(b, 0);
+    if (k === 'rand') { var r; do { r = 1 + Math.floor(Math.random() * FUN.latest); } while (r === 404 || r === n); comicLoad(b, r); }
+  });
+
+  // seeded random, so today's puzzle is the same for everyone
+  function seeded(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h += 0x6D2B79F5; var t = h; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function shuffle(a, rnd) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+
+  // ---- Sudoku ----
+  function sudoku(level) {
+    var rnd = seeded('sudoku|' + level + '|' + today()), g = new Array(81).fill(0);
+    function ok(g, i, v) { var r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3; for (var k = 0; k < 9; k++) { if (g[r * 9 + k] === v || g[k * 9 + c] === v || g[(br + Math.floor(k / 3)) * 9 + bc + k % 3] === v) return false; } return true; }
+    (function fill(i) { if (i === 81) return true; var vs = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9], rnd); for (var k = 0; k < 9; k++) { if (ok(g, i, vs[k])) { g[i] = vs[k]; if (fill(i + 1)) return true; g[i] = 0; } } return false; })(0);
+    var sol = g.slice(), p = g.slice(), cells = shuffle(Array.from({ length: 81 }, function (_, i) { return i; }), rnd), keep = { easy: 40, medium: 32, hard: 27 }[level] || 36;
+    function count(g, lim) { var i = g.indexOf(0); if (i < 0) return 1; var n = 0; for (var v = 1; v <= 9 && n < lim; v++) { if (ok(g, i, v)) { g[i] = v; n += count(g, lim - n); g[i] = 0; } } return n; }
+    var filled = 81;
+    for (var c = 0; c < 81 && filled > keep; c++) { var i = cells[c], was = p[i]; p[i] = 0; if (count(p.slice(), 2) !== 1) p[i] = was; else filled--; }
+    return { puzzle: p, solution: sol };
+  }
+  function openSudoku(level) {
+    var s = sudoku(level), key = 'mlc-sdk-' + level + '-' + today(), saved = null;
+    try { saved = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { saved = null; }
+    var b = openDlg('🔢', 'Sudoku · ' + level.charAt(0).toUpperCase() + level.slice(1), 'Today’s puzzle · fill every row, column and box with 1 to 9',
+      '<div class="sdk"><div class="sdk-g" role="grid" aria-label="Sudoku grid">' + s.puzzle.map(function (v, i) {
+        var u = saved && saved[i] ? saved[i] : '';
+        return v ? '<span class="sdk-c giv" data-i="' + i + '">' + v + '</span>' : '<input class="sdk-c" data-i="' + i + '" inputmode="numeric" maxlength="1" aria-label="Row ' + (Math.floor(i / 9) + 1) + ' column ' + (i % 9 + 1) + '" value="' + u + '">';
+      }).join('') + '</div><div class="sdk-bar"><button type="button" class="pt-btn pt-btn-sm" data-sdk="check">Check</button><button type="button" class="pt-btn pt-btn-sm ghost" data-sdk="clear">Start over</button><span class="sdk-msg" aria-live="polite"></span></div></div>');
+    $('#pt-dlg').classList.add('pt-wide');
+    var g = b.querySelector('.sdk-g'), msg = b.querySelector('.sdk-msg');
+    function save() { var a = {}; [].slice.call(g.querySelectorAll('input')).forEach(function (x) { if (x.value) a[x.dataset.i] = x.value; }); try { localStorage.setItem(key, JSON.stringify(a)); } catch (e) { /* off */ } }
+    g.addEventListener('input', function (e) { var x = e.target; x.value = x.value.replace(/[^1-9]/g, '').slice(-1); x.classList.remove('bad'); save(); msg.textContent = '';
+      if ([].slice.call(g.querySelectorAll('input')).every(function (y) { return +y.value === s.solution[y.dataset.i]; })) msg.innerHTML = '<b>🎉 Solved! Come back tomorrow for a new one.</b>'; });
+    g.addEventListener('keydown', function (e) {
+      var x = e.target; if (!x.dataset || x.dataset.i == null) return;
+      var i = +x.dataset.i, d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; if (!d) return;
+      e.preventDefault(); for (var j = i + d; j >= 0 && j < 81; j += d) { var y = g.querySelector('input[data-i="' + j + '"]'); if (y) { y.focus(); break; } }
+    });
+    b.addEventListener('click', function (e) {
+      var k = e.target.closest('[data-sdk]'); if (!k) return;
+      if (k.dataset.sdk === 'clear') { [].slice.call(g.querySelectorAll('input')).forEach(function (x) { x.value = ''; x.classList.remove('bad'); }); save(); msg.textContent = ''; }
+      if (k.dataset.sdk === 'check') { var bad = 0, empty = 0; [].slice.call(g.querySelectorAll('input')).forEach(function (x) { if (!x.value) empty++; else if (+x.value !== s.solution[x.dataset.i]) { bad++; x.classList.add('bad'); } });
+        msg.textContent = bad ? bad + ' square' + (bad > 1 ? 's' : '') + ' to fix (in red)' : empty ? 'So far so good · ' + empty + ' to go' : '🎉 Solved!'; }
+    });
+  }
+
+  // ---- Word search ----
+  var WS_THEMES = [
+    ['Around town', ['PARK', 'LIBRARY', 'MARKET', 'BAKERY', 'TRAIL', 'SCHOOL', 'PLAZA', 'CAFE', 'GARDEN', 'BRIDGE', 'STATION', 'MUSEUM']],
+    ['Weather', ['RAIN', 'CLOUD', 'THUNDER', 'FROST', 'BREEZE', 'SUNNY', 'STORM', 'DRIZZLE', 'SNOW', 'FOG', 'RAINBOW', 'HUMID']],
+    ['In the kitchen', ['OVEN', 'SPOON', 'WHISK', 'KETTLE', 'LADLE', 'PANTRY', 'TOASTER', 'SKILLET', 'GRATER', 'BLENDER', 'APRON', 'PLATE']],
+    ['Garden', ['TULIP', 'ROSE', 'SHOVEL', 'SEEDS', 'MULCH', 'DAISY', 'HOSE', 'TOMATO', 'BASIL', 'FERN', 'LILY', 'COMPOST']],
+    ['Outdoors', ['HIKE', 'CAMP', 'CANYON', 'RIVER', 'MEADOW', 'SUMMIT', 'FOREST', 'LAKE', 'CREEK', 'VALLEY', 'BOULDER', 'PINE']],
+    ['Neighbors', ['FRIEND', 'PORCH', 'FENCE', 'MAILBOX', 'BLOCK', 'PARTY', 'POTLUCK', 'HELLO', 'WAVE', 'DOG', 'YARD', 'STREET']],
+    ['Sports', ['SOCCER', 'TENNIS', 'GOLF', 'HOCKEY', 'RUGBY', 'BOWLING', 'CYCLING', 'ROWING', 'BOXING', 'SKIING', 'KARATE', 'POLO']]
+  ];
+  function openWordSearch() {
+    var rnd = seeded('ws|' + today()), th = WS_THEMES[Math.floor(rnd() * WS_THEMES.length)], N = 12, grid = [], placed = [];
+    for (var i = 0; i < N * N; i++) grid.push('');
+    var DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
+    shuffle(th[1].slice(), rnd).forEach(function (w) {
+      for (var tries = 0; tries < 200; tries++) {
+        var d = DIRS[Math.floor(rnd() * (placed.length < 5 ? 4 : 8))], r = Math.floor(rnd() * N), c = Math.floor(rnd() * N), cells = [];
+        for (var k = 0; k < w.length; k++) { var rr = r + d[0] * k, cc = c + d[1] * k; if (rr < 0 || cc < 0 || rr >= N || cc >= N) { cells = null; break; } var at = rr * N + cc; if (grid[at] && grid[at] !== w[k]) { cells = null; break; } cells.push(at); }
+        if (!cells) continue; cells.forEach(function (at, k) { grid[at] = w[k]; }); placed.push({ w: w, cells: cells }); break;
+      }
+    });
+    var AZ = 'ABCDEFGHIJKLMNOPRSTUVWY'; grid = grid.map(function (ch) { return ch || AZ[Math.floor(rnd() * AZ.length)]; });
+    var b = openDlg('🔍', 'Word search · ' + th[0], 'Today’s puzzle · tap the first letter of a word, then its last letter',
+      '<div class="ws"><div class="ws-g" style="--n:' + N + '">' + grid.map(function (ch, i) { return '<button type="button" class="ws-c" data-i="' + i + '">' + ch + '</button>'; }).join('') + '</div>' +
+      '<div class="ws-side"><ul class="ws-list">' + placed.map(function (p) { return '<li data-w="' + p.w + '">' + p.w + '</li>'; }).join('') + '</ul><p class="ws-msg" aria-live="polite">' + placed.length + ' words to find</p></div></div>');
+    $('#pt-dlg').classList.add('pt-wide');
+    var first = null, found = 0;
+    b.querySelector('.ws-g').addEventListener('click', function (e) {
+      var c = e.target.closest('.ws-c'); if (!c) return; var i = +c.dataset.i;
+      if (first == null) { first = i; c.classList.add('sel'); return; }
+      var a = first; first = null; [].slice.call(b.querySelectorAll('.ws-c.sel')).forEach(function (x) { x.classList.remove('sel'); });
+      var hit = placed.filter(function (p) { return !p.done && ((p.cells[0] === a && p.cells[p.cells.length - 1] === i) || (p.cells[0] === i && p.cells[p.cells.length - 1] === a)); })[0];
+      if (!hit) { if (a !== i) { first = i; c.classList.add('sel'); } return; }
+      hit.done = true; found++;
+      hit.cells.forEach(function (k) { b.querySelector('.ws-c[data-i="' + k + '"]').classList.add('got'); });
+      b.querySelector('.ws-list [data-w="' + hit.w + '"]').classList.add('got');
+      b.querySelector('.ws-msg').textContent = found === placed.length ? '🎉 All found! A new puzzle comes tomorrow.' : (placed.length - found) + ' to go';
+    });
+  }
+
+  // ---- Quiz (Open Trivia Database) ----
+  var QUIZ = { q: [], i: 0, score: 0, busy: false };
+  function quizLoad(b) {
+    if (QUIZ.busy) return; QUIZ.busy = true;
+    b.innerHTML = '<p class="pt-empty">Getting five questions…</p>';
+    fetch('https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986').then(function (r) { return r.json(); }).then(function (j) {
+      QUIZ.busy = false;
+      if (!j || !j.results || !j.results.length) throw new Error('none');
+      QUIZ.q = j.results.map(function (x) {
+        var dec = decodeURIComponent, opts = x.incorrect_answers.map(dec).concat([dec(x.correct_answer)]);
+        return { cat: dec(x.category).replace(/^Entertainment: |^Science: /, ''), diff: dec(x.difficulty), q: dec(x.question), a: dec(x.correct_answer), opts: shuffle(opts, Math.random) };
+      });
+      QUIZ.i = 0; QUIZ.score = 0; quizShow(b);
+    }).catch(function () { QUIZ.busy = false; b.innerHTML = '<p class="pt-empty">The quiz couldn’t be loaded. <button type="button" class="pt-btn pt-btn-sm" data-qz="new">Try again</button></p>'; });
+  }
+  function quizShow(b) {
+    if (QUIZ.i >= QUIZ.q.length) {
+      var s = QUIZ.score, n = QUIZ.q.length;
+      b.innerHTML = '<div class="qz-end"><div class="qz-score">' + s + '<small>/' + n + '</small></div><p>' + (s === n ? 'Perfect score! 🏆' : s >= 3 ? 'Nicely done! 👏' : 'Better luck next round!') + '</p>' +
+        '<button type="button" class="pt-btn" data-qz="new">New quiz</button><p class="pt-small">Questions from the <a href="https://opentdb.com/" target="_blank" rel="noopener">Open Trivia Database</a> · CC BY-SA 4.0</p></div>';
+      return;
+    }
+    var q = QUIZ.q[QUIZ.i];
+    b.innerHTML = '<div class="qz"><div class="qz-top"><span class="qz-cat">' + esc(q.cat) + '</span><span class="qz-n">' + (QUIZ.i + 1) + ' of ' + QUIZ.q.length + ' · score ' + QUIZ.score + '</span></div>' +
+      '<p class="qz-q">' + esc(q.q) + '</p><div class="qz-opts">' + q.opts.map(function (o) { return '<button type="button" data-qa="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
+      '<div class="qz-foot"><span class="qz-fb" aria-live="polite"></span><button type="button" class="pt-btn pt-btn-sm" data-qz="next" hidden>' + (QUIZ.i + 1 < QUIZ.q.length ? 'Next question →' : 'See my score →') + '</button></div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-qa]'), k = e.target.closest('[data-qz]'), b = e.target.closest('[data-body]');
+    if (k && b) { if (k.dataset.qz === 'new') quizLoad(b); if (k.dataset.qz === 'next') { QUIZ.i++; quizShow(b); } return; }
+    if (!a || !b || a.disabled) return;
+    var q = QUIZ.q[QUIZ.i], right = a.dataset.qa === q.a;
+    [].slice.call(b.querySelectorAll('[data-qa]')).forEach(function (x) { x.disabled = true; if (x.dataset.qa === q.a) x.classList.add('ok'); });
+    if (!right) a.classList.add('no'); else QUIZ.score++;
+    b.querySelector('.qz-fb').textContent = right ? '✅ Correct!' : '❌ It’s ' + q.a;
+    b.querySelector('[data-qz="next"]').hidden = false;
+  });
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-game]'); if (!g) return;
+    if (g.dataset.game === 'ws') openWordSearch(); else openSudoku(g.dataset.game);
+  });
   var ADDR = { map: null, n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
   function addrSave(a) { try { var l = addrSaved().filter(function (x) { return x !== a; }); l.unshift(a); localStorage.setItem('mlc-addr-recent', JSON.stringify(l.slice(0, 6))); } catch (e) { /* storage off */ } }
@@ -719,9 +872,12 @@
     video: { name: 'Local video', rows: 7, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
+    comics: { name: 'Comics', rows: 12, sub: '' },
+    games: { name: 'Games', rows: 12, sub: '' },
+    quiz: { name: 'Quiz', rows: 12, sub: '' },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'comics', 'games', 'quiz', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -810,6 +966,16 @@
         }).join('') + '</ul>';
       });
     }
+    else if (w.t === 'comics') comicLoad(b, 0);
+    else if (w.t === 'games') {
+      b.innerHTML = '<div class="pt-gbtns gm">' +
+        '<button type="button" class="pt-g g-sk1" data-game="easy"><span class="e" aria-hidden="true">🔢</span><span><b>Sudoku · Easy</b><small>Today’s puzzle</small></span></button>' +
+        '<button type="button" class="pt-g g-sk2" data-game="medium"><span class="e" aria-hidden="true">🧩</span><span><b>Sudoku · Medium</b><small>Today’s puzzle</small></span></button>' +
+        '<button type="button" class="pt-g g-sk3" data-game="hard"><span class="e" aria-hidden="true">🧠</span><span><b>Sudoku · Hard</b><small>Today’s puzzle</small></span></button>' +
+        '<button type="button" class="pt-g g-ws" data-game="ws"><span class="e" aria-hidden="true">🔍</span><span><b>Word search</b><small>Today’s theme</small></span></button></div>' +
+        '<p class="pt-small">A new puzzle every day, the same for all your neighbors.</p>';
+    }
+    else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
     else if (w.t === 'markets') {
       // Dec 23: "Around town", with the town's name beside it
       sub.textContent = '';
@@ -1021,7 +1187,7 @@
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.comics):not(.games):not(.quiz)'));
     cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
@@ -2010,6 +2176,12 @@
       if (vi >= 0 && hm >= 0 && vi > hm) { var v = S.widgets.splice(vi, 1)[0]; S.widgets.splice(hm, 0, v); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     }
     store('mlc-video-top', 1);
+    // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
+    if (saved && !load('mlc-fun-added')) {
+      ['comics', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
+      store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-fun-added', 1);
     // Dec 20: the wellness panel is new; add it once to layouts saved before it existed
     if (saved && !load('mlc-wellness-added') && !S.widgets.some(function (w) { return w.t === 'wellness'; }) && S.widgets.length < 16) { S.widgets.push({ t: 'wellness' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     store('mlc-wellness-added', 1);

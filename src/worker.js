@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228k';
+const MLC_VER = '20261228l';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -967,6 +967,19 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (mUrl.pathname === '/api/mlc-comic' && request.method === 'GET') {
+      // Dec 23: the comics panel: xkcd by Randall Munroe (CC BY-NC 2.5), latest or a given number; cached
+      const n = (mUrl.searchParams.get('n') || '').replace(/\D/g, '').slice(0, 6);
+      const key = new Request('https://cache.mlc/comic/' + (n || 'latest'));
+      const hit = await caches.default.match(key); if (hit) return hit;
+      let r; try { r = await fetch('https://xkcd.com/' + (n ? n + '/' : '') + 'info.0.json', { headers: { 'User-Agent': 'mylocalcircle.us comics panel' } }); } catch (e) { r = null; }
+      if (!r || !r.ok) return new Response(JSON.stringify({ error: 'comic' }), { status: 502, headers: { 'content-type': 'application/json' } });
+      const x = await r.json();
+      const out = new Response(JSON.stringify({ num: x.num, title: x.safe_title || x.title, img: String(x.img || '').replace(/^http:/, 'https:'), alt: x.alt || '', date: [x.year, x.month, x.day].join('-') }),
+        { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + (n ? 2592000 : 3600) } });
+      ctx.waitUntil(caches.default.put(key, out.clone()));
+      return out;
     }
     if (mUrl.pathname === '/api/mlc-addr' && request.method === 'GET') {
       try { return await mlcAddr(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
