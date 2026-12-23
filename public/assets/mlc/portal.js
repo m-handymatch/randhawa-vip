@@ -708,7 +708,7 @@
   // ---------- the widgets ----------
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
-    weather: { name: 'Weather', rows: 7, sub: '' },
+    weather: { name: 'Weather', rows: 6, sub: '' },
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
     stories: { name: 'Top stories', rows: 10, sub: '' },
@@ -781,7 +781,7 @@
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
       for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
-      return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<br>Wind ' + esc(now.wind) : '') + '</p></div>' : '') +
+      return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<span class="wx-wind"> · Wind ' + esc(now.wind) + '</span>' : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
           return '<div class="wx-h" role="listitem"><span>' + esc(t) + '</span>' + wxIcon(p.short, p.day).replace('class="wx-ico"', '') + '<b>' + esc(p.temp) + '°</b></div>';

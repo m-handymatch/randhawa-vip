@@ -1195,3 +1195,21 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .pt-w.markets .pt-plan { margin-left: auto; padding: 4px 11px; border-radius: 99px; background: #fff; color: #6D28D9; font: 700 12px/1.2 'Public Sans', sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
 .pt-w.markets .pt-plan + .pt-w-sub { margin-left: 8px; }
 @media (max-width: 460px) { .pt-w.markets .pt-w-sub { display: none; } }
+
+/* Dec 23: a condensed Weather: now on one line, slim hour strip, tight three-day list */
+.pt-w.weather .pt-w-h { padding-top: 6px; padding-bottom: 6px; }
+.pt-w.weather .pt-w-h h2 { font-size: 16px; }
+.pt-w.weather .pt-w-ico { width: 26px; height: 26px; border-radius: 8px; }
+.pt-w.weather .pt-w-ico svg { width: 16px; height: 16px; }
+.pt-w.weather .pt-w-b { padding: 6px 12px 8px; }
+.pt-w.weather .wx-now { gap: 8px; }
+.pt-w.weather .wx-now .wx-ico { width: 26px; height: 26px; }
+.pt-w.weather .wx-temp { font-size: 24px; }
+.pt-w.weather .wx-now p { margin: 0; font-size: 12.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pt-w.weather .wx-hours { margin: 5px 0 3px; gap: 2px; }
+.pt-w.weather .wx-h { padding: 2px 0; border-radius: 6px; font-size: 10px; line-height: 1.15; }
+.pt-w.weather .wx-h svg { width: 13px; height: 13px; margin: 0 auto; }
+.pt-w.weather .wx-h b { font-size: 11.5px; }
+.pt-w.weather .wx-days { margin-top: 2px; }
+.pt-w.weather .wx-days li { padding: 1px 0; font-size: 12px; grid-template-columns: 70px 16px 1fr auto; gap: 5px; line-height: 1.3; }
+.pt-w.weather .wx-days li svg { width: 15px; height: 15px; }
