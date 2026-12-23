@@ -981,7 +981,12 @@ body.more-open #show .xtra { display: inline-block; }
         ddp.appendChild(it);
       });
     }
-    function ddOpen(on) { ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) fillDd(); }
+    function ddOpen(on) {
+      ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) fillDd();
+      // Dec 23: the home page's buttons sit over the map; it hides them while this list is open so every pin can be clicked
+      try { if (window.parent !== window) parent.postMessage({ type: 'mlc-dd', open: !!on }, location.origin); } catch (e) { /* no parent */ }
+    }
+    addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-dd-close') ddOpen(false); });
     ddb.addEventListener('click', function (e) { e.stopPropagation(); ddOpen(ddp.hidden); });
     document.addEventListener('click', function (e) { if (e.isTrusted && !dd.contains(e.target)) ddOpen(false); });   // ticks from the list itself keep it open
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddOpen(false); });

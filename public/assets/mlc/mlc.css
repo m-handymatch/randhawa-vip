@@ -824,3 +824,4 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .civ-pane-map > .mlc-road.on-mapbar .mlc-trf .t small { font-size: 10px; -webkit-line-clamp: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .mlc-road .mlc-trf:nth-child(3) .mlc-tip { left: 0; transform: none; }
 .mlc-road .mlc-trf:nth-child(3) .mlc-tip::before { left: 18px; }
+.mlc-road.dd-hide { visibility: hidden; }

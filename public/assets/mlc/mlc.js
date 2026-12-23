@@ -951,6 +951,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding') +
         btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Homes') + btn('plan', 'pl', '🧭', 'Plan a trip');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
+      // a click anywhere on the page closes the map's More pins list (and brings these buttons back)
+      document.addEventListener('click', function () {
+        if (!row.classList.contains('dd-hide')) return;
+        var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'); if (mf && mf.contentWindow) mf.contentWindow.postMessage({ type: 'mlc-dd-close' }, location.origin);
+      });
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
       if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
@@ -966,6 +971,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       window.addEventListener('message', function (e) {
         if (e.origin !== location.origin || !e.data) return;
         if (e.data.type === 'mlc-overlay-list' && e.data.kind) openIn(e.data.kind);
+        if (e.data.type === 'mlc-dd') row.classList.toggle('dd-hide', !!e.data.open);
         if (e.data.type === 'mlc-overlay-closed') [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       });
     }
