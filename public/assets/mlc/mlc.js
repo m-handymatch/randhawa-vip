@@ -949,7 +949,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') +
-        btn('homes', 'oh', '🏡', 'Open-house map') + btn('plan', 'pl', '🧭', 'Plan a trip');
+        btn('homes', 'oh', '🏡', 'Open houses') + btn('plan', 'pl', '🧭', 'Plan a trip');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
