@@ -1284,3 +1284,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .cm-tabs button[aria-pressed="true"] { background: #fff; color: #0F172A; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
 .cm-tabs { flex-wrap: wrap; border-radius: 14px; }
 .cm-tabs button { padding: 4px 9px; font-size: 11.5px; }
+.qz-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 14px; background: #FFF7ED; margin-bottom: 10px; }
+.qz-tabs button { border: 0; background: none; border-radius: 99px; padding: 4px 10px; font: 600 12px/1.2 var(--body); color: #9A3412; cursor: pointer; }
+.qz-tabs button[aria-pressed="true"] { background: #fff; color: #7C2D12; box-shadow: 0 1px 4px rgba(124, 45, 18, .2); }

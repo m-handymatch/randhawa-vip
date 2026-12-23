@@ -241,7 +241,7 @@
   // browser, a new puzzle each day (the same for everyone). Quiz: five questions from the Open Trivia Database (CC BY-SA 4.0).
   var FUN = { comic: null, src: 'xkcd', page: 0 };
   try { FUN.src = localStorage.getItem('mlc-comic-src') || 'xkcd'; } catch (e) { /* off */ }
-  var CSRC = [['xkcd', 'xkcd'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
+  var CSRC = [['xkcd', 'xkcd'], ['turnoff', 'Tech & office'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
   function comicLoad(b, n, src, page) {
     if (src) { FUN.src = src; try { localStorage.setItem('mlc-comic-src', src); } catch (e) { /* off */ } }
     var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
@@ -262,7 +262,7 @@
     b.innerHTML = '<div class="cm-body">' + comicTabs() + '<p class="cm-t"><b>' + esc(c.title) + '</b><span>' + esc(info) + '</span></p>' +
       '<button type="button" class="cm-pic" data-cm-zoom title="' + esc(c.alt || c.title) + '"><img src="' + esc(pg) + '" alt="' + esc(c.title + (c.alt ? '. ' + c.alt : '')) + '" referrerpolicy="no-referrer" loading="lazy"></button>' +
       '<div class="cm-nav"><button type="button" data-cm="prev" aria-label="Back"' + (first ? ' disabled' : '') + '>‹</button><button type="button" data-cm="rand">🎲 Random</button>' +
-      '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + (c.src === 'xkcd' && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
+      '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + ((c.src === 'xkcd' || c.src === 'turnoff') && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
       '<p class="pt-small cm-src"><a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.credit) + '</a></p></div>';
   }
   document.addEventListener('click', function (e) {
@@ -360,11 +360,15 @@
   }
 
   // ---- Quiz (Open Trivia Database) ----
-  var QUIZ = { q: [], i: 0, score: 0, busy: false };
+  var QUIZ = { q: [], i: 0, score: 0, busy: false, cat: 'mix' };
+  try { QUIZ.cat = localStorage.getItem('mlc-quiz-cat') || 'mix'; } catch (e) { /* off */ }
+  // Dec 23: pick a subject: Mix, Geography, Science, Space (Open Trivia Database categories)
+  var QCATS = [['mix', 'Mix'], ['geo', '🌍 Geography'], ['sci', '🔬 Science'], ['space', '🚀 Space']];
+  function quizTabs() { return '<div class="qz-tabs" role="group" aria-label="Quiz subject">' + QCATS.map(function (c) { return '<button type="button" data-qc="' + c[0] + '" aria-pressed="' + (QUIZ.cat === c[0]) + '">' + c[1] + '</button>'; }).join('') + '</div>'; }
   function quizLoad(b) {
     if (QUIZ.busy) return; QUIZ.busy = true;
-    b.innerHTML = '<p class="pt-empty">Getting five questions…</p>';
-    fetch('/api/mlc-quiz').then(function (r) { return r.json(); }).then(function (j) {
+    b.innerHTML = quizTabs() + '<p class="pt-empty">Getting five questions…</p>';
+    fetch('/api/mlc-quiz?cat=' + QUIZ.cat).then(function (r) { return r.json(); }).then(function (j) {
       QUIZ.busy = false;
       if (!j || !j.results || !j.results.length) throw new Error('none');
       QUIZ.q = j.results.map(function (x) {
@@ -377,17 +381,18 @@
   function quizShow(b) {
     if (QUIZ.i >= QUIZ.q.length) {
       var s = QUIZ.score, n = QUIZ.q.length;
-      b.innerHTML = '<div class="qz-end"><div class="qz-score">' + s + '<small>/' + n + '</small></div><p>' + (s === n ? 'Perfect score! 🏆' : s >= 3 ? 'Nicely done! 👏' : 'Better luck next round!') + '</p>' +
+      b.innerHTML = quizTabs() + '<div class="qz-end"><div class="qz-score">' + s + '<small>/' + n + '</small></div><p>' + (s === n ? 'Perfect score! 🏆' : s >= 3 ? 'Nicely done! 👏' : 'Better luck next round!') + '</p>' +
         '<button type="button" class="pt-btn" data-qz="new">New quiz</button><p class="pt-small">Questions from the <a href="https://opentdb.com/" target="_blank" rel="noopener">Open Trivia Database</a> · CC BY-SA 4.0</p></div>';
       return;
     }
     var q = QUIZ.q[QUIZ.i];
-    b.innerHTML = '<div class="qz"><div class="qz-top"><span class="qz-cat">' + esc(q.cat) + '</span><span class="qz-n">' + (QUIZ.i + 1) + ' of ' + QUIZ.q.length + ' · score ' + QUIZ.score + '</span></div>' +
+    b.innerHTML = quizTabs() + '<div class="qz"><div class="qz-top"><span class="qz-cat">' + esc(q.cat) + '</span><span class="qz-n">' + (QUIZ.i + 1) + ' of ' + QUIZ.q.length + ' · score ' + QUIZ.score + '</span></div>' +
       '<p class="qz-q">' + esc(q.q) + '</p><div class="qz-opts">' + q.opts.map(function (o) { return '<button type="button" data-qa="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>' +
       '<div class="qz-foot"><span class="qz-fb" aria-live="polite"></span><button type="button" class="pt-btn pt-btn-sm" data-qz="next" hidden>' + (QUIZ.i + 1 < QUIZ.q.length ? 'Next question →' : 'See my score →') + '</button></div></div>';
   }
   document.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-qa]'), k = e.target.closest('[data-qz]'), b = e.target.closest('[data-body]');
+    var a = e.target.closest('[data-qa]'), k = e.target.closest('[data-qz]'), b = e.target.closest('[data-body]'), qc = e.target.closest('[data-qc]');
+    if (qc && b) { QUIZ.cat = qc.dataset.qc; try { localStorage.setItem('mlc-quiz-cat', QUIZ.cat); } catch (er) { /* off */ } quizLoad(b); return; }
     if (k && b) { if (k.dataset.qz === 'new') quizLoad(b); if (k.dataset.qz === 'next') { QUIZ.i++; quizShow(b); } return; }
     if (!a || !b || a.disabled) return;
     var q = QUIZ.q[QUIZ.i], right = a.dataset.qa === q.a;

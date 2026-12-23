@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228o';
+const MLC_VER = '20261228p';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1053,13 +1053,17 @@ export default {
     if (mUrl.pathname === '/api/mlc-quiz' && request.method === 'GET') {
       // Dec 23: quiz questions from the Open Trivia Database (CC BY-SA 4.0). One batch of 50 is kept for 30 minutes
       // (the database allows one request per 5 seconds), and each visitor gets 5 of them at random.
-      const key = new Request('https://cache.mlc/quiz/batch-v1');
+      // Dec 23: subjects: mix (any), geo = Geography (22), sci = Science & Nature (17), space = Science & Nature + Science: Computers? no: space questions are
+      // picked from Science & Nature and Geography by keyword, since the database has no space category of its own
+      const QC = { mix: '', geo: '&category=22', sci: '&category=17', space: '&category=17' };
+      const cat = Object.prototype.hasOwnProperty.call(QC, mUrl.searchParams.get('cat')) ? mUrl.searchParams.get('cat') : 'mix';
+      const key = new Request('https://cache.mlc/quiz/batch-v2-' + (cat === 'space' ? 'sci' : cat));
       let batch = null; const hit = await caches.default.match(key);
       if (hit) batch = await hit.json();
       if (!batch) {
         for (let k = 0; k < 2 && !batch; k++) {
           try {
-            const r = await fetch('https://opentdb.com/api.php?amount=50&type=multiple&encode=url3986');
+            const r = await fetch('https://opentdb.com/api.php?amount=50&type=multiple&encode=url3986' + QC[cat]);
             const j = await r.json();
             if (j && j.response_code === 0 && j.results && j.results.length) batch = j.results;
             else if (k === 0) await new Promise((res) => setTimeout(res, 5500));
@@ -1068,7 +1072,25 @@ export default {
         if (batch) ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(batch), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } })));
       }
       if (!batch) return new Response(JSON.stringify({ response_code: 5, results: [] }), { status: 503, headers: { 'content-type': 'application/json' } });
-      const pick = batch.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+      let pool = batch;
+      if (cat === 'space') {
+        const SP = /planet|solar|moon|lunar|sun\b|star|galax|orbit|astronaut|nasa|space|comet|asteroid|mars|jupiter|saturn|venus|mercury|neptune|uranus|pluto|telescope|light.year|nebula|eclipse|cosmo|universe|rocket|apollo|satellite/i;
+        pool = batch.filter((q) => SP.test(decodeURIComponent(q.question) + ' ' + decodeURIComponent(q.correct_answer)));
+        if (pool.length < 5) {                                 // top up from a second, space-only batch kept apart
+          const k2 = new Request('https://cache.mlc/quiz/space-v1'); const h2 = await caches.default.match(k2);
+          let extra = h2 ? await h2.json() : null;
+          if (!extra) {
+            try {
+              const r = await fetch('https://opentdb.com/api.php?amount=50&type=multiple&encode=url3986&category=17&difficulty=easy');
+              const j = await r.json(); extra = (j.results || []).filter((q) => SP.test(decodeURIComponent(q.question) + ' ' + decodeURIComponent(q.correct_answer)));
+              ctx.waitUntil(caches.default.put(k2, new Response(JSON.stringify(extra), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=86400' } })));
+            } catch (e) { extra = []; }
+          }
+          pool = pool.concat(extra || []);
+        }
+        if (!pool.length) pool = batch;
+      }
+      const pick = pool.slice().sort(() => Math.random() - 0.5).slice(0, 5);
       return new Response(JSON.stringify({ response_code: 0, results: pick }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (mUrl.pathname === '/api/mlc-comic' && request.method === 'GET') {
