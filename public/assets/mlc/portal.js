@@ -1030,6 +1030,16 @@
       if (!cols[k] || r.bottom > cols[k].b) cols[k] = { el: el, b: r.bottom };
       if (r.bottom > maxB) maxB = r.bottom;
     });
+    // Dec 23: Around town sets the line: every other column ends exactly where it ends (longer lists scroll inside)
+    var mk = g.querySelector('.pt-w.markets'), mr = mk && mk.getBoundingClientRect();
+    if (mk && mr.height) {
+      Object.keys(cols).forEach(function (k) {
+        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore')) return;
+        var d = Math.round((mr.bottom - c.b) / 40);
+        if (d) c.el.style.gridRow = 'span ' + Math.max(4, +c.el.dataset.rows + d);
+      });
+      return;
+    }
     Object.keys(cols).forEach(function (k) {
       var c = cols[k], add = Math.round((maxB - c.b) / 40);
       if (add > 0 && !c.el.classList.contains('explore')) c.el.style.gridRow = 'span ' + (+c.el.dataset.rows + add);
