@@ -484,8 +484,19 @@
           homeMap.addSource('zip', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon, f.lat] }, properties: {} } });
           homeMap.addLayer({ id: 'zip', type: 'circle', source: 'zip', paint: { 'circle-radius': 9, 'circle-color': '#F3D48A', 'circle-stroke-color': '#13294B', 'circle-stroke-width': 3 } });
         }
-        if (rows.length) {
-          var bb = new maplibregl.LngLatBounds(); rows.forEach(function (h) { bb.extend([h.lon, h.lat]); }); if (f) bb.extend([f.lon, f.lat]);
+        // Dec 23: show exactly the 10-mile circle the listings come from, with the circle drawn
+        var mi = x.miles || 10;
+        if (f) {
+          var ring = [], kx = mi / (69.17 * Math.cos(f.lat * Math.PI / 180)), ky = mi / 69.05;
+          for (var a = 0; a <= 96; a++) { var t = a / 96 * 2 * Math.PI; ring.push([f.lon + Math.cos(t) * kx, f.lat + Math.sin(t) * ky]); }
+          homeMap.addSource('ring', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: ring }, properties: {} } });
+          homeMap.addLayer({ id: 'ring', type: 'line', source: 'ring', paint: { 'line-color': '#13294B', 'line-width': 2, 'line-opacity': .7, 'line-dasharray': [3, 2] } }, 'homes');
+          homeMap.addSource('ring-l', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon, f.lat + ky] }, properties: { t: mi + ' miles' } } });
+          homeMap.addLayer({ id: 'ring-l', type: 'symbol', source: 'ring-l', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -0.9] },
+            paint: { 'text-color': '#13294B', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+          homeMap.fitBounds([[f.lon - kx, f.lat - ky], [f.lon + kx, f.lat + ky]], { padding: 24, duration: 0 });
+        } else if (rows.length) {
+          var bb = new maplibregl.LngLatBounds(); rows.forEach(function (h) { bb.extend([h.lon, h.lat]); });
           homeMap.fitBounds(bb, { padding: 40, maxZoom: 14, duration: 0 });
         }
         homeMap.on('mouseenter', 'homes', function () { homeMap.getCanvas().style.cursor = 'pointer'; });
