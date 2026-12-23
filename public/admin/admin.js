@@ -316,9 +316,58 @@
     return new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
   }
   function noteHint(msg) { $('notes-hint').textContent = msg; }
+  // Dec 23: web addresses in notes open as links (text stays text; nothing is run as HTML)
+  function linkify(box, text) {
+    String(text || '').split(/(https?:\/\/[^\s<>"']+)/g).forEach(function (part, i) {
+      if (i % 2) { var a = document.createElement('a'); a.href = part.replace(/[).,;:!?]+$/, ''); a.textContent = part; a.target = '_blank'; a.rel = 'noopener noreferrer'; box.append(a); }
+      else if (part) box.append(document.createTextNode(part));
+    });
+  }
+  // Dec 23: drag text or links onto the page (or paste into the drop box) and it's saved as a note
+  function dropText(dt) {
+    if (!dt) return '';
+    var html = dt.getData('text/html'), plain = dt.getData('text/plain'), uri = (dt.getData('text/uri-list') || '').split('\n').filter(function (l) { return l && l[0] !== '#'; }).join('\n');
+    var t = plain;
+    if (html && (!plain || plain.length < 2)) {
+      var d = new DOMParser().parseFromString(html, 'text/html');
+      d.querySelectorAll('br').forEach(function (b) { b.replaceWith('\n'); });
+      d.querySelectorAll('p,div,li,h1,h2,h3,h4,tr,pre').forEach(function (b) { b.append('\n'); });
+      d.querySelectorAll('li').forEach(function (b) { b.prepend('• '); });
+      t = d.body.textContent;
+    }
+    if (uri && t.indexOf(uri.trim()) < 0) t = t ? t + '\n' + uri : uri;
+    return String(t || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function saveDrop(text, files) {
+    var msg = $('drop-msg');
+    if (!text) { msg.className = 'drop-msg bad'; msg.textContent = files ? 'Files and pictures can’t be saved here yet. Drop text or links.' : 'Nothing to save there.'; return; }
+    if (text.length > 20000) text = text.slice(0, 20000);
+    msg.className = 'drop-msg'; msg.textContent = 'Saving…';
+    db.from('admin_notes').insert({ body: text }).then(function (r) {
+      if (r.error) { msg.className = 'drop-msg bad'; msg.textContent = 'Not saved: ' + r.error.message; return; }
+      msg.textContent = '✓ Saved to Notes'; setTimeout(function () { if (msg.textContent === '✓ Saved to Notes') msg.textContent = ''; }, 5000);
+      loadNotes();
+    });
+  }
+  (function () {
+    var veil = $('drop-veil'), zone = $('drop'), depth = 0;
+    function own(e) { return e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'Files') < 0 || true; }
+    function inField(e) { return e.target && e.target.closest && e.target.closest('textarea, input, [contenteditable]'); }
+    document.addEventListener('dragenter', function (e) { if ($('app').hidden || inField(e) || !own(e)) return; depth++; veil.hidden = false; zone.classList.add('over'); });
+    document.addEventListener('dragleave', function () { if (depth > 0 && --depth === 0) { veil.hidden = true; zone.classList.remove('over'); } });
+    document.addEventListener('dragover', function (e) { if ($('app').hidden || inField(e)) return; e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; });
+    document.addEventListener('drop', function (e) {
+      depth = 0; veil.hidden = true; zone.classList.remove('over');
+      if ($('app').hidden || inField(e)) return;
+      e.preventDefault();
+      saveDrop(dropText(e.dataTransfer), e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length);
+    });
+    zone.addEventListener('paste', function (e) { e.preventDefault(); saveDrop(dropText(e.clipboardData), e.clipboardData && e.clipboardData.files && e.clipboardData.files.length); });
+    zone.addEventListener('click', function (e) { if (!e.target.closest('a')) zone.focus(); });
+  })();
   function noteItem(n) {
     var li = document.createElement('li'); if (n.pinned) li.className = 'pinned';
-    var body = document.createElement('p'); body.className = 'note-body'; body.textContent = n.body;
+    var body = document.createElement('p'); body.className = 'note-body'; linkify(body, n.body);
     var meta = document.createElement('div'); meta.className = 'note-meta';
     var when = document.createElement('span'); when.textContent = (n.pinned ? '📌 ' : '') + noteWhen(n.updated_at) + (n.updated_at !== n.created_at ? ' (edited)' : '');
     function btn(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn'; b.textContent = label; b.addEventListener('click', fn); return b; }
