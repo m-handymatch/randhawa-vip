@@ -1292,3 +1292,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .cm-ser button[aria-pressed="true"] { background: #0EA5E9; border-color: #0EA5E9; color: #fff; }
 .pt-w.comics .cm-body { gap: 6px; }
 .pt-w.comics .cm-pic { min-height: 170px; }
+.cm-pick { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.cm-pick label { display: flex; align-items: center; gap: 6px; flex: 1 1 160px; min-width: 0; }
+.cm-pick span { font: 700 11px/1 var(--body); letter-spacing: .04em; text-transform: uppercase; color: #64748B; }
+.cm-pick select { flex: 1; min-width: 0; padding: 6px 28px 6px 10px; border: 1.5px solid #C9D6EA; border-radius: 9px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%230EA5E9'/%3E%3C/svg%3E") no-repeat right 10px center;
+  -webkit-appearance: none; appearance: none; font: 600 13px/1.2 var(--body); color: #0F172A; cursor: pointer; }
+.cm-pick select:focus-visible { outline: 2px solid #0EA5E9; outline-offset: 1px; }

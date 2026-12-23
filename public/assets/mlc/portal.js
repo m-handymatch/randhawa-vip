@@ -241,9 +241,9 @@
   // browser, a new puzzle each day (the same for everyone). Quiz: five questions from the Open Trivia Database (CC BY-SA 4.0).
   var FUN = { comic: null, src: 'xkcd', page: 0 };
   try { FUN.src = localStorage.getItem('mlc-comic-src') || 'xkcd'; } catch (e) { /* off */ }
-  var CSRC = [['xkcd', 'xkcd'], ['turnoff', 'Tech & office'], ['world', '🌍 World'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
+  var CSRC = [['xkcd', 'xkcd (science & life)'], ['turnoff', 'Tech & office (turnoff.us)'], ['world', 'Around the world'], ['pepper', 'Pepper&Carrot (fantasy)'], ['classic', 'Classic Sunday strips']];
   // Dec 23: the World tab's series
-  var WSER = [['sw', '🇩🇪 Sandra and Woo'], ['mm', '🇩🇪 Max und Moritz'], ['tp', '🇨🇭 Töpffer'], ['as', '🇬🇧 Ally Sloper']];
+  var WSER = [['sw', 'Sandra and Woo · Germany'], ['mm', 'Max und Moritz · Germany, 1865'], ['tp', 'Töpffer · Switzerland, 1830s'], ['as', 'Ally Sloper · Britain, 1870s']];
   FUN.ws = 'sw'; try { FUN.ws = localStorage.getItem('mlc-comic-world') || 'sw'; } catch (e) { /* off */ }
   function comicLoad(b, n, src, page) {
     if (src) { FUN.src = src; try { localStorage.setItem('mlc-comic-src', src); } catch (e) { /* off */ } }
@@ -256,8 +256,9 @@
     }).catch(function () { b.innerHTML = comicTabs() + '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
   }
   function comicTabs() {
-    return '<div class="cm-tabs" role="group" aria-label="Which comic">' + CSRC.map(function (s) { return '<button type="button" data-cms="' + s[0] + '" aria-pressed="' + (FUN.src === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' +
-      (FUN.src === 'world' ? '<div class="cm-ser" role="group" aria-label="Which series">' + WSER.map(function (s) { return '<button type="button" data-cmw="' + s[0] + '" aria-pressed="' + (FUN.ws === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' : '');
+    // Dec 23: two plain drop-downs instead of rows of chips: which comic, and (for Around the world) which series
+    return '<div class="cm-pick"><label><span>Comic</span><select data-cmsel aria-label="Which comic">' + CSRC.map(function (s) { return '<option value="' + s[0] + '"' + (FUN.src === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select></label>' +
+      (FUN.src === 'world' ? '<label><span>Series</span><select data-cmwsel aria-label="Which series">' + WSER.map(function (s) { return '<option value="' + s[0] + '"' + (FUN.ws === s[0] ? ' selected' : '') + '>' + esc(s[1]) + '</option>'; }).join('') + '</select></label>' : '') + '</div>';
   }
   function comicDraw(b) {
     var c = FUN.comic, pg = c.pages ? c.pages[FUN.page] : c.img, multi = c.pages && c.pages.length > 1;
@@ -270,6 +271,11 @@
       '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + ((c.src === 'xkcd' || c.src === 'turnoff' || (c.src === 'world' && c.s === 'sw')) && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
       '<p class="pt-small cm-src"><a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.credit) + '</a></p></div>';
   }
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.matches) return;
+    if (t.matches('[data-cmsel]')) comicLoad(t.closest('[data-body]'), 0, t.value);
+    if (t.matches('[data-cmwsel]')) { FUN.ws = t.value; try { localStorage.setItem('mlc-comic-world', FUN.ws); } catch (er) { /* off */ } comicLoad(t.closest('[data-body]'), 0, 'world'); }
+  });
   document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-cms]'), t = e.target.closest('[data-cm]'), z = e.target.closest('[data-cm-zoom]');
     if (s) { comicLoad(s.closest('[data-body]'), 0, s.dataset.cms); return; }
