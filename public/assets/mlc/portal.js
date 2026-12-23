@@ -26,6 +26,7 @@
       if (e.data.what === 'flood') openFlood();
       if (e.data.what === 'dui') openDui();
       if (e.data.what === 'homemap') openHomeMap();
+      if (e.data.what === 'waze') openWaze();
       var sel = { claim: '[data-claim]', discover: '[data-discover]', edit: '[data-edit]' }[e.data.what];
       if (sel) { var el = document.querySelector(sel); if (el) el.click(); }
       if (e.data.what === 'bm') { bmOpen = true; renderBm(); }
@@ -1524,12 +1525,29 @@
       b.setAttribute('aria-label', 'Traffic closures: ' + (x.total ? x.total + ' nearby' : 'none nearby'));
     }).catch(function () { var sub = b.querySelector('[data-trf-sub]'); if (sub) sub.textContent = 'Couldn’t check right now'; });
   }
+  // Dec 23: Waze's own Live Map (official embed, free): live jams, crashes, hazards and closures reported by drivers
+  function openWaze() {
+    var b = openDlg('🚦', 'Live traffic', 'From Waze drivers · tap any icon for details', '<p class="pt-empty">Loading the live map…</p>');
+    $('#pt-dlg').classList.add('pt-wide');
+    Promise.resolve(S.data.facts).then(function (f) {
+      var lat = f && f.lat, lon = f && f.lon;
+      if (lat == null) { b.innerHTML = '<p class="pt-empty">The live map couldn’t find this area.</p>'; return; }
+      $('#pt-dlg-sub').textContent = 'Around ' + (f.name ? f.name + ', ' + f.state : 'you') + ' · from Waze drivers · tap any icon for details';
+      b.innerHTML = '<div class="wz-top"><button type="button" class="pt-btn pt-btn-sm ghost" data-open-traffic>🚧 Planned closures (Caltrans)</button><span class="pt-small">Jams, crashes, police, hazards and closures as Waze drivers report them</span></div>' +
+        '<iframe class="wz-frame" title="Waze Live Map" src="https://embed.waze.com/iframe?zoom=13&lat=' + (+lat).toFixed(5) + '&lon=' + (+lon).toFixed(5) + '&ct=livemap" allowfullscreen loading="lazy"></iframe>';
+    }).catch(function () { b.innerHTML = '<p class="pt-empty">The live map couldn’t be loaded right now.</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-waze]')) openWaze();
+    if (e.target.closest('[data-open-traffic]')) openTraffic();
+  });
   function openTraffic() {
     var b = openDlg('🚧', 'Traffic closures', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    var wz = '<p class="wz-link"><button type="button" class="pt-btn pt-btn-sm" data-open-waze>🚦 Live traffic now (Waze)</button></p>';
     trafficData().then(function (x) {
       if (!x || !x.supported) {
         $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
-        b.innerHTML = '<p class="pt-empty">Road closures are available for California today, from Caltrans. We’ll add other states as we connect their transportation departments.</p>'; return;
+        b.innerHTML = wz + '<p class="pt-empty">Planned road closures are available for California today, from Caltrans. We’ll add other states as we connect their transportation departments. Live traffic from Waze works everywhere.</p>'; return;
       }
       $('#pt-dlg-sub').textContent = 'Within ' + x.radius + ' miles of ' + x.place + ', ' + x.state + ' · checked ' + ago(x.at);
       var tm = function (t) { return t ? new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
@@ -1549,7 +1567,7 @@
       };
       var delayOk = function (d) { return /^\d+$/.test(d || ''); };
       var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now && !c.ended; }), done = x.closures.filter(function (c) { return c.ended; });
-      b.innerHTML = '<div class="pc-stats">' +
+      b.innerHTML = wz + '<div class="pc-stats">' +
           '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +
           '<div class="u"><b>' + num(x.total - x.active) + '</b><span>starting in the next 48 h</span></div>' +
           '<div><b>' + num(x.full) + '</b><span>full road closures</span></div></div>' +

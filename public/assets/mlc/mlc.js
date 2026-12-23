@@ -1024,7 +1024,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           esc(soon + ' starting in the next 48 hours'),
           x.ended ? esc(x.ended + ' reopened in the past 24 hours') : '',
           first ? esc('Nearest: ' + [first.route, first.dir].filter(Boolean).join(' ') + (first.from ? ' at ' + first.from : '') + ' · ' + first.mi + ' mi') : '',
-          '<i>Caltrans · click to see them on the map</i>']));
+          '<i>Caltrans · click to see them on the map, then 🚦 Waze live for live traffic</i>']));
     }).catch(function () { set('traffic', 'Couldn’t check'); });
     fetch('/api/mlc-flood?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;

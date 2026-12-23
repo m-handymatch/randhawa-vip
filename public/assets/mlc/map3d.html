@@ -1618,15 +1618,17 @@ body.in-home #base { display: none !important; }
     ovKind = d.kind || '';
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'ov-bar';
-      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
+      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="waze" hidden>🚦 Waze live</button><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
       document.body.appendChild(bar);
       bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ov]'); if (!b) return;
         if (b.dataset.ov === 'list') { try { parent.postMessage({ type: 'mlc-overlay-list', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
+        else if (b.dataset.ov === 'waze') { try { parent.postMessage({ type: 'mlc-overlay-list', kind: 'waze' }, location.origin); } catch (x) { /* not framed */ } }
         else { overlay({ clear: true }); try { parent.postMessage({ type: 'mlc-overlay-closed', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
       });
     }
     bar.hidden = false; bar.querySelector('.t').textContent = d.title || '';
+    bar.querySelector('[data-ov="waze"]').hidden = ovKind !== 'traffic';     // Dec 23: road closures can open Waze's live map
     if (pts.length) {
       var lo = pts.map(function (p) { return p.lng; }), la = pts.map(function (p) { return p.lat; });
       if (d.center) { lo.push(d.center[0]); la.push(d.center[1]); }

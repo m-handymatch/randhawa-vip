@@ -1311,3 +1311,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .sp-bar { display: flex; align-items: center; gap: 12px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .sp-n { font: 700 15px/1.2 var(--body); color: #0F172A; } .sp-miss { color: #B91C1C; font-size: 13px; }
 @media (max-width: 700px) { .sp-pics { grid-template-columns: 1fr; } }
+/* Dec 23: Waze live map */
+.wz-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.wz-frame { display: block; width: 100%; height: min(68vh, 640px); border: 0; border-radius: 12px; background: #E5E7EB; }
+.wz-link { margin: 0 0 12px; }
