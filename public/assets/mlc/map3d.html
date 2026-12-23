@@ -269,7 +269,7 @@ body.more-open #show .xtra { display: inline-block; }
     map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     ['tilt', 'north', 'hint'].forEach(function (id) { document.getElementById(id).hidden = true; });
     document.getElementById('base').innerHTML = '<button type="button" data-b="topo" aria-pressed="true">Map</button>' + (window.parent !== window ? '<button type="button" data-facts aria-pressed="false">Facts</button>' : '');
-    document.getElementById('base').style.top = '10px'; document.getElementById('base').style.left = '96px';
+    document.getElementById('base').style.top = '10px'; document.getElementById('base').style.left = '138px';   // Dec 23: room for ⟲ beside + and −
   } else { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); }
   // Dec 22: gentler zoom (mouse wheel and trackpad pinch), and on the home page the wheel zooms the map only after a click on it,
   // so scrolling the page (or a refresh that leaves the pointer over the map) never zooms by accident
