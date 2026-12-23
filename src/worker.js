@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261229g';
+const MLC_VER = '20261229h';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1264,7 +1264,7 @@ ul{margin:0;padding-left:20px}li{margin:6px 0}b{color:#10203A}.upd{color:#6B7A93
 <section><h2><i>🚫</i> What we don’t keep</h2><ul>
 <li><b>No visit logs.</b> We don’t record your IP address, browser or which pages you look at.</li>
 <li><b>No cookies of ours</b> for visitors, and no ad or tracking scripts.</li>
-<li><b>No searches tied to you.</b> When you look up a ZIP or an address, our server asks the public sources on your behalf; your own address isn’t passed on, and the lookup isn’t saved against you.</li></ul></section>
+<li><b>No searches tied to you.</b> When you look up a ZIP or an address, our server asks the public sources for you, so they don’t see your IP address, and the lookup isn’t saved against you.</li></ul></section>
 <section><h2><i>👤</i> What we keep for members</h2><ul>
 <li><b>Your account:</b> name, ZIP, email and password. The password is stored scrambled by our sign-in provider (Supabase); nobody can read it.</li>
 <li><b>Your page:</b> whatever you put on yourname.mylocalcircle.us. It stays private until you publish it, and you can hide or delete it any time from My Page.</li>
