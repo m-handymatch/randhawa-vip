@@ -45,6 +45,15 @@
   <p class="error" id="not-admin" hidden>This account isn't an admin.</p>
 
   <div id="app" hidden>
+    <section class="drop" id="drop" aria-labelledby="drop-title" tabindex="0">
+      <div class="drop-ico" aria-hidden="true">⬇</div>
+      <div class="drop-txt">
+        <h2 id="drop-title">Drop info here</h2>
+        <p>Drag text or links from a Claude chat (or any page) onto this box, or click it and press Ctrl+V. It's saved straight to <a href="#notes-title">Notes</a>.</p>
+      </div>
+      <p class="drop-msg" id="drop-msg" role="status"></p>
+    </section>
+    <div class="drop-veil" id="drop-veil" hidden><span>Drop to save it to Notes</span></div>
     <section class="glance" aria-labelledby="glance-title">
       <h2 id="glance-title" class="sr-only">At a glance</h2>
       <div class="totals">
