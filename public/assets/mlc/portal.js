@@ -813,7 +813,12 @@
     else if (w.t === 'markets') {
       // Dec 23: "Around town", with the town's name beside it
       sub.textContent = '';
-      Promise.resolve(d.wx).then(function (x) { if (x && x.place) sub.textContent = x.place + (x.state ? ', ' + x.state : ''); }).catch(function () { /* no name */ });
+      Promise.resolve(d.wx).then(function (x) {
+        if (!x || !x.place) return;
+        sub.textContent = x.place + (x.state ? ', ' + x.state : '');
+        // Dec 23: Did you know? is the first button here (it used to sit under the videos)
+        var g = b.querySelector('.pt-gbtns'); if (g && !g.querySelector('.vd-dyk')) { g.insertAdjacentHTML('afterbegin', triviaBox(x)); trivia(el, x); }
+      }).catch(function () { /* no name */ });
       b.innerHTML = '<div class="pt-gbtns">' +
         '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
@@ -837,14 +842,13 @@
             return '<button type="button" data-vt="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + ' <small>' + k[2] + '</small></button>';
           }).join('') + '</span>' : '';
         S.vids = it;
-        if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>' + triviaBox(x);
+        if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>';
         setTimeout(function () { vdArrows(b); }, 0);
         return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
           return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
-        }).join('') + '</div></div>' + triviaBox(x);
+        }).join('') + '</div></div>';
       });
-      S.data.video.then(function (x) { trivia(el, x); }).catch(function () {});
     }
     else if (w.t === 'wellness') {
       if (!S.wellness) S.wellness = rpc('mlc_wellness_latest', {});
