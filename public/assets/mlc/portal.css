@@ -1282,3 +1282,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .cm-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 99px; background: #EEF2F8; align-self: flex-start; }
 .cm-tabs button { border: 0; background: none; border-radius: 99px; padding: 4px 11px; font: 600 12px/1.2 var(--body); color: #475569; cursor: pointer; }
 .cm-tabs button[aria-pressed="true"] { background: #fff; color: #0F172A; box-shadow: 0 1px 4px rgba(15, 23, 42, .15); }
+.cm-tabs { flex-wrap: wrap; border-radius: 14px; }
+.cm-tabs button { padding: 4px 9px; font-size: 11.5px; }

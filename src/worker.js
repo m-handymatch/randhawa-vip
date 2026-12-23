@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228n';
+const MLC_VER = '20261228o';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -948,6 +948,29 @@ async function mlcComic(url, ctx) {
     const pages = []; for (let p = 1; p <= e.pages; p++) pages.push(base + String(p).padStart(2, '0') + '.jpg');
     return J({ src, num: i + 1, total: eps.length, title: 'Episode ' + (+num) + ': ' + e.name.replace(/^ep\d+_/, '').replace(/-/g, ' '), cover: base + '00.jpg', pages, alt: '',
       link: 'https://www.peppercarrot.com/en/webcomic/' + e.name + '.html', credit: 'Pepper&Carrot by David Revoy · CC BY 4.0' }, 86400);
+  }
+  if (src === 'turnoff') {
+    // turnoff.us by Daniel Stori (CC BY-NC-SA 4.0): tech and office humor. The list comes from its "show all" page;
+    // each strip's picture is read from its own page the first time someone opens it, then kept 30 days.
+    const all = await cached('turnoff/all-v1', 86400, async () => {
+      const r = await fetch('https://turnoff.us/all', { headers: UA }); if (!r.ok) throw new Error('turnoff');
+      const h = await r.text(), seen = {}, out = [];
+      const re = /href="(?:https?:\/\/turnoff\.us)?\/geek\/([a-z0-9-]+)\/?"[^>]*>([^<]{2,140})</gi; let mm;
+      while ((mm = re.exec(h))) { if (seen[mm[1]]) continue; seen[mm[1]] = 1; out.push({ s: mm[1], t: mm[2].replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, '’').trim() }); }
+      return out.reverse();                                     // oldest first, so the newest is the last number
+    });
+    if (!all.length) throw new Error('turnoff');
+    const i = Math.min(all.length, Math.max(1, +n || all.length)) - 1, it = all[i];
+    const pg = await cached('turnoff/p/' + it.s, 2592000, async () => {
+      const r = await fetch('https://turnoff.us/geek/' + it.s + '/', { headers: UA }); if (!r.ok) throw new Error('turnoff page');
+      const h = await r.text();
+      const im = /<img[^>]+src="((?:https?:\/\/turnoff\.us)?\/image\/en\/[^"]+)"/i.exec(h) || /property="og:image" content="([^"]+)"/i.exec(h);
+      const dt = /datetime="([^"]+)"/i.exec(h) || /(\w{3}, \d{1,2} \w{3} \d{4})/.exec(h);
+      return { img: im ? (im[1].startsWith('/') ? 'https://turnoff.us' + im[1] : im[1].replace(/^http:/, 'https:')) : '', date: dt ? dt[1] : '' };
+    });
+    if (!pg.img) throw new Error('turnoff image');
+    return J({ src, num: i + 1, total: all.length, title: it.t, img: pg.img, alt: it.t, date: pg.date, link: 'https://turnoff.us/geek/' + it.s + '/',
+      credit: 'turnoff.us by Daniel Stori · CC BY-NC-SA 4.0' }, n ? 86400 : 3600);
   }
   // classic public-domain Sunday strips
   const list = await cached('classic/list-v1', 604800, async () => {
