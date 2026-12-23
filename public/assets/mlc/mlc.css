@@ -832,3 +832,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-hb-facts { --g: linear-gradient(120deg, #0F766E, #2F6FDB, #8EE3D3); --ig: linear-gradient(135deg, #0F766E, #2F6FDB); }
 .mlc-hb-facts[aria-pressed="true"] { background: linear-gradient(#E7F3FF, #E7F3FF) padding-box, linear-gradient(120deg, #0F766E, #2F6FDB) border-box !important; box-shadow: inset 0 0 0 1px #2F6FDB; }
 .mlc-hb-facts[aria-pressed="true"] .t b::after { content: ' · on'; font-weight: 600; color: #2F6FDB; }
+/* narrow map (Facts open): buttons wrap to two lines, and sit above the place buttons, which wrap too */
+.civ-pane-map > .mlc-road.on-mapbar { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+.mlc-civ:not(.civ-nofacts) .civ-pane-map > .mlc-road.on-mapbar { bottom: 80px; }
