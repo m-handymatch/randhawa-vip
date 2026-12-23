@@ -37,7 +37,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'video' }, { t: 'links' }, { t: 'wellness' }];   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }];   // Dec 23: Local video on top   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -716,7 +716,7 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
-    video: { name: 'Local video', rows: 9, sub: '' },
+    video: { name: 'Local video', rows: 7, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
@@ -2004,6 +2004,12 @@
       S.widgets.splice(hi >= 0 ? hi + 1 : S.widgets.length, 0, { t: 'video' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-video-added', 1);
+    // Dec 23: Local video moves above Open houses, Weather and Around town (once, for saved layouts)
+    if (saved && !load('mlc-video-top')) {
+      var vi = -1, hm = -1; S.widgets.forEach(function (w, i) { if (w.t === 'video' && vi < 0) vi = i; if (w.t === 'homes' && hm < 0) hm = i; });
+      if (vi >= 0 && hm >= 0 && vi > hm) { var v = S.widgets.splice(vi, 1)[0]; S.widgets.splice(hm, 0, v); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
+    }
+    store('mlc-video-top', 1);
     // Dec 20: the wellness panel is new; add it once to layouts saved before it existed
     if (saved && !load('mlc-wellness-added') && !S.widgets.some(function (w) { return w.t === 'wellness'; }) && S.widgets.length < 16) { S.widgets.push({ t: 'wellness' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     store('mlc-wellness-added', 1);
