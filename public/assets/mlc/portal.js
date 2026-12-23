@@ -1624,10 +1624,24 @@
     if (e.target.closest('[data-open-waze]')) openWaze();
     if (e.target.closest('[data-open-traffic]')) openTraffic();
   });
+  // Dec 23: live incidents from TomTom (crashes, jams, closures, roadworks), shown above the Caltrans closures when set up
+  function liveTraffic(b) {
+    getJSON('/api/mlc-tt?zip=' + S.zip).then(function (t) {
+      if (!t || !t.configured || t.error || !document.body.contains(b)) return;
+      var IC = { Crash: '💥', Jam: '🐢', 'Road closed': '⛔', 'Lane closed': '🚧', Roadworks: '👷', 'Broken-down vehicle': '🚗', Flooding: '🌊', Fog: '🌫️', Ice: '🧊', 'Dangerous conditions': '⚠️' };
+      var L = (t.incidents || []).slice(0, 25).map(function (i) {
+        return '<li class="tt-i' + (i.mag >= 3 ? ' hi' : '') + '"><span class="ic" aria-hidden="true">' + (IC[i.cat] || '⚠️') + '</span><span><b>' + esc(i.cat + (i.roads ? ' · ' + i.roads : '')) + '</b>' +
+          '<span class="meta">' + esc([i.from && i.to ? i.from + ' → ' + i.to : i.from || i.desc, i.delay ? Math.round(i.delay / 60) + ' min delay' : '', i.sev, i.mi + ' mi away'].filter(Boolean).join(' · ')) + '</span></span></li>';
+      }).join('');
+      var html = '<section class="tt-live-box"><h3>🔴 Live right now <small>' + esc((t.total || 0) + ' incident' + (t.total === 1 ? '' : 's') + ' within 10 miles · TomTom · updated ' + ago(t.at)) + '</small></h3>' +
+        (L ? '<ul class="tt-list">' + L + '</ul>' : '<p class="pt-empty">No crashes, jams or closures reported right now.</p>') + '</section>';
+      var wzl = b.querySelector('.wz-link'); if (wzl) wzl.insertAdjacentHTML('afterend', html); else b.insertAdjacentHTML('afterbegin', html);
+    }).catch(function () { /* not set up */ });
+  }
   function openTraffic() {
     var b = openDlg('🚧', 'Traffic closures', 'Checking…', '<p class="pt-empty">Loading…</p>');
     var wz = '<p class="wz-link"><button type="button" class="pt-btn pt-btn-sm" data-open-waze>🚦 Live traffic now (Waze)</button></p>';
-    trafficData().then(function (x) {
+    trafficData().then(function (x) { setTimeout(function () { liveTraffic(b); }, 0);
       if (!x || !x.supported) {
         $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
         b.innerHTML = wz + '<p class="pt-empty">Planned road closures are available for California today, from Caltrans. We’ll add other states as we connect their transportation departments. Live traffic from Waze works everywhere.</p>'; return;

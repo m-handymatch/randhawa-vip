@@ -1611,6 +1611,12 @@ body.in-home #base { display: none !important; }
     } else map.getSource('ov').setData(fc);
     ['ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
     ovPop.remove();
+    // Dec 23: live traffic colors (TomTom, through our server) under the dots while Roads is shown
+    if (d.flow && !map.getSource('tt-flow')) {
+      map.addSource('tt-flow', { type: 'raster', tiles: [location.origin + '/api/mlc-tt-tile/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 6, maxzoom: 18, attribution: 'Traffic © TomTom' });
+      map.addLayer({ id: 'tt-flow', type: 'raster', source: 'tt-flow', paint: { 'raster-opacity': .8 } }, map.getLayer('ov-halo') ? 'ov-halo' : undefined);
+    }
+    if (map.getLayer('tt-flow')) map.setLayoutProperty('tt-flow', 'visibility', d.flow && !d.clear ? 'visible' : 'none');
     var bar = document.getElementById('ov-bar');
     if (d.clear) { if (bar) bar.hidden = true; if (ovCam) { map.easeTo(ovCam); ovBack = setTimeout(function () { ovCam = null; }, 800); } ovKind = ''; return; }
     clearTimeout(ovBack);   // switching straight to the other button keeps the view to come back to

@@ -984,6 +984,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       b.querySelector('small').textContent = txt; n.hidden = !badge; n.textContent = badge || ''; n.classList.toggle('hot', !!hot);
       b.querySelector('.mlc-tip').innerHTML = tip || esc(txt);
       b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
+      if (w === 'traffic') { delete b.querySelector('small').dataset.base; delete n.dataset.base; if (trafficBtn.liveMerge) trafficBtn.liveMerge(); }
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
     function onMap(w, b) {
@@ -991,9 +992,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var on = !b.classList.contains('on-map');
       [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
-      if (!d.points.length) return false;                                 // nothing to place: show the list instead
+      var pts = d.points.concat(w === 'traffic' && LIVE.pts ? LIVE.pts : []);
+      if (!pts.length && !(w === 'traffic' && LIVE.on)) return false;      // nothing to place: show the list instead
       b.classList.add('on-map');
-      mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title, points: d.points }, location.origin);
+      mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title + (w === 'traffic' && LIVE.on ? ' · ' + LIVE.total + ' live' : ''), points: pts, flow: w === 'traffic' && LIVE.on }, location.origin);
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
@@ -1010,6 +1012,26 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         tri = (tri + 1) % TR.length; s.textContent = TR[tri];
       }, 2600);
     }
+    // Dec 23: live incidents from TomTom (when its key is set up): added to the Roads count, list and map
+    var LIVE = trafficBtn.live = { on: false, total: 0, pts: null };
+    trafficBtn.liveMerge = null;
+    var liveMerge = function () {
+      var b = row.querySelector('[data-w="traffic"]'); if (!b || !LIVE.on) return;
+      var sm0 = b.querySelector('small'); if (sm0.dataset.base != null) return;                 // already merged for this status
+      var sm = b.querySelector('small'), base = sm.dataset.base || sm.textContent; sm.dataset.base = base;
+      sm.textContent = base.replace(/^Not here yet$/, '').replace(/^None nearby$/, 'No closures') + (LIVE.total ? (base ? ' · ' : '') + LIVE.total + ' live' : '');
+      var n = b.querySelector('.n'), c0 = +(n.dataset.base != null ? n.dataset.base : (n.textContent || 0)); n.dataset.base = c0;
+      var tot = c0 + LIVE.total; n.hidden = !tot; n.textContent = tot || ''; if (LIVE.major) n.classList.add('hot');
+      var tip = b.querySelector('.mlc-tip'); if (tip && !tip.querySelector('.tt-live')) tip.insertAdjacentHTML('beforeend', '<span class="tt-live">Live from TomTom: ' + esc(LIVE.summary) + '</span>');
+    };
+    fetch('/api/mlc-tt?zip=' + zip).then(function (r) { return r.json(); }).then(function (t) {
+      if (zip !== zipNow || !t || !t.configured || t.error) return;
+      var COL = { 1: '#B91C1C', 6: '#EA580C', 8: '#111827', 9: '#CA8A04', 7: '#F59E0B' };
+      LIVE.on = true; LIVE.total = t.total || 0; LIVE.major = (t.incidents || []).some(function (i) { return i.mag >= 3; });
+      LIVE.summary = [t.crashes ? t.crashes + ' crash' + (t.crashes > 1 ? 'es' : '') : '', t.jams ? t.jams + ' jam' + (t.jams > 1 ? 's' : '') : '', t.closed ? t.closed + ' closed' : '', (t.total - t.crashes - t.jams - t.closed) > 0 ? (t.total - t.crashes - t.jams - t.closed) + ' other' : ''].filter(Boolean).join(' · ') || 'nothing right now';
+      LIVE.pts = (t.incidents || []).map(function (i) { return { lng: i.lon, lat: i.lat, c: COL[i.code] || '#7C3AED', t: i.cat + (i.roads ? ' · ' + i.roads : ''), s: [i.from && i.to ? i.from + ' → ' + i.to : i.from, i.delay ? Math.round(i.delay / 60) + ' min delay' : '', i.sev].filter(Boolean).join(' · ') + ' · live' }; });
+      trafficBtn.liveMerge = liveMerge; liveMerge();
+    }).catch(function () { /* no live layer */ });
     fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['State highway closures from Caltrans, California only for now.'])); return; }

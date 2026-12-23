@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261229a';
+const MLC_VER = '20261229b';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1055,6 +1055,50 @@ async function mlcComic(url, ctx) {
     link: c.page, credit: c.series + ' by ' + c.by + ' · public domain (Wikimedia Commons)' }, n ? 86400 : 3600);
 }
 
+// Dec 23: TomTom live traffic.
+//  ttTile: the "traffic colors" layer (green = flowing, orange/red = slow), one 256px picture per map square, kept 3 minutes
+//          at Cloudflare so every visitor shares it (TomTom free tier: 200K map squares a month).
+//  ttIncidents: crashes, jams, roadworks and closures within ~10 miles of a ZIP, kept 30 minutes per ZIP (free tier is small).
+async function ttTile(url, env, ctx) {
+  const m = /^\/api\/mlc-tt-tile\/(\d{1,2})\/(\d+)\/(\d+)\.png$/.exec(url.pathname);
+  if (!m || !env.TOMTOM_KEY || +m[1] < 6 || +m[1] > 18) return new Response(null, { status: env.TOMTOM_KEY ? 400 : 204 });
+  const key = new Request('https://cache.mlc/tt-tile/' + m[1] + '/' + m[2] + '/' + m[3]);
+  const hit = await caches.default.match(key); if (hit) return hit;
+  const r = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/${m[1]}/${m[2]}/${m[3]}.png?tileSize=256&key=${env.TOMTOM_KEY}`);
+  if (!r.ok) return new Response(null, { status: r.status === 429 ? 204 : 502 });
+  const out = new Response(r.body, { headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=180' } });
+  ctx.waitUntil(caches.default.put(key, out.clone()));
+  return out;
+}
+async function ttIncidents(url, env, ctx) {
+  const J = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + ttl } });
+  if (!env.TOMTOM_KEY) return J({ configured: false }, 300);
+  const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
+  if (zip.length !== 5) return J({ configured: true, error: 'zip' }, 60);
+  const key = new Request('https://cache.mlc/tt-inc-v1/' + zip), hit = await caches.default.match(key); if (hit) return hit;
+  const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
+  if (!z) return J({ configured: true, error: 'unknown ZIP' }, 3600);
+  const lat = +z.lat, lon = +z.lon, dy = 10 / 69.05, dx = 10 / (69.17 * Math.cos(lat * Math.PI / 180));
+  const fields = '{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description},startTime,endTime,from,to,length,delay,roadNumbers}}}';
+  const u = 'https://api.tomtom.com/traffic/services/5/incidentDetails?key=' + env.TOMTOM_KEY + '&bbox=' + [lon - dx, lat - dy, lon + dx, lat + dy].map((v) => v.toFixed(5)).join(',') +
+    '&fields=' + encodeURIComponent(fields) + '&language=en-US&timeValidityFilter=present';
+  const r = await fetch(u);
+  if (!r.ok) return J({ configured: true, error: 'tomtom ' + r.status }, r.status === 429 ? 900 : 120);
+  const j = await r.json();
+  const CAT = { 0: 'Unknown', 1: 'Crash', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Jam', 7: 'Lane closed', 8: 'Road closed', 9: 'Roadworks', 10: 'Wind', 11: 'Flooding', 14: 'Broken-down vehicle' };
+  const SEV = ['Unknown', 'Minor', 'Moderate', 'Major', 'Closed'];
+  const list = (j.incidents || []).map((i) => {
+    const p = i.properties || {}, g = i.geometry || {}, c = g.type === 'Point' ? g.coordinates : (g.coordinates || [])[Math.floor((g.coordinates || []).length / 2)] || [];
+    return { lat: c[1], lon: c[0], cat: CAT[p.iconCategory] || 'Incident', code: p.iconCategory, sev: SEV[p.magnitudeOfDelay] || '', mag: p.magnitudeOfDelay || 0,
+      desc: ((p.events || [])[0] || {}).description || '', from: p.from || '', to: p.to || '', roads: (p.roadNumbers || []).join(', '), delay: p.delay || 0, len: p.length || 0,
+      start: p.startTime || '', end: p.endTime || '', mi: Math.round(milesApart(lat, lon, c[1], c[0]) * 10) / 10 };
+  }).filter((x) => isFinite(x.lat)).sort((a, b) => b.mag - a.mag || a.mi - b.mi);
+  const out = J({ configured: true, place: z.name, state: z.state, at: new Date().toISOString(), total: list.length,
+    crashes: list.filter((x) => x.code === 1).length, jams: list.filter((x) => x.code === 6).length, closed: list.filter((x) => x.code === 8).length, incidents: list.slice(0, 80) }, 1800);
+  ctx.waitUntil(caches.default.put(key, out.clone()));
+  return out;
+}
+
 const TILE_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range, If-Match, If-None-Match',
   'Access-Control-Expose-Headers': 'ETag, Content-Range, Content-Length, Accept-Ranges', 'Access-Control-Max-Age': '86400' };
 async function tilesPass(request) {
@@ -1099,6 +1143,11 @@ export default {
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
     if (mUrl.pathname === '/api/mlc-ver') return new Response(JSON.stringify({ v: MLC_VER }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    // Dec 23: live traffic from TomTom (free tier). The key lives only in the Worker secret TOMTOM_KEY; visitors never see it.
+    if (mUrl.pathname.startsWith('/api/mlc-tt-tile/') && request.method === 'GET') return ttTile(mUrl, env, ctx);
+    if (mUrl.pathname === '/api/mlc-tt' && request.method === 'GET') {
+      try { return await ttIncidents(mUrl, env, ctx); } catch (e) { return new Response(JSON.stringify({ configured: !!env.TOMTOM_KEY, error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
     if (mUrl.pathname === '/api/mlc-traffic' && request.method === 'GET') {
       try { return await mlcTraffic(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
