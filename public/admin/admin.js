@@ -627,7 +627,13 @@
     password_reset_requested: ['Password reset requested', ''], password_changed: ['Password changed', 'ok'],
     account_created: ['Account created', 'ok'], email_confirmed: ['Email confirmed', 'ok'], account_deleted: ['Account deleted', 'failed']
   };
-  var acc = { lastId: null, filter: 'all', q: '' };
+  var acc = { lastId: null, filter: 'all', q: '', site: 'all' };
+  try { acc.site = localStorage.getItem('admin-acc-site') || 'all'; } catch (e) { /* storage blocked */ }
+  var SITE_NOTES = {
+    lc: 'localconnect.site and its member pages (name.localconnect.site).',
+    admin: 'This admin site: admin visits, admin sign-ins and blocked attempts. Members shows admin accounts.',
+    mlc: 'mylocalcircle.us doesn’t log visits or IP addresses, as its privacy page promises, so only its member accounts show here.'
+  };
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -683,7 +689,7 @@
   function tag(text, warn) { return el('span', 'acc-tag' + (warn ? ' warn' : ''), text); }
 
   function loadAccessSummary() {
-    return db.rpc('admin_access_summary').then(function (r) {
+    return db.rpc('admin_access_summary', { p_site: acc.site }).then(function (r) {
       var s = r.data; if (!s) return;
       var box = $('acc-stats'); box.innerHTML = '';
       var failed = stat('Failed sign-ins, 7 days', s.failed_7d.toLocaleString());
@@ -700,7 +706,7 @@
       // That entry is saved in the background, so look again a few seconds later before warning.
       if (isRecent(s.last_logged)) { $('acc-off').hidden = true; return; }
       setTimeout(function () {
-        db.rpc('admin_access_summary').then(function (r2) {
+        db.rpc('admin_access_summary', { p_site: acc.site }).then(function (r2) {
           $('acc-off').hidden = !!(r2.data && isRecent(r2.data.last_logged));
         });
       }, 5000);
@@ -774,7 +780,7 @@
   });
 
   function loadPeople() {
-    return db.rpc('admin_people').then(function (r) {
+    return db.rpc('admin_people', { p_site: acc.site }).then(function (r) {
       var rows = r.data || [], body = $('acc-people');
       body.innerHTML = '';
       $('acc-people-empty').hidden = rows.length > 0;
@@ -787,8 +793,9 @@
         if (!p.email_confirmed_at) who[0].append(tag('unconfirmed', true));
         who.push(el('div', 'acc-sub', p.email));
         if (p.has_page) {
-          var a = el('a', 'acc-sub', p.has_page + '.localconnect.site');
-          a.href = 'https://' + p.has_page + '.localconnect.site'; a.target = '_blank'; a.rel = 'noopener';
+          var dom = acc.site === 'mlc' ? '.mylocalcircle.us' : '.localconnect.site';
+          var a = el('a', 'acc-sub', p.has_page + dom);
+          a.href = 'https://' + p.has_page + dom; a.target = '_blank'; a.rel = 'noopener';
           a.addEventListener('click', function (e) { e.stopPropagation(); });
           who.push(el('div')); who[who.length - 1].append(a);
         }
@@ -818,7 +825,7 @@
 
   function loadLog(more) {
     if (!more) acc.lastId = null;
-    return db.rpc('admin_access_log', { p_limit: 100, p_before: acc.lastId, p_filter: acc.filter, p_search: acc.q || null })
+    return db.rpc('admin_access_log', { p_limit: 100, p_before: acc.lastId, p_filter: acc.filter, p_search: acc.q || null, p_site: acc.site })
       .then(function (r) {
         var rows = r.data || [], body = $('acc-entries');
         if (r.error) { $('acc-hint').textContent = r.error.message; return; }
@@ -854,7 +861,7 @@
   }
 
   function loadIps() {
-    return db.rpc('admin_access_ips', { p_days: Number($('acc-days').value) }).then(function (r) {
+    return db.rpc('admin_access_ips', { p_days: Number($('acc-days').value), p_site: acc.site }).then(function (r) {
       var rows = r.data || [], body = $('acc-iplist');
       body.innerHTML = '';
       $('acc-ips-empty').hidden = rows.length > 0;
@@ -900,6 +907,18 @@
     });
   }
 
+  function paintSite() {
+    [].forEach.call(document.querySelectorAll('.acc-site'), function (b) { b.setAttribute('aria-checked', String(b.dataset.site === acc.site)); });
+    var n = $('acc-site-note'); n.textContent = SITE_NOTES[acc.site] || ''; n.hidden = !SITE_NOTES[acc.site];
+  }
+  [].forEach.call(document.querySelectorAll('.acc-site'), function (b) {
+    b.addEventListener('click', function () {
+      if (acc.site === b.dataset.site) return;
+      acc.site = b.dataset.site; try { localStorage.setItem('admin-acc-site', acc.site); } catch (e) { /* storage blocked */ }
+      paintSite(); loadAccess();
+    });
+  });
+  paintSite();
   $('tab-members').addEventListener('click', function () { selectTab('members'); });
   $('tab-log').addEventListener('click', function () { selectTab('log'); });
   $('tab-ips').addEventListener('click', function () { selectTab('ips'); });

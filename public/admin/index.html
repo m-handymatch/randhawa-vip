@@ -98,6 +98,13 @@
         </div>
       </div>
       <p class="muted">Every visit, blocked visit, sign-in attempt and new account, with IP address. Location is Cloudflare's estimate from the IP address (usually the internet provider's city and ZIP), not the member's home. Entries are kept for 180 days.</p>
+      <div class="acc-sites" role="radiogroup" aria-label="Which site">
+        <button type="button" role="radio" class="acc-site" data-site="all" aria-checked="true">All sites</button>
+        <button type="button" role="radio" class="acc-site" data-site="lc" aria-checked="false">localconnect.site</button>
+        <button type="button" role="radio" class="acc-site" data-site="admin" aria-checked="false">mandeepsr.us</button>
+        <button type="button" role="radio" class="acc-site" data-site="mlc" aria-checked="false">mylocalcircle.us</button>
+      </div>
+      <p class="acc-site-note" id="acc-site-note" hidden></p>
       <p class="acc-warn" id="acc-off" hidden>Logging isn't switched on yet: add the secret <code>LOG_KEY</code> to the Worker in Cloudflare. Until then only new accounts are recorded.</p>
       <div class="stats keep" id="acc-stats"></div>
       <div class="acc-tabs" role="tablist" aria-label="Access views">
