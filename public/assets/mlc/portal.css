@@ -1215,3 +1215,6 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .pt-w.weather .wx-days li svg { width: 15px; height: 15px; }
 .pt-w.weather > .pt-safety-row { padding-top: 8px; }
 .pt-w.weather .pt-w-b { padding-bottom: 4px; }
+.pt-w.weather .pt-safety { height: 34px; }
+.pt-w.weather .wx-hours { margin: 4px 0 2px; }
+.pt-w.weather .pt-w-b { padding-top: 4px; }
