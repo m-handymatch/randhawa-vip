@@ -958,7 +958,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
         if (b.dataset.w === 'homes') { openIn('homemap'); return; }
-        if (b.dataset.w === 'plan') { tripPlanner(); return; }
+        if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
       });
@@ -1127,6 +1127,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   });
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
+  window.__mlcTrip = function () { tripPlanner(); };
   function tripPlanner() {
     var d = document.getElementById('mlc-trip');
     if (!d) {
