@@ -949,7 +949,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') +
-        btn('homes', 'oh', '🏡', 'Open houses') + btn('plan', 'pl', '🧭', 'Plan a trip');
+        btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Open houses') + btn('plan', 'pl', '🧭', 'Plan a trip');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
@@ -959,6 +959,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
         if (b.dataset.w === 'homes') { openIn('homemap'); return; }
         if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip(); return; }
+        if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
       });
@@ -994,9 +995,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     set('homes', 'Homes for sale', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
-    set('plan', 'House hunting', '', false, '<b>Plan a trip</b><span>A hike, house hunting or a day out and about</span><i>Click to plan</i>');
+    set('plan', 'House hunting', '', false, '<b>Plan a trip</b><span>House hunting or a day out and about</span><i>Click to plan</i>');
+    set('hike', 'Trails within 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
     if (!trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      var TR = ['House hunting', 'Hike', 'Out and about'], tri = 0;
+      var TR = ['House hunting', 'Out and about'], tri = 0;
       trafficBtn.rot = setInterval(function () {
         var s = document.querySelector('.mlc-road [data-w="plan"] small'); if (!s || document.hidden) return;
         tri = (tri + 1) % TR.length; s.textContent = TR[tri];
@@ -1128,12 +1130,17 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
   window.__mlcTrip = function () { tripPlanner(); };
+  // Dec 23: Hike has its own button on the map: straight to the trail map in a pop-up
+  window.__mlcHike = function () {
+    var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
+    if (!msrc) return;
+    tripView(msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1', '🥾 Plan a hike', true);
+  };
   function tripPlanner() {
     var d = document.getElementById('mlc-trip');
     if (!d) {
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h');
       var T = [
-        { k: 'hike', ic: '🥾', t: 'Hike', s: 'Trails, parks and the weather', c: 'hk', a: [['hike', 'Plan a hike: draw it on the trail map'], ['map', 'Show trails & parks around here', ['trail', 'poi'], 13.6], ['panel', 'Check the weather', '.pt-w.weather'], ['frame', 'Top things to do nearby', '[data-guide="see"]']] },
         { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
