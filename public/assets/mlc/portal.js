@@ -350,7 +350,7 @@
   function quizLoad(b) {
     if (QUIZ.busy) return; QUIZ.busy = true;
     b.innerHTML = '<p class="pt-empty">Getting five questions…</p>';
-    fetch('https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986').then(function (r) { return r.json(); }).then(function (j) {
+    fetch('/api/mlc-quiz').then(function (r) { return r.json(); }).then(function (j) {
       QUIZ.busy = false;
       if (!j || !j.results || !j.results.length) throw new Error('none');
       QUIZ.q = j.results.map(function (x) {

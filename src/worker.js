@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228l';
+const MLC_VER = '20261228m';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -967,6 +967,27 @@ export default {
     }
     if (mUrl.pathname === '/api/mlc-police' && request.method === 'GET') {
       try { return await mlcPolice(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
+    }
+    if (mUrl.pathname === '/api/mlc-quiz' && request.method === 'GET') {
+      // Dec 23: quiz questions from the Open Trivia Database (CC BY-SA 4.0). One batch of 50 is kept for 30 minutes
+      // (the database allows one request per 5 seconds), and each visitor gets 5 of them at random.
+      const key = new Request('https://cache.mlc/quiz/batch-v1');
+      let batch = null; const hit = await caches.default.match(key);
+      if (hit) batch = await hit.json();
+      if (!batch) {
+        for (let k = 0; k < 2 && !batch; k++) {
+          try {
+            const r = await fetch('https://opentdb.com/api.php?amount=50&type=multiple&encode=url3986');
+            const j = await r.json();
+            if (j && j.response_code === 0 && j.results && j.results.length) batch = j.results;
+            else if (k === 0) await new Promise((res) => setTimeout(res, 5500));
+          } catch (e) { /* try once more */ }
+        }
+        if (batch) ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(batch), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=1800' } })));
+      }
+      if (!batch) return new Response(JSON.stringify({ response_code: 5, results: [] }), { status: 503, headers: { 'content-type': 'application/json' } });
+      const pick = batch.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+      return new Response(JSON.stringify({ response_code: 0, results: pick }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (mUrl.pathname === '/api/mlc-comic' && request.method === 'GET') {
       // Dec 23: the comics panel: xkcd by Randall Munroe (CC BY-NC 2.5), latest or a given number; cached

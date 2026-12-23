@@ -1277,3 +1277,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .qz-fb { font-weight: 600; font-size: 14px; }
 .qz-end { text-align: center; padding: 18px 0; }
 .qz-score { font: 800 54px/1 var(--display); color: #EA580C; } .qz-score small { font-size: 24px; color: var(--ink-soft); }
+.cm-pic { position: relative; min-height: 220px; }
+.cm-pic img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); max-width: none; max-height: none; object-fit: contain; }
