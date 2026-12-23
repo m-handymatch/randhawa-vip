@@ -835,3 +835,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* narrow map (Facts open): buttons wrap to two lines, and sit above the place buttons, which wrap too */
 .civ-pane-map > .mlc-road.on-mapbar { grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
 .mlc-civ:not(.civ-nofacts) .civ-pane-map > .mlc-road.on-mapbar { bottom: 80px; }
+/* Dec 23: each planner now has one card */
+#mlc-trip .tp-grid.tp-one { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; }
+#mlc-trip:has(.tp-one) { width: min(540px, calc(100vw - 24px)); }

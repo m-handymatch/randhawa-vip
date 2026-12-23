@@ -949,7 +949,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       row.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding') +
-        btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Homes') + btn('plan', 'pl', '🧭', 'Plan a trip');
+        btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Homes') + btn('plan', 'pl', '🧭', 'House hunt');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // a click anywhere on the page closes the map's More pins list (and brings these buttons back)
       document.addEventListener('click', function () {
@@ -963,7 +963,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
         if (b.dataset.w === 'homes') { openIn('homemap'); return; }
-        if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip(); return; }
+        if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip('house'); return; }
         if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
@@ -1001,9 +1001,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     set('homes', 'Open houses', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
-    set('plan', 'House hunt', '', false, '<b>Plan a trip</b><span>House hunting or a day out and about</span><i>Click to plan</i>');
+    set('plan', 'Plan your search', '', false, '<b>House hunting</b><span>Homes for sale, the open-house map, find your neighborhood and the address report</span><i>Click to plan</i>');
     set('hike', 'Trails · 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
-    if (!trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    if (false && !trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var TR = ['House hunt', 'Out & about'], tri = 0;
       trafficBtn.rot = setInterval(function () {
         var s = document.querySelector('.mlc-road [data-w="plan"] small'); if (!s || document.hidden) return;
@@ -1135,23 +1135,31 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   });
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
-  window.__mlcTrip = function () { tripPlanner(); };
+  window.__mlcTrip = function (k) { tripPlanner(k); };
+  // Dec 23: Around town (in the portal) opens the Out and about planner
+  window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-plan') { if (e.data.town) window.__mlcTown = e.data.town; tripPlanner(e.data.kind || 'out'); } });
   // Dec 23: Hike has its own button on the map: straight to the trail map in a pop-up
   window.__mlcHike = function () {
     var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
     if (!msrc) return;
     tripView(msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1', '🥾 Plan a hike', true);
   };
-  function tripPlanner() {
+  var TRIP_KIND = 'house';
+  function tripPlanner(kind) {
+    // Dec 23: one planner per button: House hunting (map button) or Out and about (Around town)
+    if (kind) TRIP_KIND = kind;
     var d = document.getElementById('mlc-trip');
+    if (d && d.dataset.kind !== TRIP_KIND) { d.remove(); d = null; }
     if (!d) {
-      d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h');
+      d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h'); d.dataset.kind = TRIP_KIND;
       var T = [
         { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
-      d.innerHTML = '<div class="tp-in"><button type="button" class="tp-x" aria-label="Close">✕</button><p class="tp-k">🧭 Plan a trip</p><h2 id="mlc-trip-h">What are you up to?</h2>' +
-        '<div class="tp-grid">' + T.map(function (t) {
+      T = T.filter(function (t) { return t.k === TRIP_KIND; });
+      var HEAD = TRIP_KIND === 'out' ? ['🎉 Around town', 'Plan your day out' + (window.__mlcTown ? ' in ' + window.__mlcTown : '')] : ['🏡 House hunting', 'Plan your house hunt'];
+      d.innerHTML = '<div class="tp-in"><button type="button" class="tp-x" aria-label="Close">✕</button><p class="tp-k">' + HEAD[0] + '</p><h2 id="mlc-trip-h">' + HEAD[1] + '</h2>' +
+        '<div class="tp-grid tp-one">' + T.map(function (t) {
           return '<section class="tp-c ' + t.c + '"><div class="tp-top"><span class="tp-ic" aria-hidden="true">' + t.ic + '</span><span><b>' + t.t + '</b><small>' + t.s + '</small></span></div><ul>' +
             t.a.map(function (x, i) { return '<li><button type="button" data-tp="' + t.k + ':' + i + '">' + x[1] + '<i aria-hidden="true">→</i></button></li>'; }).join('') + '</ul></section>';
         }).join('') + '</div></div>';
@@ -1178,7 +1186,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var v = document.getElementById('mlc-tripview');
     if (!v) {
       v = document.createElement('dialog'); v.id = 'mlc-tripview'; v.setAttribute('aria-labelledby', 'mlc-tv-h');
-      v.innerHTML = '<div class="tv-h"><button type="button" class="tv-back">‹ Plan a trip</button><h2 id="mlc-tv-h"></h2><button type="button" class="tv-x" aria-label="Close">✕</button></div><iframe title="Trip planner" allow="fullscreen; geolocation" allowfullscreen></iframe>';
+      v.innerHTML = '<div class="tv-h"><button type="button" class="tv-back">‹ Back</button><h2 id="mlc-tv-h"></h2><button type="button" class="tv-x" aria-label="Close">✕</button></div><iframe title="Trip planner" allow="fullscreen; geolocation" allowfullscreen></iframe>';
       document.body.appendChild(v);
       v.addEventListener('click', function (e) {
         if (e.target === v || e.target.closest('.tv-x')) v.close();

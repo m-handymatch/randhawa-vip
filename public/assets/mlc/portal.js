@@ -768,7 +768,7 @@
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
       '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' + top +
-      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2><span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
+      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"' + (w.t === 'markets' && window.parent !== window ? ' role="button" tabindex="0" aria-label="Around town: plan your day out"' : '') + '><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2>' + (w.t === 'markets' && window.parent !== window ? '<span class="pt-plan">Plan your day →</span>' : '') + '<span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 
@@ -816,6 +816,7 @@
       Promise.resolve(d.wx).then(function (x) {
         if (!x || !x.place) return;
         sub.textContent = x.place + (x.state ? ', ' + x.state : '');
+        S.townName = x.place;
         // Dec 23: Did you know? is the first button here (it used to sit under the videos)
         var g = b.querySelector('.pt-gbtns'); if (g && !g.querySelector('.vd-dyk')) { g.insertAdjacentHTML('afterbegin', triviaBox(x)); trivia(el, x); }
       }).catch(function () { /* no name */ });
@@ -1344,6 +1345,15 @@
   // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
   // Dec 21: the Police pop-up: police & safety alerts, police activity (calls for service where the city publishes them,
   // police news everywhere), then DUI checkpoints
+  // Dec 23: the Around town heading is a button: it opens the Out and about planner on the home page, over the map
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest('.pt-w.markets .pt-w-h'); if (!h || window.parent === window || S.editing) return;
+    parent.postMessage({ type: 'mlc-plan', kind: 'out', town: S.townName || '' }, location.origin);
+  });
+  document.addEventListener('keydown', function (e) {
+    var h = e.target.closest && e.target.closest('.pt-w.markets .pt-w-h'); if (!h || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault(); h.click();
+  });
   // Dec 23: Safety alerts (police and safety alerts, police activity, DUI checkpoints), under Markets, events & things to do.
   // The home page works out its status and sends it here; on a page of its own the button just says to click.
   function safetyState() { try { return (window.parent !== window && parent.__mlcSafety) || SAFETY; } catch (e) { return SAFETY; } }

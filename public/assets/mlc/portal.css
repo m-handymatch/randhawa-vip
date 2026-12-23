@@ -1188,3 +1188,10 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .pt-w.markets .vd-dyk .vd-dyk-src { font-size: 11px; padding: 5px 9px; }
 .pt-w.markets .vd-dyk .vd-dyk-t { grid-area: t; display: block; -webkit-line-clamp: unset; overflow: visible; margin: 0; font-size: 16px; line-height: 1.45; }
 @media (max-width: 760px) { .pt-w.markets .pt-gbtns > .pt-g { flex: none; min-height: 48px; } }
+/* Dec 23: Around town heading opens the Out and about planner */
+.pt-w.markets .pt-w-h[role="button"] { cursor: pointer; transition: filter .15s; }
+.pt-w.markets .pt-w-h[role="button"]:hover { filter: brightness(1.08) saturate(1.1); }
+.pt-w.markets .pt-w-h[role="button"]:focus-visible { outline: 3px solid #FDE68A; outline-offset: -3px; }
+.pt-w.markets .pt-plan { margin-left: auto; padding: 4px 11px; border-radius: 99px; background: #fff; color: #6D28D9; font: 700 12px/1.2 'Public Sans', sans-serif; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+.pt-w.markets .pt-plan + .pt-w-sub { margin-left: 8px; }
+@media (max-width: 460px) { .pt-w.markets .pt-w-sub { display: none; } }
