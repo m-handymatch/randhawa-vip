@@ -129,6 +129,9 @@
   function pct(a, p) { a = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }); return a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : null; }
 
   // ---------- the big dialog (markets, homes) ----------
+  // the pop-up body is reused, so a pop-up's own click handler replaces the previous one instead of piling up
+  var DLG_H = {};
+  function dlgClick(b, key, fn) { if (DLG_H[key]) b.removeEventListener('click', DLG_H[key]); DLG_H[key] = fn; b.addEventListener('click', fn); }
   function openDlg(ico, title, sub, html) {
     var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
@@ -325,7 +328,7 @@
       var i = +x.dataset.i, d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key]; if (!d) return;
       e.preventDefault(); for (var j = i + d; j >= 0 && j < 81; j += d) { var y = g.querySelector('input[data-i="' + j + '"]'); if (y) { y.focus(); break; } }
     });
-    b.addEventListener('click', function (e) {
+    dlgClick(b, 'sdk', function (e) {
       var k = e.target.closest('[data-sdk]'); if (!k) return;
       if (k.dataset.sdk === 'clear') { [].slice.call(g.querySelectorAll('input')).forEach(function (x) { x.value = ''; x.classList.remove('bad'); }); save(); msg.textContent = ''; }
       if (k.dataset.sdk === 'check') { var bad = 0, empty = 0; [].slice.call(g.querySelectorAll('input')).forEach(function (x) { if (!x.value) empty++; else if (+x.value !== s.solution[x.dataset.i]) { bad++; x.classList.add('bad'); } });
@@ -543,7 +546,9 @@
         else { miss++; b.querySelector('.sp-miss').textContent = miss + ' miss' + (miss > 1 ? 'es' : ''); c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope'); }
       });
     });
-    b.addEventListener('click', function (e) {
+    if (SPOT.h) b.removeEventListener('click', SPOT.h);         // the pop-up body is reused: one handler at a time
+    b.addEventListener('click', SPOT.h = function (e) {
+      var pn0 = e.target.closest('[data-spn]'); if (pn0) { openSpot(+pn0.dataset.spn); return; }
       var k = e.target.closest('[data-sp]'); if (!k) return; var a = k.dataset.sp;
       if (a === 'show') { peeked = true; sc.diff.forEach(function (o) { if (found.indexOf(o) < 0) { o.shown = true; found.push(o); } }); paint(); }
       if (a === 'prev') openSpot(n - 1);
@@ -553,7 +558,6 @@
         var box = b.querySelector('.sp-all'), bb = spotBest(); box.hidden = !box.hidden;
         if (!box.hidden) box.innerHTML = '<p class="pt-small">Pick a puzzle · ✓ = solved, with your best time</p><div class="sp-grid">' + Array.from({ length: SPOT.N }, function (_, i) { var q = i + 1; return '<button type="button" data-spn="' + q + '"' + (q === n ? ' class="cur"' : '') + '>' + q + (bb[q] ? '<small>✓ ' + spotFmt(bb[q]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
       }
-      var pn = e.target.closest('[data-spn]'); if (pn) openSpot(+pn.dataset.spn);
     });
     paint();
   }
@@ -619,7 +623,7 @@
     $('#pt-dlg').classList.add('pt-wide');
     var f = b.querySelector('[data-ar-form]');
     f.addEventListener('submit', function (e) { e.preventDefault(); addrRun($('#ar-q').value); });
-    b.addEventListener('click', function (e) { var a = e.target.closest('[data-ar-again]'); if (a) { $('#ar-q').value = a.dataset.arAgain; addrRun(a.dataset.arAgain); } });
+    dlgClick(b, 'addr', function (e) { var a = e.target.closest('[data-ar-again]'); if (a) { $('#ar-q').value = a.dataset.arAgain; addrRun(a.dataset.arAgain); } });
     setTimeout(function () { $('#ar-q').focus(); }, 50);
     if (pre) addrRun(pre);
   }
