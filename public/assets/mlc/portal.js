@@ -388,7 +388,8 @@
     for (i = 0; i < 6; i++) obj.push({ k: 'flower', x: R(10, W - 10), y: R(262, 274), c: pick(FLOW) });
     obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
     // five changes, each on a different thing
-    var cand = shuffle(obj.map(function (o, i) { return i; }).filter(function (i) { return obj[i].k !== 'flower' || rnd() < .4; }), rnd).slice(0, 5), diff = [];
+    // one change per kind of thing (a house, a tree, a car, a bird…), so the five are spread around the picture
+    var used = {}, cand = shuffle(obj.map(function (o, i) { return i; }), rnd).filter(function (i) { var k = obj[i].k; if (used[k]) return false; used[k] = 1; return true; }).slice(0, 5), diff = [];
     cand.forEach(function (i) {
       var o = obj[i], kinds = ['color', 'gone', 'size'];
       if (o.k === 'house') kinds = kinds.concat(['nowin', 'nochim', 'color']);
