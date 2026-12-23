@@ -133,13 +133,12 @@
   function mount() {
     var wrap = document.querySelector('header.top .wrap'); if (!wrap || document.getElementById('mlc-alertbar')) return;
     bar = document.createElement('div'); bar.id = 'mlc-alertbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Alerts and events');
-    bar.innerHTML = ORDER.map(function (k) {
+    bar.innerHTML = '<button type="button" class="ab-sym" aria-label="Most urgent alert" title="Show the most urgent alert"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><defs><linearGradient id="abSymG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs>' +
+      '<path d="M21.4 7.6a3 3 0 0 1 5.2 0l15.6 27.3a3 3 0 0 1-2.6 4.5H8.4a3 3 0 0 1-2.6-4.5L21.4 7.6Z" fill="url(#abSymG)"/><path d="M24 17v10" stroke="#1A0E0A" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="33" r="2.3" fill="#1A0E0A"/></svg></button>' + ORDER.map(function (k) {
       return '<button type="button" class="ab-btn" data-p="' + k + '" data-sev="blue" aria-expanded="false" aria-controls="mlc-alertpanel">' +
         '<span class="ab-top"><span class="ab-ico">' + icon(B[k].ico) + '</span><span class="ab-lbl">' + esc(B[k].short || B[k].label) + '</span><b class="ab-n" hidden></b></span>' +
         '<span class="ab-tick" aria-hidden="true"><span class="ab-line"><b>Checking…</b><small>&nbsp;</small></span></span><span class="ab-pos" aria-hidden="true"></span></button>';
-    }).join('') +
-      '<button type="button" class="ab-sym" aria-label="Most urgent alert" title="Show the most urgent alert"><svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><defs><linearGradient id="abSymG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC857"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs>' +
-      '<path d="M21.4 7.6a3 3 0 0 1 5.2 0l15.6 27.3a3 3 0 0 1-2.6 4.5H8.4a3 3 0 0 1-2.6-4.5L21.4 7.6Z" fill="url(#abSymG)"/><path d="M24 17v10" stroke="#1A0E0A" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="33" r="2.3" fill="#1A0E0A"/></svg></button>';
+    }).join('');
     wrap.appendChild(bar);
     bar.querySelector('.ab-sym').addEventListener('click', function (e) {   // Dec 23: jump to the most urgent box
       e.stopPropagation(); var rank = { red: 0, amber: 1, blue: 2, green: 3 }, best = ORDER[0];
