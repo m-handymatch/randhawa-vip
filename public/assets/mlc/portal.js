@@ -373,109 +373,188 @@
     });
   }
 
-  // ---- Spot the difference (Dec 23): a picture drawn here for each day, twice; the second has 5 changes ----
-  function openSpot() {
-    var rnd = seeded('spot|' + today()), W = 480, H = 330, R = function (a, b) { return a + rnd() * (b - a); }, pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+  // ---- Spot the difference (Dec 23): 100 puzzles, drawn here (three scenes: town, beach, winter), each picture twice;
+  // the second has 5 changes. A timer runs until all 5 are found; best times are kept on this device. ----
+  var SPOT = { N: 100, timer: 0 };
+  function spotToday() { var d = new Date(), s = new Date(d.getFullYear(), 0, 0); return (Math.floor((d - s) / 864e5) % SPOT.N) + 1; }
+  function spotBest() { try { return JSON.parse(localStorage.getItem('mlc-spot-best') || '{}'); } catch (e) { return {}; } }
+  function spotFmt(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
+  function spotScene(n) {
+    var rnd = seeded('spot100|' + n), W = 480, H = 330, R = function (a, b) { return a + rnd() * (b - a); }, pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+    var theme = ['town', 'beach', 'winter'][(n - 1) % 3], night = theme !== 'beach' && rnd() < .2;
     var WALL = ['#F4A261', '#E9C46A', '#E76F51', '#8ECAE6', '#B5E48C', '#F2CC8F', '#CDB4DB', '#FFAFCC'], ROOF = ['#9B2226', '#264653', '#6D597A', '#386641', '#7F5539', '#1D3557'];
     var LEAF = ['#2D6A4F', '#40916C', '#52B788', '#1B4332', '#588157'], CAR = ['#E63946', '#1D4ED8', '#F59E0B', '#10B981', '#7C3AED'], FLOW = ['#EF476F', '#FFD166', '#F8F9FA', '#C77DFF', '#FB8500'];
-    var obj = [], night = rnd() < .2;
-    obj.push({ k: 'sun', x: R(330, 440), y: R(36, 70), r: R(20, 28), c: night ? '#F1FAEE' : '#FFD60A' });
-    for (var i = 0; i < 3; i++) obj.push({ k: 'cloud', x: R(30, 300) + i * 40, y: R(30, 90), s: R(.8, 1.25), c: '#FFFFFF' });
+    var BRIGHT = ['#EF476F', '#FFD166', '#06D6A0', '#118AB2', '#F78C6B', '#9B5DE5', '#F15BB5'];
+    var obj = [], i;
+    obj.push({ k: 'sun', x: R(330, 440), y: R(36, 70), r: R(20, 28), c: night ? '#F1FAEE' : theme === 'winter' ? '#FFF3B0' : '#FFD60A' });
+    for (i = 0; i < 3; i++) obj.push({ k: 'cloud', x: R(30, 300) + i * 40, y: R(30, 90), s: R(.8, 1.25), c: theme === 'winter' ? '#E2E8F0' : '#FFFFFF' });
     var sun0 = obj[0];
     for (i = 0; i < 3; i++) { var bx0, by0, t0 = 0; do { bx0 = R(120, 440); by0 = R(40, 130); } while (Math.hypot(bx0 - sun0.x, by0 - sun0.y) < 60 && ++t0 < 30); obj.push({ k: 'bird', x: bx0, y: by0, s: R(.8, 1.3), c: '#1F2937' }); }
-    var hx = 14; while (hx < W - 90) { var hw = R(62, 84); obj.push({ k: 'house', x: hx, y: 205, w: hw, h: R(54, 70), c: pick(WALL), roof: pick(ROOF), door: pick(['#6B4226', '#1D3557', '#9B2226']), win: true, chim: rnd() < .6 }); hx += hw + R(22, 40); }
-    for (i = 0; i < 4; i++) obj.push({ k: 'tree', x: R(20, W - 20), y: R(236, 250), s: R(.8, 1.15), c: pick(LEAF) });
-    for (i = 0; i < 2; i++) obj.push({ k: 'car', x: R(30, W - 110) + i * 40, y: 284, c: pick(CAR), dir: rnd() < .5 ? 1 : -1 });
-    for (i = 0; i < 6; i++) obj.push({ k: 'flower', x: R(10, W - 10), y: R(262, 274), c: pick(FLOW) });
-    obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
-    // five changes, each on a different thing
-    // one change per kind of thing (a house, a tree, a car, a bird…), so the five are spread around the picture
+    if (theme === 'town' || theme === 'winter') {
+      var hx = 14; while (hx < W - 90) { var hw = R(62, 84); obj.push({ k: 'house', x: hx, y: 205, w: hw, h: R(54, 70), c: pick(WALL), roof: theme === 'winter' ? '#F8FAFC' : pick(ROOF), door: pick(['#6B4226', '#1D3557', '#9B2226']), win: true, chim: rnd() < .6 }); hx += hw + R(22, 40); }
+      for (i = 0; i < 2; i++) obj.push({ k: 'car', x: R(30, W - 110) + i * 40, y: 284, c: pick(CAR), dir: rnd() < .5 ? 1 : -1 });
+    }
+    if (theme === 'town') {
+      for (i = 0; i < 4; i++) obj.push({ k: 'tree', x: R(20, W - 20), y: R(236, 250), s: R(.8, 1.15), c: pick(LEAF) });
+      for (i = 0; i < 6; i++) obj.push({ k: 'flower', x: R(10, W - 10), y: R(262, 274), c: pick(FLOW) });
+      obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
+    }
+    if (theme === 'winter') {
+      for (i = 0; i < 4; i++) obj.push({ k: 'pine', x: R(20, W - 20), y: R(238, 252), s: R(.8, 1.2), c: pick(LEAF) });
+      for (i = 0; i < 2; i++) obj.push({ k: 'snowman', x: R(40, W - 40), y: R(262, 270), s: R(.8, 1.1), c: pick(['#E63946', '#1D4ED8', '#10B981', '#F59E0B']) });
+      obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
+    }
+    if (theme === 'beach') {
+      for (i = 0; i < 3; i++) obj.push({ k: 'boat', x: R(20, W - 80), y: R(178, 205), s: R(.7, 1.1), c: pick(BRIGHT), dir: rnd() < .5 ? 1 : -1 });
+      for (i = 0; i < 3; i++) obj.push({ k: 'umbrella', x: R(30, W - 30), y: R(262, 282), s: R(.85, 1.15), c: pick(BRIGHT) });
+      for (i = 0; i < 2; i++) obj.push({ k: 'palm', x: i ? R(W - 90, W - 20) : R(20, 90), y: 250, s: R(.9, 1.2), c: pick(LEAF) });
+      for (i = 0; i < 2; i++) obj.push({ k: 'ball', x: R(30, W - 30), y: R(292, 312), s: 1, c: pick(BRIGHT) });
+      for (i = 0; i < 2; i++) obj.push({ k: 'star', x: R(20, W - 20), y: R(300, 320), s: R(.8, 1.2), c: pick(['#F97316', '#EF4444', '#EAB308']) });
+    }
     var used = {}, cand = shuffle(obj.map(function (o, i) { return i; }), rnd).filter(function (i) { var k = obj[i].k; if (used[k]) return false; used[k] = 1; return true; }).slice(0, 5), diff = [];
     cand.forEach(function (i) {
       var o = obj[i], kinds = ['color', 'gone', 'size'];
       if (o.k === 'house') kinds = kinds.concat(['nowin', 'nochim', 'color']);
-      if (o.k === 'car') kinds.push('flip');
+      if (o.k === 'car' || o.k === 'boat') kinds.push('flip');
       if (o.k === 'sun') kinds = ['color', 'size'];
       var t = pick(kinds); if (t === 'nochim' && !o.chim) t = 'color';
       var alt = Object.assign({}, o);
-      if (t === 'color') alt.c = pick((o.k === 'house' ? WALL : o.k === 'tree' ? LEAF : o.k === 'car' ? CAR : o.k === 'sun' ? ['#FB8500', '#F94144'] : o.k === 'bird' ? ['#E63946', '#1D4ED8'] : o.k === 'cloud' ? ['#CBD5E1', '#FDE68A'] : FLOW).filter(function (c) { return c !== o.c; }));
+      if (t === 'color') { var pal = { house: WALL, tree: LEAF, pine: LEAF, palm: LEAF, car: CAR, sun: ['#FB8500', '#F94144'], bird: ['#E63946', '#1D4ED8'], cloud: ['#CBD5E1', '#FDE68A'], flower: FLOW, star: ['#3B82F6', '#A855F7'] }[o.k] || BRIGHT; alt.c = pick(pal.filter(function (c) { return c !== o.c; })); }
       if (t === 'gone') alt.gone = true;
-      if (t === 'size') { alt.s = (o.s || 1) * 1.35; if (o.r) alt.r = o.r * 1.35; if (o.k === 'house') { alt.h = o.h * 1.25; } }
+      if (t === 'size') { alt.s = (o.s || 1) * 1.35; if (o.r) alt.r = o.r * 1.35; if (o.k === 'house') alt.h = o.h * 1.25; }
       if (t === 'nowin') alt.win = false;
       if (t === 'nochim') alt.chim = false;
       if (t === 'flip') alt.dir = -o.dir;
       o.alt = alt; diff.push(o);
     });
     function box(o) {
-      var s = o.s || 1;
-      if (o.k === 'sun') return [o.x - o.r * 1.5, o.y - o.r * 1.5, o.x + o.r * 1.5, o.y + o.r * 1.5];
+      var s = Math.max(o.s || 1, o.alt && o.alt.s || 0);
+      if (o.k === 'sun') { var r = Math.max(o.r, o.alt && o.alt.r || 0); return [o.x - r * 1.4, o.y - r * 1.4, o.x + r * 1.4, o.y + r * 1.4]; }
       if (o.k === 'cloud') return [o.x - 30 * s, o.y - 22 * s, o.x + 40 * s, o.y + 14 * s];
       if (o.k === 'bird') return [o.x - 16 * s, o.y - 12 * s, o.x + 16 * s, o.y + 8 * s];
       if (o.k === 'house') return [o.x - 4, o.y - Math.max(o.h, o.alt ? o.alt.h : 0) - 40, o.x + o.w + 4, o.y + 2];
-      if (o.k === 'tree') return [o.x - 32 * s, o.y - 90 * s, o.x + 32 * s, o.y + 4];
+      if (o.k === 'tree' || o.k === 'pine') return [o.x - 32 * s, o.y - 90 * s, o.x + 32 * s, o.y + 4];
+      if (o.k === 'palm') return [o.x - 40 * s, o.y - 110 * s, o.x + 40 * s, o.y + 4];
       if (o.k === 'car') return [o.x - 4, o.y - 30, o.x + 80, o.y + 12];
+      if (o.k === 'boat') return [o.x - 6, o.y - 46 * s, o.x + 70 * s, o.y + 6];
+      if (o.k === 'umbrella') return [o.x - 30 * s, o.y - 54 * s, o.x + 30 * s, o.y + 4];
+      if (o.k === 'snowman') return [o.x - 20 * s, o.y - 70 * s, o.x + 20 * s, o.y + 4];
+      if (o.k === 'ball' || o.k === 'star') return [o.x - 14 * s, o.y - 14 * s, o.x + 14 * s, o.y + 14 * s];
       if (o.k === 'flower') return [o.x - 10, o.y - 22, o.x + 10, o.y + 4];
       return [o.x - 14, o.y - 44, o.x + 14, o.y + 4];
     }
     function draw(ctx, second) {
       var g = ctx.createLinearGradient(0, 0, 0, 220);
-      g.addColorStop(0, night ? '#0B1E3F' : '#7DD3FC'); g.addColorStop(1, night ? '#3D4E81' : '#E0F2FE');
+      g.addColorStop(0, night ? '#0B1E3F' : theme === 'winter' ? '#BFDBFE' : '#7DD3FC'); g.addColorStop(1, night ? '#3D4E81' : '#E0F2FE');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = night ? '#365E32' : '#86C06C'; ctx.beginPath(); ctx.moveTo(0, 210); ctx.quadraticCurveTo(120, 150, 240, 200); ctx.quadraticCurveTo(360, 160, W, 205); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-      ctx.fillStyle = night ? '#2F4F2A' : '#6AA84F'; ctx.fillRect(0, 205, W, 70);
-      ctx.fillStyle = '#4B5563'; ctx.fillRect(0, 275, W, 30); ctx.strokeStyle = '#F9FAFB'; ctx.setLineDash([14, 12]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 290); ctx.lineTo(W, 290); ctx.stroke(); ctx.setLineDash([]);
-      ctx.fillStyle = night ? '#2F4F2A' : '#7CB518'; ctx.fillRect(0, 305, W, H - 305);
+      if (theme === 'beach') {
+        ctx.fillStyle = '#0EA5E9'; ctx.fillRect(0, 165, W, 75); ctx.fillStyle = '#38BDF8'; for (var w = 0; w < W; w += 40) { ctx.beginPath(); ctx.arc(w + 20, 240, 20, Math.PI, 0); ctx.fill(); }
+        ctx.fillStyle = '#FDE68A'; ctx.fillRect(0, 240, W, H - 240);
+      } else {
+        var gr = theme === 'winter' ? ['#F1F5F9', '#E2E8F0', '#F8FAFC'] : night ? ['#365E32', '#2F4F2A', '#2F4F2A'] : ['#86C06C', '#6AA84F', '#7CB518'];
+        ctx.fillStyle = gr[0]; ctx.beginPath(); ctx.moveTo(0, 210); ctx.quadraticCurveTo(120, 150, 240, 200); ctx.quadraticCurveTo(360, 160, W, 205); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+        ctx.fillStyle = gr[1]; ctx.fillRect(0, 205, W, 70);
+        ctx.fillStyle = '#4B5563'; ctx.fillRect(0, 275, W, 30); ctx.strokeStyle = '#F9FAFB'; ctx.setLineDash([14, 12]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 290); ctx.lineTo(W, 290); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = gr[2]; ctx.fillRect(0, 305, W, H - 305);
+      }
+      var circ = function (x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
       obj.forEach(function (o0) {
         var o = second && o0.alt ? o0.alt : o0; if (o.gone) return; var s = o.s || 1;
         ctx.save();
-        if (o.k === 'sun') { ctx.fillStyle = o.c; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, 7); ctx.fill(); }
-        if (o.k === 'cloud') { ctx.fillStyle = o.c; [[0, 0, 16], [18, -6, 20], [36, 2, 14], [-14, 4, 12]].forEach(function (p) { ctx.beginPath(); ctx.arc(o.x + p[0] * s, o.y + p[1] * s, p[2] * s, 0, 7); ctx.fill(); }); }
+        if (o.k === 'sun') circ(o.x, o.y, o.r, o.c);
+        if (o.k === 'cloud') [[0, 0, 16], [18, -6, 20], [36, 2, 14], [-14, 4, 12]].forEach(function (p) { circ(o.x + p[0] * s, o.y + p[1] * s, p[2] * s, o.c); });
         if (o.k === 'bird') { ctx.strokeStyle = o.c; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(o.x - 12 * s, o.y - 6 * s); ctx.quadraticCurveTo(o.x - 5 * s, o.y - 10 * s, o.x, o.y); ctx.quadraticCurveTo(o.x + 5 * s, o.y - 10 * s, o.x + 12 * s, o.y - 6 * s); ctx.stroke(); }
         if (o.k === 'house') {
           var top = o.y - o.h;
           if (o.chim) { ctx.fillStyle = '#7F5539'; ctx.fillRect(o.x + o.w * .68, top - 34, 10, 26); }
           ctx.fillStyle = o.c; ctx.fillRect(o.x, top, o.w, o.h);
           ctx.fillStyle = o.roof; ctx.beginPath(); ctx.moveTo(o.x - 6, top); ctx.lineTo(o.x + o.w / 2, top - 32); ctx.lineTo(o.x + o.w + 6, top); ctx.fill();
+          if (theme === 'winter') { ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 1; ctx.stroke(); }
           ctx.fillStyle = o.door; ctx.fillRect(o.x + o.w / 2 - 8, o.y - 24, 16, 24);
           if (o.win) { ctx.fillStyle = night ? '#FDE68A' : '#E0F2FE'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; [[o.x + 8, top + 10], [o.x + o.w - 24, top + 10]].forEach(function (p) { ctx.fillRect(p[0], p[1], 16, 14); ctx.strokeRect(p[0], p[1], 16, 14); }); }
         }
-        if (o.k === 'tree') { ctx.fillStyle = '#6B4226'; ctx.fillRect(o.x - 4 * s, o.y - 34 * s, 8 * s, 34 * s); ctx.fillStyle = o.c; [[0, -60, 26], [-16, -44, 18], [16, -44, 18]].forEach(function (p) { ctx.beginPath(); ctx.arc(o.x + p[0] * s, o.y + p[1] * s, p[2] * s, 0, 7); ctx.fill(); }); }
+        if (o.k === 'tree') { ctx.fillStyle = '#6B4226'; ctx.fillRect(o.x - 4 * s, o.y - 34 * s, 8 * s, 34 * s); [[0, -60, 26], [-16, -44, 18], [16, -44, 18]].forEach(function (p) { circ(o.x + p[0] * s, o.y + p[1] * s, p[2] * s, o.c); }); }
+        if (o.k === 'pine') { ctx.fillStyle = '#6B4226'; ctx.fillRect(o.x - 4 * s, o.y - 16 * s, 8 * s, 16 * s); ctx.fillStyle = o.c; [[-26, -16, -50], [-21, -38, -70], [-15, -58, -88]].forEach(function (p) { ctx.beginPath(); ctx.moveTo(o.x + p[0] * s, o.y + p[1] * s); ctx.lineTo(o.x - p[0] * s, o.y + p[1] * s); ctx.lineTo(o.x, o.y + p[2] * s); ctx.fill(); }); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(o.x - 8 * s, o.y - 76 * s); ctx.lineTo(o.x + 8 * s, o.y - 76 * s); ctx.lineTo(o.x, o.y - 88 * s); ctx.fill(); }
+        if (o.k === 'palm') { ctx.strokeStyle = '#92400E'; ctx.lineWidth = 7 * s; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.quadraticCurveTo(o.x + 14 * s, o.y - 50 * s, o.x + 4 * s, o.y - 96 * s); ctx.stroke(); ctx.fillStyle = o.c; [-1, 1].forEach(function (d) { [0, 1].forEach(function (k) { ctx.beginPath(); ctx.ellipse(o.x + 4 * s + d * 22 * s, o.y - (96 - k * 10) * s, 26 * s, 7 * s, d * (.35 + k * .35), 0, 7); ctx.fill(); }); }); }
         if (o.k === 'car') {
           ctx.translate(o.x + 38, o.y); ctx.scale(o.dir * s, s);
           ctx.fillStyle = o.c; ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-36, -12); ctx.lineTo(-18, -14); ctx.lineTo(-8, -26); ctx.lineTo(16, -26); ctx.lineTo(26, -14); ctx.lineTo(36, -12); ctx.lineTo(36, 0); ctx.fill();
-          ctx.fillStyle = '#E0F2FE'; ctx.fillRect(-4, -23, 16, 9); ctx.fillStyle = '#111'; [-22, 22].forEach(function (x) { ctx.beginPath(); ctx.arc(x, 2, 7, 0, 7); ctx.fill(); });
+          ctx.fillStyle = '#E0F2FE'; ctx.fillRect(-4, -23, 16, 9); [-22, 22].forEach(function (x) { circ(x, 2, 7, '#111'); });
           ctx.fillStyle = '#FDE047'; ctx.fillRect(32, -10, 4, 4);
         }
-        if (o.k === 'flower') { ctx.strokeStyle = '#2D6A4F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x, o.y - 14 * s); ctx.stroke(); ctx.fillStyle = o.c; for (var a = 0; a < 5; a++) { ctx.beginPath(); ctx.arc(o.x + Math.cos(a * 1.257) * 5 * s, o.y - 14 * s + Math.sin(a * 1.257) * 5 * s, 3.4 * s, 0, 7); ctx.fill(); } ctx.fillStyle = '#FFD60A'; ctx.beginPath(); ctx.arc(o.x, o.y - 14 * s, 2.4 * s, 0, 7); ctx.fill(); }
+        if (o.k === 'boat') {
+          ctx.translate(o.x + 32 * s, o.y); ctx.scale(o.dir * s, s);
+          ctx.fillStyle = '#7C2D12'; ctx.beginPath(); ctx.moveTo(-32, -8); ctx.lineTo(32, -8); ctx.lineTo(22, 4); ctx.lineTo(-22, 4); ctx.fill();
+          ctx.fillStyle = '#E5E7EB'; ctx.fillRect(-1, -46, 3, 38);
+          ctx.fillStyle = o.c; ctx.beginPath(); ctx.moveTo(3, -44); ctx.lineTo(26, -12); ctx.lineTo(3, -12); ctx.fill();
+        }
+        if (o.k === 'umbrella') { ctx.fillStyle = '#9CA3AF'; ctx.fillRect(o.x - 1.5, o.y - 50 * s, 3, 50 * s); ctx.fillStyle = o.c; ctx.beginPath(); ctx.arc(o.x, o.y - 48 * s, 28 * s, Math.PI, 0); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.moveTo(o.x, o.y - 76 * s); ctx.lineTo(o.x - 9 * s, o.y - 48 * s); ctx.lineTo(o.x + 9 * s, o.y - 48 * s); ctx.fill(); }
+        if (o.k === 'ball') { circ(o.x, o.y, 11 * s, o.c); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(o.x, o.y, 11 * s, -.6, .6); ctx.lineTo(o.x, o.y); ctx.fill(); }
+        if (o.k === 'star') { ctx.fillStyle = o.c; ctx.beginPath(); for (var k2 = 0; k2 < 10; k2++) { var rr = (k2 % 2 ? 5 : 12) * s, an2 = -Math.PI / 2 + k2 * Math.PI / 5; ctx.lineTo(o.x + Math.cos(an2) * rr, o.y + Math.sin(an2) * rr); } ctx.fill(); }
+        if (o.k === 'snowman') { circ(o.x, o.y - 14 * s, 15 * s, '#fff'); circ(o.x, o.y - 40 * s, 11 * s, '#fff'); circ(o.x, o.y - 58 * s, 8 * s, '#fff'); ctx.fillStyle = o.c; ctx.fillRect(o.x - 9 * s, o.y - 50 * s, 18 * s, 4 * s); ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.moveTo(o.x, o.y - 58 * s); ctx.lineTo(o.x + 9 * s, o.y - 56 * s); ctx.lineTo(o.x, o.y - 55 * s); ctx.fill(); circ(o.x - 3 * s, o.y - 61 * s, 1.3 * s, '#111'); circ(o.x + 3 * s, o.y - 61 * s, 1.3 * s, '#111'); }
+        if (o.k === 'flower') { ctx.strokeStyle = '#2D6A4F'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x, o.y - 14 * s); ctx.stroke(); for (var a = 0; a < 5; a++) circ(o.x + Math.cos(a * 1.257) * 5 * s, o.y - 14 * s + Math.sin(a * 1.257) * 5 * s, 3.4 * s, o.c); circ(o.x, o.y - 14 * s, 2.4 * s, '#FFD60A'); }
         if (o.k === 'sign') { ctx.fillStyle = '#9CA3AF'; ctx.fillRect(o.x - 2, o.y - 36 * s, 4, 36 * s); ctx.fillStyle = o.c; ctx.beginPath(); for (var k = 0; k < 8; k++) { var an = Math.PI / 8 + k * Math.PI / 4; ctx.lineTo(o.x + Math.cos(an) * 11 * s, o.y - 40 * s + Math.sin(an) * 11 * s); } ctx.fill(); }
         ctx.restore();
       });
     }
-    var b = openDlg('🔎', 'Spot 5 differences', 'Today’s picture · tap anything that’s different in the right-hand picture (or the left)',
-      '<div class="sp"><div class="sp-pics"><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture A"></canvas><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture B"></canvas></div>' +
-      '<div class="sp-bar"><span class="sp-n" aria-live="polite">0 of 5 found</span><span class="sp-miss"></span><button type="button" class="pt-btn pt-btn-sm ghost" data-sp="show">Show me</button></div></div>');
+    return { W: W, H: H, theme: theme, diff: diff, box: box, draw: draw };
+  }
+  function openSpot(n) {
+    n = Math.min(SPOT.N, Math.max(1, +n || spotToday()));
+    clearInterval(SPOT.timer);
+    var sc = spotScene(n), W = sc.W, H = sc.H, best = spotBest(), THEMES = { town: 'Town', beach: 'Beach', winter: 'Winter' };
+    var b = openDlg('🔎', 'Spot 5 differences', 'Puzzle ' + n + ' of ' + SPOT.N + ' · ' + THEMES[sc.theme] + (n === spotToday() ? ' · today’s puzzle' : '') + ' · tap what’s different, in either picture',
+      '<div class="sp"><div class="sp-top"><button type="button" data-sp="prev" aria-label="Previous puzzle"' + (n <= 1 ? ' disabled' : '') + '>‹</button><span class="sp-no">#' + n + '</span>' +
+      '<button type="button" data-sp="next" aria-label="Next puzzle"' + (n >= SPOT.N ? ' disabled' : '') + '>›</button><button type="button" data-sp="rand">🎲 Random</button><button type="button" data-sp="all">All 100</button>' +
+      '<span class="sp-time" aria-live="off">⏱ 0:00</span>' + (best[n] ? '<span class="sp-best">Best ' + spotFmt(best[n]) + '</span>' : '') + '</div>' +
+      '<div class="sp-pics"><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture A"></canvas><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture B"></canvas></div>' +
+      '<div class="sp-bar"><span class="sp-n" aria-live="polite">0 of 5 found</span><span class="sp-miss"></span><button type="button" class="pt-btn pt-btn-sm ghost" data-sp="show">Show me</button></div>' +
+      '<div class="sp-all" hidden></div></div>');
     $('#pt-dlg').classList.add('pt-wide');
-    var cs = [].slice.call(b.querySelectorAll('.sp-c')), cx = cs.map(function (c) { return c.getContext('2d'); }), found = [], miss = 0;
+    var cs = [].slice.call(b.querySelectorAll('.sp-c')), cx = cs.map(function (c) { return c.getContext('2d'); }), found = [], miss = 0, t0 = Date.now(), done = false, peeked = false;
+    var tEl = b.querySelector('.sp-time');
+    SPOT.timer = setInterval(function () { if (!document.body.contains(tEl)) return clearInterval(SPOT.timer); if (!done) tEl.textContent = '⏱ ' + spotFmt((Date.now() - t0) / 1000); }, 500);
     function paint() {
       cx.forEach(function (ctx, i) {
-        draw(ctx, i === 1);
-        found.forEach(function (o) { var bx = box(o); ctx.strokeStyle = o.shown ? '#F59E0B' : '#16A34A'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, (bx[2] - bx[0]) / 2 + 6, (bx[3] - bx[1]) / 2 + 6, 0, 0, 7); ctx.stroke(); });
+        sc.draw(ctx, i === 1);
+        found.forEach(function (o) { var bx = sc.box(o); ctx.strokeStyle = o.shown ? '#F59E0B' : '#16A34A'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, (bx[2] - bx[0]) / 2 + 6, (bx[3] - bx[1]) / 2 + 6, 0, 0, 7); ctx.stroke(); });
       });
-      var ok = found.filter(function (o) { return !o.shown; }).length;
-      b.querySelector('.sp-n').textContent = found.length === 5 ? (ok === 5 ? '🎉 All 5 found! A new picture comes tomorrow.' : ok + ' of 5 found by you') : found.length + ' of 5 found';
+      var ok = found.filter(function (o) { return !o.shown; }).length, msg = found.length + ' of 5 found';
+      if (found.length === 5 && !done) {
+        done = true; clearInterval(SPOT.timer);
+        var secs = Math.round((Date.now() - t0) / 1000);
+        tEl.textContent = '⏱ ' + spotFmt(secs);
+        if (!peeked) {
+          var bb = spotBest(), rec = !bb[n] || secs < bb[n];
+          if (rec) { bb[n] = secs; try { localStorage.setItem('mlc-spot-best', JSON.stringify(bb)); } catch (e) { /* off */ } }
+          msg = '🎉 All 5 in ' + spotFmt(secs) + (rec ? ' · your best!' : ' · best ' + spotFmt(bb[n]));
+        } else msg = ok + ' of 5 found by you';
+        b.querySelector('.sp-bar').insertAdjacentHTML('beforeend', n < SPOT.N ? '<button type="button" class="pt-btn pt-btn-sm" data-sp="next">Next puzzle →</button>' : '');
+      } else if (done) msg = b.querySelector('.sp-n').textContent;
+      b.querySelector('.sp-n').textContent = msg;
     }
     cs.forEach(function (c) {
       c.addEventListener('click', function (e) {
-        if (found.length === 5) return;
+        if (done) return;
         var r = c.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
-        // when boxes overlap, the change whose middle is nearest the tap wins
-        var hit = diff.filter(function (o) { if (found.indexOf(o) >= 0) return false; var bx = box(o); return x >= bx[0] - 8 && x <= bx[2] + 8 && y >= bx[1] - 8 && y <= bx[3] + 8; })
-          .sort(function (a, c2) { var A = box(a), B = box(c2); return Math.hypot((A[0] + A[2]) / 2 - x, (A[1] + A[3]) / 2 - y) - Math.hypot((B[0] + B[2]) / 2 - x, (B[1] + B[3]) / 2 - y); })[0];
+        var hit = sc.diff.filter(function (o) { if (found.indexOf(o) >= 0) return false; var bx = sc.box(o); return x >= bx[0] - 8 && x <= bx[2] + 8 && y >= bx[1] - 8 && y <= bx[3] + 8; })
+          .sort(function (a, c2) { var A = sc.box(a), B = sc.box(c2); return Math.hypot((A[0] + A[2]) / 2 - x, (A[1] + A[3]) / 2 - y) - Math.hypot((B[0] + B[2]) / 2 - x, (B[1] + B[3]) / 2 - y); })[0];
         if (hit) { found.push(hit); paint(); }
         else { miss++; b.querySelector('.sp-miss').textContent = miss + ' miss' + (miss > 1 ? 'es' : ''); c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope'); }
       });
     });
-    b.querySelector('[data-sp="show"]').addEventListener('click', function () { diff.forEach(function (o) { if (found.indexOf(o) < 0) { o.shown = true; found.push(o); } }); paint(); });
+    b.addEventListener('click', function (e) {
+      var k = e.target.closest('[data-sp]'); if (!k) return; var a = k.dataset.sp;
+      if (a === 'show') { peeked = true; sc.diff.forEach(function (o) { if (found.indexOf(o) < 0) { o.shown = true; found.push(o); } }); paint(); }
+      if (a === 'prev') openSpot(n - 1);
+      if (a === 'next') openSpot(n + 1);
+      if (a === 'rand') { var r2; do { r2 = 1 + Math.floor(Math.random() * SPOT.N); } while (r2 === n); openSpot(r2); }
+      if (a === 'all') {
+        var box = b.querySelector('.sp-all'), bb = spotBest(); box.hidden = !box.hidden;
+        if (!box.hidden) box.innerHTML = '<p class="pt-small">Pick a puzzle · ✓ = solved, with your best time</p><div class="sp-grid">' + Array.from({ length: SPOT.N }, function (_, i) { var q = i + 1; return '<button type="button" data-spn="' + q + '"' + (q === n ? ' class="cur"' : '') + '>' + q + (bb[q] ? '<small>✓ ' + spotFmt(bb[q]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+      }
+      var pn = e.target.closest('[data-spn]'); if (pn) openSpot(+pn.dataset.spn);
+    });
     paint();
   }
   // ---- Quiz (Open Trivia Database) ----
@@ -522,7 +601,7 @@
   });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-game]'); if (!g) return;
-    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(); else openSudoku(g.dataset.game);
+    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else openSudoku(g.dataset.game);
   });
   var ADDR = { map: null, n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
@@ -804,7 +883,7 @@
       if (!rows.length) $('#pt-dlg-sub').textContent = 'No saved listings for this area yet. The map shows ZIP ' + S.zip + '.';
     }, function () { b.innerHTML = '<p class="pt-empty">The map couldn’t be loaded right now.</p>'; });
   }
-  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); ADDR.n++; if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; ADDR.loaded = false; } if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); clearInterval(SPOT.timer); ADDR.n++; if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; ADDR.loaded = false; } if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
 
   // ---------- Discover other places: a town, a ZIP code or a state ----------
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
@@ -1111,7 +1190,7 @@
         '<button type="button" class="pt-g g-sk2" data-game="medium"><span class="e" aria-hidden="true">🧩</span><span><b>Sudoku · Medium</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-sk3" data-game="hard"><span class="e" aria-hidden="true">🧠</span><span><b>Sudoku · Hard</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-ws" data-game="ws"><span class="e" aria-hidden="true">🔍</span><span><b>Word search</b><small>Today’s theme</small></span></button>' +
-        '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot 5 differences</b><small>Today’s picture</small></span></button></div>' +
+        '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot 5 differences</b><small>100 timed puzzles · today’s is #' + spotToday() + '</small></span></button></div>' +
         '<p class="pt-small">A new puzzle every day, the same for all your neighbors.</p>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }

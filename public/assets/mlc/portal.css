@@ -1315,3 +1315,14 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wz-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .wz-frame { display: block; width: 100%; height: min(68vh, 640px); border: 0; border-radius: 12px; background: #E5E7EB; }
 .wz-link { margin: 0 0 12px; }
+.sp-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sp-top button { border: 1px solid #C9D6EA; background: #fff; border-radius: 99px; padding: 5px 11px; font: 600 12.5px/1 var(--body); cursor: pointer; color: #10203A; }
+.sp-top button:disabled { opacity: .4; cursor: default; }
+.sp-no { font: 800 16px/1 var(--display); min-width: 38px; text-align: center; }
+.sp-time { margin-left: auto; font: 800 18px/1 var(--body); font-variant-numeric: tabular-nums; color: #E11D48; }
+.sp-best { font: 600 12.5px/1 var(--body); color: #64748B; }
+.sp-all { margin-top: 12px; }
+.sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 5px; max-height: 260px; overflow: auto; }
+.sp-grid button { border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 8px; padding: 6px 2px; font: 700 13px/1.1 var(--body); cursor: pointer; color: #0F172A; }
+.sp-grid button small { display: block; font-size: 10px; font-weight: 600; color: #16A34A; }
+.sp-grid button.cur { border-color: #E11D48; background: #FFF1F2; }
