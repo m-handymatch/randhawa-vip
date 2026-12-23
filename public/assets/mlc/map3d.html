@@ -527,13 +527,28 @@ body.more-open #show .xtra { display: inline-block; }
       setTimeout(show, 4000);
       map.jumpTo(map.cameraForBounds([[Math.min.apply(null, lo2) - 0.05, Math.min.apply(null, la2) - 0.05], [Math.max.apply(null, lo2) + 0.05, Math.max.apply(null, la2) + 0.05]], { padding: 30 }) || { center: [z0[2], z0[1]], zoom: 10 });
       relens();
-      map.once('idle', function () {
+      // Dec 23: the town's label tiles can arrive a moment after the first 'idle'; look a few more times before falling
+      // back, and fall back to the town's most central ZIP point rather than this ZIP's (which can be open hillside)
+      var tries = 0;
+      function land() {
         var lab = [];
         try { lab = map.querySourceFeatures('openmaptiles', { sourceLayer: 'place', filter: ['==', ['get', 'name'], z0[9]] }); } catch (e) { /* no label data */ }
         lab = lab.filter(function (f) { return /city|town|village|suburb/.test(f.properties.class || ''); });
-        map.jumpTo({ center: lab.length ? lab[0].geometry.coordinates : [z0[2], z0[1]], zoom: 15.2, pitch: 0, bearing: 0 });
+        if (!lab.length && tries++ < 8) { setTimeout(land, 350); return; }
+        var to = [z0[2], z0[1]];
+        if (lab.length) to = lab[0].geometry.coordinates;
+        else {
+          var same = Z.filter(function (z) { return z[9] === z0[9] && z[8] === z0[8]; });
+          if (same.length > 1) {
+            var mx = same.reduce(function (s, z) { return s + z[2]; }, 0) / same.length, my = same.reduce(function (s, z) { return s + z[1]; }, 0) / same.length;
+            same.sort(function (a, b) { return Math.hypot(a[2] - mx, a[1] - my) - Math.hypot(b[2] - mx, b[1] - my); });
+            to = [same[0][2], same[0][1]];
+          }
+        }
+        map.jumpTo({ center: to, zoom: 15.2, pitch: 0, bearing: 0 });
         map.once('idle', function () { show(); window.__mlcOpened = true; });
-      });
+      }
+      map.once('idle', land);
       return;
     }
     if (b !== 'map' && z0) {
