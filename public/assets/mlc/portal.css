@@ -1165,3 +1165,7 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
   background: radial-gradient(circle at 78% 20%, rgba(255, 255, 255, .28) 0 2px, transparent 3px), radial-gradient(circle at 64% 75%, rgba(255, 255, 255, .22) 0 1.5px, transparent 2.5px),
     radial-gradient(circle at 90% 70%, rgba(255, 255, 255, .25) 0 1.5px, transparent 2.5px), linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 60%); }
 .pt-w.homes .pt-w-h > *, .pt-w.markets .pt-w-h > * { position: relative; z-index: 1; }
+/* Dec 23: a more compact Weather (with Safety alerts on top) */
+.pt-w.weather > .pt-safety-row { padding: 10px 12px 0; }
+.pt-w.weather .pt-safety { height: 38px; }
+.pt-w.weather .pt-w-h { padding-top: 8px; padding-bottom: 8px; }
