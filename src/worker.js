@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228q';
+const MLC_VER = '20261228r';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -966,7 +966,8 @@ async function mlcComic(url, ctx) {
         return { img: im ? im[1] : '' };
       });
       if (!pg.img) throw new Error('sw image');
-      return J({ src, s, num: i + 1, total: all.length, title: '#' + it.n + ' ' + it.t, img: pg.img, alt: it.t, flag: '🇩🇪', series: 'Sandra and Woo',
+      const img = pg.img.startsWith('/') ? 'https://www.sandraandwoo.com' + pg.img : pg.img.replace(/^http:/, 'https:');
+      return J({ src, s, num: i + 1, total: all.length, title: '#' + it.n + ' ' + it.t, img, alt: it.t, flag: '🇩🇪', series: 'Sandra and Woo',
         link: it.u, credit: 'Sandra and Woo by Oliver Knörzer & Powree · CC BY-NC-ND 3.0' }, n ? 86400 : 21600);
     }
     const SETS = {
