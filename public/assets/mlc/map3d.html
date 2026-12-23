@@ -104,6 +104,10 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 /* Dec 21: banner over the map while closures / flooding are shown on it */
 #ov-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 6px; padding: 5px 6px 5px 14px; border-radius: 99px; background: #10203A; color: #fff; box-shadow: 0 8px 22px rgba(8, 18, 34, .35); font: 600 12.5px/1.2 'Public Sans', system-ui, sans-serif; white-space: nowrap; max-width: calc(100% - 200px); }
 #ov-bar[hidden] { display: none; }
+#ov-bar button[aria-pressed="false"] { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .7); }
+#tt-credit { position: absolute; right: 34px; bottom: 7px; z-index: 5; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .88); color: #33415C; font: 600 10px/1.4 'Public Sans', system-ui, sans-serif; box-shadow: 0 1px 4px rgba(8, 18, 34, .18); pointer-events: none; }
+#tt-credit[hidden] { display: none; }
+body.hk-on #tt-credit { display: none !important; }
 #ov-bar .t { overflow: hidden; text-overflow: ellipsis; }
 #ov-bar button { flex: none; border: 0; border-radius: 99px; padding: 5px 11px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; cursor: pointer; }
 #ov-bar button:hover { background: rgba(255, 255, 255, .26); }
@@ -1616,7 +1620,8 @@ body.in-home #base { display: none !important; }
       map.addSource('tt-flow', { type: 'raster', tiles: [location.origin + '/api/mlc-tt-tile/{z}/{x}/{y}.png'], tileSize: 256, minzoom: 6, maxzoom: 18, attribution: 'Traffic © TomTom' });
       map.addLayer({ id: 'tt-flow', type: 'raster', source: 'tt-flow', paint: { 'raster-opacity': .8 } }, map.getLayer('ov-halo') ? 'ov-halo' : undefined);
     }
-    if (map.getLayer('tt-flow')) map.setLayoutProperty('tt-flow', 'visibility', d.flow && !d.clear ? 'visible' : 'none');
+    ovFlow = !!d.flow && !d.clear;
+    speedsPaint();
     var bar = document.getElementById('ov-bar');
     if (d.clear) { if (bar) bar.hidden = true; if (ovCam) { map.easeTo(ovCam); ovBack = setTimeout(function () { ovCam = null; }, 800); } ovKind = ''; return; }
     clearTimeout(ovBack);   // switching straight to the other button keeps the view to come back to
@@ -1624,10 +1629,11 @@ body.in-home #base { display: none !important; }
     ovKind = d.kind || '';
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'ov-bar';
-      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="waze" hidden>🚦 Waze live</button><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
+      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="speeds" hidden aria-pressed="true">Live speeds</button><button type="button" data-ov="waze" hidden>🚦 Waze live</button><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
       document.body.appendChild(bar);
       bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ov]'); if (!b) return;
+        if (b.dataset.ov === 'speeds') { speedsOn = !speedsOn; try { localStorage.setItem('mlc-speeds', speedsOn ? 'on' : 'off'); } catch (x) { /* storage blocked */ } speedsPaint(); return; }
         if (b.dataset.ov === 'list') { try { parent.postMessage({ type: 'mlc-overlay-list', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
         else if (b.dataset.ov === 'waze') { try { parent.postMessage({ type: 'mlc-overlay-list', kind: 'waze' }, location.origin); } catch (x) { /* not framed */ } }
         else { overlay({ clear: true }); try { parent.postMessage({ type: 'mlc-overlay-closed', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
@@ -1635,11 +1641,24 @@ body.in-home #base { display: none !important; }
     }
     bar.hidden = false; bar.querySelector('.t').textContent = d.title || '';
     bar.querySelector('[data-ov="waze"]').hidden = ovKind !== 'traffic';     // Dec 23: road closures can open Waze's live map
+    speedsPaint();
     if (pts.length) {
       var lo = pts.map(function (p) { return p.lng; }), la = pts.map(function (p) { return p.lat; });
       if (d.center) { lo.push(d.center[0]); la.push(d.center[1]); }
       map.fitBounds([[Math.min.apply(null, lo), Math.min.apply(null, la)], [Math.max.apply(null, lo), Math.max.apply(null, la)]], { padding: { top: 70, bottom: 90, left: 40, right: 40 }, maxZoom: 14.5, duration: 800 });
     }
+  }
+  // Dec 23: live speeds on/off (remembered) and a visible TomTom credit while they show
+  var ovFlow = false, speedsOn = true;
+  try { speedsOn = localStorage.getItem('mlc-speeds') !== 'off'; } catch (x) { /* storage blocked */ }
+  function speedsPaint() {
+    var on = ovFlow && speedsOn;
+    if (map.getLayer('tt-flow')) map.setLayoutProperty('tt-flow', 'visibility', on ? 'visible' : 'none');
+    var c = document.getElementById('tt-credit');
+    if (!c) { c = document.createElement('div'); c.id = 'tt-credit'; c.textContent = 'Traffic by TomTom'; document.body.appendChild(c); }
+    c.hidden = !on;
+    var b = document.querySelector('#ov-bar [data-ov="speeds"]');
+    if (b) { b.hidden = !ovFlow; b.setAttribute('aria-pressed', speedsOn ? 'true' : 'false'); b.title = speedsOn ? 'Hide the live speed colors on roads' : 'Show live speed colors on roads'; }
   }
   window.addEventListener('message', function (e) {
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-facts-state') {
