@@ -1301,3 +1301,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .cm-pick { flex-direction: column; gap: 5px; }
 .cm-pick label { flex: none; width: 100%; }
 .cm-pick span { width: 50px; flex: none; }
+/* Spot the difference */
+.g-sp { background: linear-gradient(110deg, #F97316, #E11D48); }
+.pt-w.games .pt-gbtns.gm { gap: 6px; } .pt-w.games .pt-g { padding-top: 7px; padding-bottom: 7px; }
+.sp-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.sp-c { width: 100%; height: auto; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 4px 14px rgba(15, 23, 42, .18); cursor: crosshair; }
+.sp-c.nope { animation: spNope .3s; }
+@keyframes spNope { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.sp-bar { display: flex; align-items: center; gap: 12px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+.sp-n { font: 700 15px/1.2 var(--body); color: #0F172A; } .sp-miss { color: #B91C1C; font-size: 13px; }
+@media (max-width: 700px) { .sp-pics { grid-template-columns: 1fr; } }
