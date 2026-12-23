@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228m';
+const MLC_VER = '20261228n';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -918,6 +918,65 @@ async function mlcAddr(request, ctx, url) {
   return res;
 }
 
+// Dec 23: the comics panel. Three free sources:
+//   xkcd by Randall Munroe (CC BY-NC 2.5) · Pepper&Carrot by David Revoy (CC BY 4.0) ·
+//   classic Sunday strips in the public domain from Wikimedia Commons (Little Nemo 1905–1911, Krazy Kat before 1929).
+async function mlcComic(url, ctx) {
+  const src = url.searchParams.get('src') || 'xkcd', n = (url.searchParams.get('n') || '').replace(/\D/g, '').slice(0, 6);
+  const J = (o, ttl) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + ttl } });
+  const cached = async (k, ttl, make) => {
+    const key = new Request('https://cache.mlc/comic2/' + k), hit = await caches.default.match(key);
+    if (hit) return hit.json();
+    const v = await make(); ctx.waitUntil(caches.default.put(key, J(v, ttl))); return v;
+  };
+  const UA = { 'User-Agent': 'mylocalcircle.us comics panel (https://mylocalcircle.us)' };
+  if (src === 'xkcd') {
+    const x = await cached('xkcd/' + (n || 'latest'), n ? 2592000 : 3600, async () => {
+      const r = await fetch('https://xkcd.com/' + (n ? n + '/' : '') + 'info.0.json', { headers: UA }); if (!r.ok) throw new Error('xkcd');
+      const j = await r.json(); return { num: j.num, title: j.safe_title || j.title, img: String(j.img || '').replace(/^http:/, 'https:'), alt: j.alt || '', date: [j.year, j.month, j.day].join('-') };
+    });
+    const latest = n ? (await cached('xkcd/latest', 3600, async () => { const r = await fetch('https://xkcd.com/info.0.json', { headers: UA }); const j = await r.json(); return { num: j.num }; })).num : x.num;
+    return J({ src, num: x.num, total: latest, title: x.title, img: x.img, alt: x.alt, date: x.date, link: 'https://xkcd.com/' + x.num + '/', credit: 'xkcd by Randall Munroe · CC BY-NC 2.5' }, n ? 86400 : 1800);
+  }
+  if (src === 'pepper') {
+    const eps = await cached('pepper/episodes', 86400, async () => {
+      const r = await fetch('https://www.peppercarrot.com/0_sources/episodes.json', { headers: UA }); if (!r.ok) throw new Error('pepper');
+      return (await r.json()).filter((e) => (e.translated_languages || []).indexOf('en') >= 0).map((e) => ({ name: e.name, pages: e.total_pages }));
+    });
+    const i = Math.min(eps.length, Math.max(1, +n || eps.length)) - 1, e = eps[i], num = e.name.slice(2, 4);
+    const base = 'https://www.peppercarrot.com/0_sources/' + e.name + '/low-res/en_Pepper-and-Carrot_by-David-Revoy_E' + num + 'P';
+    const pages = []; for (let p = 1; p <= e.pages; p++) pages.push(base + String(p).padStart(2, '0') + '.jpg');
+    return J({ src, num: i + 1, total: eps.length, title: 'Episode ' + (+num) + ': ' + e.name.replace(/^ep\d+_/, '').replace(/-/g, ' '), cover: base + '00.jpg', pages, alt: '',
+      link: 'https://www.peppercarrot.com/en/webcomic/' + e.name + '.html', credit: 'Pepper&Carrot by David Revoy · CC BY 4.0' }, 86400);
+  }
+  // classic public-domain Sunday strips
+  const list = await cached('classic/list-v1', 604800, async () => {
+    const cats = ['Little_Nemo_in_Slumberland,_1905', 'Little_Nemo_in_Slumberland,_1906', 'Little_Nemo_in_Slumberland,_1907', 'Little_Nemo_in_Slumberland,_1908',
+      'Little_Nemo_in_Slumberland,_1909', 'Little_Nemo_in_Slumberland,_1910', 'Little_Nemo_in_Slumberland,_1911', 'Krazy_Kat_comics'];
+    const out = [];
+    for (const c of cats) {
+      const r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=categorymembers&gcmtype=file&gcmlimit=500&gcmtitle=Category:' + encodeURIComponent(c) +
+        '&prop=imageinfo&iiprop=url&iiurlwidth=1100', { headers: UA });
+      if (!r.ok) continue;
+      const j = await r.json();
+      Object.values((j.query && j.query.pages) || {}).forEach((p) => {
+        const ii = p.imageinfo && p.imageinfo[0]; if (!ii || !/\.(jpe?g|png|gif)$/i.test(p.title)) return;
+        const y = (/(1[89]\d\d)/.exec(p.title) || [])[1];
+        const nemo = /Nemo/.test(c);
+        if (!nemo && !(y && +y < 1929)) return;                     // Krazy Kat: only strips old enough to be public domain
+        out.push({ t: p.title.replace(/^File:/, '').replace(/\.\w+$/, ''), img: ii.thumburl || ii.url, page: ii.descriptionurl, by: nemo ? 'Winsor McCay' : 'George Herriman', series: nemo ? 'Little Nemo in Slumberland' : 'Krazy Kat', y: y || '' });
+      });
+    }
+    out.sort((a, b) => (a.series + a.t).localeCompare(b.series + b.t));
+    return out;
+  });
+  if (!list.length) throw new Error('classic');
+  const day = Math.floor(Date.now() / 864e5), i = n ? Math.min(list.length, Math.max(1, +n)) - 1 : (day * 37) % list.length, c = list[i];
+  const d = (/(\d{4})[-_ ](\d\d)[-_ ](\d\d)/.exec(c.t) || []);
+  return J({ src: 'classic', num: i + 1, total: list.length, title: c.series + (d[1] ? ' · ' + d[1] + '-' + d[2] + '-' + d[3] : c.y ? ' · ' + c.y : ''), img: c.img, alt: c.t,
+    link: c.page, credit: c.series + ' by ' + c.by + ' · public domain (Wikimedia Commons)' }, n ? 86400 : 3600);
+}
+
 const TILE_CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Allow-Headers': 'Range, If-Match, If-None-Match',
   'Access-Control-Expose-Headers': 'ETag, Content-Range, Content-Length, Accept-Ranges', 'Access-Control-Max-Age': '86400' };
 async function tilesPass(request) {
@@ -990,17 +1049,7 @@ export default {
       return new Response(JSON.stringify({ response_code: 0, results: pick }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (mUrl.pathname === '/api/mlc-comic' && request.method === 'GET') {
-      // Dec 23: the comics panel: xkcd by Randall Munroe (CC BY-NC 2.5), latest or a given number; cached
-      const n = (mUrl.searchParams.get('n') || '').replace(/\D/g, '').slice(0, 6);
-      const key = new Request('https://cache.mlc/comic/' + (n || 'latest'));
-      const hit = await caches.default.match(key); if (hit) return hit;
-      let r; try { r = await fetch('https://xkcd.com/' + (n ? n + '/' : '') + 'info.0.json', { headers: { 'User-Agent': 'mylocalcircle.us comics panel' } }); } catch (e) { r = null; }
-      if (!r || !r.ok) return new Response(JSON.stringify({ error: 'comic' }), { status: 502, headers: { 'content-type': 'application/json' } });
-      const x = await r.json();
-      const out = new Response(JSON.stringify({ num: x.num, title: x.safe_title || x.title, img: String(x.img || '').replace(/^http:/, 'https:'), alt: x.alt || '', date: [x.year, x.month, x.day].join('-') }),
-        { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=' + (n ? 2592000 : 3600) } });
-      ctx.waitUntil(caches.default.put(key, out.clone()));
-      return out;
+      try { return await mlcComic(mUrl, ctx); } catch (e) { return new Response(JSON.stringify({ error: 'comic' }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
     if (mUrl.pathname === '/api/mlc-addr' && request.method === 'GET') {
       try { return await mlcAddr(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }

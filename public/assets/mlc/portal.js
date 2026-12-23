@@ -239,28 +239,42 @@
   // ---------- Dec 23: Comics, Games and Quiz (below Today's wellness) ----------
   // Comics: xkcd by Randall Munroe (CC BY-NC 2.5) through /api/mlc-comic. Games: Sudoku and Word search, made here in the
   // browser, a new puzzle each day (the same for everyone). Quiz: five questions from the Open Trivia Database (CC BY-SA 4.0).
-  var FUN = { comic: null, latest: 0 };
-  function comicLoad(b, n) {
+  var FUN = { comic: null, src: 'xkcd', page: 0 };
+  try { FUN.src = localStorage.getItem('mlc-comic-src') || 'xkcd'; } catch (e) { /* off */ }
+  var CSRC = [['xkcd', 'xkcd'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
+  function comicLoad(b, n, src, page) {
+    if (src) { FUN.src = src; try { localStorage.setItem('mlc-comic-src', src); } catch (e) { /* off */ } }
     var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
-    getJSON('/api/mlc-comic' + (n ? '?n=' + n : '')).then(function (c) {
+    getJSON('/api/mlc-comic?src=' + FUN.src + (n ? '&n=' + n : '')).then(function (c) {
       if (!c || !c.num) throw new Error('none');
-      if (!n) FUN.latest = c.num; FUN.comic = c;
-      b.innerHTML = '<div class="cm-body"><p class="cm-t"><b>' + esc(c.title) + '</b><span>#' + c.num + ' · ' + esc(new Date(c.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })) + '</span></p>' +
-        '<button type="button" class="cm-pic" data-cm-zoom title="' + esc(c.alt) + '"><img src="' + esc(c.img) + '" alt="' + esc(c.title + '. ' + c.alt) + '" referrerpolicy="no-referrer" loading="lazy"></button>' +
-        '<div class="cm-nav"><button type="button" data-cm="prev" aria-label="Earlier comic"' + (c.num <= 1 ? ' disabled' : '') + '>‹</button><button type="button" data-cm="rand">🎲 Random</button>' +
-        '<button type="button" data-cm="next" aria-label="Later comic"' + (c.num >= FUN.latest ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + (c.num >= FUN.latest ? ' hidden' : '') + '>Today</button></div>' +
-        '<p class="pt-small cm-src"><a href="https://xkcd.com/' + c.num + '/" target="_blank" rel="noopener">xkcd</a> by Randall Munroe · CC BY-NC 2.5</p></div>';
-    }).catch(function () { b.innerHTML = '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
+      FUN.comic = c; FUN.page = page === 'last' && c.pages ? c.pages.length - 1 : 0;
+      comicDraw(b);
+    }).catch(function () { b.innerHTML = comicTabs() + '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
+  }
+  function comicTabs() {
+    return '<div class="cm-tabs" role="group" aria-label="Which comic">' + CSRC.map(function (s) { return '<button type="button" data-cms="' + s[0] + '" aria-pressed="' + (FUN.src === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>';
+  }
+  function comicDraw(b) {
+    var c = FUN.comic, pg = c.pages ? c.pages[FUN.page] : c.img, multi = c.pages && c.pages.length > 1;
+    var info = c.src === 'xkcd' ? '#' + c.num + ' · ' + new Date(c.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : c.src === 'pepper' ? 'page ' + (FUN.page + 1) + ' of ' + c.pages.length : c.num + ' of ' + c.total;
+    var first = c.num <= 1 && (!multi || FUN.page === 0), last = c.num >= c.total && (!multi || FUN.page === c.pages.length - 1);
+    b.innerHTML = '<div class="cm-body">' + comicTabs() + '<p class="cm-t"><b>' + esc(c.title) + '</b><span>' + esc(info) + '</span></p>' +
+      '<button type="button" class="cm-pic" data-cm-zoom title="' + esc(c.alt || c.title) + '"><img src="' + esc(pg) + '" alt="' + esc(c.title + (c.alt ? '. ' + c.alt : '')) + '" referrerpolicy="no-referrer" loading="lazy"></button>' +
+      '<div class="cm-nav"><button type="button" data-cm="prev" aria-label="Back"' + (first ? ' disabled' : '') + '>‹</button><button type="button" data-cm="rand">🎲 Random</button>' +
+      '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + (c.src === 'xkcd' && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
+      '<p class="pt-small cm-src"><a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.credit) + '</a></p></div>';
   }
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-cm]'), z = e.target.closest('[data-cm-zoom]');
-    if (z && FUN.comic) { var c = FUN.comic; openDlg('😄', c.title, 'xkcd #' + c.num + ' by Randall Munroe', '<figure class="cm-big"><img src="' + esc(c.img) + '" alt="' + esc(c.title) + '" referrerpolicy="no-referrer"><figcaption>' + esc(c.alt) + '</figcaption></figure>'); return; }
+    var s = e.target.closest('[data-cms]'), t = e.target.closest('[data-cm]'), z = e.target.closest('[data-cm-zoom]');
+    if (s) { comicLoad(s.closest('[data-body]'), 0, s.dataset.cms); return; }
+    if (z && FUN.comic) { var c = FUN.comic, im = c.pages ? c.pages[FUN.page] : c.img; openDlg('😄', c.title, c.credit, '<figure class="cm-big"><img src="' + esc(im) + '" alt="' + esc(c.title) + '" referrerpolicy="no-referrer">' + (c.alt && c.src === 'xkcd' ? '<figcaption>' + esc(c.alt) + '</figcaption>' : '') + '</figure>'); $('#pt-dlg').classList.add('pt-wide'); return; }
     if (!t || !FUN.comic) return;
-    var b = t.closest('[data-body]'), n = FUN.comic.num, k = t.dataset.cm;
-    if (k === 'prev') comicLoad(b, Math.max(1, n - 1));
-    if (k === 'next') comicLoad(b, Math.min(FUN.latest, n + 1));
+    var b = t.closest('[data-body]'), cm = FUN.comic, k = t.dataset.cm, multi = cm.pages && cm.pages.length > 1;
+    if (k === 'prev') { if (multi && FUN.page > 0) { FUN.page--; comicDraw(b); } else comicLoad(b, Math.max(1, cm.num - 1), null, 'last'); }
+    if (k === 'next') { if (multi && FUN.page < cm.pages.length - 1) { FUN.page++; comicDraw(b); } else comicLoad(b, Math.min(cm.total, cm.num + 1)); }
     if (k === 'today') comicLoad(b, 0);
-    if (k === 'rand') { var r; do { r = 1 + Math.floor(Math.random() * FUN.latest); } while (r === 404 || r === n); comicLoad(b, r); }
+    if (k === 'rand') { var r; do { r = 1 + Math.floor(Math.random() * cm.total); } while ((cm.src === 'xkcd' && r === 404) || (r === cm.num && cm.total > 1)); comicLoad(b, r); }
   });
 
   // seeded random, so today's puzzle is the same for everyone
@@ -966,7 +980,7 @@
         }).join('') + '</ul>';
       });
     }
-    else if (w.t === 'comics') comicLoad(b, 0);
+    else if (w.t === 'comics') comicLoad(b, 0, FUN.src);
     else if (w.t === 'games') {
       b.innerHTML = '<div class="pt-gbtns gm">' +
         '<button type="button" class="pt-g g-sk1" data-game="easy"><span class="e" aria-hidden="true">🔢</span><span><b>Sudoku · Easy</b><small>Today’s puzzle</small></span></button>' +
