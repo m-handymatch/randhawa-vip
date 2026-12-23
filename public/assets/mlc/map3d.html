@@ -965,6 +965,27 @@ body.more-open #show .xtra { display: inline-block; }
       }
     }
     var tickOrder = [].slice.call(track.children);
+    // Dec 23: the row shows only what's switched on. Food & coffee, ATMs and Parking start on; switching any off
+    // tucks it back into More pins, and whatever you pick is remembered for next time (not in trip pop-ups).
+    var MAIN3 = ['food', 'atm', 'park'].map(function (k) { return bar.querySelector('[data-c="' + k + '"]'); }).filter(Boolean);
+    MAIN3.forEach(function (b) { b.setAttribute('data-tick', ''); });
+    tickOrder = MAIN3.concat(tickOrder);
+    var PINS = 'mlc-pins', noSave = /[?&](cats|hike)=/.test(location.search);
+    function pinKey(b) { return b.dataset.c ? 'c:' + b.dataset.c : 'l:' + b.dataset.l; }
+    function savePins() {
+      if (noSave) return;
+      var on = [].slice.call(bar.querySelectorAll('[data-tick]')).filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(pinKey);
+      try { localStorage.setItem(PINS, JSON.stringify(on)); } catch (e) { /* storage off */ }
+    }
+    bar.addEventListener('click', function (e) { if (e.target.closest('[data-tick]')) setTimeout(savePins, 60); });
+    if (!noSave) setTimeout(function () {                // once every button handler below is in place
+      var saved = null; try { saved = JSON.parse(localStorage.getItem(PINS) || 'null'); } catch (e) { saved = null; }
+      if (Array.isArray(saved)) [].slice.call(bar.querySelectorAll('[data-tick]')).forEach(function (b) {
+        var want = saved.indexOf(pinKey(b)) >= 0, on = b.getAttribute('aria-pressed') === 'true';
+        if (want !== on) b.click();
+        settle(b);
+      });
+    }, 0);
     // Dec 21: a drop-down list of every option (ticks show what's on); the ticker keeps running underneath
     var dd = document.createElement('div'); dd.className = 'opt-dd';
     dd.innerHTML = '<button type="button" class="opt-dd-b" aria-haspopup="true" aria-expanded="false">More pins ▾</button><div class="opt-dd-p" role="menu" hidden></div>';
