@@ -1235,6 +1235,21 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var b = hb.querySelector(x[0]); if (!b) return;
       var full = b.textContent.trim(); b.textContent = x[1]; b.closest('button').title = full;
     });
+    // Dec 23: Customize your layout and Discover places in USA stay in the code but are off the page;
+    // the map's Facts toggle takes Customize's spot
+    var ed = hb.querySelector('.mlc-hb-edit'), di = hb.querySelector('.mlc-hb-disc');
+    if (ed && !hb.querySelector('.mlc-hb-facts')) {
+      var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'mlc-hb-b mlc-hb-facts'; fb.setAttribute('aria-pressed', 'false');
+      fb.innerHTML = '<span class="i" aria-hidden="true">📊</span><span class="t"><b>Facts</b></span>';
+      fb.title = 'Facts about this area beside the map: people, homes, jobs, schools and more';
+      ed.parentNode.insertBefore(fb, ed);
+      fb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var civ = document.querySelector('.mlc-civ'); if (!civ || !civ.setFacts) return;
+        var on = civ.classList.contains('civ-nofacts'); civ.setFacts(on); fb.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    [ed, di].forEach(function (b) { if (b) { b.hidden = true; b.classList.add('mlc-off'); } });
     zipLab();
     if (window.dispatchEvent) setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 50);   // the map re-measures its bottom
     return true;

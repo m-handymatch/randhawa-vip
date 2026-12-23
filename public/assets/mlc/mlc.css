@@ -825,3 +825,10 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-road .mlc-trf:nth-child(3) .mlc-tip { left: 0; transform: none; }
 .mlc-road .mlc-trf:nth-child(3) .mlc-tip::before { left: 18px; }
 .mlc-road.dd-hide { visibility: hidden; }
+
+/* Dec 23: Facts takes Customize's spot; Customize and Discover are off the page (code kept) */
+.mlc-hb-b.mlc-off, .mlc-hb-b[hidden] { display: none !important; }
+.mlc-ziprow .mlc-hb-facts { grid-column: 2; grid-row: 1; }
+.mlc-hb-facts { --g: linear-gradient(120deg, #0F766E, #2F6FDB, #8EE3D3); --ig: linear-gradient(135deg, #0F766E, #2F6FDB); }
+.mlc-hb-facts[aria-pressed="true"] { background: linear-gradient(#E7F3FF, #E7F3FF) padding-box, linear-gradient(120deg, #0F766E, #2F6FDB) border-box !important; box-shadow: inset 0 0 0 1px #2F6FDB; }
+.mlc-hb-facts[aria-pressed="true"] .t b::after { content: ' · on'; font-weight: 600; color: #2F6FDB; }
