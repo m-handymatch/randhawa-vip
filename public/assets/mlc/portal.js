@@ -241,18 +241,22 @@
   // browser, a new puzzle each day (the same for everyone). Quiz: five questions from the Open Trivia Database (CC BY-SA 4.0).
   var FUN = { comic: null, src: 'xkcd', page: 0 };
   try { FUN.src = localStorage.getItem('mlc-comic-src') || 'xkcd'; } catch (e) { /* off */ }
-  var CSRC = [['xkcd', 'xkcd'], ['turnoff', 'Tech & office'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
+  var CSRC = [['xkcd', 'xkcd'], ['turnoff', 'Tech & office'], ['world', '🌍 World'], ['pepper', 'Pepper&Carrot'], ['classic', 'Classics']];
+  // Dec 23: the World tab's series
+  var WSER = [['sw', '🇩🇪 Sandra and Woo'], ['mm', '🇩🇪 Max und Moritz'], ['tp', '🇨🇭 Töpffer'], ['as', '🇬🇧 Ally Sloper']];
+  FUN.ws = 'sw'; try { FUN.ws = localStorage.getItem('mlc-comic-world') || 'sw'; } catch (e) { /* off */ }
   function comicLoad(b, n, src, page) {
     if (src) { FUN.src = src; try { localStorage.setItem('mlc-comic-src', src); } catch (e) { /* off */ } }
     var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
-    getJSON('/api/mlc-comic?src=' + FUN.src + (n ? '&n=' + n : '')).then(function (c) {
+    getJSON('/api/mlc-comic?src=' + FUN.src + (FUN.src === 'world' ? '&s=' + FUN.ws : '') + (n ? '&n=' + n : '')).then(function (c) {
       if (!c || !c.num) throw new Error('none');
       FUN.comic = c; FUN.page = page === 'last' && c.pages ? c.pages.length - 1 : 0;
       comicDraw(b);
     }).catch(function () { b.innerHTML = comicTabs() + '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
   }
   function comicTabs() {
-    return '<div class="cm-tabs" role="group" aria-label="Which comic">' + CSRC.map(function (s) { return '<button type="button" data-cms="' + s[0] + '" aria-pressed="' + (FUN.src === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    return '<div class="cm-tabs" role="group" aria-label="Which comic">' + CSRC.map(function (s) { return '<button type="button" data-cms="' + s[0] + '" aria-pressed="' + (FUN.src === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' +
+      (FUN.src === 'world' ? '<div class="cm-ser" role="group" aria-label="Which series">' + WSER.map(function (s) { return '<button type="button" data-cmw="' + s[0] + '" aria-pressed="' + (FUN.ws === s[0]) + '">' + s[1] + '</button>'; }).join('') + '</div>' : '');
   }
   function comicDraw(b) {
     var c = FUN.comic, pg = c.pages ? c.pages[FUN.page] : c.img, multi = c.pages && c.pages.length > 1;
@@ -262,12 +266,14 @@
     b.innerHTML = '<div class="cm-body">' + comicTabs() + '<p class="cm-t"><b>' + esc(c.title) + '</b><span>' + esc(info) + '</span></p>' +
       '<button type="button" class="cm-pic" data-cm-zoom title="' + esc(c.alt || c.title) + '"><img src="' + esc(pg) + '" alt="' + esc(c.title + (c.alt ? '. ' + c.alt : '')) + '" referrerpolicy="no-referrer" loading="lazy"></button>' +
       '<div class="cm-nav"><button type="button" data-cm="prev" aria-label="Back"' + (first ? ' disabled' : '') + '>‹</button><button type="button" data-cm="rand">🎲 Random</button>' +
-      '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + ((c.src === 'xkcd' || c.src === 'turnoff') && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
+      '<button type="button" data-cm="next" aria-label="Forward"' + (last ? ' disabled' : '') + '>›</button><button type="button" data-cm="today"' + ((c.src === 'xkcd' || c.src === 'turnoff' || (c.src === 'world' && c.s === 'sw')) && c.num < c.total ? '' : ' hidden') + '>Latest</button></div>' +
       '<p class="pt-small cm-src"><a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.credit) + '</a></p></div>';
   }
   document.addEventListener('click', function (e) {
     var s = e.target.closest('[data-cms]'), t = e.target.closest('[data-cm]'), z = e.target.closest('[data-cm-zoom]');
     if (s) { comicLoad(s.closest('[data-body]'), 0, s.dataset.cms); return; }
+    var w = e.target.closest('[data-cmw]');
+    if (w) { FUN.ws = w.dataset.cmw; try { localStorage.setItem('mlc-comic-world', FUN.ws); } catch (er) { /* off */ } comicLoad(w.closest('[data-body]'), 0, 'world'); return; }
     if (z && FUN.comic) { var c = FUN.comic, im = c.pages ? c.pages[FUN.page] : c.img; openDlg('😄', c.title, c.credit, '<figure class="cm-big"><img src="' + esc(im) + '" alt="' + esc(c.title) + '" referrerpolicy="no-referrer">' + (c.alt && c.src === 'xkcd' ? '<figcaption>' + esc(c.alt) + '</figcaption>' : '') + '</figure>'); $('#pt-dlg').classList.add('pt-wide'); return; }
     if (!t || !FUN.comic) return;
     var b = t.closest('[data-body]'), cm = FUN.comic, k = t.dataset.cm, multi = cm.pages && cm.pages.length > 1;

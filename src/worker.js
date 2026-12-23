@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261228p';
+const MLC_VER = '20261228q';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -930,6 +930,60 @@ async function mlcComic(url, ctx) {
     const v = await make(); ctx.waitUntil(caches.default.put(key, J(v, ttl))); return v;
   };
   const UA = { 'User-Agent': 'mylocalcircle.us comics panel (https://mylocalcircle.us)' };
+  const commons = async (cat) => {
+    const out = []; let cont = '';
+    for (let k = 0; k < 12; k++) {
+      const r = await fetch('https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=categorymembers&gcmtype=file&gcmlimit=50&gcmtitle=Category:' + encodeURIComponent(cat) +
+        '&prop=imageinfo&iiprop=url&iiurlwidth=1100' + cont, { headers: UA });
+      if (!r.ok) break;
+      const j = await r.json();
+      Object.values((j.query && j.query.pages) || {}).forEach((p) => { const ii = p.imageinfo && p.imageinfo[0]; if (ii) out.push({ t: p.title.replace(/^File:/, '').replace(/\.\w+$/, ''), img: ii.thumburl || ii.url, page: ii.descriptionurl }); });
+      if (!j.continue) break;
+      cont = '&' + Object.keys(j.continue).map((k2) => k2 + '=' + encodeURIComponent(j.continue[k2])).join('&');
+    }
+    return out;
+  };
+  if (src === 'world') {
+    // Dec 23: comics from around the world.
+    //  sw  Sandra and Woo (Germany/Indonesia), Oliver Knörzer & Powree, CC BY-NC-ND 3.0, list from its archive page
+    //  mm  Max und Moritz (Germany, 1865), Wilhelm Busch, public domain (Wikimedia Commons)
+    //  tp  Rodolphe Töpffer's picture stories (Switzerland, 1830s–40s), public domain (Wikimedia Commons)
+    //  as  Ally Sloper by Marie Duval and others (Britain, 1860s–80s), public domain (Wikimedia Commons)
+    const s = ['sw', 'mm', 'tp', 'as'].indexOf(url.searchParams.get('s')) >= 0 ? url.searchParams.get('s') : 'sw';
+    if (s === 'sw') {
+      const all = await cached('world/sw-list-v1', 604800, async () => {
+        const r = await fetch('https://www.sandraandwoo.com/archive/', { headers: UA }); if (!r.ok) throw new Error('sw');
+        const h = await r.text(), seen = {}, out = [];
+        const re = /href="(https:\/\/www\.sandraandwoo\.com\/\d{4}\/\d\d\/\d\d\/(\d{4})-[^"]+)"[^>]*>\s*\[\d+\]\s*([^<]+)</g; let mm;
+        while ((mm = re.exec(h))) { if (seen[mm[2]]) continue; seen[mm[2]] = 1; out.push({ u: mm[1], n: +mm[2], t: mm[3].replace(/&amp;/g, '&').replace(/&#8217;|&#039;/g, '’').replace(/&#8230;/g, '…').trim() }); }
+        return out.sort((a, b) => a.n - b.n);
+      });
+      if (!all.length) throw new Error('sw');
+      const i = Math.min(all.length, Math.max(1, +n || all.length)) - 1, it = all[i];
+      const pg = await cached('world/sw/' + it.n, 2592000, async () => {
+        const r = await fetch(it.u, { headers: UA }); if (!r.ok) throw new Error('sw page');
+        const h = await r.text(), im = /<div id="comic"[\s\S]{0,600}?<img[^>]+src="([^"]+)"/i.exec(h) || /<img[^>]+src="(https:\/\/www\.sandraandwoo\.com\/comics\/[^"]+)"/i.exec(h);
+        return { img: im ? im[1] : '' };
+      });
+      if (!pg.img) throw new Error('sw image');
+      return J({ src, s, num: i + 1, total: all.length, title: '#' + it.n + ' ' + it.t, img: pg.img, alt: it.t, flag: '🇩🇪', series: 'Sandra and Woo',
+        link: it.u, credit: 'Sandra and Woo by Oliver Knörzer & Powree · CC BY-NC-ND 3.0' }, n ? 86400 : 21600);
+    }
+    const SETS = {
+      mm: { flag: '🇩🇪', series: 'Max und Moritz (1865)', by: 'Wilhelm Busch', cats: ['Max_und_Moritz_(1865)'], keep: (t) => /Max und Moritz \(Busch\) \d+/.test(t) },
+      tp: { flag: '🇨🇭', series: 'Rodolphe Töpffer', by: 'Rodolphe Töpffer', cats: ['Histoire_de_Mr_Vieux_Bois', 'Histoire_de_monsieur_Jabot', 'Docteur_Festus', "Histoire_d'Albert", 'Histoire_de_monsieur_Crépin', 'Monsieur_Pencil', 'Autour_de_la_table_-_histoire_de_M._Cryptogame_(1849)'], keep: () => true },
+      as: { flag: '🇬🇧', series: 'Ally Sloper', by: 'Marie Duval, W. G. Baxter and others', cats: ['Ally_Sloper', "Ally_Sloper's_Half_Holiday"], keep: (t) => !/oncle de l'Europe/.test(t) }
+    }, S = SETS[s];
+    const list = await cached('world/' + s + '-v1', 604800, async () => {
+      const out = [];
+      for (const c of S.cats) { const story = c.replace(/_/g, ' ').replace(/ \(\d{4}\)$/, '').replace(/^Autour de la table - /, ''); (await commons(c)).filter((f) => S.keep(f.t)).sort((a, b) => a.t.localeCompare(b.t, 'en', { numeric: true })).forEach((f) => out.push(Object.assign(f, { story }))); }
+      return out;
+    });
+    if (!list.length) throw new Error('world ' + s);
+    const i = Math.min(list.length, Math.max(1, +n || 1)) - 1, c = list[i];
+    return J({ src, s, num: i + 1, total: list.length, title: s === 'mm' ? 'Max und Moritz · page ' + (i + 1) : s === 'tp' ? c.story : c.t.replace(/^Marie Duval, Ally Sloper, /, ''), img: c.img, alt: c.t,
+      flag: S.flag, series: S.series, link: c.page, credit: S.series + ' by ' + S.by + ' · public domain (Wikimedia Commons)' }, 86400);
+  }
   if (src === 'xkcd') {
     const x = await cached('xkcd/' + (n || 'latest'), n ? 2592000 : 3600, async () => {
       const r = await fetch('https://xkcd.com/' + (n ? n + '/' : '') + 'info.0.json', { headers: UA }); if (!r.ok) throw new Error('xkcd');
