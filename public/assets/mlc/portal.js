@@ -768,7 +768,7 @@
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
       '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' + top +
-      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"' + (w.t === 'markets' && window.parent !== window ? ' role="button" tabindex="0" aria-label="Around town: plan your day out"' : '') + '><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2>' + (w.t === 'markets' && window.parent !== window ? '<span class="pt-plan">Plan your day →</span>' : '') + '<span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
+      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"' + (w.t === 'markets' && window.parent !== window ? ' role="button" tabindex="0" aria-label="Around town: plan your day out"' : '') + '><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2>' + (w.t === 'markets' && window.parent !== window ? '<span class="pt-plan" title="Plan your day out">Plan →</span>' : '') + '<span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 
