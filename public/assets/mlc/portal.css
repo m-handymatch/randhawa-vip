@@ -1290,3 +1290,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .cm-ser { display: flex; flex-wrap: wrap; gap: 4px; }
 .cm-ser button { border: 1px solid #DCE6F5; background: #fff; border-radius: 99px; padding: 3px 9px; font: 600 11px/1.2 var(--body); color: #334155; cursor: pointer; }
 .cm-ser button[aria-pressed="true"] { background: #0EA5E9; border-color: #0EA5E9; color: #fff; }
+.pt-w.comics .cm-body { gap: 6px; }
+.pt-w.comics .cm-pic { min-height: 170px; }

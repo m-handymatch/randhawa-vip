@@ -250,6 +250,7 @@
     var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
     getJSON('/api/mlc-comic?src=' + FUN.src + (FUN.src === 'world' ? '&s=' + FUN.ws : '') + (n ? '&n=' + n : '')).then(function (c) {
       if (!c || !c.num) throw new Error('none');
+      if (c.img && c.img.charAt(0) === '/' && c.s === 'sw') c.img = 'https://www.sandraandwoo.com' + c.img;   // an early answer had a short address
       FUN.comic = c; FUN.page = page === 'last' && c.pages ? c.pages.length - 1 : 0;
       comicDraw(b);
     }).catch(function () { b.innerHTML = comicTabs() + '<p class="pt-empty">The comic couldn’t be loaded right now.</p>'; });
