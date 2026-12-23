@@ -380,7 +380,8 @@
     var obj = [], night = rnd() < .2;
     obj.push({ k: 'sun', x: R(330, 440), y: R(36, 70), r: R(20, 28), c: night ? '#F1FAEE' : '#FFD60A' });
     for (var i = 0; i < 3; i++) obj.push({ k: 'cloud', x: R(30, 300) + i * 40, y: R(30, 90), s: R(.8, 1.25), c: '#FFFFFF' });
-    for (i = 0; i < 3; i++) obj.push({ k: 'bird', x: R(150, 420), y: R(40, 120), s: R(.8, 1.3), c: '#1F2937' });
+    var sun0 = obj[0];
+    for (i = 0; i < 3; i++) { var bx0, by0, t0 = 0; do { bx0 = R(120, 440); by0 = R(40, 130); } while (Math.hypot(bx0 - sun0.x, by0 - sun0.y) < 60 && ++t0 < 30); obj.push({ k: 'bird', x: bx0, y: by0, s: R(.8, 1.3), c: '#1F2937' }); }
     var hx = 14; while (hx < W - 90) { var hw = R(62, 84); obj.push({ k: 'house', x: hx, y: 205, w: hw, h: R(54, 70), c: pick(WALL), roof: pick(ROOF), door: pick(['#6B4226', '#1D3557', '#9B2226']), win: true, chim: rnd() < .6 }); hx += hw + R(22, 40); }
     for (i = 0; i < 4; i++) obj.push({ k: 'tree', x: R(20, W - 20), y: R(236, 250), s: R(.8, 1.15), c: pick(LEAF) });
     for (i = 0; i < 2; i++) obj.push({ k: 'car', x: R(30, W - 110) + i * 40, y: 284, c: pick(CAR), dir: rnd() < .5 ? 1 : -1 });
@@ -465,7 +466,9 @@
       c.addEventListener('click', function (e) {
         if (found.length === 5) return;
         var r = c.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
-        var hit = diff.filter(function (o) { if (found.indexOf(o) >= 0) return false; var bx = box(o); return x >= bx[0] - 8 && x <= bx[2] + 8 && y >= bx[1] - 8 && y <= bx[3] + 8; })[0];
+        // when boxes overlap, the change whose middle is nearest the tap wins
+        var hit = diff.filter(function (o) { if (found.indexOf(o) >= 0) return false; var bx = box(o); return x >= bx[0] - 8 && x <= bx[2] + 8 && y >= bx[1] - 8 && y <= bx[3] + 8; })
+          .sort(function (a, c2) { var A = box(a), B = box(c2); return Math.hypot((A[0] + A[2]) / 2 - x, (A[1] + A[3]) / 2 - y) - Math.hypot((B[0] + B[2]) / 2 - x, (B[1] + B[3]) / 2 - y); })[0];
         if (hit) { found.push(hit); paint(); }
         else { miss++; b.querySelector('.sp-miss').textContent = miss + ' miss' + (miss > 1 ? 'es' : ''); c.classList.remove('nope'); void c.offsetWidth; c.classList.add('nope'); }
       });
