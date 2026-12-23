@@ -701,7 +701,7 @@
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
     stories: { name: 'Top stories', rows: 10, sub: '' },
-    markets: { name: 'Markets, events & things to do', rows: 15, sub: '' },
+    markets: { name: 'Around town', rows: 15, sub: '' },
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
@@ -800,7 +800,9 @@
       });
     }
     else if (w.t === 'markets') {
+      // Dec 23: "Around town", with the town's name beside it
       sub.textContent = '';
+      Promise.resolve(d.wx).then(function (x) { if (x && x.place) sub.textContent = x.place + (x.state ? ', ' + x.state : ''); }).catch(function () { /* no name */ });
       b.innerHTML = '<div class="pt-gbtns">' +
         '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
