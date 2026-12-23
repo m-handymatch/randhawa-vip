@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261229b';
+const MLC_VER = '20261229c';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1075,7 +1075,7 @@ async function ttIncidents(url, env, ctx) {
   if (!env.TOMTOM_KEY) return J({ configured: false }, 300);
   const zip = (url.searchParams.get('zip') || '').replace(/\D/g, '').slice(0, 5);
   if (zip.length !== 5) return J({ configured: true, error: 'zip' }, 60);
-  const key = new Request('https://cache.mlc/tt-inc-v1/' + zip), hit = await caches.default.match(key); if (hit) return hit;
+  const key = new Request('https://cache.mlc/tt-inc-v2/' + zip), hit = await caches.default.match(key); if (hit) return hit;
   const z = (await getJSON(`${SB_REST}map_areas?select=name,state,lat,lon&kind=eq.zcta&geoid=eq.Z${zip}`, { apikey: SB_PUB, Authorization: 'Bearer ' + SB_PUB }))[0];
   if (!z) return J({ configured: true, error: 'unknown ZIP' }, 3600);
   const lat = +z.lat, lon = +z.lon, dy = 10 / 69.05, dx = 10 / (69.17 * Math.cos(lat * Math.PI / 180));
@@ -1087,13 +1087,14 @@ async function ttIncidents(url, env, ctx) {
   const j = await r.json();
   const CAT = { 0: 'Unknown', 1: 'Crash', 2: 'Fog', 3: 'Dangerous conditions', 4: 'Rain', 5: 'Ice', 6: 'Jam', 7: 'Lane closed', 8: 'Road closed', 9: 'Roadworks', 10: 'Wind', 11: 'Flooding', 14: 'Broken-down vehicle' };
   const SEV = ['Unknown', 'Minor', 'Moderate', 'Major', 'Closed'];
+  const since = Date.now() - 30 * 864e5, all = (j.incidents || []).length;
   const list = (j.incidents || []).map((i) => {
     const p = i.properties || {}, g = i.geometry || {}, c = g.type === 'Point' ? g.coordinates : (g.coordinates || [])[Math.floor((g.coordinates || []).length / 2)] || [];
     return { lat: c[1], lon: c[0], cat: CAT[p.iconCategory] || 'Incident', code: p.iconCategory, sev: SEV[p.magnitudeOfDelay] || '', mag: p.magnitudeOfDelay || 0,
       desc: ((p.events || [])[0] || {}).description || '', from: p.from || '', to: p.to || '', roads: (p.roadNumbers || []).join(', '), delay: p.delay || 0, len: p.length || 0,
       start: p.startTime || '', end: p.endTime || '', mi: Math.round(milesApart(lat, lon, c[1], c[0]) * 10) / 10 };
-  }).filter((x) => isFinite(x.lat)).sort((a, b) => b.mag - a.mag || a.mi - b.mi);
-  const out = J({ configured: true, place: z.name, state: z.state, at: new Date().toISOString(), total: list.length,
+  }).filter((x) => isFinite(x.lat) && (!x.start || Date.parse(x.start) >= since)).sort((a, b) => b.mag - a.mag || a.mi - b.mi);
+  const out = J({ configured: true, place: z.name, state: z.state, at: new Date().toISOString(), days: 30, older: all - list.length, total: list.length,
     crashes: list.filter((x) => x.code === 1).length, jams: list.filter((x) => x.code === 6).length, closed: list.filter((x) => x.code === 8).length, incidents: list.slice(0, 80) }, 1800);
   ctx.waitUntil(caches.default.put(key, out.clone()));
   return out;
