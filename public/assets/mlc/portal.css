@@ -990,6 +990,8 @@ html.pt-embed body:not(.editing) .pt-hero { display: none !important; }
 .pt-w.video .vd-tabs button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .pt-w.video .pt-w-b { padding-top: 14px; }
 @media (max-width: 640px) { .vd-live { display: none; } }
+.vd-priv { margin-left: 8px; color: rgba(230, 236, 246, .72); font: italic 500 11px/1.3 'Public Sans', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 900px) { .vd-priv { display: none; } }
 .pt-w.video .pt-w-b { overflow: hidden; }
 
 /* Dec 21: a warm, calm header band for Today's wellness (matches the Local video band's shape) */
