@@ -1053,8 +1053,8 @@ export default {
     if (mUrl.pathname === '/api/mlc-quiz' && request.method === 'GET') {
       // Dec 23: quiz questions from the Open Trivia Database (CC BY-SA 4.0). One batch of 50 is kept for 30 minutes
       // (the database allows one request per 5 seconds), and each visitor gets 5 of them at random.
-      // Dec 23: subjects: mix (any), geo = Geography (22), sci = Science & Nature (17), space = Science & Nature + Science: Computers? no: space questions are
-      // picked from Science & Nature and Geography by keyword, since the database has no space category of its own
+      // Dec 23: subjects: mix (any), geo = Geography (22), sci = Science & Nature (17), space = questions about space picked from
+      // Science & Nature by keyword (the database has no space category of its own)
       const QC = { mix: '', geo: '&category=22', sci: '&category=17', space: '&category=17' };
       const cat = Object.prototype.hasOwnProperty.call(QC, mUrl.searchParams.get('cat')) ? mUrl.searchParams.get('cat') : 'mix';
       const key = new Request('https://cache.mlc/quiz/batch-v2-' + (cat === 'space' ? 'sci' : cat));
