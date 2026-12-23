@@ -120,6 +120,8 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 #opt-tick { flex: 0 0 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; margin-top: 3px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
 #opt-tick::-webkit-scrollbar { display: none; }
+/* Dec 23: no moving ticker; every option is in All places ▾ */
+#opt-tick { display: none !important; }
 #opt-tick .opt-track { display: inline-flex; gap: 4px; padding: 0 10px; }
 #show #opt-tick .xtra { display: inline-block; flex: none; }
 #show #opt-tick .xtra:not([aria-pressed="true"]) { color: #C8CFDA; }
@@ -991,7 +993,7 @@ body.more-open #show .xtra { display: inline-block; }
     ['mouseenter', 'focusin', 'touchstart'].forEach(function (ev) { tick.addEventListener(ev, function () { held = true; }, { passive: true }); });
     ['mouseleave', 'focusout'].forEach(function (ev) { tick.addEventListener(ev, function () { held = false; pos = tick.scrollLeft; }); });
     tick.addEventListener('touchend', function () { setTimeout(function () { held = false; pos = tick.scrollLeft; }, 2500); });
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var still = true;   // Dec 23: the ticker is gone, so it never moves
     (function step(t) {
       var dt = last ? Math.min(t - last, 50) : 0; last = t;
       var max = tick.scrollWidth - tick.clientWidth;
@@ -1000,7 +1002,7 @@ body.more-open #show .xtra { display: inline-block; }
         if (pos > max + 40) pos = -40;                     // a short rest at each end, then round again
         tick.scrollLeft = Math.max(0, Math.min(max, pos));
       }
-      requestAnimationFrame(step);
+      if (!still) requestAnimationFrame(step);
     })(0);
     more.onclick = function () { var open = !document.body.classList.contains('more-open'); document.body.classList.toggle('more-open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Fewer options ▴' : 'More options ▾'; };
     bar.addEventListener('click', function (e) {

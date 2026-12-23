@@ -791,3 +791,10 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 #mlc-tripview .tv-x { width: 34px; height: 34px; padding: 0; }
 #mlc-tripview .tv-back:hover, #mlc-tripview .tv-x:hover { background: rgba(255, 255, 255, .26); }
 #mlc-tripview iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+
+/* Dec 23: Road closures, Flooding and Police on the map, above Food & coffee; details open upward */
+.mlc-civ .civ-pane-map { position: relative; }
+.civ-pane-map > .mlc-road.on-mapbar { position: absolute; left: 10px; bottom: 52px; z-index: 6; width: min(440px, calc(100% - 20px)); margin: 0; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf { box-shadow: 0 6px 18px -8px rgba(8, 18, 34, .45); }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-tip { top: auto; bottom: calc(100% + 10px); }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-tip::before { top: auto; bottom: -5px; }

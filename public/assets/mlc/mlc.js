@@ -948,7 +948,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Around you');
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') + btn('dui', 'du', '🚔', 'Police');
-      lead.parentNode.insertBefore(row, lead.nextSibling);
+      // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
+      var pane = document.querySelector('.mlc-civ #civ-pane-map');
+      if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
       row.addEventListener('click', function (e) {
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
