@@ -1224,7 +1224,7 @@
         var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
         var nl = it.filter(function (v) { return v.scope === 'local'; }).length, nu = it.length - nl;
         var hh = el.querySelector('.pt-w-h h2');
-        if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep nothing about you · videos play in YouTube’s own player</span>');
+        if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep no data · videos play in YouTube’s player</span>');
         var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = 'Live feed · ' + it.length + ' clips · updated ' + (x && x.at ? ago(x.at) : 'now');
         sub.innerHTML = it.length && nl && nu ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
           [['all', 'All', it.length], ['local', x.local ? x.market : 'Local', nl], ['usa', 'USA', nu]].filter(function (k) { return k[0] === 'all' || k[2]; }).map(function (k) {
