@@ -1346,7 +1346,7 @@
   addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-safety') { SAFETY = e.data.s; safetyPaint(); } });
   document.addEventListener('click', function (e) { if (e.target.closest('[data-safety]')) openDui(); });
   function openDui() {
-    var b = openDlg('🚔', 'Police', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    var b = openDlg('🚔', 'Safety alerts', 'Checking…', '<p class="pt-empty">Loading…</p>');
     var POLRE = /\b(police|sheriff|deput|officers?|chp|highway patrol|arrest|suspect|shooting|shot|stabb|robber|burglar|theft|stolen|homicide|murder|assault|carjack|pursuit|chase|swat|standoff|investigat)/i;
     var ED = emergencyData().catch(function () { return { police: [], amber: [], e911: [] }; });
     var PD = policeData().catch(function () { return null; });
