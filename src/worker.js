@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261229h';
+const MLC_VER = '20261229i';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1277,6 +1277,7 @@ ul{margin:0;padding-left:20px}li{margin:6px 0}b{color:#10203A}.upd{color:#6B7A93
 <li><b>YouTube</b> videos use YouTube’s privacy-enhanced mode, but YouTube may still store data once you press play.</li>
 <li><b>Waze</b> live map is Waze’s own page shown inside ours, with its own cookies.</li></ul>
 <p>Their own privacy policies apply to what they keep.</p></section>
+<section><h2><i>✉️</i> Questions</h2><p>Questions about your data, or want your account removed? Email <a href="mailto:m@handymatch.us">m@handymatch.us</a>.</p></section>
 <p class="upd">Last updated December 23, 2026.</p></main>`;
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy · My Local Circle</title><link rel="icon" href="/assets/mlc/favicon-64.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Public+Sans:wght@400;600;700&display=swap"><style>' + css + '</style></head><body>' + body + '</body></html>',
     { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
