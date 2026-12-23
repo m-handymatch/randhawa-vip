@@ -161,7 +161,7 @@ body.more-open #show .xtra { display: inline-block; }
 </head>
 <body>
 <div id="map" role="region" aria-label="3D map: zoomed out, columns show the chosen figure; zoomed in, streets and 3D buildings. Drag to move, right-drag or two fingers to tilt and turn, click a column for its facts."></div>
-<div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
+<div id="ctl"><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zhome" aria-label="Back to the town centre" title="Back to the town centre">⟲</button><button type="button" id="tilt" aria-label="Tilt flat or 3D">Tilt</button><button type="button" id="north" aria-label="Face north">N</button></div>
 <div id="hint">Right-drag to tilt and turn</div>
 <div id="show" role="group" aria-label="Show on the map"><button type="button" data-l="wiki" aria-pressed="true">Landmarks</button><button type="button" data-l="bank" aria-pressed="true">Banks</button><button type="button" data-l="poi" aria-pressed="true">Colleges &amp; parks</button><button type="button" data-l="air" aria-pressed="true">Airports</button><button type="button" data-l="gba" aria-pressed="true" hidden>Atlas buildings</button><button type="button" id="more-btn" aria-expanded="false">More options ▾</button></div>
 <div id="base" role="group" aria-label="Map style"><button type="button" data-b="city" aria-pressed="true">3D City</button><button type="button" data-b="glow" aria-pressed="false">Glow</button><button type="button" data-b="sat" aria-pressed="false">Satellite</button><button type="button" data-b="map" aria-pressed="false">Data</button></div>
@@ -546,6 +546,7 @@ body.more-open #show .xtra { display: inline-block; }
           }
         }
         map.jumpTo({ center: to, zoom: 15.2, pitch: 0, bearing: 0 });
+        window.__mlcHome = { center: to, zoom: 15.2 };
         map.once('idle', function () { show(); window.__mlcOpened = true; });
       }
       map.once('idle', land);
@@ -997,7 +998,9 @@ body.more-open #show .xtra { display: inline-block; }
       var saved = null; try { saved = JSON.parse(localStorage.getItem(PINS) || 'null'); } catch (e) { saved = null; }
       if (Array.isArray(saved)) [].slice.call(bar.querySelectorAll('[data-tick]')).forEach(function (b) {
         var want = saved.indexOf(pinKey(b)) >= 0, on = b.getAttribute('aria-pressed') === 'true';
+        window.__mlcRestoring = true;               // Dec 23: restoring pins must not move the map while it is still opening
         if (want !== on) b.click();
+        window.__mlcRestoring = false;
         settle(b);
       });
     }, 0);
@@ -1050,7 +1053,7 @@ body.more-open #show .xtra { display: inline-block; }
       var b = e.target.closest('[data-c]'); if (!b) return;
       var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
       if (map.getLayer('cat-' + b.dataset.c)) map.setLayoutProperty('cat-' + b.dataset.c, 'visibility', on ? 'visible' : 'none');
-      if (on && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
+      if (on && !window.__mlcRestoring && window.__mlcOpened && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
     });
   }
   function catNear(pt) {                                // nearest shown place within 16 px of a click
@@ -1148,6 +1151,10 @@ body.more-open #show .xtra { display: inline-block; }
     a.onclick = function (ev) { ev.preventDefault(); try { parent.postMessage({ type: 'mlc-zip', zip: best[0], place: best[9] }, location.origin); } catch (err) { /* not in the panel */ } };
   });
 
+  document.getElementById('zhome').onclick = function () {
+    var h = window.__mlcHome; if (!h) { location.reload(); return; }
+    map.flyTo({ center: h.center, zoom: h.zoom, pitch: 0, bearing: 0, duration: 900, essential: true });
+  };
   document.getElementById('zin').onclick = function () { map.easeTo({ zoom: map.getZoom() + .6, duration: 300 }); };
   document.getElementById('zout').onclick = function () { map.easeTo({ zoom: map.getZoom() - .6, duration: 300 }); };
   document.getElementById('tilt').onclick = function () { map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55 }); };
