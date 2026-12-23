@@ -948,7 +948,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Around you');
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
-      row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') +
+      row.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding') +
         btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Open houses') + btn('plan', 'pl', '🧭', 'Plan a trip');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
@@ -994,11 +994,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var MAPDATA = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
-    set('homes', 'Homes for sale', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
-    set('plan', 'House hunting', '', false, '<b>Plan a trip</b><span>House hunting or a day out and about</span><i>Click to plan</i>');
-    set('hike', 'Trails within 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
+    set('homes', 'For sale', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
+    set('plan', 'House hunt', '', false, '<b>Plan a trip</b><span>House hunting or a day out and about</span><i>Click to plan</i>');
+    set('hike', 'Trails · 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
     if (!trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-      var TR = ['House hunting', 'Out and about'], tri = 0;
+      var TR = ['House hunt', 'Out & about'], tri = 0;
       trafficBtn.rot = setInterval(function () {
         var s = document.querySelector('.mlc-road [data-w="plan"] small'); if (!s || document.hidden) return;
         tri = (tri + 1) % TR.length; s.textContent = TR[tri];
