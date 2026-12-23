@@ -750,13 +750,14 @@
   function renderWidget(w, i) {
     var def = W[w.t]; if (!def) return '';
     var title = w.t === 'note' && w.title ? w.title : def.name;
-    return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + (def.rows || 8) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
+    // Dec 23: Safety alerts sits on top of Weather, as wide as the card (two grid rows taller to make room)
+    var top = w.t === 'weather' ? safetyBtn() : '';
+    return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + ((def.rows || 8) + (top ? 2 : 0)) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
       '<div class="pt-w-ctl" role="group" aria-label="' + esc(title) + ' controls">' +
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
-      '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' +
+      '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' + top +
       (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2><span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
-      (w.t === 'markets' ? safetyBtn() : '') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 

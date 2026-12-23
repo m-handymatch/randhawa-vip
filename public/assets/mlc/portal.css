@@ -1130,3 +1130,11 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .pt-safety-tip::before { content: ''; position: absolute; left: 18px; top: -5px; width: 10px; height: 10px; background: #10203A; transform: rotate(45deg); }
 .pt-safety-tip b { color: #fff; font-size: 12.5px; } .pt-safety-tip i { font-style: normal; color: #9FB1CC; font-size: 11px; } .pt-safety-tip span { display: block; }
 .pt-safety:hover .pt-safety-tip, .pt-safety:focus-visible .pt-safety-tip { display: flex; }
+/* Dec 23: on top of Weather, full width */
+.pt-w.weather > .pt-safety-row { padding: 12px 14px 2px; }
+.pt-w.weather .pt-safety { width: 100%; height: 44px; padding: 0 12px 0 8px; gap: 9px; }
+.pt-w.weather .pt-safety .i { width: 26px; height: 26px; font-size: 14px; border-radius: 7px; }
+.pt-w.weather .pt-safety .t { flex-direction: row; align-items: baseline; gap: 10px; }
+.pt-w.weather .pt-safety .t b { font-size: 14px; }
+.pt-w.weather .pt-safety .t small { font-size: 12px; }
+.pt-w.weather .pt-safety .n { top: -7px; right: -4px; font-size: 11px; padding: 1px 7px; }
