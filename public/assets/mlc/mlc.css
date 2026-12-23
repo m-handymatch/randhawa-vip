@@ -798,3 +798,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .civ-pane-map > .mlc-road.on-mapbar .mlc-trf { box-shadow: 0 6px 18px -8px rgba(8, 18, 34, .45); }
 .civ-pane-map > .mlc-road.on-mapbar .mlc-tip { top: auto; bottom: calc(100% + 10px); }
 .civ-pane-map > .mlc-road.on-mapbar .mlc-tip::before { top: auto; bottom: -5px; }
+/* Dec 23: two buttons on the map now (Police moved to the portal as Safety alerts); same size each */
+.civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(294px, calc(100% - 20px)); max-width: 294px; }
+.mlc-road .mlc-trf:nth-child(2) .mlc-tip { left: auto; right: 0; }
+.mlc-road .mlc-trf:nth-child(2) .mlc-tip::before { left: auto; right: 18px; }

@@ -1112,3 +1112,21 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .ar-sales .dt { color: #64748B; } .ar-sales .ev { color: #334155; }
 .ar-sales small { grid-column: 2 / -1; font-size: 11.5px; } .ar-sales small.up { color: #15803D; } .ar-sales small.dn { color: #B91C1C; }
 @media (max-width: 700px) { .ar-prop { grid-template-columns: 1fr; } }
+
+/* Dec 23: Safety alerts button under Markets, events & things to do (same look as the map's Road closures / Flooding) */
+.pt-safety-row { padding: 2px 14px 8px; }
+.pt-safety { position: relative; display: flex; align-items: center; gap: 7px; width: min(147px, 100%); height: 40px; padding: 0 8px 0 6px; border-radius: 10px; cursor: pointer; text-align: left;
+  border: 1.5px solid transparent; background: linear-gradient(#F8F6FF, #F8F6FF) padding-box, linear-gradient(120deg, #4C1D95, #8B5CF6, #C4B5FD) border-box; box-shadow: 0 4px 14px rgba(76, 29, 149, .12); font: inherit; color: #10203A; }
+.pt-safety:hover, .pt-safety:focus-visible { box-shadow: 0 6px 18px rgba(76, 29, 149, .25); }
+.pt-safety .i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; font-size: 12px; background: linear-gradient(135deg, #8B5CF6, #4C1D95); }
+.pt-safety .t { display: flex; flex-direction: column; min-width: 0; }
+.pt-safety .t b { font: 700 11.5px/1.15 'Fraunces', Georgia, serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-safety .t small { font-size: 10.5px; color: #5B6B82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-safety .n { position: absolute; top: -6px; right: -5px; padding: 1px 6px; border-radius: 99px; font: 700 10px/1.3 'Public Sans', sans-serif; background: #EDE9FE; color: #4C1D95; box-shadow: 0 0 0 2px #fff; }
+.pt-safety .n.hot { background: #D92D20; color: #fff; }
+.pt-safety .n[hidden] { display: none; }
+.pt-safety-tip { position: absolute; left: 0; top: calc(100% + 8px); z-index: 30; width: max-content; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: #10203A; color: #E8EEF8;
+  font: 400 12px/1.4 'Public Sans', sans-serif; display: none; flex-direction: column; gap: 3px; box-shadow: 0 10px 24px rgba(0,0,0,.25); pointer-events: none; }
+.pt-safety-tip::before { content: ''; position: absolute; left: 18px; top: -5px; width: 10px; height: 10px; background: #10203A; transform: rotate(45deg); }
+.pt-safety-tip b { color: #fff; font-size: 12.5px; } .pt-safety-tip i { font-style: normal; color: #9FB1CC; font-size: 11px; } .pt-safety-tip span { display: block; }
+.pt-safety:hover .pt-safety-tip, .pt-safety:focus-visible .pt-safety-tip { display: flex; }

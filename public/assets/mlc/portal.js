@@ -755,6 +755,7 @@
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
       '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' +
       (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2><span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
+      (w.t === 'markets' ? safetyBtn() : '') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 
@@ -1324,6 +1325,26 @@
   // ---------- DUI checkpoints (Dec 20): announced by police to local news; last 10 days ----------
   // Dec 21: the Police pop-up: police & safety alerts, police activity (calls for service where the city publishes them,
   // police news everywhere), then DUI checkpoints
+  // Dec 23: Safety alerts (police and safety alerts, police activity, DUI checkpoints), under Markets, events & things to do.
+  // The home page works out its status and sends it here; on a page of its own the button just says to click.
+  function safetyState() { try { return (window.parent !== window && parent.__mlcSafety) || SAFETY; } catch (e) { return SAFETY; } }
+  var SAFETY = null;
+  function safetyBtn() {
+    var s = safetyState() || { txt: window.parent !== window ? 'Checking…' : 'Alerts, police activity, checkpoints', badge: '', hot: false, tip: '' };
+    return '<div class="pt-safety-row"><button type="button" class="pt-safety" data-safety aria-describedby="pt-safety-tip"><span class="i" aria-hidden="true">🚔</span>' +
+      '<span class="t"><b>Safety alerts</b><small>' + esc(s.txt) + '</small></span><span class="n' + (s.hot ? ' hot' : '') + '"' + (s.badge ? '' : ' hidden') + '>' + esc(s.badge) + '</span>' +
+      '<span class="pt-safety-tip" id="pt-safety-tip" role="tooltip">' + (s.tip || '<b>Safety alerts</b><span>Police and safety alerts, police activity and DUI checkpoints</span>') + '</span></button></div>';
+  }
+  function safetyPaint() {
+    var s = safetyState(); if (!s) return;
+    [].slice.call(document.querySelectorAll('[data-safety]')).forEach(function (b) {
+      b.querySelector('small').textContent = s.txt;
+      var n = b.querySelector('.n'); n.hidden = !s.badge; n.textContent = s.badge; n.classList.toggle('hot', s.hot);
+      b.querySelector('.pt-safety-tip').innerHTML = s.tip; b.setAttribute('aria-label', 'Safety alerts: ' + s.txt);
+    });
+  }
+  addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-safety') { SAFETY = e.data.s; safetyPaint(); } });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-safety]')) openDui(); });
   function openDui() {
     var b = openDlg('🚔', 'Police', 'Checking…', '<p class="pt-empty">Loading…</p>');
     var POLRE = /\b(police|sheriff|deput|officers?|chp|highway patrol|arrest|suspect|shooting|shot|stabb|robber|burglar|theft|stolen|homicide|murder|assault|carjack|pursuit|chase|swat|standoff|investigat)/i;

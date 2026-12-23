@@ -939,7 +939,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function trafficBtn(zip) {
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     var lead = document.querySelector('.mlc-left .hl-lead'); if (!lead) return;
-    var row = document.querySelector('.mlc-road');
+    var row = document.querySelector('.mlc-road'), SAFE = trafficBtn.safe;
     function btn(w, cls, ico, name) {
       return '<button type="button" class="mlc-trf ' + cls + '" data-w="' + w + '" aria-describedby="mlc-tip-' + w + '"><span class="i" aria-hidden="true">' + ico + '</span><span class="t"><b>' + name + '</b><small>Checking…</small></span><span class="n" hidden></span>' +
         '<span class="mlc-tip" id="mlc-tip-' + w + '" role="tooltip"></span></button>';
@@ -947,7 +947,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!row) {
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Around you');
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
-      row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') + btn('dui', 'du', '🚔', 'Police');
+      // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
+      row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding');
+      SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
       if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
@@ -963,7 +965,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       });
     }
     function set(w, txt, badge, hot, tip) {
-      var b = row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
+      if (w === 'dui') {
+        window.__mlcSafety = { txt: txt, badge: badge || '', hot: !!hot, tip: tip || esc(txt) };
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'mlc-safety', s: window.__mlcSafety }, location.origin);
+      }
+      var b = w === 'dui' ? SAFE : row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
       b.querySelector('small').textContent = txt; n.hidden = !badge; n.textContent = badge || ''; n.classList.toggle('hot', !!hot);
       b.querySelector('.mlc-tip').innerHTML = tip || esc(txt);
       b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
