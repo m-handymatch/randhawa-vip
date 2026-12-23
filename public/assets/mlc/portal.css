@@ -1147,3 +1147,21 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .pt-w.markets .vd-dyk .dyk-nav { flex-direction: column; align-items: flex-end; gap: 4px; }
 .pt-w.markets .vd-dyk .dyk-nav button { width: 22px; height: 22px; font-size: 13px; }
 .pt-w.markets .vd-dyk .vd-dyk-src { font-size: 10.5px; padding: 2px 7px; }
+
+/* Dec 23: bold header bands for Open houses and Around town (same shape as Local video and Today's wellness) */
+.pt-w.homes .pt-w-h, .pt-w.markets .pt-w-h { position: relative; overflow: hidden; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 12px 16px; color: #fff; gap: 12px; }
+.pt-w.homes .pt-w-h { background: linear-gradient(100deg, #064E3B 0%, #047857 40%, #0D9488 70%, #22D3EE 100%); }
+.pt-w.markets .pt-w-h { background: linear-gradient(100deg, #4C1D95 0%, #7C3AED 38%, #DB2777 72%, #F59E0B 100%); }
+.pt-w.homes .pt-w-h h2, .pt-w.markets .pt-w-h h2 { color: #fff; font-size: 19px; letter-spacing: -.01em; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.pt-w.homes .pt-w-ico, .pt-w.markets .pt-w-ico { background: #fff !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); }
+.pt-w.homes .pt-w-ico { color: #047857 !important; }
+.pt-w.markets .pt-w-ico { color: #7C3AED !important; }
+.pt-w.homes .pt-w-sub, .pt-w.markets .pt-w-sub { margin-left: auto; padding: 4px 11px; border-radius: 99px; background: rgba(255, 255, 255, .18); color: #fff; font: 600 12px/1.2 'Public Sans', sans-serif; white-space: nowrap; backdrop-filter: blur(2px); }
+.pt-w.homes .pt-w-sub:empty, .pt-w.markets .pt-w-sub:empty { display: none; }
+.pt-w.homes .pt-w-sub::before { content: '📍 '; }
+.pt-w.markets .pt-w-sub::before { content: '📍 '; }
+/* a soft sheen and a few sparkles in the band */
+.pt-w.homes .pt-w-h::after, .pt-w.markets .pt-w-h::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 78% 20%, rgba(255, 255, 255, .28) 0 2px, transparent 3px), radial-gradient(circle at 64% 75%, rgba(255, 255, 255, .22) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 90% 70%, rgba(255, 255, 255, .25) 0 1.5px, transparent 2.5px), linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 60%); }
+.pt-w.homes .pt-w-h > *, .pt-w.markets .pt-w-h > * { position: relative; z-index: 1; }
