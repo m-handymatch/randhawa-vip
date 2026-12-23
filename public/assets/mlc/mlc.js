@@ -1144,6 +1144,28 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!msrc) return;
     tripView(msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1', '🥾 Plan a hike', true);
   };
+  function factsPopup() {
+    var pane = document.getElementById('civ-pane-facts'); if (!pane) return;
+    var home = pane.parentNode, d = document.getElementById('mlc-facts-dlg');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'mlc-facts-dlg'; d.setAttribute('aria-labelledby', 'mlc-facts-h');
+      d.innerHTML = '<div class="fd-h"><span class="fd-ic" aria-hidden="true">📊</span><div><h2 id="mlc-facts-h">Facts about your area</h2><p class="fd-sub"></p></div><button type="button" class="fd-x" aria-label="Close">✕</button></div><div class="fd-b mlc-civ civ-dlg"></div>';
+      document.body.appendChild(d);
+      d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('.fd-x')) d.close(); });
+      d.addEventListener('close', function () {
+        var p = document.getElementById('civ-pane-facts'), back = d.__home;
+        if (p && back && p.parentNode !== back) back.appendChild(p);
+        document.documentElement.style.overflow = '';
+      });
+    }
+    d.__home = home;
+    var where = document.querySelector('.mlc-ziplab b'), lab = document.querySelector('.mlc-ziplab');
+    d.querySelector('.fd-sub').textContent = lab ? lab.textContent.replace(/·.*$/, '').replace(/^\s*(Based on our data|Showing ZIP code):\s*/, 'ZIP ').trim() : '';
+    d.querySelector('.fd-b').appendChild(pane);
+    document.documentElement.style.overflow = 'hidden';
+    d.showModal();
+    try { pane.focus({ preventScroll: true }); } catch (er) { /* fine */ }
+  }
   var TRIP_KIND = 'house';
   function tripPlanner(kind) {
     // Dec 23: one planner per button: House hunting (map button) or Out and about (Around town)
@@ -1251,11 +1273,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       fb.innerHTML = '<span class="i" aria-hidden="true">📊</span><span class="t"><b>Facts</b></span>';
       fb.title = 'Facts about this area beside the map: people, homes, jobs, schools and more';
       ed.parentNode.insertBefore(fb, ed);
-      fb.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var civ = document.querySelector('.mlc-civ'); if (!civ || !civ.setFacts) return;
-        var on = civ.classList.contains('civ-nofacts'); civ.setFacts(on); fb.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
+      // Dec 23: Facts opens in a pop-up of its own (like Homes for sale), not beside the map
+      fb.addEventListener('click', function (e) { e.stopPropagation(); factsPopup(); });
     }
     [ed, di].forEach(function (b) { if (b) { b.hidden = true; b.classList.add('mlc-off'); } });
     zipLab();

@@ -838,3 +838,19 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* Dec 23: each planner now has one card */
 #mlc-trip .tp-grid.tp-one { grid-template-columns: 1fr; max-width: 460px; margin: 0 auto; }
 #mlc-trip:has(.tp-one) { width: min(540px, calc(100vw - 24px)); }
+
+/* Dec 23: Facts in its own pop-up */
+#mlc-facts-dlg { border: 0; padding: 0; border-radius: 20px; width: min(1100px, calc(100vw - 24px)); max-height: calc(100vh - 32px); overflow: hidden; background: #0E1828; color: #E6ECF5; box-shadow: 0 30px 80px rgba(8, 18, 34, .55); }
+#mlc-facts-dlg[open] { display: flex; flex-direction: column; }
+#mlc-facts-dlg::backdrop { background: rgba(8, 18, 34, .55); backdrop-filter: blur(2px); }
+#mlc-facts-dlg .fd-h { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: linear-gradient(100deg, #13294B, #1E3A6E 55%, #2F6FDB); }
+#mlc-facts-dlg .fd-ic { font-size: 26px; }
+#mlc-facts-dlg h2 { margin: 0; font: 700 20px/1.2 'Fraunces', Georgia, serif; color: #fff; }
+#mlc-facts-dlg .fd-sub { margin: 2px 0 0; color: #C9D6EA; font-size: 13px; }
+#mlc-facts-dlg .fd-x { margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .14); color: #fff; font-size: 16px; cursor: pointer; }
+#mlc-facts-dlg .fd-x:hover { background: rgba(255, 255, 255, .26); }
+#mlc-facts-dlg .fd-b.civ-dlg { flex: 1; min-height: 0; overflow: hidden; border: 0; border-radius: 0; box-shadow: none; padding: 0; min-height: 0; display: block; }
+#mlc-facts-dlg .civ-dlg > .civ-pane-facts { display: block !important; height: calc(100vh - 110px) !important; max-height: 820px; margin: 0 !important; padding: 12px 16px 16px !important; border: 0 !important; border-radius: 0 !important; overflow-y: auto !important; background: transparent !important; contain: none !important; }
+#mlc-facts-dlg .civ-dlg > .civ-pane-facts > * { zoom: 1 !important; }
+#mlc-facts-dlg .civ-dlg .cv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; height: calc(100% - 70px) !important; }
+@media (max-width: 800px) { #mlc-facts-dlg .civ-dlg .cv-split { grid-template-columns: 1fr !important; height: auto !important; } #mlc-facts-dlg .civ-dlg .cv-left, #mlc-facts-dlg .civ-dlg .cv-state { height: auto !important; overflow: visible !important; } }
