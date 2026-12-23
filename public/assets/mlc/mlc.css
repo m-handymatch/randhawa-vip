@@ -802,3 +802,14 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(294px, calc(100% - 20px)); max-width: 294px; }
 .mlc-road .mlc-trf:nth-child(2) .mlc-tip { left: auto; right: 0; }
 .mlc-road .mlc-trf:nth-child(2) .mlc-tip::before { left: auto; right: 18px; }
+/* Dec 23: four on the map: Road closures, Flooding, Open-house map, Plan a trip */
+.civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(600px, calc(100% - 20px)); max-width: 600px; }
+.mlc-road .mlc-trf:nth-child(2) .mlc-tip { left: 0; right: auto; }
+.mlc-road .mlc-trf:nth-child(2) .mlc-tip::before { left: 18px; right: auto; }
+.mlc-road .mlc-trf:nth-child(n+3) .mlc-tip { left: auto; right: 0; }
+.mlc-road .mlc-trf:nth-child(n+3) .mlc-tip::before { left: auto; right: 18px; }
+.mlc-road .mlc-trf.oh { background: linear-gradient(#F2FBF5, #F2FBF5) padding-box, linear-gradient(120deg, #166534, #22C55E, #86EFAC) border-box; box-shadow: 0 4px 14px rgba(22, 101, 52, .14); }
+.mlc-road .mlc-trf.oh .i { background: linear-gradient(135deg, #22C55E, #166534); }
+.mlc-road .mlc-trf.pl { background: linear-gradient(#F0FBFA, #F0FBFA) padding-box, linear-gradient(120deg, #0F766E, #14B8A6, #99F6E4) border-box; box-shadow: 0 4px 14px rgba(15, 118, 110, .14); }
+.mlc-road .mlc-trf.pl .i { background: linear-gradient(135deg, #14B8A6, #0F766E); }
+.mlc-road .mlc-trf.pl small { color: #0F766E; }

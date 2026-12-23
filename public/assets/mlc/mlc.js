@@ -948,13 +948,17 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Around you');
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
-      row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding');
+      row.innerHTML = btn('traffic', '', '🚧', 'Road closures') + btn('flood', 'fl', '🌊', 'Flooding') +
+        btn('homes', 'oh', '🏡', 'Open-house map') + btn('plan', 'pl', '🧭', 'Plan a trip');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
       if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
       row.addEventListener('click', function (e) {
         var b = e.target.closest('[data-w]'); if (!b) return;
+        // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
+        if (b.dataset.w === 'homes') { openIn('homemap'); return; }
+        if (b.dataset.w === 'plan') { tripPlanner(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
       });
@@ -989,6 +993,15 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var MAPDATA = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
+    set('homes', 'Homes for sale', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
+    set('plan', 'House hunting', '', false, '<b>Plan a trip</b><span>A hike, house hunting or a day out and about</span><i>Click to plan</i>');
+    if (!trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      var TR = ['House hunting', 'Hike', 'Out and about'], tri = 0;
+      trafficBtn.rot = setInterval(function () {
+        var s = document.querySelector('.mlc-road [data-w="plan"] small'); if (!s || document.hidden) return;
+        tri = (tri + 1) % TR.length; s.textContent = TR[tri];
+      }, 2600);
+    }
     fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['State highway closures from Caltrans, California only for now.'])); return; }
@@ -1195,7 +1208,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       tb.removeAttribute('data-hb');                      // opens the trip planner, not "coming soon"
       tb.querySelector('b').innerHTML = '<span class="pfx-l">Plan a trip: </span><span class="pfx-s">Plan: </span><span class="rot3">House hunting</span>';
       tb.addEventListener('click', function (e) { e.stopPropagation(); tripPlanner(); });
-      hb.appendChild(tb);
+      // Dec 23: Plan a trip now sits on the map; this one is kept off the page
       var TRIPS = ['House hunting', 'Hike', 'Out and about'], ti = 0;
       if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) setInterval(function () {
         if (document.hidden) return; var s = tb.querySelector('.rot3'); if (!s) return;
