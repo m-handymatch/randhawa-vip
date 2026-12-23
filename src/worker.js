@@ -666,7 +666,7 @@ async function relayFunction(request, url) {
 // mylocalcircle.us is a landing page with its own name, blue look and no sign-in. The pages are
 // shared with localconnect.site, so the wording and logo are swapped here and public/assets/mlc/
 // (blue.css, mlc.css, mlc.js) is added; localconnect.site never loads those files.
-const MLC_VER = '20261229f';
+const MLC_VER = '20261229g';
 function rebrand(html) {
   return html
     .replace(/localconnect<span>\.site<\/span>/g, 'mylocalcircle<span>.us</span>')
@@ -1216,6 +1216,7 @@ export default {
     if (mUrl.pathname === '/api/mlc-wx' && request.method === 'GET') {
       try { return await mlcWeather(request, ctx, mUrl); } catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 502, headers: { 'content-type': 'application/json' } }); }
     }
+    if (!isSub && request.method === 'GET' && /^\/privacy(\.html)?\/?$/.test(mUrl.pathname)) return mlcPrivacy();
     if (request.method === 'GET' && /^\/[0-9]{5}\/?$/.test(mUrl.pathname)) return portalPage(request, env);
     // Dec 20: members' pages (signed-up accounts) replace the edit-link pages. /@name goes to name.mylocalcircle.us.
     const at = request.method === 'GET' && mUrl.pathname.match(/^\/@([a-z0-9-]{3,30})\/?$/i);
@@ -1247,6 +1248,39 @@ export default {
     return markMirror(res);
   },
 };
+
+// Dec 23: mylocalcircle.us privacy page (localconnect.site keeps its own privacy.html)
+function mlcPrivacy() {
+  const css = `*{box-sizing:border-box}body{margin:0;background:#F3F7FE;color:#1B2A44;font:16px/1.6 'Public Sans',system-ui,sans-serif}
+header{background:#10203A;color:#fff;padding:18px 20px}header a{color:#fff;text-decoration:none;font:700 22px/1 'Fraunces',Georgia,serif}header a span{color:#7FB2F0}
+main{max-width:760px;margin:0 auto;padding:28px 20px 48px}h1{font:700 34px/1.15 'Fraunces',Georgia,serif;margin:0 0 6px;color:#10203A}
+.lead{font-size:18px;color:#33415C;margin:0 0 26px}section{background:#fff;border:1px solid #D6E2F5;border-radius:14px;padding:18px 20px;margin:0 0 16px}
+h2{display:flex;align-items:center;gap:10px;margin:0 0 8px;font:700 19px/1.25 'Fraunces',Georgia,serif;color:#10203A}h2 i{font-style:normal;font-size:22px}
+ul{margin:0;padding-left:20px}li{margin:6px 0}b{color:#10203A}.upd{color:#6B7A93;font-size:14px}a{color:#1E5BB8}
+.big{background:#1E3A6E;color:#fff;border:0}.big h2{color:#fff}.big p{margin:0;font-size:17px}`;
+  const body = `<header><a href="/">mylocalcircle<span>.us</span></a></header><main>
+<h1>Privacy</h1><p class="lead">What My Local Circle keeps, what it doesn’t, and where your data lives.</p>
+<section class="big"><h2><i>🔒</i> In short</h2><p>We don’t track you, show ads or sell data. Members’ account details are stored so their pages work. Everything else you set stays in your own browser.</p></section>
+<section><h2><i>🚫</i> What we don’t keep</h2><ul>
+<li><b>No visit logs.</b> We don’t record your IP address, browser or which pages you look at.</li>
+<li><b>No cookies of ours</b> for visitors, and no ad or tracking scripts.</li>
+<li><b>No searches tied to you.</b> When you look up a ZIP or an address, our server asks the public sources on your behalf; your own address isn’t passed on, and the lookup isn’t saved against you.</li></ul></section>
+<section><h2><i>👤</i> What we keep for members</h2><ul>
+<li><b>Your account:</b> name, ZIP, email and password. The password is stored scrambled by our sign-in provider (Supabase); nobody can read it.</li>
+<li><b>Your page:</b> whatever you put on yourname.mylocalcircle.us. It stays private until you publish it, and you can hide or delete it any time from My Page.</li>
+<li><b>Property records</b> looked up from the Address report are cached by address for up to 180 days so the same lookup isn’t paid for twice. Owner names are never saved or shown, and the cache doesn’t record who asked.</li></ul></section>
+<section><h2><i>💻</i> What stays in your browser</h2><p>These are saved on your device only and never sent to us:</p><ul>
+<li>Your ZIP, widget layout and map pins</li><li>Choices such as Live speeds, comics and quiz topics</li><li>Your Spot-5 best times and recent addresses you typed into the Address report</li><li>Your sign-in session, if you’re a member</li></ul>
+<p>To remove them, clear this site’s data in your browser settings.</p></section>
+<section><h2><i>🔗</i> Set by other services</h2><ul>
+<li><b>Cloudflare</b>, which runs the site, may set a short-lived security cookie to stop bots and keeps its own short-term request logs.</li>
+<li><b>YouTube</b> videos use YouTube’s privacy-enhanced mode, but YouTube may still store data once you press play.</li>
+<li><b>Waze</b> live map is Waze’s own page shown inside ours, with its own cookies.</li></ul>
+<p>Their own privacy policies apply to what they keep.</p></section>
+<p class="upd">Last updated December 23, 2026.</p></main>`;
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy · My Local Circle</title><link rel="icon" href="/assets/mlc/favicon-64.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Public+Sans:wght@400;600;700&display=swap"><style>' + css + '</style></head><body>' + body + '</body></html>',
+    { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+}
 
 async function handle(request, env, ctx) {
   {

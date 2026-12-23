@@ -863,3 +863,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 #mlc-facts-dlg .civ-dlg .cv-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; height: calc(100% - 70px) !important; }
 @media (max-width: 800px) { #mlc-facts-dlg .civ-dlg .cv-split { grid-template-columns: 1fr !important; height: auto !important; } #mlc-facts-dlg .civ-dlg .cv-left, #mlc-facts-dlg .civ-dlg .cv-state { height: auto !important; overflow: visible !important; } }
 .mlc-tip .tt-live { display: block; margin-top: 3px; color: #FCA5A5; font-weight: 600; }
+
+.mlc-why .mlc-why-priv { display: inline-block; margin-top: 2px; font-weight: 600; color: #1E5BB8; text-decoration: none; }
+.mlc-why .mlc-why-priv:hover { text-decoration: underline; }

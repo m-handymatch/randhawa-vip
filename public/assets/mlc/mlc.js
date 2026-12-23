@@ -1258,7 +1258,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, to say hello to neighbors.</span></li>' +
           '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news and weather for your street, your way.</span></li>' +
           '<li><b>👁 You choose what’s seen</b><span>Private until you publish; hide it again any time.</span></li>' +
-          '<li><b>✋ Four things to join</b><span>Name, ZIP, email, password. No phone, no card.</span></li>' +
+          '<li><b>✋ Four things to join</b><span>Name, ZIP, email, password. No phone, no card. <a class="mlc-why-priv" href="/privacy">How we handle your data →</a></span></li>' +
         '</ul>' +
         '<p class="mlc-why-go"><span class="slot"></span> <span class="mem">Member?<a href="/mypage?signin=1">Sign in</a></span></p>';
       r.parentNode.insertBefore(why, r.nextSibling);
