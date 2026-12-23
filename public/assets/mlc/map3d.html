@@ -1645,6 +1645,7 @@ body.more-open #show .xtra { display: inline-block; }
       return;
     }
     if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-zoom') return;
+    if (!e.data.dir) { document.getElementById('zhome').click(); return; }      // Dec 23: ⟲ back to the town centre
     map.easeTo({ zoom: map.getZoom() + (e.data.dir > 0 ? .6 : -.6), duration: 300 });
   });
 })();

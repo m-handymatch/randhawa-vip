@@ -107,7 +107,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<span class="civ-dim" role="group" aria-label="Map view"><button type="button" data-dim="2d" aria-pressed="false">2D</button><button type="button" data-dim="3d" aria-pressed="true">3D</button></span>' +
         '<span class="civ-where" aria-live="polite"></span></div>' +
       '<div class="civ-pane civ-pane-map" id="civ-pane-map"><iframe title="Map of your area" allow="fullscreen" allowfullscreen></iframe>' +
-        '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></div>' +
+        '<div class="civ-zoombar" role="group" aria-label="Zoom the map"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="0" class="civ-home" aria-label="Back to the town centre" title="Back to the town centre">⟲</button></div></div>' +
       '<section class="civ-pane civ-pane-facts" id="civ-pane-facts" aria-label="Facts about your town" tabindex="0"><div class="civ-loading">Loading facts about your town…</div></section>';
     // The map's bottom lines up with the "Weather and alerts" / "Homes" row on the left (wide screens only).
     function fitMap() {
