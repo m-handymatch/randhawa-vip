@@ -1149,12 +1149,62 @@
       '<div class="pt-w-b" data-body></div></article>';
   }
 
+  // Dec 24: after 30 s the Weather card turns into weather videos in the same spot; "Back to weather" (or the header) returns
+  var WXV_RE = /weather|forecast|storm|rain|snow|wind|flood|heat ?wave|heat|cold|freez|frost|fog|thunder|tornado|hurricane|atmospheric river|drought|wildfire smoke|air quality/i;
+  function wxVidList() {
+    if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
+    return S.data.video.then(function (x) {
+      return (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && (WXV_RE.test(v.title || '') || /weather/i.test(v.by || '')); }).slice(0, 15);
+    });
+  }
+  function wxVidSetup(el) {
+    clearTimeout(el.__wxT); clearInterval(el.__wxI);
+    el.__wxT = setTimeout(function () { if (!S.wxBack && el.isConnected && !document.hidden) wxVidShow(el, true); }, 30000);
+  }
+  function wxVidBack(el) {
+    clearInterval(el.__wxI); S.wxBack = true;
+    var v = el.querySelector('.wxv'); if (v) v.remove();
+    el.classList.remove('wxv-on');
+  }
+  function wxVidShow(el, auto) {
+    wxVidList().then(function (list) {
+      if (!list.length || !el.isConnected || (auto && S.wxBack)) return;
+      var b = el.querySelector('[data-body]'), at = 0, box = el.querySelector('.wxv');
+      if (!box) { box = document.createElement('div'); box.className = 'wxv'; b.appendChild(box); }
+      el.classList.add('wxv-on');
+      function paint() {
+        var v = list[at];
+        box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">▶ Weather videos <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
+          '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
+          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span></button>' +
+          '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
+      }
+      function cycle() { clearInterval(el.__wxI); el.__wxI = setInterval(function () { if (!document.hidden) { at = (at + 1) % list.length; paint(); } }, 9000); }
+      box.onclick = function (e) {
+        e.stopPropagation();
+        if (e.target.closest('.wxv-back')) { wxVidBack(el); return; }
+        var n = e.target.closest('.wxv-nav'); if (n) { at = (at + (+n.dataset.d) + list.length) % list.length; paint(); cycle(); return; }
+        if (e.target.closest('.wxv-pic')) {   // play in the same spot, in YouTube's privacy-enhanced player
+          clearInterval(el.__wxI); var v = list[at];
+          box.querySelector('.wxv-pic').outerHTML = '<div class="wxv-pic"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+        }
+      };
+      paint(); cycle();
+    }).catch(function () { /* no videos: keep the forecast */ });
+  }
+  document.addEventListener('click', function (e) {
+    var o = e.target.closest && e.target.closest('.wxv-open'); var el = o && o.closest('.pt-w.weather');
+    if (el) { e.stopPropagation(); S.wxBack = false; wxVidShow(el, false); return; }
+    var h = e.target.closest && e.target.closest('.pt-w.weather.wxv-on .pt-w-h'); if (h) wxVidBack(h.closest('.pt-w'));
+  });
+
   function bodyFor(w, el) {
     var b = el.querySelector('[data-body]'), sub = el.querySelector('[data-sub]'), d = S.data, zip = S.zip;
+    if (w.t === 'weather') wxVidSetup(el);
     if (w.t === 'weather') fill(b, d.wx, function (x) {
       var h = x.hourly || [], now = h[0], days = (x.days || []);
       if (!now && !days.length) return '<p class="pt-empty">No forecast right now.</p>';
-      sub.textContent = x.place + ', ' + x.state;
+      sub.innerHTML = esc(x.place + ', ' + x.state) + '<button type="button" class="wxv-open" title="Watch weather videos">▶ Videos</button>';
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
       for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });

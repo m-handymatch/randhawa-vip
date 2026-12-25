@@ -1334,3 +1334,25 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .tt-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; }
 .tt-i { display: flex; gap: 9px; padding: 6px 0; border-top: 1px solid #FDE2E2; font-size: 13px; } .tt-i:first-child { border-top: 0; }
 .tt-i .ic { font-size: 16px; } .tt-i b { display: block; } .tt-i.hi b { color: #B91C1C; }
+
+/* Dec 24: weather videos take over the Weather card after 30 s */
+.pt-w.weather .pt-w-b { position: relative; }
+.wxv-open { margin-left: 8px; padding: 2px 8px; border: 1px solid #C9D7EE; border-radius: 99px; background: #fff; color: #1E5BB8; font: 700 11px/1.4 'Public Sans', sans-serif; cursor: pointer; }
+.wxv-open:hover { background: #EEF4FD; }
+.pt-w.weather.wxv-on .wxv-open { display: none; }
+.pt-w.weather.wxv-on .pt-w-h { cursor: pointer; }
+.wxv { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; background: #fff; }
+.wxv-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.wxv-lbl { font: 800 12px/1.2 'Public Sans', sans-serif; color: #10203A; }
+.wxv-lbl small { font-weight: 600; color: #6B7A93; margin-left: 4px; }
+.wxv-back { padding: 5px 11px; border: 0; border-radius: 99px; background: #1E5BB8; color: #fff; font: 700 12px/1.2 'Public Sans', sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(30, 91, 184, .3); }
+.wxv-back:hover { background: #17488F; }
+.wxv-back:focus-visible, .wxv-open:focus-visible, .wxv-nav:focus-visible, .wxv-pic:focus-visible { outline: 3px solid #F3B33D; outline-offset: 2px; }
+.wxv-pic { position: relative; flex: 1; min-height: 0; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: #0B1424; cursor: pointer; }
+.wxv-pic img, .wxv-pic iframe { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+.wxv-cap { display: flex; align-items: center; gap: 6px; }
+.wxv-cap p { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; line-height: 1.3; }
+.wxv-cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: #10203A; }
+.wxv-cap span { color: #6B7A93; font-size: 11.5px; }
+.wxv-nav { flex: none; width: 28px; height: 28px; border: 1px solid #C9D7EE; border-radius: 50%; background: #fff; color: #1E5BB8; font: 700 16px/1 sans-serif; cursor: pointer; }
+.wxv-nav:hover { background: #EEF4FD; }
