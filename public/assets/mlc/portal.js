@@ -2073,7 +2073,8 @@
       setInterval(function () { if (!paused && !document.hidden && box.isConnected && !$('#pt-dlg').open) { at = (at + 1) % list.length; paint(); } }, 7000);
       box.addEventListener('click', function (e) {
         e.stopPropagation();
-        var c = e.target.closest('[data-wdm]'); if (!c) return;
+        // Dec 25: the caption over the picture opens it too (it covers much of the picture in the short top-row spot)
+        var c = e.target.closest('[data-wdm]') || (e.target.closest('.wdm-cap') ? box.querySelector('.wdm-stage') : null); if (!c) return;
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
