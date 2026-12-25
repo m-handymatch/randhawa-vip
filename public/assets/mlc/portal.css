@@ -1737,5 +1737,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-grid .pt-w.weather .pt-w-h .pt-w-sub { display: flex; align-items: center; gap: 5px; flex: 1 1 auto; min-width: 0; max-width: none; margin-left: auto; justify-content: flex-end; overflow: visible; }
 .pt-w.weather .wx-pl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-w.weather .wxv-open { flex: none; white-space: nowrap; }
-@container (max-width: 330px) { .pt-w.weather .wxv-w { display: none; } }
+@container (max-width: 314px) { .pt-w.weather .wxv-w { display: none; } }
 @container (max-width: 270px) { .pt-w.weather .wx-pl { display: none; } }
