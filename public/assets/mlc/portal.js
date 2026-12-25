@@ -1793,13 +1793,13 @@
       var span = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
-      [wx, mk].forEach(function (e) { if (e) { e.dataset.top = '1'; rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      [[wx, 1], [mk, 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; wx.style.gridColumn = '3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
-    } else { [wx, g.querySelector('.pt-w.markets')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
+    } else { [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   // cards pinned to the top row keep starting at row 1 when their height changes
-  function rowSpan(el, n) { el.style.gridRow = (el.dataset.top ? '1 / ' : '') + 'span ' + n; }
+  function rowSpan(el, n) { el.style.gridRow = (el.dataset.top ? el.dataset.top + ' / ' : '') + 'span ' + n; }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.games):not(.quiz)'));
