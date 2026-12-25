@@ -1651,3 +1651,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .wdm-ctl small { visibility: hidden; }
 .pt-w.health .hp-cdc-n { display: none; }
 .pt-w.health .hp-cdc { grid-template-columns: auto minmax(0, 1fr); }
+
+/* Dec 25: blank top-right panel (Around town moved under it) */
+.pt-blank { background: #fff; border: 1px dashed #D5DEEB; border-radius: 16px; }
+.pt-blank[hidden] { display: none; }
+.ev-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ev-more .pt-g { min-height: 52px; }
+@media (max-width: 560px) { .ev-more { grid-template-columns: 1fr; } }

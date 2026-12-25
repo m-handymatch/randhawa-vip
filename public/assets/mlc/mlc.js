@@ -1068,7 +1068,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     window.__mlcEvCount = function (n) {
-      set('events', n ? n + ' coming up' : 'What’s on nearby', '', false, '<b>Local events</b><span>Concerts, shows, games and community events in and around ' + esc(zip) + '</span><i>Click to see them</i>');
+      set('events', n ? n + ' coming up' : 'What’s on nearby', '', false, '<b>Local events</b><span>Concerts, shows and community events in and around ' + esc(zip) + ', plus farmers markets, garage sales and estate sales</span><i>Click to see them</i>');
     };
     window.__mlcEvCount(window.__mlcEvN || 0);
     set('plan', 'Plan your search', '', false, '<b>House hunting</b><span>Homes for sale, the open-house map, find your neighborhood and the address report</span><i>Click to plan</i>');

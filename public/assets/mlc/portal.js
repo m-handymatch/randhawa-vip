@@ -209,13 +209,21 @@
       addBanner(b, 'markets', L.length ? L.length + ' market' + (L.length === 1 ? '' : 's') + ' near you' : '');
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
+  // Dec 25: Farmers markets, Garage sales and Estate sales moved here from Around town
+  function evMore() {
+    return '<div class="ev-more"><button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n2>Click to view</small></span></button>' +
+      '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
+      '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button></div>';
+  }
   function openEvents() {
     var b = openDlg('🎉', 'Local events', '', '<p class="pt-empty">Loading…</p>');
+    var mkN = function () { if (S.data.markets) S.data.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n2]'); if (s1) s1.textContent = L.length ? L.length + ' nearby' : 'None within 8 mi'; }).catch(function () {}); };
     S.data.events.then(function (x) {
       var e = x.events || [];
-      $('#pt-dlg-sub').textContent = 'Near ' + ((x.places || [])[0] || 'you');
-      if (!e.length) { b.innerHTML = '<p class="pt-empty">No upcoming events are listed here yet.</p>'; addBanner(b, 'events'); return; }
-      b.innerHTML = '<ul class="pt-evcards">' + e.map(function (v) {
+      $('#pt-dlg-sub').textContent = 'Near ' + ((x.places || [])[0] || 'you') + ' · plus markets and sales';
+      if (!e.length) { b.innerHTML = evMore() + '<p class="pt-empty">No upcoming events are listed here yet.</p>'; mkN(); addBanner(b, 'events'); return; }
+      setTimeout(mkN, 0);
+      b.innerHTML = evMore() + '<ul class="pt-evcards">' + e.map(function (v) {
         var u = safeUrl(v.link), img = /^https:\/\//.test(v.image || '') ? v.image : '', when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + (v.time ? ' · ' + new Date('2000-01-01T' + v.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '') : (v.when || '');
         return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' : '<div>') +
           '<span class="ev-img">' + (img ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(img) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">🎉</span>' + (when ? '<span class="ev-when">' + esc(when) + '</span>' : '') + '</span>' +
@@ -1600,9 +1608,6 @@
         var g = b.querySelector('.pt-gbtns'); if (g && !g.querySelector('.vd-dyk')) { g.insertAdjacentHTML('afterbegin', triviaBox(x)); trivia(el, x); }
       }).catch(function () { /* no name */ });
       b.innerHTML = '<div class="pt-gbtns">' +
-        '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
-        '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
-        '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button>' +
         (S.widgets.some(function (x) { return x.t === 'explore'; }) ? '' : exploreHTML()) + '</div>';
       fillExplore(b);
       d.markets.then(function (L) { var s1 = b.querySelector('[data-mk-n]'); if (s1) s1.textContent = 'Click to view · ' + (L.length ? L.length + ' nearby' : 'none within 8 mi'); }).catch(function () {});
@@ -1820,8 +1825,13 @@
       var span = +S.topSpan + 3;   // Dec 25: top row three rows taller
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
-      if (mk && !mk.dataset.grown) { mk.dataset.rows = +(mk.dataset.rows || (mk.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]) + 3; mk.dataset.grown = '1'; }
-      [[mk, 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      // Dec 25: Around town moves under the top row (it ends where it used to); a blank panel holds the top-right spot
+      if (mk && !mk.dataset.base) mk.dataset.base = mk.dataset.rows || (mk.style.gridRow.match(/(\d+)\s*$/) || [0, 15])[1];
+      if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
+      var bl = g.querySelector('.pt-blank');
+      if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }
+      bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
+      [[mk, span + 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
       if (he && vd) {
@@ -1833,7 +1843,8 @@
       } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
       pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
-      var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.grown) { mk3.dataset.rows = +mk3.dataset.rows - 3; delete mk3.dataset.grown; }
+      var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
+      var bl2 = g.querySelector('.pt-blank'); if (bl2) bl2.hidden = true;
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
@@ -1844,7 +1855,7 @@
   function wxLowPlace(g) {
     var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
     if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
-    var span = +S.topSpan + 3, V = 1 + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
+    var span = +S.topSpan + 3, V = (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
     hm.style.gridRow = (span + 1) + ' / span ' + Math.max(4, V + 3 - (span + 1));
     wx.style.gridRow = (V + 3) + ' / span ' + Math.max(4, hr - 3);
   }
