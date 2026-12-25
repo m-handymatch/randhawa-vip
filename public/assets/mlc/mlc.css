@@ -339,7 +339,7 @@ header.top .wrap { position: relative; }
 /* Header alert cards: Local alerts · County · State · USA · Global events */
 @media (min-width: 901px) { header.top .wrap { flex-wrap: nowrap; } }
 header.top .wrap { max-width: none; }
-#mlc-alertbar { flex: 1 1 820px; max-width: 820px; margin-left: auto; align-self: center; display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: 8px; }
+#mlc-alertbar { flex: 1 1 820px; max-width: 820px; margin-left: auto; align-self: center; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 #mlc-alertbar .ab-sym { position: relative; align-self: center; display: grid; place-items: center; flex: none; width: 54px; height: 54px; padding: 0; border: 1px solid rgba(255, 200, 87, .35); border-radius: 50%; cursor: pointer;
   background: radial-gradient(circle at 50% 45%, rgba(255, 120, 80, .28), rgba(255, 120, 80, .05) 70%), #121E33; box-shadow: 0 0 18px rgba(255, 110, 80, .25); transition: transform .2s, box-shadow .2s; }
 #mlc-alertbar .ab-sym svg { filter: drop-shadow(0 2px 6px rgba(255, 90, 70, .45)); margin-top: -2px; }
