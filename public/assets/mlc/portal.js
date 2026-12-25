@@ -2333,34 +2333,34 @@
   }
   function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
   function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
+  // Dec 25: two cards: Did you know? (Wikipedia's DYK facts) above, This day in history below; each flips on its own
   function factsPanel(b, sub) {
-    FX.tab = 'all';   // Dec 25: no topic chips; every fact in one deck
     sub.innerHTML = '';
-    b.innerHTML = '<div class="fx-card"><span class="fx-ic" aria-hidden="true">💡</span><p class="fx-t" aria-live="polite">Gathering facts…</p>' +
-      '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous fact">‹</button><button type="button" data-fxn="1" aria-label="Next fact">›</button></div>' +
-      '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
-    var card = b.querySelector('.fx-card');
+    var card = function (cls, ic, k) {
+      return '<div class="fx-card ' + cls + '"><span class="fx-k"><span aria-hidden="true">' + ic + '</span> ' + k + '</span><p class="fx-t" aria-live="polite">Gathering facts…</p>' +
+        '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous">‹</button><button type="button" data-fxn="1" aria-label="Next">›</button></div>' +
+        '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
+    };
+    b.innerHTML = card('fx-dyk', '💡', 'Did you know?') + card('fx-otd', '📅', 'This day in history');
     fxLoad().then(function (L) {
       if (!b.isConnected) return;
-      var list = function () { return FX.tab === 'all' ? L : L.filter(function (f) { return f.k.indexOf(FX.tab) >= 0; }); };
-      var show = function (k) {
-        var A = list(), t = b.querySelector('.fx-t'), a = b.querySelector('.fx-src');
-        if (!A.length) { t.textContent = 'No facts on this topic right now. Try another.'; a.hidden = true; return; }
-        FX.i = (k + A.length) % A.length; var f = A[FX.i];
-        t.classList.add('out');
-        setTimeout(function () { t.textContent = f.t; t.classList.remove('out'); }, 180);
-        fxMark(f.t);
-        a.hidden = !f.w; if (f.w) a.href = 'https://en.wikipedia.org/wiki/' + f.w;
-        var bar = b.querySelector('.fx-bar'); if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
+      var deck = function (el, A, fmt) {
+        var i = 0, timer = 0, t = el.querySelector('.fx-t'), a = el.querySelector('.fx-src'), bar = el.querySelector('.fx-bar');
+        if (!A.length) { t.textContent = 'Nothing to show right now.'; el.querySelector('.fx-nav').hidden = true; return; }
+        var show = function (k) {
+          i = (k + A.length) % A.length; var f = A[i];
+          t.classList.add('out'); setTimeout(function () { t.textContent = fmt(f); t.classList.remove('out'); }, 180);
+          fxMark(f.t); a.hidden = !f.w; if (f.w) a.href = 'https://en.wikipedia.org/wiki/' + f.w;
+          if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
+        };
+        var go = function () { clearInterval(timer); timer = setInterval(function () { if (!el.isConnected) return clearInterval(timer); if (!el.matches(':hover') && !document.hidden) show(i + 1); }, 30000); };
+        el.addEventListener('click', function (e) { var nv = e.target.closest('[data-fxn]'); if (nv) { show(i + (+nv.getAttribute('data-fxn'))); go(); } });
+        show(0); go();
       };
-      var go = function () { clearInterval(FX.timer); FX.timer = setInterval(function () { if (!b.isConnected) return clearInterval(FX.timer); if (!card.matches(':hover') && !document.hidden) show(FX.i + 1); }, 30000); };   // Dec 25: slower, 30 s a fact
-      b.addEventListener('click', function (e) {
-        var tb = e.target.closest('[data-fx]'), nv = e.target.closest('[data-fxn]');
-        if (tb) { FX.tab = tb.getAttribute('data-fx'); try { localStorage.setItem('mlc-fx-tab', FX.tab); } catch (er) { /* storage blocked */ }
-          [].forEach.call(b.querySelectorAll('[data-fx]'), function (x) { x.setAttribute('aria-selected', String(x === tb)); }); show(0); go(); }
-        if (nv) { show(FX.i + (+nv.getAttribute('data-fxn'))); go(); }
-      });
-      show(0); go();
+      deck(b.querySelector('.fx-dyk'), L.filter(function (f) { return f.k.indexOf('today') < 0; }), function (f) { return f.t.replace(/^Did you know that /, '… that '); });
+      // this day in history, oldest first
+      var O = L.filter(function (f) { return f.k.indexOf('today') >= 0; }).sort(function (x, y) { return (+(x.t.match(/in (-?\d+):/) || [0, 0])[1]) - (+(y.t.match(/in (-?\d+):/) || [0, 0])[1]); });
+      deck(b.querySelector('.fx-otd'), O, function (f) { return f.t.replace(/^On this day in (-?\d+): /, '$1 · '); });
     });
   }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time

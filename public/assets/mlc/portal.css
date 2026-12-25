@@ -1684,3 +1684,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.quiz .qz-opts { grid-template-columns: 1fr 1fr; gap: 5px; }
 .pt-w.quiz .qz-opts button { padding: 6px 9px; font-size: 12.5px; }
 .pt-w.quiz .qz-foot { min-height: 26px; }
+
+/* Dec 25: Did you know? split into two cards */
+.pt-w.dyk .pt-w-b { gap: 8px; }
+.pt-w.dyk .fx-card { flex: 1 1 0; padding: 9px 12px 20px; gap: 4px; }
+.fx-k { font: 800 10.5px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #6B7A93; }
+.pt-w.dyk .fx-t { font-size: 14px; line-height: 1.38; }
+.pt-w.dyk .fx-nav { position: absolute; right: 10px; top: 6px; gap: 4px; }
+.pt-w.dyk .fx-nav button { width: 22px; height: 22px; font-size: 13px; }
+.pt-w.dyk .fx-src { bottom: 6px; }
+.pt-w.dyk .fx-ic { display: none; }
