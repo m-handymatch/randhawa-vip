@@ -1317,11 +1317,12 @@
           }).join('') + '</span>' : '';
         S.vids = it;
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>';
-        setTimeout(function () { vdArrows(b); }, 0);
-        return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
+        setTimeout(function () { vdArrows(b); wdMediaStart(b); }, 0);
+        // Dec 24: the Health videos & charts box sits on the left of the Local video panel; clips scroll to its right
+        return '<div class="vd-split">' + wdMediaCard() + '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
           return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
-        }).join('') + '</div></div>';
+        }).join('') + '</div></div></div>';
       });
     }
     else if (w.t === 'wellness') {
@@ -1342,7 +1343,7 @@
         var by = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) by[sec.topic] = sec; });
         sub.textContent = x.day ? new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
         S.wdState = { refs: refs, by: by, day: x.day };
-        return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + wdMediaCard() + WD_TOPICS.map(function (t, i) {
+        return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + WD_TOPICS.map(function (t, i) {
           var sec = by[t.id] || {}, st = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
           var pic = st.filter(function (r) { return /^https:\/\//.test(r.image || ''); })[0];
           return '<button type="button" class="wd2-card wd2-c' + i + '" data-wd="' + i + '">' +
@@ -1351,7 +1352,6 @@
             '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></span></button>';
         }).join('') + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
       });
-      S.wellness.then(function () { setTimeout(function () { wdMediaStart(b); }, 0); }).catch(function () {});
     }
     else if (w.t === 'explore') { b.innerHTML = '<div class="pt-xbtns">' + exploreHTML() + '</div>'; fillExplore(b); }
     else if (w.t === 'homes') {
