@@ -2275,6 +2275,20 @@
     [l, r].forEach(function (a) { a.addEventListener('click', function () { row.scrollBy({ left: +a.dataset.dir * row.clientWidth * 0.9, behavior: 'smooth' }); }); });
     row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
     [].slice.call(row.querySelectorAll('img')).forEach(function (im) { im.addEventListener('load', upd, { once: true }); });
+    // Dec 25: the strip moves one clip to the left every 6 seconds (back to the start at the end); it waits while you point at it or use it
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var hold = false, last = 0;
+    box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
+    box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
+    row.addEventListener('pointerdown', function () { last = Date.now(); }, { passive: true });
+    [l, r].forEach(function (a) { a.addEventListener('click', function () { last = Date.now(); }); });
+    var tick = setInterval(function () {
+      if (!row.isConnected) return clearInterval(tick);
+      if (hold || document.hidden || Date.now() - last < 15000 || ($('#pt-dlg') && $('#pt-dlg').open)) return;
+      var card = row.firstElementChild, step = card ? card.getBoundingClientRect().width + (parseFloat(getComputedStyle(row).columnGap) || 12) : row.clientWidth / 4;
+      if (row.scrollLeft >= row.scrollWidth - row.clientWidth - 4) row.scrollTo({ left: 0, behavior: 'smooth' });
+      else row.scrollBy({ left: step, behavior: 'smooth' });
+    }, 6000);
   }
   // Dec 25: links to a few news sites, to the right of the headlines (plain links; nothing is loaded from them)
   var NEWS_PUBS = [['TH', 'Taste of Home', 'https://www.tasteofhome.com/', 'p-th'], ['N', 'Newsweek', 'https://www.newsweek.com/', 'p-nw'], ['NBC', 'NBC News', 'https://www.nbcnews.com/', 'p-nbc'],
