@@ -1251,6 +1251,16 @@
   }
   // Dec 25: Cooking videos: newest clips from cooking channels around the world (cooking-videos function); plays in the pop-up
   // Dec 25: Recipe of the day (recipes function): Wikibooks Cookbook, plus TheMealDB once a supporter key is set
+  function recipeHTML(r) {
+    var u = safeUrl(r.url);
+    return (safeUrl(r.image) ? '<img class="rc-img" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(safeUrl(r.image)) + '">' : '') +
+      (r.description ? '<p class="rc-d">' + esc(r.description) + '</p>' : '') + (r.serves ? '<p class="rc-sv">' + esc(r.serves) + '</p>' : '') +
+      '<h4>Ingredients</h4><ul class="rc-ing">' + (r.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
+      '<h4>Steps</h4><ol class="rc-st">' + (r.steps || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ol>' +
+      '<p class="bd-src">' + (r.source === 'usda' ? 'Recipe: U.S. Department of Agriculture, <a href="' + esc(u) + '" target="_blank" rel="noopener">A Harvest of Recipes with USDA Foods</a> (public domain)' :
+        r.source === 'wikibooks' ? 'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>, Wikibooks Cookbook contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>' :
+        'Recipe and photo: <a href="' + esc(u) + '" target="_blank" rel="noopener">TheMealDB</a>') + '.</p>';
+  }
   function recipeShell() {
     return '<div class="bd-h rc-h"><span class="bd-ico rc-ico" aria-hidden="true">🥘</span><div class="bd-ht"><h2>Recipe of the day</h2><span class="bd-row"><span class="bd-tog rc-tog" role="tablist" aria-label="Recipe source"></span></span></div></div>' +
       '<div class="rc-b"><p class="pt-small">Finding today’s recipe…</p></div>';
@@ -1286,7 +1296,7 @@
     });
   }
   function cookShell() {
-    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking videos</h2><span class="bd-sub ck-sub">Recipes from around the world</span></div></div>' +
+    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking &amp; recipes</h2><span class="bd-sub ck-sub">Videos and today’s recipes</span></div></div>' +
       '<div class="ck-b"><button type="button" class="ck-stage" data-ck="open"><span class="ck-kind">Loading…</span></button>' +
       '<div class="ck-cap"><b></b><span></span></div>' +
       '<div class="ck-ctl"><button type="button" data-ck="-1" aria-label="Previous video">‹</button><button type="button" data-ck="1" aria-label="Next video">›</button></div></div>';
@@ -1294,12 +1304,24 @@
   function cookStart(box) {
     if (box.__on) return; box.__on = true;
     if (!S.cook) S.cook = getJSON(SB + '/functions/v1/cooking-videos').catch(function () { return { items: [] }; });
-    S.cook.then(function (x) {
-      var L = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), at = 0, hold = false;
+    if (!S.recipes) S.recipes = getJSON(SB + '/functions/v1/recipes').catch(function () { return { recipes: [] }; });
+    Promise.all([S.cook, S.recipes]).then(function (xr) {
+      var x = xr[0], RC = (xr[1] && xr[1].recipes) || [];
+      var V = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), L = [], at = 0, hold = false;
+      // Dec 25: today's recipes take turns with the videos (a recipe after every two videos)
+      V.forEach(function (v, i) { L.push(v); if (i % 2 === 1 && RC.length) L.push({ recipe: RC[((i - 1) / 2) % RC.length] }); });
+      if (!V.length) RC.forEach(function (r) { L.push({ recipe: r }); });
       var st = box.querySelector('.ck-stage'), cap = box.querySelector('.ck-cap');
       if (!L.length) { st.innerHTML = '<span class="ck-kind">No cooking videos right now.</span>'; box.querySelector('.ck-ctl').hidden = true; return; }
       var paint = function () {
         var v = L[at];
+        if (v.recipe) {
+          var r = v.recipe, src = { usda: 'USDA recipe', wikibooks: 'Wikibooks recipe', mealdb: 'TheMealDB recipe' }[r.source] || 'Recipe';
+          st.innerHTML = '<span class="ck-rc"><span class="e" aria-hidden="true">🥘</span><b>' + esc(r.title) + '</b><small>' + esc([r.serves, (r.ingredients || []).length + ' ingredients', (r.steps || []).length + ' steps'].filter(Boolean).join(' · ')) + '</small><i>Open the recipe →</i></span><span class="ck-kind">Recipe of the day</span>';
+          st.setAttribute('aria-label', 'Open recipe: ' + r.title);
+          cap.querySelector('b').textContent = r.title; cap.querySelector('span').textContent = src;
+          return;
+        }
         st.innerHTML = '<img class="bg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '">' +
           '<span class="vd-play" aria-hidden="true">▶</span><span class="ck-kind">' + esc(v.cuisine || 'Cooking') + '</span>';
         st.setAttribute('aria-label', 'Play: ' + v.title);
@@ -1312,6 +1334,7 @@
         var k = c.getAttribute('data-ck');
         if (k !== 'open') { at = (at + (+k) + L.length) % L.length; paint(); return; }
         var v = L[at];
+        if (v.recipe) { var rb = openDlg('🥘', v.recipe.title, 'Recipe of the day', '<div class="rc-b rc-dlg">' + recipeHTML(v.recipe) + '</div>'); return; }
         setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
         openDlg('🍳', v.by, (v.cuisine ? v.cuisine + ' · ' : '') + (v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''),
           '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
@@ -1917,7 +1940,7 @@
       if (mk && !mk.dataset.base) mk.dataset.base = mk.dataset.rows || (mk.style.gridRow.match(/(\d+)\s*$/) || [0, 15])[1];
       if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
       var bl = g.querySelector('.pt-tr');
-      if (!bl) { bl = document.createElement('section'); bl.className = 'pt-tr pt-recipe'; bl.setAttribute('aria-label', 'Recipe of the day'); bl.innerHTML = recipeShell(); pk.after(bl); recipeStart(bl); }   // Dec 25: Recipe of the day
+      if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
       bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
       [[mk, span + 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
