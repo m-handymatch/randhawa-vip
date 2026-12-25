@@ -1338,7 +1338,8 @@
         var hh = el.querySelector('.pt-w-h h2');
         if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep no data · videos play in YouTube’s player</span>');
         var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = 'Live feed · ' + it.length + ' clips · updated ' + (x && x.at ? ago(x.at) : 'now');
-        sub.innerHTML = it.length && nl && nu ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
+        sub.innerHTML = '';   // Dec 24: All / Bay Area / USA tabs removed
+        if (false) sub.innerHTML = it.length && nl && nu ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
           [['all', 'All', it.length], ['local', x.local ? x.market : 'Local', nl], ['usa', 'USA', nu]].filter(function (k) { return k[0] === 'all' || k[2]; }).map(function (k) {
             return '<button type="button" data-vt="' + k[0] + '" aria-pressed="' + (k[0] === 'all') + '">' + esc(k[1]) + ' <small>' + k[2] + '</small></button>';
           }).join('') + '</span>' : '';
