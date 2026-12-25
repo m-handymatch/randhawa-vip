@@ -1435,3 +1435,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
   .pt-w.video .vd-card { grid-template-rows: minmax(0, 1fr) auto auto; align-content: stretch; }
   .pt-w.video .vd-pic { aspect-ratio: auto; min-height: 0; }
 }
+/* Dec 24: weather videos: the picture takes the whole space; title and arrows sit on top of it */
+.wxv { padding-bottom: 10px; }
+.wxv-cap { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2; padding: 26px 8px 8px; border-radius: 0 0 10px 10px; background: linear-gradient(180deg, rgba(8, 18, 34, 0) 0%, rgba(8, 18, 34, .82) 70%); pointer-events: none; }
+.wxv-cap p { color: #fff; }
+.wxv-cap b { color: #fff; -webkit-line-clamp: 1; font-size: 13px; }
+.wxv-cap span { color: #C7D6EE; }
+.wxv-cap .wxv-nav { pointer-events: auto; background: rgba(255, 255, 255, .9); border-color: transparent; }
+.wxv-pic { flex: 1; }
