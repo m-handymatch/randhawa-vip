@@ -815,16 +815,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var box = document.getElementById('mlc-tick'); if (!box) return;
     box.onmouseenter = function () { hold = true; }; box.onmouseleave = function () { hold = false; };
     box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
-    Promise.all([get('/api/mlc-wx?zip=' + zip), get('/api/mlc-alerts?zip=' + zip + '&f=2'), get('/__fn/local-news?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (r) {
+    Promise.all([get('/api/mlc-wx?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK }), get('/__fn/local-news?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (r) {
       if (zip !== zipNow) return;
-      var wx = r[0], al = r[1], nw = r[2], out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
+      var wx = r[0], ev = r[1], nw = r[2], out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
       if (wx && wx.hourly && wx.hourly[0]) out.push({ k: 'wx', tag: 'Now', text: wx.hourly[0].temp + '° and ' + String(wx.hourly[0].short || '').toLowerCase() + ' in ' + place });
-      var A = (al && al.alerts) || {};
-      ['weather', 'fire', 'crime', 'county', 'city', 'advisories'].forEach(function (k) {
-        (A[k] || []).slice(0, 2).forEach(function (a) {
-          var end = a.expires ? ' until ' + new Date(a.expires).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
-          out.push({ k: 'al', tag: 'Alert', text: a.title + end });
-        });
+      // Dec 24: local events from the town and nearby cities instead of alerts (alerts stay in the header boxes)
+      ((ev && ev.events) || []).slice(0, 6).forEach(function (e) {
+        var when = e.when || '', where = e.place || e.venue || '';
+        out.push({ k: 'ev', tag: 'Event', text: cut(e.title, 60) + (when ? ' · ' + cut(when, 24) : '') + (where ? ' · ' + cut(where, 22) : ''), href: /^https:\/\//.test(e.link || '') ? e.link : '' });
       });
       if (wx && wx.days && wx.days[1]) { var t = wx.days[0].day ? wx.days[1] : wx.days[1]; out.push({ k: 'wx', tag: t.name, text: t.temp + '°, ' + String(t.short || '').toLowerCase() }); }
       ((nw && nw.articles) || []).slice(0, 4).forEach(function (a) { if (/^https:\/\//.test(a.link || '')) out.push({ k: 'nw', tag: 'News', text: cut(a.title, 78), href: a.link }); });

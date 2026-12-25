@@ -866,3 +866,4 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 
 .mlc-why .mlc-why-priv { display: inline-block; margin-top: 2px; font-weight: 600; color: #1E5BB8; text-decoration: none; }
 .mlc-why .mlc-why-priv:hover { text-decoration: underline; }
+.mlc-tick-line b.k-ev { background: #E8EEFF; color: #2F4FB8; }
