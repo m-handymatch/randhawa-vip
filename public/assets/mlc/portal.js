@@ -1306,7 +1306,7 @@
     if (!S.cook) S.cook = getJSON(SB + '/functions/v1/cooking-videos').catch(function () { return { items: [] }; });
     if (!S.recipes) S.recipes = getJSON(SB + '/functions/v1/recipes').catch(function () { return { recipes: [] }; });
     Promise.all([S.cook, S.recipes]).then(function (xr) {
-      var x = xr[0], RC = (xr[1] && xr[1].recipes) || [];
+      var x = xr[0], RC = (xr[1] && (xr[1].deck && xr[1].deck.length ? xr[1].deck : xr[1].recipes)) || [];   // Dec 25: a deck of the day's recipes, so they don't repeat
       var V = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), L = [], at = 0, hold = false;
       // Dec 25: today's recipes take turns with the videos (a recipe after every two videos)
       V.forEach(function (v, i) { L.push(v); if (i % 2 === 1 && RC.length) L.push({ recipe: RC[((i - 1) / 2) % RC.length] }); });

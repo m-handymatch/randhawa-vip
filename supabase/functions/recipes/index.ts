@@ -32,27 +32,29 @@ function section(html: string, re: RegExp): string[] {
   return [...part.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1].replace(/<(ul|ol)[\s\S]*?<\/\1>/g, ""))).filter((s) => s.length > 1 && s.length < 400);
 }
 
-async function wikibooks(day: Date) {
-  const n = Math.floor(day.getTime() / 864e5), letters = "ABCDEFGHIJKLMNOPRSTW";
-  for (let k = 0; k < 4; k++) {
+async function wikibooks(day: Date, want = 1, skip: string[] = []) {
+  const n = Math.floor(day.getTime() / 864e5), letters = "ABCDEFGHIJKLMNOPRSTW", got: Record<string, unknown>[] = [];
+  for (let k = 0; k < 4 + want * 2 && got.length < want; k++) {
     const pre = letters[(n + k * 7) % letters.length];
     const lj = await fetch("https://en.wikibooks.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Recipes&cmnamespace=102&cmlimit=200&cmstartsortkeyprefix=" + pre, { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
     const L = ((lj?.query?.categorymembers || []) as { title: string }[]).map((m) => m.title).filter((t) => t.startsWith("Cookbook:"));
     if (!L.length) continue;
-    for (let t = 0; t < 6; t++) {
+    for (let t = 0; t < 6 && got.length < want; t++) {
       const title = L[(n * 37 + t * 11 + k) % L.length];
+      if (skip.includes(title) || got.some((g) => g.page === title)) continue;
       const pj = await fetch("https://en.wikibooks.org/w/api.php?action=parse&format=json&prop=text&disablelimitreport=1&redirects=1&page=" + encodeURIComponent(title), { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
       const html: string = pj?.parse?.text?.["*"] || "";
       const ing = section(html, /^ingredients?/i), steps = section(html, /^(procedure|directions|method|preparation|instructions)/i);
       if (ing.length >= 3 && steps.length >= 2) {
         const name = String(pj.parse.title || title).replace(/^Cookbook:/, "");
-        return { source: "wikibooks", title: name, ingredients: ing.slice(0, 25), steps: steps.slice(0, 15),
+        got.push({ page: title, source: "wikibooks", title: name, ingredients: ing.slice(0, 25), steps: steps.slice(0, 15),
           url: "https://en.wikibooks.org/wiki/" + encodeURIComponent(String(pj.parse.title || title).replace(/ /g, "_")),
-          credit: "Wikibooks Cookbook contributors", license: "CC BY-SA 4.0", license_url: "https://creativecommons.org/licenses/by-sa/4.0/" };
+          credit: "Wikibooks Cookbook contributors", license: "CC BY-SA 4.0", license_url: "https://creativecommons.org/licenses/by-sa/4.0/" });
+        break;
       }
     }
   }
-  return null;
+  return want === 1 ? (got[0] || null) : got;
 }
 
 async function mealdb() {
@@ -81,11 +83,23 @@ Deno.serve(async (req) => {
     const r = await fn().catch((e) => { console.error("recipes", k, String(e)); return null; });
     if (r) { have[k] = r; await sql`insert into private.recipe_day (day, source, data) values (${d}, ${k}, ${sql.json(r as Record<string, unknown>)}) on conflict do nothing`; }
   }
+  // Dec 25: a deck to flip through: 6 more Wikibooks recipes (cached for the day) and 10 USDA recipes, taking turns
+  if (!have.wikimore) {
+    const first = (have.wikibooks as { page?: string } | undefined)?.page;
+    const more = await wikibooks(today, 6, first ? [first] : []).catch(() => []);
+    if (Array.isArray(more) && more.length) { have.wikimore = more; await sql`insert into private.recipe_day (day, source, data) values (${d}, 'wikimore', ${sql.json(more as unknown as Record<string, unknown>)}) on conflict do nothing`; }
+  }
   // USDA: the same recipe all day, a different one each day
   const U = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
   const u = U[Math.floor(today.getTime() / 864e5) % U.length];
   have.usda = { source: "usda", title: u.title, description: u.description, serves: u.serves, ingredients: u.ingredients, steps: u.steps,
     url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null };
-  return new Response(JSON.stringify({ day: d, recipes: ["usda", "wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), mealdb_key: !!MEALDB_KEY }),
+  const base = Math.floor(today.getTime() / 864e5), toR = (x: typeof u) => ({ source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
+    url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null });
+  const usdaDeck = Array.from({ length: Math.min(10, U.length) }, (_, i) => toR(U[(base + i) % U.length]));
+  const seenT = new Set<string>(), wikiDeck = [have.wikibooks, ...((have.wikimore as unknown[]) || [])].filter((r) => { const t = (r as { title?: string } | undefined)?.title; if (!t || seenT.has(t)) return false; seenT.add(t); return true; });
+  const deck: unknown[] = []; for (let i = 0; i < Math.max(usdaDeck.length, wikiDeck.length); i++) { if (usdaDeck[i]) deck.push(usdaDeck[i]); if (wikiDeck[i]) deck.push(wikiDeck[i]); }
+  if (have.mealdb) deck.splice(1, 0, have.mealdb);
+  return new Response(JSON.stringify({ day: d, recipes: ["usda", "wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), deck, mealdb_key: !!MEALDB_KEY }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 });
