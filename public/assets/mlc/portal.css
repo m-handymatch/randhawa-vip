@@ -1677,3 +1677,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.games .pt-gbtns.gm .pt-g small { font-size: 11px; }
 .pt-w.games .pt-gbtns.gm .pt-g .e { font-size: 17px; }
 .pt-w.games .pt-gbtns.gm + .pt-small { display: none; }
+.pt-w.quiz .qz-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 6px; }
+.pt-w.quiz .qz-tabs button { white-space: nowrap; padding: 3px 9px; }
+.pt-w.quiz .qz { gap: 6px; }
+.pt-w.quiz .qz-q { font-size: 14.5px; line-height: 1.35; }
+.pt-w.quiz .qz-opts { grid-template-columns: 1fr 1fr; gap: 5px; }
+.pt-w.quiz .qz-opts button { padding: 6px 9px; font-size: 12.5px; }
+.pt-w.quiz .qz-foot { min-height: 26px; }
