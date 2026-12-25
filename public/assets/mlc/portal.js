@@ -1213,21 +1213,21 @@
       }
       if (el.__lwClick) el.removeEventListener('click', el.__lwClick);
       el.addEventListener('click', el.__lwClick = function (e) {
-        var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); return; }
+        var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); billFirstOf(tab, x); billTabs(); return; }
         if (e.target.closest('.lw-all')) openLaws(tab);
         var li = e.target.closest('[data-lwid]'); if (li && !e.target.closest('a')) { S.billSel = li.getAttribute('data-lwid'); [].forEach.call(el.querySelectorAll('[data-lwid]'), function (x) { x.classList.toggle('sel', x === li); }); showBill(S.billSel, true); }
       });
-      paint();
+      S.billTab = tab; paint(); billTabs();
       // fill the Bill details spot with the first bill until someone picks another
       var first = ((tab === 'st' ? x.state : x.congress) || {}).items; first = first && first[0];
       if (first) S.billFirst = first.id;
-      if (first && !S.billSel) showBill(first.id, false);
+      if (!S.billSel) billFirstOf(tab, x);
       el.addEventListener('keydown', function (e) { var li = e.target.closest && e.target.closest('[data-lwid]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); } });
     });
   }
   // Dec 25: "How it hits your pocket": the cost of the bill showing in Politics, and the taxes paid where you live
   function pocketShell() {
-    return '<div class="bd-h pk-h"><span class="bd-ico pk-ico" aria-hidden="true">💵</span><div class="bd-ht"><h2>How it hits your pocket</h2><span class="bd-sub">What the bill in Politics touches and costs</span></div></div>' +
+    return '<div class="bd-h pk-h"><span class="bd-ico pk-ico" aria-hidden="true">💵</span><div class="bd-ht"><h2>How Congress hits your pocket</h2><span class="bd-sub">What the bill in Politics touches and costs</span></div></div>' +
       '<div class="pk-b"><div class="pk-bill"><p class="pt-small">Loading…</p></div></div>';
   }
   var US_HOUSEHOLDS = 131e6;   // about 131 million U.S. households (Census ACS 2020-24)
@@ -1267,7 +1267,7 @@
   function pocketFill() { pocketBill(); }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
   function billShell() {
-    return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-row"><span class="bd-sub">Who backed it, how they voted</span><span class="bd-n" aria-live="polite"></span></span></div></div>' +
+    return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-row"><span class="bd-tog" role="tablist" aria-label="Which government"></span><span class="bd-n" aria-live="polite"></span></span></div></div>' +
       '<div class="bd-wrap"><button type="button" class="bd-nav" data-bdnav="-1" aria-label="Previous bill">‹</button>' +
       '<div class="bd-b"><p class="pt-small">Pick a bill in New laws to see who backed it and how the vote went.</p></div>' +
       '<button type="button" class="bd-nav" data-bdnav="1" aria-label="Next bill">›</button></div>';
@@ -1278,6 +1278,37 @@
     if (c) c.textContent = L.length ? (i >= 0 ? i + 1 : '–') + ' of ' + L.length : '';
     [].forEach.call(document.querySelectorAll('.pt-spot .bd-nav'), function (bt) { bt.disabled = L.length < 2; });
   }
+  // Dec 25: Federal / state switch in the Politics panel (same choice as the New laws tabs)
+  function billTabs() {
+    var t = document.querySelector('.pt-spot .bd-tog'); if (!t) return;
+    lawsData().then(function (x) {
+      if (!x || !x.configured) { t.innerHTML = ''; return; }
+      S.data.facts.catch(function () { return null; }).then(function (f) {
+        var tab = S.billTab || (function () { try { return localStorage.getItem('mlc-laws-tab'); } catch (e) { return null; } })() || 'fed';
+        var st = (f && f.state) || (x.state && x.state.state) || '';
+        t.innerHTML = '<button type="button" role="tab" data-bdtab="fed" aria-selected="' + (tab !== 'st') + '">Federal</button>' +
+          (x.state ? '<button type="button" role="tab" data-bdtab="st" aria-selected="' + (tab === 'st') + '">' + esc(st || 'State') + '</button>' : '');
+      });
+    });
+  }
+  function billTab(tab) {
+    S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (e) { /* storage blocked */ }
+    var lt = document.querySelector('.laws [data-lw="' + tab + '"]');
+    if (lt) lt.click();   // New laws repaints and shows the first bill of that tab
+    else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).slice(0, 12).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
+    billTabs();
+  }
+  function billFirstOf(tab, x) {
+    var g = tab === 'st' ? x.state : x.congress, first = g && g.items && g.items[0];
+    if (first) { S.billSel = String(first.id); showBill(S.billSel, false); return; }
+    S.billSel = null; S.billData = null; S.billCur = null; billCount();
+    var el = document.querySelector('.pt-spot .bd-b');
+    S.data.facts.catch(function () { return null; }).then(function (f) {
+      var nm = (f && f.state) || 'Your state', html = '<p class="pt-small">Nothing passed in ' + esc(nm) + '’s legislature in the last two weeks' + (g && g.session ? ' (' + esc(g.session) + ')' : '') + '. It may be out of session; bills will show here when it’s back.</p>';
+      S.billHTML = html; if (el) el.innerHTML = html; pocketBill();
+    });
+  }
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.pt-spot [data-bdtab]'); if (t) billTab(t.getAttribute('data-bdtab')); });
   function billStep(dir) {
     var L = S.billList || []; if (!L.length) return;
     var i = L.indexOf(String(S.billCur || S.billSel || S.billFirst || ''));
@@ -1775,12 +1806,12 @@
     if (lw) lw.style.gridColumn = '';
     g.classList.remove('lw4');
     if (g.clientWidth >= 1000) {
-      if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
+      if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); billTabs(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
       sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1]);
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
       var pk = g.querySelector('.pt-pocket');
-      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How it hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
+      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How Congress hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
       var span = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');

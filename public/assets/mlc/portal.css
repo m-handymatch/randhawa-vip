@@ -1580,3 +1580,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pk-chip { padding: 1px 8px; border-radius: 99px; background: #F1F5F9; color: #334155; font: 600 11px/1.6 var(--body); }
 .pk-chip.main { background: #DCFCE7; color: #166534; font-weight: 700; }
 .pk-none small { color: #8A97AD; }
+.bd-tog { display: inline-flex; gap: 2px; padding: 2px; border-radius: 99px; background: #EEF2F8; }
+.bd-tog:empty { display: none; }
+.bd-tog button { border: 0; padding: 1px 9px; border-radius: 99px; background: transparent; color: #4B5A75; font: 700 11px/1.5 var(--body); cursor: pointer; }
+.bd-tog button[aria-selected="true"] { background: #fff; color: #1E5BB8; box-shadow: 0 1px 2px rgba(16, 32, 58, .12); }
+.bd-row .bd-n { margin-left: auto; }
