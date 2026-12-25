@@ -1616,7 +1616,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .fx-src { position: absolute; right: 12px; bottom: 9px; font: 600 10px/1 var(--body); color: rgba(255, 255, 255, .75); text-decoration: underline; text-underline-offset: 2px; }
 .fx-src:hover { color: #fff; }
 .fx-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #FBBF24; }
-.fx-bar.go { animation: fxbar 15s linear forwards; }
+.fx-bar.go { animation: fxbar 30s linear forwards; }
 @keyframes fxbar { to { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .fx-bar.go { animation: none; } .fx-t { transition: none; } }
 

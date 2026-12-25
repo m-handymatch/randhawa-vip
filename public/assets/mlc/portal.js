@@ -2313,27 +2313,26 @@
   function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
   function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
   function factsPanel(b, sub) {
-    try { var sv = localStorage.getItem('mlc-fx-tab'); if (sv) FX.tab = sv; } catch (e) { /* storage blocked */ }
+    FX.tab = 'all';   // Dec 25: no topic chips; every fact in one deck
     sub.innerHTML = '';
-    b.innerHTML = '<div class="fx-tabs" role="tablist" aria-label="Topics">' + FX_TABS.map(function (t) { return '<button type="button" role="tab" data-fx="' + t[0] + '" aria-selected="' + (FX.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
-      '<div class="fx-card"><span class="fx-ic" aria-hidden="true">💡</span><p class="fx-t" aria-live="polite">Gathering facts…</p>' +
-      '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous fact">‹</button><small></small><button type="button" data-fxn="1" aria-label="Next fact">›</button></div>' +
+    b.innerHTML = '<div class="fx-card"><span class="fx-ic" aria-hidden="true">💡</span><p class="fx-t" aria-live="polite">Gathering facts…</p>' +
+      '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous fact">‹</button><button type="button" data-fxn="1" aria-label="Next fact">›</button></div>' +
       '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
     var card = b.querySelector('.fx-card');
     fxLoad().then(function (L) {
       if (!b.isConnected) return;
       var list = function () { return FX.tab === 'all' ? L : L.filter(function (f) { return f.k.indexOf(FX.tab) >= 0; }); };
       var show = function (k) {
-        var A = list(), t = b.querySelector('.fx-t'), a = b.querySelector('.fx-src'), n = b.querySelector('.fx-nav small');
-        if (!A.length) { t.textContent = 'No facts on this topic right now. Try another.'; a.hidden = true; n.textContent = ''; return; }
+        var A = list(), t = b.querySelector('.fx-t'), a = b.querySelector('.fx-src');
+        if (!A.length) { t.textContent = 'No facts on this topic right now. Try another.'; a.hidden = true; return; }
         FX.i = (k + A.length) % A.length; var f = A[FX.i];
         t.classList.add('out');
         setTimeout(function () { t.textContent = f.t; t.classList.remove('out'); }, 180);
-        fxMark(f.t); n.textContent = (FX.i + 1) + ' of ' + A.length;
+        fxMark(f.t);
         a.hidden = !f.w; if (f.w) a.href = 'https://en.wikipedia.org/wiki/' + f.w;
         var bar = b.querySelector('.fx-bar'); if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
       };
-      var go = function () { clearInterval(FX.timer); FX.timer = setInterval(function () { if (!b.isConnected) return clearInterval(FX.timer); if (!card.matches(':hover') && !document.hidden) show(FX.i + 1); }, 15000); };
+      var go = function () { clearInterval(FX.timer); FX.timer = setInterval(function () { if (!b.isConnected) return clearInterval(FX.timer); if (!card.matches(':hover') && !document.hidden) show(FX.i + 1); }, 30000); };   // Dec 25: slower, 30 s a fact
       b.addEventListener('click', function (e) {
         var tb = e.target.closest('[data-fx]'), nv = e.target.closest('[data-fxn]');
         if (tb) { FX.tab = tb.getAttribute('data-fx'); try { localStorage.setItem('mlc-fx-tab', FX.tab); } catch (er) { /* storage blocked */ }
