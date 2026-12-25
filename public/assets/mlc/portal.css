@@ -1466,3 +1466,23 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .lw-st.one { background: #F1F5F9; color: #334155; }
 .lw-st.veto { background: #FEE2E2; color: #991B1B; }
 @media (max-width: 560px) { .lw-list li { grid-template-columns: 1fr; } }
+
+/* Dec 24: New laws panel next to Weather */
+.lw-tog { display: inline-flex; gap: 2px; padding: 2px; border-radius: 99px; background: #EEF2F8; }
+.lw-tog button { padding: 4px 11px; border: 0; border-radius: 99px; background: none; color: #33415C; font: 700 12px/1.2 var(--body); cursor: pointer; }
+.lw-tog button[aria-selected="true"] { background: #1F3A68; color: #fff; box-shadow: 0 1px 3px rgba(16, 32, 58, .25); }
+.lw-tog button:focus-visible { outline: 3px solid #2F6FDB; outline-offset: 1px; }
+.pt-w.laws .pt-w-b { display: flex; flex-direction: column; min-height: 0; }
+.lw-mini { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow: auto; }
+.lw-mini li { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 6px 0; border-top: 1px solid #EEF2F8; font-size: 12.5px; line-height: 1.3; }
+.lw-mini li:first-child { border-top: 0; }
+.lw-mini .lw-st { width: 100%; padding: 2px 4px; font-size: 10.5px; box-sizing: border-box; }
+.lw-mini .lw-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lw-mini .lw-t a { color: #10203A; text-decoration: none; }
+.lw-mini .lw-t a:hover { text-decoration: underline; }
+.lw-mini .lw-t b { color: #1E5BB8; }
+.lw-mini small { color: #6B7A93; font-size: 11.5px; white-space: nowrap; }
+.lw-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0 0; padding-top: 6px; border-top: 1px solid #EEF2F8; font-size: 11px; color: #6B7A93; }
+.lw-all { padding: 0; border: 0; background: none; color: #1E5BB8; font: 700 12px var(--body); cursor: pointer; }
+.lw-all:hover { text-decoration: underline; }
+.lw-off, .lw-none { margin: 8px 0; }

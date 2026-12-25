@@ -38,7 +38,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'laws' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -94,6 +94,7 @@
 
   // ---------- icons ----------
   var I = {
+    laws: '<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6z"/>',
     weather: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z"/>',
     alerts: '<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
     news: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 8.5h10M7 12h10M7 15.5h6"/>',
@@ -1122,6 +1123,38 @@
     if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '')); }).catch(function () { return { configured: false }; });
     return S.laws;
   }
+  function lawsPanel(el, b, sub) {
+    b.innerHTML = '<p class="pt-small">Loading…</p>';
+    Promise.all([lawsData(), S.data.facts.catch(function () { return null; })]).then(function (r) {
+      var x = r[0], f = r[1] || {};
+      if (!x || !x.configured) { b.innerHTML = '<p class="pt-small lw-off">Bills passed in ' + esc(f.state || 'your state') + ' and Congress will show here soon.</p>'; return; }
+      var stN = (x.state && x.state.items || []).length, saved = null;
+      try { saved = localStorage.getItem('mlc-laws-tab'); } catch (e) { /* storage blocked */ }
+      var tab = saved === 'fed' || saved === 'st' ? saved : (stN ? 'st' : 'fed');
+      if (!x.state) tab = 'fed';
+      function paint() {
+        sub.innerHTML = '<span class="lw-tog" role="tablist" aria-label="Which government">' +
+          (x.state ? '<button type="button" role="tab" data-lw="st" aria-selected="' + (tab === 'st') + '">' + esc(f.state || 'State') + '</button>' : '') +
+          '<button type="button" role="tab" data-lw="fed" aria-selected="' + (tab === 'fed') + '">Federal</button></span>';
+        var g = tab === 'st' ? x.state : x.congress, items = (g && g.items) || [];
+        var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
+        var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
+        var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
+        b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
+          var u = safeUrl(it.url);
+          return '<li><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
+            (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.number) + '</b> ' + esc(it.title) + '</a>' : '<b>' + esc(it.number) + '</b> ' + esc(it.title)) + '</span><small>' + esc(d(it.date)) + '</small></li>';
+        }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>') +
+          '<p class="lw-foot"><button type="button" class="lw-all">See all with details →</button><span>Data: LegiScan · CC BY 4.0</span></p>';
+      }
+      if (el.__lwClick) el.removeEventListener('click', el.__lwClick);
+      el.addEventListener('click', el.__lwClick = function (e) {
+        var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); return; }
+        if (e.target.closest('.lw-all')) openLaws();
+      });
+      paint();
+    });
+  }
   function openLaws() {
     openDlg('🏛️', 'New laws', 'Bills that passed or became law in the last two weeks', '<p class="ar-none">Loading…</p>');
     lawsData().then(function (x) {
@@ -1147,8 +1180,7 @@
     return '' +
       '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
       '<button type="button" class="pt-x3 x-eat" data-open="eat"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Restaurants near you</small></span><i aria-hidden="true">→</i></button>' +
-      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>' +
-      '<button type="button" class="pt-x3 x-law" data-open="laws"><span class="e" aria-hidden="true">🏛️</span><span><b>New laws</b><small data-law-n>Passed in your state and Congress</small></span><i aria-hidden="true">→</i></button>';
+      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>';
   }
   function fillExplore(b) {
     S.data.facts.then(function (f) {
@@ -1162,6 +1194,7 @@
   // ---------- the widgets ----------
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
+    laws: { name: 'New laws', rows: 6, sub: '' },   // Dec 24: next to Weather, same size
     weather: { name: 'Weather', rows: 6, sub: '' },   // Dec 24: one row taller so the third day isn't cut off
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
@@ -1387,6 +1420,9 @@
         }).join('') + '</div></div>';
       });
     }
+    else if (w.t === 'laws') {   // Dec 24: New laws with a State / Federal toggle (state from the visitor's ZIP)
+      lawsPanel(el, b, sub);
+    }
     else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
       sub.innerHTML = '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
@@ -1549,20 +1585,30 @@
   function stackWeatherNews() {
     var g = $('#pt-grid'); if (!g) return;
     var wx = g.querySelector('.pt-w.weather'), nw = g.querySelector('.pt-w.news');
-    [wx, nw].forEach(function (e) { if (e) e.style.gridColumn = ''; });
+    [wx, nw, g.querySelector('.pt-w.homes'), g.querySelector('.pt-w.markets')].forEach(function (e) { if (e) e.style.gridColumn = ''; });
     g.style.gridTemplateColumns = '';
     var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
     if (!wx || !nw || cols < 2 || S.editing) return;
     // with Weather and News sharing a column, wide screens can have a column left empty: use fewer, wider columns then
-    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health)').length, need = cards - 1;
+    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws)').length, need = cards - 1;
     if (need >= 2 && need < cols) { g.style.gridTemplateColumns = 'repeat(' + need + ', minmax(0, 1fr))'; cols = need; }
     var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
     wx.style.gridColumn = nw.style.gridColumn = String(col);
+    // Dec 24: New laws sits beside Weather at the same size; News spans under both (wide screens only)
+    var lw = g.querySelector('.pt-w.laws');
+    if (lw) {
+      lw.style.gridColumn = '';
+      if (g.clientWidth >= 1000) {
+        g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+        var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
+        if (hm) hm.style.gridColumn = '1'; wx.style.gridColumn = '2'; lw.style.gridColumn = '3'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+      } else lw.style.gridColumn = String(col);
+    }
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.comics):not(.games):not(.quiz)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.games):not(.quiz)'));
     cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
@@ -2708,6 +2754,12 @@
       S.widgets.splice(vj >= 0 ? vj : 0, 0, { t: 'health' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-health-added', 1);
+    // Dec 24: the New laws panel is new: add it once, right after Weather
+    if (saved && !load('mlc-laws-added') && !S.widgets.some(function (w) { return w.t === 'laws'; })) {
+      var wj = -1; S.widgets.forEach(function (w, i) { if (w.t === 'weather' && wj < 0) wj = i; });
+      S.widgets.splice(wj >= 0 ? wj + 1 : S.widgets.length, 0, { t: 'laws' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-laws-added', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
       ['comics', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
