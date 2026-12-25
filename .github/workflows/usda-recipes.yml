@@ -1,0 +1,23 @@
+# One-time: downloads two public-domain USDA cookbooks and turns them into text, for the Recipe of the day panel.
+# Runs when the usda-recipes branch is pushed; the text comes back as a workflow artifact.
+name: USDA cookbook text
+
+on:
+  push:
+    branches: [usda-recipes]
+    paths: ['.github/workflows/usda-recipes.yml']
+
+jobs:
+  text:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils > /dev/null
+      - name: Download and convert
+        run: |
+          mkdir out
+          curl -fsSL -A "mylocalcircle.us recipe box" -o harvest.pdf "https://archive.org/download/CAT31315008/HarvestofRecipes.pdf"
+          curl -fsSL -A "mylocalcircle.us recipe box" -o thrifty.pdf "https://archive.lib.msu.edu/DMC/extension_publications/e2740/E2740-2000.PDF" || true
+          for f in harvest thrifty; do [ -s $f.pdf ] && pdftotext -layout $f.pdf out/$f.txt && pdfinfo $f.pdf | head -5; done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: usda-cookbooks, path: out/ }
