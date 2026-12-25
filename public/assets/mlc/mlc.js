@@ -817,6 +817,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function cut(s, n) { s = String(s || '').replace(/\s+-\s+[^-]+$/, ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
   function get(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return /\/api\/mlc-alerts/.test(u) ? fixAlerts(j) : j; }).catch(function () { return null; }); }
+  function nearMarkets(rows) {   // farmers markets within 10 miles of the ZIP (USDA directory files on this site)
+    var f = rows && rows[0]; if (!f || !isFinite(f.lat)) return [];
+    var R = 10, pad = R / 69, keys = {};
+    [-pad, pad].forEach(function (dy) { [-pad, pad].forEach(function (dx) { keys[Math.floor(f.lat + dy) + '_' + Math.floor(f.lon + dx / Math.cos(f.lat * Math.PI / 180))] = 1; }); });
+    return Promise.all(Object.keys(keys).map(function (k) { return get('/data/farmers-markets/' + k + '.json').then(function (j) { return (j && j.markets) || []; }); })).then(function (tiles) {
+      var seen = {}, out = [];
+      [].concat.apply([], tiles).forEach(function (m) {
+        if (seen[m.id]) return; seen[m.id] = 1;
+        var t = Math.PI / 180, dLat = (m.lat - f.lat) * t, dLon = (m.lon - f.lon) * t, a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(f.lat * t) * Math.cos(m.lat * t) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        m.mi = 3959 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); if (m.mi <= R) out.push(m);
+      });
+      return out.sort(function (a, b) { return a.mi - b.mi; });
+    });
+  }
   function show(anim) {
     var box = document.getElementById('mlc-tick'); if (!box || !items.length) return;
     var it = items[i % items.length], line = document.createElement('span');
@@ -831,16 +845,21 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var box = document.getElementById('mlc-tick'); if (!box) return;
     box.onmouseenter = function () { hold = true; }; box.onmouseleave = function () { hold = false; };
     box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
-    Promise.all([get('/api/mlc-wx?zip=' + zip), Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/events-near?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (q) { return { events: [].concat((q[0] && q[0].events) || [], (q[1] && q[1].events) || []) }; }), get('/__fn/local-news?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (r) {
+    Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=name,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK }).then(nearMarkets), Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/events-near?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (q) { return { events: [].concat((q[0] && q[0].events) || [], (q[1] && q[1].events) || []) }; }), null]).then(function (r) {
       if (zip !== zipNow) return;
-      var wx = r[0], ev = r[1], nw = r[2], out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
+      var mk = r[0] || [], ev = r[1], nw = r[2], wx = null, out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
       // Dec 24: local events from the town and nearby cities instead of alerts (alerts stay in the header boxes)
       ((ev && ev.events) || []).slice(0, 6).forEach(function (e) {
         var when = e.start ? new Date(e.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (e.when || ''), where = e.place || e.venue || '';
         out.push({ k: 'ev', tag: 'Event', text: cut(e.title, 60) + (when ? ' · ' + cut(when, 24) : '') + (where ? ' · ' + cut(where, 22) : ''), href: /^https:\/\//.test(e.link || '') ? e.link : '' });
       });
       // Dec 24: events only here, then local news when there aren't enough events (weather lives in its own card)
-      ((nw && nw.articles) || []).slice(0, out.length >= 4 ? 0 : 6 - out.length).forEach(function (a) { if (/^https:\/\//.test(a.link || '')) out.push({ k: 'nw', tag: 'Local news', text: cut(a.title, 78), href: a.link }); });
+      // Dec 24: no news here; farmers markets nearby fill in after the events
+      mk.slice(0, 5).forEach(function (m) {
+        out.push({ k: 'mk', tag: 'Market', text: cut(m.name, 56) + ' · ' + (m.mi < 1 ? 'under a mile' : m.mi.toFixed(1) + ' mi') + (m.addr ? ' · ' + cut(String(m.addr).split(',').slice(-2, -1)[0] || '', 20) : ''),
+          href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ' ' + (m.addr || '')) });
+      });
+      if (!out.length) out.push({ k: 'ev', tag: 'Events', text: 'No events listed near you right now. Check back soon.' });
       items = out; i = 0; show(false);
       clearInterval(timer);
       if (!reduce && items.length > 1) timer = setInterval(function () { if (hold || document.hidden) return; i = (i + 1) % items.length; show(true); }, 4200);
