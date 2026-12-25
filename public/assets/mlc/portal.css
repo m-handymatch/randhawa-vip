@@ -1356,3 +1356,20 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wxv-cap span { color: #6B7A93; font-size: 11.5px; }
 .wxv-nav { flex: none; width: 28px; height: 28px; border: 1px solid #C9D7EE; border-radius: 50%; background: #fff; color: #1E5BB8; font: 700 16px/1 sans-serif; cursor: pointer; }
 .wxv-nav:hover { background: #EEF4FD; }
+
+/* Dec 24: Health videos & charts box at the end of Today's wellness */
+.wd2-media { grid-template-rows: 1fr auto auto; background: #10203A; border-color: #10203A; color: #fff; cursor: default; }
+.wdm-stage { position: relative; display: block; min-height: 116px; padding: 0; border: 0; background: #0B1424; cursor: pointer; overflow: hidden; }
+.wdm-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.wdm-stage img.chart { object-fit: contain; background: #fff; }
+.wdm-kind { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(8, 18, 34, .78); color: #fff; font: 700 11px/1.5 var(--body); }
+.wdm-stage:focus-visible, .wdm-ctl button:focus-visible { outline: 3px solid #F3B33D; outline-offset: -3px; }
+.wdm-cap { display: grid; gap: 2px; padding: 8px 12px 4px; min-height: 0; }
+.wdm-cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 13.5px/1.3 var(--body); }
+.wdm-cap span { font-size: 11.5px; color: #A9B8D3; }
+.wdm-ctl { display: flex; align-items: center; justify-content: space-between; padding: 2px 10px 10px; }
+.wdm-ctl small { font: 600 11px var(--body); color: #A9B8D3; }
+.wdm-ctl button { width: 28px; height: 28px; border: 1px solid rgba(255, 255, 255, .25); border-radius: 50%; background: transparent; color: #fff; font: 700 16px/1 sans-serif; cursor: pointer; }
+.wdm-ctl button:hover { background: rgba(255, 255, 255, .12); }
+.wdm-big { display: block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
+.wd2-row { grid-auto-columns: minmax(190px, 1fr); }

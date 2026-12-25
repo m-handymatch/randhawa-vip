@@ -1,0 +1,75 @@
+// mylocalcircle.us: health videos and animations for the "Health videos & charts" box in Today's wellness.
+//
+// Reads the public YouTube upload feeds of a few health organizations (no API key, no scraping) and
+// returns each clip's video ID, title, channel and date. Clips play in YouTube's own player on the site.
+// Nothing about visitors is read or kept. Results are kept in memory for 30 minutes per function instance.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
+const MAX_AGE_DAYS = 45;   // news-style clips; animations may be older
+
+type Src = { id: string; by: string; kind: "video" | "animation"; healthOnly?: boolean };
+const SOURCES: Src[] = [
+  { id: "UCiMg06DjcUk5FRiM3g5sqoQ", by: "CDC", kind: "video" },
+  { id: "UC_NQ14VoXhmabaSZ4RWgKWw", by: "NIH", kind: "video" },
+  { id: "UC07-dOwgza1IguKA86jqxNA", by: "World Health Organization", kind: "video" },
+  { id: "UC8fQzKHIhSoZeSq3bwQx4mw", by: "Mayo Clinic", kind: "video" },
+  { id: "UCxyiSz4m161Z6frOsFxJpgw", by: "Cleveland Clinic", kind: "video" },
+  { id: "UCATNzbTbfeoMhNonZGZmrhA", by: "Johns Hopkins Medicine", kind: "video" },
+  { id: "UCNI0qOojpkhsUtaQ4_2NUhQ", by: "Osmosis", kind: "animation" },
+  { id: "UC85VW73bQLEjs_taFKP7TwQ", by: "Nucleus Medical Media", kind: "animation" },
+  { id: "UCsooa4yRKGN_zEE8iknghZA", by: "TED-Ed", kind: "animation", healthOnly: true },
+];
+// Long meetings and staff features aren't a good fit for a small flipping box.
+const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end)\b/i;
+const HEALTH = /\b(health\w*|body|brain|heart|blood|sleep|disease|virus\w*|vaccin\w*|cancer|medicine|medical|immune|gut|diet|food|eat\w*|exercise|muscle\w*|bones?|lungs?|skin|eyes?|teeth|pain|stress|anxiety|depression|drugs?|antibiotic\w*|bacteria|cells?|genes?|dna|allerg\w*|aging|wake|breath\w*)\b/i;
+
+let memo: { at: number; body: unknown } | null = null;
+
+function cors(origin: string | null): Record<string, string> {
+  const ok = origin && (ALLOWED.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
+  return {
+    "Access-Control-Allow-Origin": ok ? origin! : "https://mylocalcircle.us",
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Vary": "Origin",
+  };
+}
+function decode(s: string): string {
+  return s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+    .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ").trim();
+}
+
+async function readFeed(s: Src) {
+  const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + s.id, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) return [];
+  const x = await r.text(), now = Date.now();
+  return x.split("<entry>").slice(1).map((e) => {
+    const id = (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1];
+    const title = decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "");
+    const at = (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null;
+    return { id, title, at, by: s.by, kind: s.kind };
+  }).filter((v) => v.id && v.title && !SKIP.test(v.title) && !/#shorts/i.test(v.title) &&
+    (!s.healthOnly || HEALTH.test(v.title)) &&
+    (s.kind === "animation" || (v.at && now - Date.parse(v.at) < MAX_AGE_DAYS * 864e5)))
+    .slice(0, s.kind === "animation" ? 5 : 4);
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
+  if (!memo || Date.now() - memo.at > 30 * 60e3) {
+    const lists = await Promise.all(SOURCES.map((s) => readFeed(s).catch(() => [])));
+    // newest first within each kind, then alternate video / animation so the box mixes them
+    const vids = lists.flat().filter((v) => v.kind === "video").sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
+    const anis = lists.flat().filter((v) => v.kind === "animation").sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0"));
+    const items = [];
+    for (let i = 0; i < Math.max(vids.length, anis.length); i++) { if (vids[i]) items.push(vids[i]); if (anis[i]) items.push(anis[i]); }
+    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 30) } };
+  }
+  return new Response(JSON.stringify(memo.body), {
+    headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
+  });
+});

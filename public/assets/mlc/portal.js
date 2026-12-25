@@ -1315,8 +1315,9 @@
             '<span class="wd2-pic">' + (pic ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic.image) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">' + t.icon + '</span></span>' +
             '<span class="wd2-b"><b>' + esc(t.heading) + '</b><span class="wd2-snip' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today.') + '</span>' +
             '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></span></button>';
-        }).join('') + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
+        }).join('') + wdMediaCard() + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
       });
+      S.wellness.then(function () { setTimeout(function () { wdMediaStart(b); }, 0); }).catch(function () {});
     }
     else if (w.t === 'explore') { b.innerHTML = '<div class="pt-xbtns">' + exploreHTML() + '</div>'; fillExplore(b); }
     else if (w.t === 'homes') {
@@ -1603,6 +1604,69 @@
       fillPolice();
     }, 5 * 60 * 1000);
   }
+  // ---------- Dec 24: Health videos, animations and charts flip through in a box at the end of Today's wellness ----------
+  // Videos/animations: health organizations' public YouTube feeds (health-videos function); they play in YouTube's own player.
+  // Charts: Our World in Data (CC BY 4.0), shown as their published chart images for the U.S.
+  var WDM_CHARTS = [
+    ['life-expectancy', 'Life expectancy at birth'], ['share-of-adults-defined-as-obese', 'Share of adults with obesity'],
+    ['diabetes-prevalence', 'Diabetes among adults'], ['reported-cases-of-measles', 'Reported measles cases'],
+    ['share-of-adults-who-smoke', 'Share of adults who smoke'], ['share-of-deaths-from-major-causes', 'Leading causes of death'],
+    ['total-alcohol-consumption-per-capita-litres-of-pure-alcohol', 'Alcohol use per person'], ['cancer-death-rates-by-age', 'Cancer death rates by age'],
+    ['drug-overdose-death-rates', 'Drug overdose death rates'], ['child-mortality', 'Child mortality']
+  ];
+  function wdMediaCard() {
+    return '<div class="wd2-card wd2-media" role="region" aria-label="Health videos and charts" aria-roledescription="carousel">' +
+      '<button type="button" class="wdm-stage" data-wdm="open"><span class="wdm-kind">Loading…</span></button>' +
+      '<div class="wdm-cap"><b>Health videos &amp; charts</b><span></span></div>' +
+      '<div class="wdm-ctl"><button type="button" data-wdm="-1" aria-label="Previous">‹</button><small aria-live="polite"></small><button type="button" data-wdm="1" aria-label="Next">›</button></div></div>';
+  }
+  function wdMediaStart(root) {
+    var box = root.querySelector('.wd2-media'); if (!box || box.__on) return; box.__on = true;
+    if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
+    S.hv.then(function (x) {
+      var vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
+      vids.forEach(function (v, i) { list.push({ t: v.kind === 'animation' ? 'ani' : 'vid', v: v }); if (i % 2 === 1 && ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] }); });
+      while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
+      var at = 0, paused = false;
+      function paint() {
+        var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
+        if (it.t === 'chart') {
+          st.innerHTML = '<img class="chart" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://ourworldindata.org/grapher/' + it.c[0] + '.png?country=~USA"><span class="wdm-kind">📊 Chart</span>';
+          cap.innerHTML = '<b>' + esc(it.c[1]) + '</b><span>Our World in Data</span>';
+          st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
+        } else {
+          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + it.v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
+          cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + esc(it.v.by) + '</span>';
+          st.setAttribute('aria-label', 'Play: ' + it.v.title);
+        }
+        box.querySelector('.wdm-ctl small').textContent = (at + 1) + ' / ' + list.length;
+      }
+      box.addEventListener('mouseenter', function () { paused = true; });
+      box.addEventListener('mouseleave', function () { paused = false; });
+      box.addEventListener('focusin', function () { paused = true; });
+      box.addEventListener('focusout', function () { paused = false; });
+      setInterval(function () { if (!paused && !document.hidden && box.isConnected && !$('#pt-dlg').open) { at = (at + 1) % list.length; paint(); } }, 7000);
+      box.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var c = e.target.closest('[data-wdm]'); if (!c) return;
+        var k = c.getAttribute('data-wdm');
+        if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
+        var it = list[at];
+        if (it.t === 'chart') {
+          openDlg('📊', it.c[1], 'United States · Our World in Data',
+            '<img class="wdm-big" alt="' + esc(it.c[1]) + ', United States" referrerpolicy="no-referrer" src="https://ourworldindata.org/grapher/' + it.c[0] + '.png?country=~USA">' +
+            '<p class="pc-src">Chart from <a href="https://ourworldindata.org/grapher/' + it.c[0] + '?country=~USA" target="_blank" rel="noopener">Our World in Data</a>, licensed CC BY 4.0. Open it there to compare other countries.</p>');
+        } else {
+          var v = it.v;
+          openDlg('▶', v.by, v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
+            '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+            '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>. For information only, not medical advice.</p>');
+        }
+      });
+      paint();
+    });
+  }
+
   // ---------- Today's wellness (the same daily digest as localconnect.site, read-only) ----------
   var WD_TOPICS = [
     { id: 'symptoms', icon: '🤒', heading: 'Symptoms & illness', about: 'Fatigue, headaches, stomach issues, flu and COVID-19.',
