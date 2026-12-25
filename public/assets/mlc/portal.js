@@ -2306,11 +2306,14 @@
     if (S[key]) return put(S[key]);
     var short = function (pg) { return String(pg).replace(/,.*$/, ''); };
     dykFacts(title, true).then(function (home) {
-      // nearby towns: Wikipedia articles within 20 km whose title ends with the state's name
-      var near = home.co ? fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gsradius=20000&gslimit=60&gscoord=' + home.co.lat + '|' + home.co.lon)
+      // nearby towns: places within 30 km from Wikidata (cities, towns and census places with an English Wikipedia article), nearest first
+      var near = home.co ? fetch('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(
+          'SELECT ?title ?dist WHERE { SERVICE wikibase:around { ?p wdt:P625 ?loc . bd:serviceParam wikibase:center "Point(' + (+home.co.lon) + ' ' + (+home.co.lat) + ')"^^geo:wktLiteral ; wikibase:radius "30" ; wikibase:distance ?dist . } ' +
+          'VALUES ?k { wd:Q1093829 wd:Q15127012 wd:Q498162 wd:Q62049 wd:Q3957 wd:Q532 wd:Q13218357 } ?p wdt:P31 ?k . ' +
+          '?a schema:about ?p ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?title . } ORDER BY ?dist LIMIT 20'))
         .then(function (r) { return r.json(); }).then(function (j) {
-          var seen = {}, T = ((j.query && j.query.geosearch) || []).map(function (g) { return g.title; })
-            .filter(function (tt) { var ok = st && tt.slice(-(st.length + 2)) === ', ' + st && tt !== home.page && !/County|University|School|High|Park|Station|Airport|Church|Hospital|Library|District/i.test(tt) && !seen[tt]; seen[tt] = 1; return ok; }).slice(0, 4);
+          var seen = {}, T = ((j.results && j.results.bindings) || []).map(function (b) { return b.title.value; })
+            .filter(function (tt) { var ok = tt !== home.page && !seen[tt]; seen[tt] = 1; return ok; }).slice(0, 5);
           return Promise.all(T.map(function (tt) { return dykFacts(tt); }));
         }).catch(function () { return []; }) : Promise.resolve([]);
       return Promise.all([near, st ? dykFacts(st) : Promise.resolve({ L: [], page: '' })]).then(function (r) {
