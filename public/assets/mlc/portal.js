@@ -1150,7 +1150,7 @@
     var def = W[w.t]; if (!def) return '';
     var title = w.t === 'note' && w.title ? w.title : def.name;
     // Dec 23: Safety alerts sits on top of Weather, as wide as the card (two grid rows taller to make room)
-    var top = w.t === 'weather' ? safetyBtn() : '';
+    var top = '';   // Dec 24: Safety alerts button removed from above Weather (safetyBtn kept)
     return '<article class="pt-w ' + esc(w.t) + (def.bare ? ' bare' : '') + '" style="grid-row: span ' + ((def.rows || 8) + (top ? 1 : 0)) + '" data-i="' + i + '" aria-label="' + esc(title) + '">' +
       '<div class="pt-w-ctl" role="group" aria-label="' + esc(title) + ' controls">' +
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
