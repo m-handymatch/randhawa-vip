@@ -196,7 +196,7 @@
       $('#pt-dlg-sub').textContent = 'Near ' + ((x.places || [])[0] || 'you');
       if (!e.length) { b.innerHTML = '<p class="pt-empty">No upcoming events are listed here yet.</p>'; addBanner(b, 'events'); return; }
       b.innerHTML = '<ul class="pt-evcards">' + e.map(function (v) {
-        var u = safeUrl(v.link), img = /^https:\/\//.test(v.image || '') ? v.image : '', when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (v.when || '');
+        var u = safeUrl(v.link), img = /^https:\/\//.test(v.image || '') ? v.image : '', when = v.start ? new Date(v.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + (v.time ? ' · ' + new Date('2000-01-01T' + v.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '') : '') : (v.when || '');
         return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' : '<div>') +
           '<span class="ev-img">' + (img ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(img) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">🎉</span>' + (when ? '<span class="ev-when">' + esc(when) + '</span>' : '') + '</span>' +
           '<span class="ev-t"><b>' + esc(v.title) + '</b><small>' + esc([v.venue, v.address].filter(Boolean).join(' · ')) + '</small></span>' + (u ? '</a>' : '</div>') + '</li>';
@@ -1119,7 +1119,13 @@
     d.alerts = getJSON('/api/mlc-alerts?zip=' + zip + '&f=2');
     d.county = getJSON('/api/mlc-alerts?scope=county&zip=' + zip + '&f=2');
     d.news = getJSON('/__fn/local-news?zip=' + zip, SBH);
-    d.events = getJSON('/__fn/local-events?zip=' + zip, SBH);
+    // Dec 24: free Ticketmaster events within 25 miles (events-near) plus any saved Google Events results
+    d.events = Promise.all([getJSON(SB + '/functions/v1/events-near?zip=' + zip).catch(function () { return {}; }), getJSON('/__fn/local-events?zip=' + zip, SBH).catch(function () { return {}; })]).then(function (r) {
+      var seen = {}, all = [].concat(r[0].events || [], r[1].events || []).filter(function (v) {
+        var k = String(v.title || '').toLowerCase().replace(/[^a-z0-9]+/g, '') + '|' + (v.start || v.when || ''); if (!v.title || seen[k]) return false; seen[k] = 1; return true;
+      }).sort(function (a, b) { return String(a.start || '9999') < String(b.start || '9999') ? -1 : String(a.start || '9999') > String(b.start || '9999') ? 1 : String(a.time || '').localeCompare(String(b.time || '')); });
+      return { events: all, places: r[1].places || [], configured: r[0].configured };
+    });
     d.facts = getJSON(SB + '/rest/v1/map_areas?select=name,state,population,median_home_value,owner_pct,mean_commute_min,broadband_pct,land_sqmi,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, SBH)
       .then(function (r) { return r[0] || null; });
     d.stories = {};
