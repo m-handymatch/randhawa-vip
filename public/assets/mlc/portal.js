@@ -1785,21 +1785,25 @@
     g.classList.remove('lw4');
     if (g.clientWidth >= 1000) {
       if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
-      sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/\d+/) || [6])[0]);
+      sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1]);
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
       var pk = g.querySelector('.pt-pocket');
       if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How it hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
-      pk.hidden = false; pk.style.gridRow = sp.style.gridRow;
+      var span = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
+      pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
+      [wx, mk].forEach(function (e) { if (e) { e.dataset.top = '1'; rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; wx.style.gridColumn = '3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
-    } else { if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
+    } else { [wx, g.querySelector('.pt-w.markets')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
+  // cards pinned to the top row keep starting at row 1 when their height changes
+  function rowSpan(el, n) { el.style.gridRow = (el.dataset.top ? '1 / ' : '') + 'span ' + n; }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.games):not(.quiz)'));
-    cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
+    cards.forEach(function (el) { if (el.dataset.rows) rowSpan(el, el.dataset.rows); else el.dataset.rows = (el.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
     cards.forEach(function (el) {
@@ -1813,13 +1817,13 @@
       Object.keys(cols).forEach(function (k) {
         var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || (g.classList.contains('lw4') && c.el.classList.contains('weather'))) return;
         var d = Math.round((mr.bottom - c.b) / 40);
-        if (d) c.el.style.gridRow = 'span ' + Math.max(4, +c.el.dataset.rows + d);
+        if (d) rowSpan(c.el, Math.max(4, +c.el.dataset.rows + d));
       });
       return;
     }
     Object.keys(cols).forEach(function (k) {
       var c = cols[k], add = Math.round((maxB - c.b) / 40);
-      if (add > 0 && !c.el.classList.contains('explore')) c.el.style.gridRow = 'span ' + (+c.el.dataset.rows + add);
+      if (add > 0 && !c.el.classList.contains('explore')) rowSpan(c.el, +c.el.dataset.rows + add);
     });
   }
   addEventListener('resize', function () { clearTimeout(evenBottoms.t); evenBottoms.t = setTimeout(evenBottoms, 150); });

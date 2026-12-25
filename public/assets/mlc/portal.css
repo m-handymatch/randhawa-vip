@@ -1552,7 +1552,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .bd-row .bd-n { flex: none; padding: 1px 7px; font-size: 10.5px; }
 
 /* Dec 25: top row of the 4-column layout */
-.pt-grid.lw4 .pt-w.weather, .pt-grid.lw4 .pt-w.markets, .pt-grid.lw4 .pt-spot, .pt-grid.lw4 .pt-pocket { grid-row-start: 1 !important; }
 .pt-pocket[hidden] { display: none; }
 .pt-pocket { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px solid #E1E8F4; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 32, 58, .06); overflow: hidden; }
 .pk-h { background: linear-gradient(135deg, #EEFBF3 0%, #FFFFFF 70%); }
