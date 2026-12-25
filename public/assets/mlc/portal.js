@@ -1481,7 +1481,7 @@
       '<button type="button" data-act="up" aria-label="Move ' + esc(title) + ' earlier" title="Move earlier">↑</button>' +
       '<button type="button" data-act="down" aria-label="Move ' + esc(title) + ' later" title="Move later">↓</button>' +
       '<button type="button" class="rm" data-act="rm" aria-label="Remove ' + esc(title) + '" title="Remove">✕</button></div>' + top +
-      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"' + (w.t === 'markets' && window.parent !== window ? ' role="button" tabindex="0" aria-label="Around town: plan your day out"' : '') + '><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2>' + (w.t === 'markets' && window.parent !== window ? '<span class="pt-plan" title="Plan your day out">Plan →</span>' : '') + '<span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
+      (def.bare ? '<span data-sub hidden></span>' : '<div class="pt-w-h"' + (w.t === 'markets' && window.parent !== window ? ' role="button" tabindex="0" aria-label="Around town: local events, markets and sales"' : '') + '><span class="pt-w-ico">' + svg(I[w.t]) + '</span><h2>' + esc(title) + '</h2>' + (w.t === 'markets' && window.parent !== window ? '<span class="pt-plan" title="Local events, markets and sales">Open →</span>' : '') + '<span class="pt-w-sub" data-sub>' + esc(def.sub || '') + '</span></div>') +
       '<div class="pt-w-b" data-body></div></article>';
   }
 
@@ -2473,7 +2473,7 @@
   // Dec 23: the Around town heading is a button: it opens the Out and about planner on the home page, over the map
   document.addEventListener('click', function (e) {
     var h = e.target.closest('.pt-w.markets .pt-w-h'); if (!h || window.parent === window || S.editing) return;
-    parent.postMessage({ type: 'mlc-plan', kind: 'out', town: S.townName || '' }, location.origin);
+    openEvents();   // Dec 25: opens Local events (with markets and sales), the same as the map's Local events button
   });
   document.addEventListener('keydown', function (e) {
     var h = e.target.closest && e.target.closest('.pt-w.markets .pt-w-h'); if (!h || (e.key !== 'Enter' && e.key !== ' ')) return;
