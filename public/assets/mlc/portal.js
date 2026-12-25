@@ -1840,6 +1840,14 @@
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   // cards pinned to the top row keep starting at row 1 when their height changes
   function rowSpan(el, n) { el.style.gridRow = (el.dataset.top ? el.dataset.top + ' / ' : '') + 'span ' + n; }
+  // Dec 25: Weather (beside Local video) is three rows shorter; Open houses above it takes those rows
+  function wxLowPlace(g) {
+    var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
+    if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
+    var span = +S.topSpan + 3, V = 1 + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
+    hm.style.gridRow = (span + 1) + ' / span ' + Math.max(4, V + 3 - (span + 1));
+    wx.style.gridRow = (V + 3) + ' / span ' + Math.max(4, hr - 3);
+  }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.dyk):not(.games):not(.quiz)'));
@@ -1856,10 +1864,11 @@
     var mk = g.querySelector('.pt-w.markets'), mr = mk && mk.getBoundingClientRect();
     if (mk && mr.height) {
       Object.keys(cols).forEach(function (k) {
-        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || (g.classList.contains('lw4') && c.el.classList.contains('weather'))) return;
+        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || (g.classList.contains('lw4') && c.el.classList.contains('weather')) || (g.classList.contains('wxlow') && c.el.classList.contains('homes'))) return;
         var d = Math.round((mr.bottom - c.b) / 40);
         if (d) rowSpan(c.el, Math.max(4, +c.el.dataset.rows + d));
       });
+      wxLowPlace(g);
       return;
     }
     Object.keys(cols).forEach(function (k) {
