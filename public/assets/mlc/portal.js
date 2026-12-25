@@ -1251,7 +1251,7 @@
     el.innerHTML = head + (amt
       ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
         '<p class="pk-per">≈ <b>' + esc(money(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household' + (amt.years ? ' over those years' : '') + ' <small>(simple split across 131 million households)</small></p>'
-      : '<p class="pk-none">CBO published a cost estimate; open it for the dollar figures.</p>') +
+      : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + '. The dollar figures are in its estimate.</p>') +
       (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
   }
   function pocketFill() {
