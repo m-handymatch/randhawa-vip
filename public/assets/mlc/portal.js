@@ -1742,7 +1742,7 @@
       }).join('') + '</ul>';
     });
     else if (w.t === 'map') {
-      b.innerHTML = '<iframe title="3D map around ZIP ' + esc(zip) + '" loading="lazy" src="/assets/mlc/map3d.html?zip=' + encodeURIComponent(zip) + '&lens=own&zoom=outside&v=' + encodeURIComponent(VER) + '"></iframe>';
+      b.innerHTML = '<iframe title="Map around ZIP ' + esc(zip) + '" loading="lazy" src="/assets/mlc/map3d.html?mode=2d&zip=' + encodeURIComponent(zip) + '&lens=own&zoom=outside&v=' + encodeURIComponent(VER) + '"></iframe>';
     }
     else if (w.t === 'facts') fill(b, d.facts, function (f) {
       if (!f) return '<p class="pt-empty">No figures for this ZIP code.</p>';
