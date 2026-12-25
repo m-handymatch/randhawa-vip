@@ -1369,10 +1369,12 @@
         e.stopPropagation();
         if (e.target.closest('.wxv-back')) { wxVidBack(el); return; }
         var n = e.target.closest('.wxv-nav'); if (n) { at = (at + (+n.dataset.d) + list.length) % list.length; paint(); cycle(); return; }
-        if (e.target.closest('.wxv-pic')) {   // play in the same spot, in YouTube's privacy-enhanced player
-          clearInterval(el.__wxI); var v = list[at];
-          setTimeout(function () { ytGuard(box, v.id); }, 0);
-          box.querySelector('.wxv-pic').outerHTML = '<div class="wxv-pic"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+        if (e.target.closest('.wxv-pic')) {   // Dec 25: play in the big pop-up, like the other videos
+          var v = list[at];
+          setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
+          openDlg('▶', v.by || 'Weather video', v.at ? new Date(v.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '',
+            '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+            '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by || '') + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
         }
       };
       paint(); cycle();
