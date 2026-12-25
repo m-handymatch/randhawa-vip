@@ -56,6 +56,17 @@
     return '<span class="mlc-ai" title="' + esc(title || 'Summarized by AI, so it can miss details') + '"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>AI summarized</span>';
   }
   function toast(msg) { var t = $('#pt-toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 3200); }
+  // Dec 24: YouTube preview pictures come through our own server, so Google sees nothing until someone presses play
+  function ytThumb(id, sz) { return SB + '/functions/v1/yt-thumb?id=' + encodeURIComponent(id) + '&s=' + (sz === 'hq' ? 'hq' : 'mq'); }
+  // Dec 24: if YouTube is blocked on this network (school, office), say so instead of showing an empty player
+  function ytGuard(scope, id) {
+    var f = scope && scope.querySelector('iframe[src*="youtube-nocookie.com"]'); if (!f) return;
+    var done = false, t = setTimeout(fail, 6000);
+    function fail() { if (done || !f.isConnected) return; done = true; var m = document.createElement('div'); m.className = 'yt-blocked';
+      m.innerHTML = '<b>This video can’t play here.</b><span>YouTube looks blocked on this network.</span><a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">Watch on youtube.com ↗</a>';
+      f.replaceWith(m); }
+    fetch('https://www.youtube-nocookie.com/favicon.ico', { mode: 'no-cors', cache: 'no-store' }).then(function () { done = true; clearTimeout(t); }, function () { clearTimeout(t); fail(); });
+  }
   function getJSON(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function rpc(fn, body) {
     return fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, SBH), body: JSON.stringify(body) })
@@ -1177,7 +1188,7 @@
         var v = list[at];
         box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">▶ Weather videos <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
           '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
-          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span></button>' +
+          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="\' + ytThumb(v.id, \'hq\') + \'"><span class="vd-play" aria-hidden="true">▶</span></button>' +
           '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
       }
       function cycle() { clearInterval(el.__wxI); el.__wxI = setInterval(function () { if (!document.hidden) { at = (at + 1) % list.length; paint(); } }, 9000); }
@@ -1187,6 +1198,7 @@
         var n = e.target.closest('.wxv-nav'); if (n) { at = (at + (+n.dataset.d) + list.length) % list.length; paint(); cycle(); return; }
         if (e.target.closest('.wxv-pic')) {   // play in the same spot, in YouTube's privacy-enhanced player
           clearInterval(el.__wxI); var v = list[at];
+          setTimeout(function () { ytGuard(box, v.id); }, 0);
           box.querySelector('.wxv-pic').outerHTML = '<div class="wxv-pic"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
         }
       };
@@ -1285,7 +1297,7 @@
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>';
         setTimeout(function () { vdArrows(b); }, 0);
         return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
-          return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span>' +
+          return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="\' + ytThumb(v.id, \'mq\') + \'"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
         }).join('') + '</div></div>';
       });
@@ -1614,6 +1626,25 @@
     ['total-alcohol-consumption-per-capita-litres-of-pure-alcohol', 'Alcohol use per person'], ['cancer-death-rates-by-age', 'Cancer death rates by age'],
     ['drug-overdose-death-rates', 'Drug overdose death rates'], ['child-mortality', 'Child mortality']
   ];
+  // Public-domain health videos (CDC, NIH) hosted by Wikimedia Commons, played in the site's own video player (no YouTube)
+  var WDM_PD = ['Clean Hands Help Prevent the Flu.webm', 'Cover Your Coughs and Sneezes - Penguin.webm', 'Warning Signs- Seasonal Flu.webm', 'Happy Handwashing Song.webm',
+    'Is the Flu Vaccine safe.webm', 'What You Need To Know About Handwashing.webm', 'Don\'t Get, Don\'t Spread- Seasonal Flu.webm', '1918 Flu Pandemic.webm', 'Why Teens are Attracted to Vaping.webm'];
+  function wdPdList() {
+    var u = 'https://commons.wikimedia.org/w/api.php?action=query&prop=videoinfo&viprop=url|derivatives|extmetadata&viurlwidth=480&viextmetadatafilter=Artist&format=json&origin=*&titles=' +
+      encodeURIComponent(WDM_PD.map(function (t) { return 'File:' + t; }).join('|'));
+    return getJSON(u).then(function (j) {
+      var pages = j && j.query && j.query.pages || {}, by = {};
+      Object.keys(pages).forEach(function (k) {
+        var p = pages[k], v = p.videoinfo && p.videoinfo[0]; if (!v || !/^https:\/\/upload\.wikimedia\.org\//.test(v.url || '')) return;
+        var d = v.derivatives || [], webm = d.filter(function (x) { return /webm/.test(x.type) && x.height <= 480; }).sort(function (a, b) { return b.height - a.height; })[0],
+          mp4 = d.filter(function (x) { return /quicktime|mp4/.test(x.type); })[0];
+        var who = String((v.extmetadata && v.extmetadata.Artist && v.extmetadata.Artist.value) || '').replace(/<[^>]+>/g, '').trim();
+        by[p.title.slice(5)] = { title: p.title.slice(5).replace(/\.webm$/i, '').replace(/- /g, ': '), by: /National Institute/.test(who) ? 'NIH' : 'CDC', poster: v.thumburl,
+          webm: webm && webm.src || v.url, mp4: mp4 && mp4.src, page: v.descriptionurl };
+      });
+      return WDM_PD.map(function (t) { return by[t]; }).filter(function (x) { return x && /^https:\/\/upload\.wikimedia\.org\//.test(x.webm); });
+    }).catch(function () { return []; });
+  }
   function wdMediaCard() {
     return '<div class="wd2-card wd2-media" role="region" aria-label="Health videos and charts" aria-roledescription="carousel">' +
       '<button type="button" class="wdm-stage" data-wdm="open"><span class="wdm-kind">Loading…</span></button>' +
@@ -1623,19 +1654,30 @@
   function wdMediaStart(root) {
     var box = root.querySelector('.wd2-media'); if (!box || box.__on) return; box.__on = true;
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
-    S.hv.then(function (x) {
-      var vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
-      vids.forEach(function (v, i) { list.push({ t: v.kind === 'animation' ? 'ani' : 'vid', v: v }); if (i % 2 === 1 && ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] }); });
+    if (!S.pdv) S.pdv = wdPdList();
+    Promise.all([S.hv, S.pdv]).then(function (r) {
+      var x = r[0], pd = r[1].slice(), vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
+      vids.forEach(function (v, i) {
+        list.push({ t: v.kind === 'animation' ? 'ani' : 'vid', v: v });
+        if (i % 2 === 1 && ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
+        if (i % 3 === 2 && pd.length) list.push({ t: 'pd', p: pd.shift() });
+      });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
+      while (pd.length) list.push({ t: 'pd', p: pd.shift() });
+      if (!list.length) return;
       var at = 0, paused = false;
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
-        if (it.t === 'chart') {
+        if (it.t === 'pd') {
+          st.innerHTML = (it.p.poster ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(it.p.poster) + '">' : '') + '<span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">📼 Public domain</span>';
+          cap.innerHTML = '<b>' + esc(it.p.title) + '</b><span>' + esc(it.p.by) + ' · Wikimedia Commons</span>';
+          st.setAttribute('aria-label', 'Play: ' + it.p.title);
+        } else if (it.t === 'chart') {
           st.innerHTML = '<img class="chart" alt="" loading="lazy" referrerpolicy="no-referrer" src="https://ourworldindata.org/grapher/' + it.c[0] + '.png?country=~USA"><span class="wdm-kind">📊 Chart</span>';
           cap.innerHTML = '<b>' + esc(it.c[1]) + '</b><span>Our World in Data</span>';
           st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
         } else {
-          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/' + it.v.id + '/mqdefault.jpg"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
+          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="\' + ytThumb(it.v.id, \'mq\') + \'"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
           cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + esc(it.v.by) + '</span>';
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
@@ -1652,12 +1694,20 @@
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
-        if (it.t === 'chart') {
+        if (it.t === 'pd') {   // our own player: the browser's video element, no outside player or tracking
+          var p = it.p;
+          openDlg('📼', p.by, 'Public domain · Wikimedia Commons',
+            '<div class="vd-player own"><video controls autoplay playsinline preload="metadata"' + (p.poster ? ' poster="' + esc(p.poster) + '"' : '') + '>' +
+            '<source src="' + esc(p.webm) + '" type="video/webm">' + (p.mp4 ? '<source src="' + esc(p.mp4) + '" type="video/mp4">' : '') + 'Your browser can’t play this video.</video></div>' +
+            '<h3 class="vd-dt">' + esc(p.title) + '</h3><p class="pc-src">A public-domain video from the ' + (p.by === 'NIH' ? 'National Institutes of Health' : 'Centers for Disease Control and Prevention') +
+            ', hosted by <a href="' + esc(safeUrl(p.page) || 'https://commons.wikimedia.org/') + '" target="_blank" rel="noopener">Wikimedia Commons</a>. Plays in this site’s own player. For information only, not medical advice.</p>');
+        } else if (it.t === 'chart') {
           openDlg('📊', it.c[1], 'United States · Our World in Data',
             '<img class="wdm-big" alt="' + esc(it.c[1]) + ', United States" referrerpolicy="no-referrer" src="https://ourworldindata.org/grapher/' + it.c[0] + '.png?country=~USA">' +
             '<p class="pc-src">Chart from <a href="https://ourworldindata.org/grapher/' + it.c[0] + '?country=~USA" target="_blank" rel="noopener">Our World in Data</a>, licensed CC BY 4.0. Open it there to compare other countries.</p>');
         } else {
           var v = it.v;
+          setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
           openDlg('▶', v.by, v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
             '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
             '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>. For information only, not medical advice.</p>');
@@ -1795,11 +1845,12 @@
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-vd]'); if (!c || !S.vids) return;
     var v = S.vids[+c.getAttribute('data-vd')]; if (!v || !/^[\w-]{11}$/.test(v.id)) return;
+    setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
     openDlg('▶', v.by, v.at ? new Date(v.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '',
       '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
       '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
   });
-  $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); });   // stop the clip when the dialog closes
+  $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); var vv = $('#pt-dlg-body video'); if (vv) { vv.pause(); vv.remove(); } });   // stop the clip when the dialog closes
   // All / local / USA tabs on the video panel
   document.addEventListener('click', function (e) {
     var tb = e.target.closest && e.target.closest('[data-vt]'); if (!tb) return;

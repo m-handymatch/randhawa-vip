@@ -1373,3 +1373,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wdm-ctl button:hover { background: rgba(255, 255, 255, .12); }
 .wdm-big { display: block; width: 100%; height: auto; border-radius: 10px; background: #fff; }
 .wd2-row { grid-auto-columns: minmax(190px, 1fr); }
+
+/* Dec 24: YouTube blocked message, and the site's own video player */
+.yt-blocked { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; padding: 16px; text-align: center; background: #10203A; color: #fff; font: 14px/1.4 var(--body); }
+.yt-blocked span { color: #A9B8D3; font-size: 13px; }
+.yt-blocked a { justify-self: center; margin-top: 4px; padding: 6px 14px; border-radius: 99px; background: #fff; color: #10203A; font-weight: 700; text-decoration: none; }
+.vd-player.own video { position: absolute; inset: 0; width: 100%; height: 100%; background: #000; }
