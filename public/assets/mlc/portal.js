@@ -1225,6 +1225,55 @@
       el.addEventListener('keydown', function (e) { var li = e.target.closest && e.target.closest('[data-lwid]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); } });
     });
   }
+  // Dec 25: "How it hits your pocket": the cost of the bill showing in Politics, and the taxes paid where you live
+  function pocketShell() {
+    return '<div class="bd-h pk-h"><span class="bd-ico pk-ico" aria-hidden="true">💵</span><div class="bd-ht"><h2>How it hits your pocket</h2><span class="bd-sub">This bill’s cost · your taxes</span></div></div>' +
+      '<div class="pk-b"><div class="pk-bill"><p class="pt-small">Loading…</p></div><div class="pk-tax"><p class="pt-small">Loading…</p></div></div>';
+  }
+  var US_HOUSEHOLDS = 131e6;   // about 131 million U.S. households (Census ACS 2020-24)
+  function money(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : '$' + Math.round(n).toLocaleString('en-US'); }
+  function cboAmount(t) {
+    // finds the first "$X million/billion" in CBO's own words, and the years it covers when CBO gives them
+    var m = String(t || '').match(/\$\s?([\d.,]+)\s*(million|billion|trillion)/i); if (!m) return null;
+    var v = parseFloat(m[1].replace(/,/g, '')) * (/tri/i.test(m[2]) ? 1e12 : /bil/i.test(m[2]) ? 1e9 : 1e6);
+    var yrs = String(t).match(/(20\d\d)\s*[-–]\s*(20\d\d)/), save = /sav|reduc|decreas/i.test(String(t).slice(Math.max(0, m.index - 60), m.index));
+    return isFinite(v) && v > 0 ? { v: v, years: yrs ? yrs[1] + '–' + yrs[2] : '', save: save } : null;
+  }
+  function pocketBill() {
+    var el = document.querySelector('.pt-pocket .pk-bill'); if (!el) return;
+    var b = S.billData && S.billData.bill;
+    if (!b) { el.innerHTML = '<p class="pt-small">Pick a bill in Politics to see what it costs.</p>'; return; }
+    var head = '<h3>This bill <small>' + esc(b.number) + '</small></h3>';
+    if (b.state !== 'US') { el.innerHTML = head + '<p class="pk-none">State bills don’t get a federal cost estimate. Check ' + esc(b.state) + '’s legislature page for a fiscal note.</p>'; return; }
+    var cbo = (b.congress && b.congress.cbo) || [];
+    if (!cbo.length) { el.innerHTML = head + '<p class="pk-none">No official cost estimate. The Congressional Budget Office scores bills that committees send to the floor; many smaller bills never get one.</p>'; return; }
+    var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
+    el.innerHTML = head + (amt
+      ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
+        '<p class="pk-per">≈ <b>' + esc(money(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household' + (amt.years ? ' over those years' : '') + ' <small>(simple split across 131 million households)</small></p>'
+      : '<p class="pk-none">CBO published a cost estimate; open it for the dollar figures.</p>') +
+      (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
+  }
+  function pocketFill() {
+    pocketBill();
+    S.data.facts.then(function (f) {
+      var st = f && f.state, el = document.querySelector('.pt-pocket .pk-tax'); if (!el) return;
+      if (!st || !/^\d{5}$/.test(String(S.zip || ''))) { el.innerHTML = ''; return; }
+      if (!S.pocket) S.pocket = getJSON(SB + '/functions/v1/pocket-tax?zip=' + S.zip + '&st=' + encodeURIComponent(st)).catch(function () { return null; });
+      S.pocket.then(function (x) {
+        var e2 = document.querySelector('.pt-pocket .pk-tax'); if (!e2) return;
+        if (!x) { e2.innerHTML = '<p class="pt-small">Tax figures aren’t available right now.</p>'; return; }
+        var pct = function (n) { return (+n).toFixed(n % 1 ? 2 : 0).replace(/(\.\d)0$/, '$1') + '%'; };
+        var s = x.sales, i = x.income, p = x.property, tiles = [];
+        if (s) tiles.push(['🛒', 'Sales tax', s.combined ? pct(s.combined) : 'None', s.combined ? 'state ' + pct(s.state) + (s.local_avg ? ' + local ' + pct(s.local_avg) + ' avg' : '') : 'no state or local sales tax']);
+        if (p && p.median_tax) tiles.push(['🏠', 'Property tax', '$' + Math.round(p.median_tax).toLocaleString('en-US') + '/yr', 'typical in ' + S.zip + (p.rate ? ' · ' + pct(p.rate) + ' of home value' : '')]);
+        if (i) tiles.push(['💼', 'State income tax', i.none ? 'None' : i.low === i.high ? pct(i.low) + ' flat' : pct(i.low) + '–' + pct(i.high), i.none ? (x.income_note || 'no tax on wages') : i.brackets > 1 ? i.brackets + ' brackets, rising with income' : 'same rate for everyone']);
+        e2.innerHTML = '<h3>Your taxes <small>' + esc(st) + (p && p.median_tax ? ' · ' + esc(S.zip) : '') + '</small></h3><div class="pk-tiles">' + tiles.map(function (t) {
+          return '<div class="pk-tile"><span class="pk-ti" aria-hidden="true">' + t[0] + '</span><span class="pk-tl">' + esc(t[1]) + '</span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></div>';
+        }).join('') + '</div><p class="bd-src">Rates: state tax laws via Tax Foundation (2026)' + (p && p.median_tax ? ' · Property: Census ACS ' + esc(p.year || '') : '') + ' · Bill cost: CBO via Congress.gov</p>';
+      });
+    }).catch(function () { /* no location */ });
+  }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
   function billShell() {
     return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-row"><span class="bd-sub">Who backed it, how they voted</span><span class="bd-n" aria-live="polite"></span></span></div></div>' +
@@ -1283,7 +1332,7 @@
     else openDlg('🧾', 'Bill details', 'Who backed it · how the vote went', '<p class="pt-small">Loading…</p>');
     S.bills[id].then(function (x) {
       var h = billHTML(x);
-      if (inSpot) { S.billHTML = h; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; }
+      if (inSpot) { S.billHTML = h; S.billData = x; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; pocketBill(); }
       else { var body = $('#pt-dlg-body'); if (body) body.innerHTML = '<div class="bd-b">' + h + '</div>'; }
     });
   }
@@ -1738,9 +1787,13 @@
       if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
       sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/\d+/) || [6])[0]);
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
+      // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
+      var pk = g.querySelector('.pt-pocket');
+      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How it hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
+      pk.hidden = false; pk.style.gridRow = sp.style.gridRow;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
-      if (hm) hm.style.gridColumn = '1'; wx.style.gridColumn = '2'; sp.style.gridColumn = '3'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
-    } else if (sp) sp.hidden = true;
+      pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; wx.style.gridColumn = '3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+    } else { if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
@@ -1758,7 +1811,7 @@
     var mk = g.querySelector('.pt-w.markets'), mr = mk && mk.getBoundingClientRect();
     if (mk && mr.height) {
       Object.keys(cols).forEach(function (k) {
-        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore')) return;
+        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || (g.classList.contains('lw4') && c.el.classList.contains('weather'))) return;
         var d = Math.round((mr.bottom - c.b) / 40);
         if (d) c.el.style.gridRow = 'span ' + Math.max(4, +c.el.dataset.rows + d);
       });
