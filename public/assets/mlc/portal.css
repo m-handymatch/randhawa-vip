@@ -1694,3 +1694,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.dyk .fx-nav button { width: 22px; height: 22px; font-size: 13px; }
 .pt-w.dyk .fx-src { bottom: 6px; }
 .pt-w.dyk .fx-ic { display: none; }
+/* Dec 25: slimmer headings on the bottom row */
+.pt-w.dyk .pt-w-h, .pt-w.games .pt-w-h, .pt-w.quiz .pt-w-h, .pt-w.laws .pt-w-h { padding: 5px 12px; gap: 8px; min-height: 0; }
+.pt-w.dyk .pt-w-h h2, .pt-w.games .pt-w-h h2, .pt-w.quiz .pt-w-h h2, .pt-w.laws .pt-w-h h2 { font-size: 15px; }
+.pt-w.dyk .pt-w-ico, .pt-w.games .pt-w-ico, .pt-w.quiz .pt-w-ico, .pt-w.laws .pt-w-ico { width: 24px; height: 24px; border-radius: 7px; box-shadow: none; }
+.pt-w.dyk .pt-w-ico svg, .pt-w.games .pt-w-ico svg, .pt-w.quiz .pt-w-ico svg, .pt-w.laws .pt-w-ico svg { width: 14px; height: 14px; }
+.pt-w.laws .lw-tog button { padding: 1px 9px; }
