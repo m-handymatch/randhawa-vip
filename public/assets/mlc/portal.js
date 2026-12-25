@@ -2255,7 +2255,7 @@
     row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
     [].slice.call(row.querySelectorAll('img')).forEach(function (im) { im.addEventListener('load', upd, { once: true }); });
   }
-  // Dec 25: "Did you know?" panel: hundreds of facts from Wikipedia's Did you know section (this month and last, CC BY-SA)
+  // Dec 25: "Did you know?" panel: hundreds of facts from Wikipedia's Did you know section (the last three months, CC BY-SA)
   // and "On this day" history, sorted into topics by their wording; facts already seen go last
   var FX = { all: null, tab: 'all', i: 0, timer: 0 };
   var FX_TABS = [['all', 'All'], ['history', 'History'], ['geo', 'Geography & travel'], ['politics', 'Politics'], ['science', 'Science & nature'], ['arts', 'Arts & culture'], ['sports', 'Sports'], ['today', 'On this day']];
@@ -2269,8 +2269,8 @@
   };
   function fxTopic(t) { var k = []; Object.keys(FX_RULES).forEach(function (r) { if (FX_RULES[r].test(t)) k.push(r); }); return k; }
   function fxMonths() {
-    var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], d = new Date(), p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
-    return [d.getFullYear() + '/' + M[d.getMonth()], p.getFullYear() + '/' + M[p.getMonth()]];
+    var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], d = new Date();
+    return [0, 1, 2].map(function (k) { var x = new Date(d.getFullYear(), d.getMonth() - k, 1); return x.getFullYear() + '/' + M[x.getMonth()]; });
   }
   function fxLoad() {
     if (FX.all) return FX.all;
@@ -2294,8 +2294,8 @@
         return { t: 'On this day in ' + e.year + ': ' + e.text, w: pg && pg.titles ? pg.titles.canonical : '', k: ['today', 'history'].concat(fxTopic(e.text)) };
       });
     }).catch(function () { return []; });
-    FX.all = Promise.all([hooks(m[0]), hooks(m[1]), otd]).then(function (r) {
-      var L = r[0].concat(r[1], r[2]), u = {};
+    FX.all = Promise.all([hooks(m[0]), hooks(m[1]), hooks(m[2]), otd]).then(function (r) {
+      var L = r[0].concat(r[1], r[2], r[3]), u = {};
       L = L.filter(function (f) { if (u[f.t]) return false; u[f.t] = 1; return true; });
       for (var i = L.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = L[i]; L[i] = L[j]; L[j] = x; }
       var seen = fxSeen(); return L.filter(function (f) { return seen.indexOf(f.t.slice(18, 66)) < 0; }).concat(L.filter(function (f) { return seen.indexOf(f.t.slice(18, 66)) >= 0; }));
