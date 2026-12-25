@@ -38,7 +38,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'laws' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -1241,7 +1241,7 @@
   // ---------- the widgets ----------
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
-    laws: { name: 'New laws', rows: 6, sub: '' },   // Dec 24: next to Weather, same size
+    laws: { name: 'New laws', rows: 12, sub: '' },   // Dec 25: bottom row, next to Quiz (same height)
     weather: { name: 'Weather', rows: 6, sub: '' },   // Dec 24: one row taller so the third day isn't cut off
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
@@ -1641,16 +1641,17 @@
     if (need >= 2 && need < cols) { g.style.gridTemplateColumns = 'repeat(' + need + ', minmax(0, 1fr))'; cols = need; }
     var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
     wx.style.gridColumn = nw.style.gridColumn = String(col);
-    // Dec 24: New laws sits beside Weather at the same size; News spans under both (wide screens only)
-    var lw = g.querySelector('.pt-w.laws');
-    if (lw) {
-      lw.style.gridColumn = ''; g.classList.remove('lw4');
-      if (g.clientWidth >= 1000) {
-        g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
-        var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
-        if (hm) hm.style.gridColumn = '1'; wx.style.gridColumn = '2'; lw.style.gridColumn = '3'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
-      } else lw.style.gridColumn = String(col);
-    }
+    // Dec 25: the spot beside Weather is kept empty for now (cost and other bill details will go there); News spans under both
+    var sp = g.querySelector('.pt-spot'), lw = g.querySelector('.pt-w.laws');
+    if (lw) lw.style.gridColumn = '';
+    g.classList.remove('lw4');
+    if (g.clientWidth >= 1000) {
+      if (!sp) { sp = document.createElement('div'); sp.className = 'pt-spot'; sp.setAttribute('aria-hidden', 'true'); wx.after(sp); }
+      sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/\d+/) || [6])[0]);
+      g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
+      var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
+      if (hm) hm.style.gridColumn = '1'; wx.style.gridColumn = '2'; sp.style.gridColumn = '3'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+    } else if (sp) sp.hidden = true;
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
@@ -2807,6 +2808,13 @@
       S.widgets.splice(wj >= 0 ? wj + 1 : S.widgets.length, 0, { t: 'laws' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-laws-added', 1);
+    // Dec 25: New laws moves to the bottom row, right after Quiz
+    if (saved && !load('mlc-laws-moved')) {
+      var li = -1; S.widgets.forEach(function (w, i) { if (w.t === 'laws') li = i; });
+      if (li >= 0) { var lwW = S.widgets.splice(li, 1)[0], qi = -1; S.widgets.forEach(function (w, i) { if (w.t === 'quiz') qi = i; });
+        S.widgets.splice(qi >= 0 ? qi + 1 : S.widgets.length, 0, lwW); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
+    }
+    store('mlc-laws-moved', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
       ['comics', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });

@@ -1502,3 +1502,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .sp-lv button[aria-pressed="true"] { background: #7C3AED; color: #fff; }
 .sp-lv button[aria-pressed="true"] small { color: #E9D5FF; }
 .sp-lv button:focus-visible { outline: 3px solid #A78BFA; outline-offset: 1px; }
+.pt-spot[hidden] { display: none; }
