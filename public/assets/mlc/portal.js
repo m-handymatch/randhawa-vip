@@ -2258,40 +2258,72 @@
       '<a class="vd-dyk-src" hidden target="_blank" rel="noopener">Wikipedia ↗</a></div><i class="dyk-bar" aria-hidden="true"></i></div>' : '';
   }
   var dykTimer = 0;
+  // Dec 25: when the town's own facts run out, facts from nearby towns and then the state follow; facts already seen go last
+  function dykFacts(title, coords) {
+    var u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts' + (coords ? '|coordinates' : '') + '&explaintext=1&exsectionformat=plain&titles=' + encodeURIComponent(title);
+    return fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      var pg = j && j.query && j.query.pages ? Object.values(j.query.pages)[0] : null, txt = pg && pg.extract || '';
+      // keep sentences that tell a story: a year, a name's origin, a first or a famous resident; skip census tables and lists
+      var L = txt.split(/\n+/).filter(function (para) { return para.length > 120; }).join(' ')
+        .split(/(?<=[.!?])\s+(?=[A-Z])/).map(function (s) { return s.trim(); })
+        .filter(function (s) { return s.length >= 60 && s.length <= 230 && !/census|population|households|per capita|median|%|km2|sq mi|racial|demograph|=/i.test(s); })
+        .filter(function (s) { return /\b(1[5-9]\d\d|20[0-2]\d)\b|named|founded|first|oldest|largest|known as|known for|home to|nicknam|famous|originally|incorporated/i.test(s); });
+      L = L.filter(function (s, i) { return L.indexOf(s) === i; });
+      return { L: L, page: pg && pg.title || title, co: pg && pg.coordinates && pg.coordinates[0] };
+    }).catch(function () { return { L: [], page: title }; });
+  }
+  function dykSeen() { try { return JSON.parse(localStorage.getItem('mlc-dyk-seen') || '[]'); } catch (e) { return []; } }
+  function dykMark(f) {
+    try { var a = dykSeen(), k = f.slice(0, 48); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-dyk-seen', JSON.stringify(a.slice(-400))); } } catch (e) { /* storage blocked */ }
+  }
   function trivia(el, x) {
     if (!x || !x.place) return;
     var st = STATES[x.state] || x.state || '', title = x.place + (st ? ', ' + st : '');
-    var key = 'dyk:' + title, put = function (L, page) {
+    var key = 'dyk:' + title, put = function (D) {
       var box = el.querySelector('.vd-dyk'); if (!box) return;
-      var t = box.querySelector('.vd-dyk-t'), a = box.querySelector('.vd-dyk-src');
-      if (!L.length) { box.remove(); return; }
-      a.hidden = false; a.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(page.replace(/ /g, '_'));
-      var i = Math.floor(Math.random() * L.length), bar = box.querySelector('.dyk-bar');
+      var t = box.querySelector('.vd-dyk-t'), a = box.querySelector('.vd-dyk-src'), em = box.querySelector('.dyk-k em');
+      if (!D.length) { box.remove(); return; }
+      a.hidden = false;
+      var i = 0, bar = box.querySelector('.dyk-bar');
+      var paint = function () {
+        var f = D[i]; t.textContent = f.t; dykMark(f.t);
+        if (em) em.textContent = f.place;
+        a.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(f.page.replace(/ /g, '_'));
+      };
       var show = function (k) {
-        i = (k + L.length) % L.length; t.classList.add('out');
-        setTimeout(function () { t.textContent = L[i]; t.classList.remove('out'); }, 220);
+        i = (k + D.length) % D.length; t.classList.add('out');
+        setTimeout(function () { paint(); t.classList.remove('out'); }, 220);
         if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
       };
       var go = function () { clearInterval(dykTimer); dykTimer = setInterval(function () { if (!document.body.contains(t)) return clearInterval(dykTimer); if (!box.matches(':hover')) show(i + 1); }, 12000); };
-      t.textContent = L[i]; if (bar) bar.classList.add('go');
-      if (L.length > 1) {
+      paint(); if (bar) bar.classList.add('go');
+      if (D.length > 1) {
         var p = box.querySelector('.dyk-p'), n = box.querySelector('.dyk-n'); p.hidden = n.hidden = false;
         p.onclick = function () { show(i - 1); go(); }; n.onclick = function () { show(i + 1); go(); };
       }
       go();
     };
-    if (S[key]) return put(S[key].L, S[key].page);
-    fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts&explaintext=1&exsectionformat=plain&titles=' + encodeURIComponent(title))
-      .then(function (r) { return r.json(); }).then(function (j) {
-        var pg = j && j.query && j.query.pages ? Object.values(j.query.pages)[0] : null, txt = pg && pg.extract || '';
-        // keep sentences that tell a story: a year, a name's origin, a first or a famous resident; skip census tables and lists
-        var L = txt.split(/\n+/).filter(function (para) { return para.length > 120; }).join(' ')
-          .split(/(?<=[.!?])\s+(?=[A-Z])/).map(function (s) { return s.trim(); })
-          .filter(function (s) { return s.length >= 60 && s.length <= 230 && !/census|population|households|per capita|median|%|km2|sq mi|racial|demograph|=/i.test(s); })
-          .filter(function (s) { return /\b(1[5-9]\d\d|20[0-2]\d)\b|named|founded|first|oldest|largest|known as|known for|home to|nicknam|famous|originally|incorporated/i.test(s); });
-        L = L.filter(function (s, i) { return L.indexOf(s) === i; }).slice(0, 14);
-        S[key] = { L: L, page: pg && pg.title || title }; put(L, S[key].page);
-      }).catch(function () { var box = el.querySelector('.vd-dyk'); if (box) box.remove(); });
+    if (S[key]) return put(S[key]);
+    var short = function (pg) { return String(pg).replace(/,.*$/, ''); };
+    dykFacts(title, true).then(function (home) {
+      // nearby towns: Wikipedia articles within 20 km whose title ends with the state's name
+      var near = home.co ? fetch('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&list=geosearch&gsradius=20000&gslimit=60&gscoord=' + home.co.lat + '|' + home.co.lon)
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var seen = {}, T = ((j.query && j.query.geosearch) || []).map(function (g) { return g.title; })
+            .filter(function (tt) { var ok = st && tt.slice(-(st.length + 2)) === ', ' + st && tt !== home.page && !/County|University|School|High|Park|Station|Airport|Church|Hospital|Library|District/i.test(tt) && !seen[tt]; seen[tt] = 1; return ok; }).slice(0, 4);
+          return Promise.all(T.map(function (tt) { return dykFacts(tt); }));
+        }).catch(function () { return []; }) : Promise.resolve([]);
+      return Promise.all([near, st ? dykFacts(st) : Promise.resolve({ L: [], page: '' })]).then(function (r) {
+        var tag = function (o, place) { return o.L.slice(0, 14).map(function (tt) { return { t: tt, place: place, page: o.page }; }); };
+        var D = tag(home, x.place), N = r[0].map(function (o) { return tag(o, short(o.page)); });
+        // nearby towns take turns so no single neighbor floods the card
+        for (var k = 0, more = true; more; k++) { more = false; N.forEach(function (L) { if (L[k]) { D.push(L[k]); more = true; } }); }
+        D = D.concat(tag(r[1], st));
+        var u = {}; D = D.filter(function (f) { if (u[f.t]) return false; u[f.t] = 1; return true; });
+        var seen = dykSeen(), fresh = D.filter(function (f) { return seen.indexOf(f.t.slice(0, 48)) < 0; }), old = D.filter(function (f) { return seen.indexOf(f.t.slice(0, 48)) >= 0; });
+        S[key] = fresh.concat(old); put(S[key]);
+      });
+    }).catch(function () { var box = el.querySelector('.vd-dyk'); if (box) box.remove(); });
   }
 
   // ---------- Flooding (Dec 20): NWS flood alerts + NOAA river/creek gauges within 25 miles ----------
