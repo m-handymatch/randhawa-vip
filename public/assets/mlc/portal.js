@@ -1317,22 +1317,32 @@
         var v = L[at];
         if (v.recipe) {
           var r = v.recipe, src = { usda: 'USDA recipe', wikibooks: 'Wikibooks recipe', mealdb: 'TheMealDB recipe' }[r.source] || 'Recipe';
-          st.innerHTML = '<span class="ck-rc"><span class="e" aria-hidden="true">🥘</span><b>' + esc(r.title) + '</b><small>' + esc([r.serves, (r.ingredients || []).length + ' ingredients', (r.steps || []).length + ' steps'].filter(Boolean).join(' · ')) + '</small><i>Open the recipe →</i></span><span class="ck-kind">Recipe of the day</span>';
-          st.setAttribute('aria-label', 'Open recipe: ' + r.title);
-          cap.querySelector('b').textContent = r.title; cap.querySelector('span').textContent = src;
+          // Dec 25: the recipe itself (ingredients and steps), not a title card; it scrolls inside, and a click opens it larger
+          st.classList.add('rc-mode'); cap.hidden = true;
+          st.innerHTML = '<span class="ck-rcf"><span class="ck-rcs">' + esc(src) + '</span><b class="ck-rct">🥘 ' + esc(r.title) + '</b>' + (r.serves ? '<small class="ck-rcv">' + esc(r.serves) + '</small>' : '') +
+            '<span class="ck-rch">Ingredients</span><span class="ck-rcl">' + (r.ingredients || []).map(function (i) { return '<span>• ' + esc(i) + '</span>'; }).join('') + '</span>' +
+            '<span class="ck-rch">Steps</span><span class="ck-rcl">' + (r.steps || []).map(function (i, n) { return '<span>' + (n + 1) + '. ' + esc(i) + '</span>'; }).join('') + '</span></span>';
+          st.setAttribute('aria-label', 'Recipe: ' + r.title + '. Open it larger');
           return;
         }
+        st.classList.remove('rc-mode'); cap.hidden = false;
         st.innerHTML = '<img class="bg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '">' +
           '<span class="vd-play" aria-hidden="true">▶</span><span class="ck-kind">' + esc(v.cuisine || 'Cooking') + '</span>';
         st.setAttribute('aria-label', 'Play: ' + v.title);
         cap.querySelector('b').textContent = v.title; cap.querySelector('span').textContent = v.by + (v.at ? ' · ' + ago(v.at) : '');
       };
       box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
-      var timer = setInterval(function () { if (!box.isConnected) return clearInterval(timer); if (!hold && !document.hidden && !$('#pt-dlg').open) { at = (at + 1) % L.length; paint(); } }, 8000);
+      var shown = Date.now();
+      var timer = setInterval(function () {
+        if (!box.isConnected) return clearInterval(timer);
+        if (hold || document.hidden || $('#pt-dlg').open) return;
+        if (Date.now() - shown < (L[at].recipe ? 24000 : 7500)) return;   // recipes stay up longer, to read
+        at = (at + 1) % L.length; paint(); shown = Date.now();
+      }, 2000);
       box.addEventListener('click', function (e) {
         var c = e.target.closest('[data-ck]') || (e.target.closest('.ck-cap') ? st : null); if (!c) return;
         var k = c.getAttribute('data-ck');
-        if (k !== 'open') { at = (at + (+k) + L.length) % L.length; paint(); return; }
+        if (k !== 'open') { at = (at + (+k) + L.length) % L.length; paint(); shown = Date.now(); return; }
         var v = L[at];
         if (v.recipe) { var rb = openDlg('🥘', v.recipe.title, 'Recipe of the day', '<div class="rc-b rc-dlg">' + recipeHTML(v.recipe) + '</div>'); return; }
         setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);

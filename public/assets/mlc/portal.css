@@ -1783,3 +1783,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .ck-rc small { font-size: 11.5px; color: #FDE7C8; }
 .ck-rc i { margin-top: 4px; font-style: normal; font: 700 11.5px/1.4 var(--body); padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .18); }
 .rc-dlg { overflow: visible; padding: 0; font-size: 14px; }
+
+/* Dec 25: the recipe shown in the cooking panel */
+.ck-stage.rc-mode { border-radius: 12px; background: #FFFBF4; border: 1px solid #F3DDBB; text-align: left; cursor: zoom-in; }
+.ck-rcf { position: absolute; inset: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; color: #3D2E1C; font: 400 12px/1.4 var(--body); }
+.ck-rcs { align-self: flex-start; padding: 1px 8px; border-radius: 99px; background: #FDE7C8; color: #9A3412; font: 700 10.5px/1.5 var(--body); }
+.ck-rct { margin-top: 3px; font: 700 15px/1.25 var(--display, Georgia), serif; color: #1F160C; }
+.ck-rcv { color: #B45309; font-weight: 700; font-size: 11px; }
+.ck-rch { margin-top: 6px; font: 800 10px/1.2 var(--body); letter-spacing: .07em; text-transform: uppercase; color: #9A7B55; }
+.ck-rcl { display: flex; flex-direction: column; gap: 1px; }
+.ck-stage.rc-mode ~ .ck-ctl button { background: rgba(154, 52, 18, .75); border-color: transparent; }
