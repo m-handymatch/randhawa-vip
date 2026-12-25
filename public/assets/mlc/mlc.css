@@ -872,3 +872,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-tick-line b.k-mk { background: #FFF1DB; color: #A35A00; }
 .mlc-tick-line b.k-sp { background: #E9F7F4; color: #0F766E; }
 .mlc-tick-line b.k-gs { background: #F7EAF7; color: #8E2D86; }
+.mlc-road .mlc-trf.ev { background: linear-gradient(#F5F3FF, #F5F3FF) padding-box, linear-gradient(120deg, #6D28D9, #A855F7, #F0ABFC) border-box; box-shadow: 0 4px 14px rgba(109, 40, 217, .14); }
+.mlc-road .mlc-trf.ev .i { background: linear-gradient(135deg, #A855F7, #6D28D9); }

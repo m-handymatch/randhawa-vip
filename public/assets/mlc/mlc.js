@@ -870,6 +870,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (zip !== zipNow) return;
       var mk = r[0] || [], ev = r[1], sp = r[2] || [], pl = (r[3] && r[3][0]) || {}, nw = null, wx = null, out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
       // Dec 24: local events from the town and nearby cities instead of alerts (alerts stay in the header boxes)
+      window.__mlcEvN = ((ev && ev.events) || []).length; if (window.__mlcEvCount) window.__mlcEvCount(window.__mlcEvN);
       ((ev && ev.events) || []).slice(0, 6).forEach(function (e) {
         var when = e.start ? new Date(e.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (e.when || ''), where = e.place || e.venue || '';
         out.push({ k: 'ev', tag: 'Event', text: cut(e.title, 60) + (when ? ' · ' + cut(when, 24) : '') + (where ? ' · ' + cut(where, 22) : ''), href: /^https:\/\//.test(e.link || '') ? e.link : '' });
@@ -1013,7 +1014,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       row.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding') +
-        btn('hike', 'hk', '🥾', 'Hike') + btn('homes', 'oh', '🏡', 'Homes') + btn('plan', 'pl', '🧭', 'House hunt');
+        btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎉', 'Local events') + btn('plan', 'pl', '🧭', 'House hunt');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       // a click anywhere on the page closes the map's More pins list (and brings these buttons back)
       document.addEventListener('click', function () {
@@ -1026,7 +1027,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row.addEventListener('click', function (e) {
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
-        if (b.dataset.w === 'homes') { openIn('homemap'); return; }
+        if (b.dataset.w === 'events') { openIn('events'); return; }   // Dec 25: Local events replaced Homes here
         if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip('house'); return; }
         if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
@@ -1066,7 +1067,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var MAPDATA = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
-    set('homes', 'Open houses', '', false, '<b>Open-house map</b><span>Every home for sale near ' + esc(zip) + ' on a map, with open houses</span><i>Click to open the map</i>');
+    window.__mlcEvCount = function (n) {
+      set('events', n ? n + ' coming up' : 'What’s on nearby', '', false, '<b>Local events</b><span>Concerts, shows, games and community events in and around ' + esc(zip) + '</span><i>Click to see them</i>');
+    };
+    window.__mlcEvCount(window.__mlcEvN || 0);
     set('plan', 'Plan your search', '', false, '<b>House hunting</b><span>Homes for sale, the open-house map, find your neighborhood and the address report</span><i>Click to plan</i>');
     set('hike', 'Trails · 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
     if (false && !trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
