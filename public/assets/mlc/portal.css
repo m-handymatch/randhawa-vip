@@ -1725,3 +1725,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-grid .bd-ht .bd-row { flex: 1; min-width: 0; }
 .pt-grid .bd-tog button { padding: 0 7px; font-size: 10.5px; }
 .pt-grid .bd-h .bd-n { padding: 1px 6px; font-size: 10px; }
+.pt-grid .bd-ht { flex-direction: column; align-items: stretch; gap: 1px; }
+.pt-grid .bd-ht h2 { line-height: 1.15; }
+.pt-grid .bd-ht .bd-row { flex: none; }
+.pt-grid .pt-w.dyk .pt-w-h, .pt-grid .pt-w.games .pt-w-h, .pt-grid .pt-w.quiz .pt-w-h, .pt-grid .pt-w.laws .pt-w-h { padding: 5px 12px; }
+.pt-grid .pt-w.dyk .pt-w-ico, .pt-grid .pt-w.games .pt-w-ico, .pt-grid .pt-w.quiz .pt-w-ico, .pt-grid .pt-w.laws .pt-w-ico { width: 24px; height: 24px; }
