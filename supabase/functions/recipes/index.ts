@@ -1,0 +1,84 @@
+// mylocalcircle.us "Recipe of the day": one written recipe a day from each open source, same for every visitor.
+// - Wikibooks Cookbook (CC BY-SA 4.0): read through the official MediaWiki API; ingredients and steps from the recipe page.
+// - TheMealDB: only when MEALDB_KEY (a supporter key) is set, as its terms ask for public sites.
+// Cached for the day in private.recipe_day. Nothing about visitors is read or kept.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
+const MEALDB_KEY = Deno.env.get("MEALDB_KEY") || "";
+const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
+const UA = { "User-Agent": "mylocalcircle.us recipe box (https://mylocalcircle.us/privacy)" };
+
+function cors(origin: string | null): Record<string, string> {
+  const ok = origin && (ALLOWED.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
+  return { "Access-Control-Allow-Origin": ok ? origin! : "https://mylocalcircle.us", "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Vary": "Origin" };
+}
+const text = (h: string) => h.replace(/<sup[\s\S]*?<\/sup>/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+  .replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").replace(/\s+([,.;:!?)])/g, "$1").replace(/\(\s+/g, "(").trim();
+const safeUrl = (u: unknown) => (typeof u === "string" && /^https:\/\/[^\s<>"]{3,400}$/.test(u) ? u : null);
+
+// the list items of the section whose heading matches re (up to the next heading of the same or higher level)
+function section(html: string, re: RegExp): string[] {
+  const hs = [...html.matchAll(/<h([23])[^>]*>([\s\S]*?)<\/h\1>/g)];
+  const i = hs.findIndex((h) => re.test(text(h[2])));
+  if (i < 0) return [];
+  const start = hs[i].index! + hs[i][0].length, lvl = hs[i][1];
+  const next = hs.slice(i + 1).find((h) => h[1] <= lvl);
+  const part = html.slice(start, next ? next.index : undefined);
+  return [...part.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1].replace(/<(ul|ol)[\s\S]*?<\/\1>/g, ""))).filter((s) => s.length > 1 && s.length < 400);
+}
+
+async function wikibooks(day: Date) {
+  const n = Math.floor(day.getTime() / 864e5), letters = "ABCDEFGHIJKLMNOPRSTW";
+  for (let k = 0; k < 4; k++) {
+    const pre = letters[(n + k * 7) % letters.length];
+    const lj = await fetch("https://en.wikibooks.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Recipes&cmnamespace=102&cmlimit=200&cmstartsortkeyprefix=" + pre, { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
+    const L = ((lj?.query?.categorymembers || []) as { title: string }[]).map((m) => m.title).filter((t) => t.startsWith("Cookbook:"));
+    if (!L.length) continue;
+    for (let t = 0; t < 6; t++) {
+      const title = L[(n * 37 + t * 11 + k) % L.length];
+      const pj = await fetch("https://en.wikibooks.org/w/api.php?action=parse&format=json&prop=text&disablelimitreport=1&redirects=1&page=" + encodeURIComponent(title), { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
+      const html: string = pj?.parse?.text?.["*"] || "";
+      const ing = section(html, /^ingredients?/i), steps = section(html, /^(procedure|directions|method|preparation|instructions)/i);
+      if (ing.length >= 3 && steps.length >= 2) {
+        const name = String(pj.parse.title || title).replace(/^Cookbook:/, "");
+        return { source: "wikibooks", title: name, ingredients: ing.slice(0, 25), steps: steps.slice(0, 15),
+          url: "https://en.wikibooks.org/wiki/" + encodeURIComponent(String(pj.parse.title || title).replace(/ /g, "_")),
+          credit: "Wikibooks Cookbook contributors", license: "CC BY-SA 4.0", license_url: "https://creativecommons.org/licenses/by-sa/4.0/" };
+      }
+    }
+  }
+  return null;
+}
+
+async function mealdb() {
+  if (!MEALDB_KEY) return null;
+  const j = await fetch("https://www.themealdb.com/api/json/v2/" + encodeURIComponent(MEALDB_KEY) + "/random.php", { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
+  const m = j?.meals?.[0]; if (!m) return null;
+  const ing: string[] = [];
+  for (let i = 1; i <= 20; i++) { const a = String(m["strIngredient" + i] || "").trim(), b = String(m["strMeasure" + i] || "").trim(); if (a) ing.push((b ? b + " " : "") + a); }
+  const steps = String(m.strInstructions || "").split(/\r?\n+/).map((s) => s.replace(/^(step\s*)?\d+[.):]?\s*/i, "").trim()).filter((s) => s.length > 3).slice(0, 20);
+  const yt = String(m.strYoutube || "").match(/[?&]v=([\w-]{11})/);
+  return { source: "mealdb", title: String(m.strMeal || "").slice(0, 120), cuisine: m.strArea || null, category: m.strCategory || null,
+    image: safeUrl(m.strMealThumb), ingredients: ing, steps, video: yt ? yt[1] : null, url: "https://www.themealdb.com/meal/" + m.idMeal,
+    credit: "TheMealDB", license: null, license_url: null };
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
+  if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z"), d = today.toISOString().slice(0, 10);
+  const rows = await sql`select source, data from private.recipe_day where day = ${d}`;
+  const have: Record<string, unknown> = {}; rows.forEach((r) => { have[r.source] = r.data; });
+  const want: [string, () => Promise<unknown>][] = [["wikibooks", () => wikibooks(today)], ["mealdb", mealdb]];
+  for (const [k, fn] of want) {
+    if (have[k]) continue;
+    const r = await fn().catch((e) => { console.error("recipes", k, String(e)); return null; });
+    if (r) { have[k] = r; await sql`insert into private.recipe_day (day, source, data) values (${d}, ${k}, ${sql.json(r as Record<string, unknown>)}) on conflict do nothing`; }
+  }
+  return new Response(JSON.stringify({ day: d, recipes: ["wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), mealdb_key: !!MEALDB_KEY }),
+    { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
+});

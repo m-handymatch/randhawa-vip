@@ -1757,3 +1757,18 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .ck-ctl { position: absolute; right: 18px; top: 16px; display: flex; gap: 4px; }
 .ck-ctl button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); background: rgba(0, 0, 0, .4); color: #fff; font: 700 14px/1 var(--body); cursor: pointer; display: grid; place-items: center; padding-bottom: 2px; }
 .ck-ctl button:hover { background: #FB923C; border-color: #FB923C; }
+
+/* Dec 25: Recipe of the day (top-right) */
+.pt-recipe { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px solid #E1E8F4; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 32, 58, .06); overflow: hidden; }
+.pt-recipe[hidden] { display: none; }
+.rc-h { background: linear-gradient(135deg, #FEF9E7 0%, #FFFFFF 70%); }
+.rc-h .rc-ico { background: linear-gradient(135deg, #F59E0B, #B45309); box-shadow: 0 2px 6px rgba(180, 83, 9, .25); font-size: 14px; }
+.rc-tog:empty { display: none; }
+.rc-b { flex: 1; min-height: 0; overflow: auto; padding: 6px 12px 10px; font-size: 12.5px; line-height: 1.4; color: #33415C; }
+.rc-img { width: 100%; height: 110px; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+.rc-t { margin: 2px 0 4px; font: 700 15px/1.25 var(--display, Georgia), serif; color: #10203A; }
+.rc-t small { font: 600 11px/1 var(--body); color: #B45309; }
+.rc-b h4 { margin: 8px 0 3px; font: 800 10.5px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #6B7A93; }
+.rc-ing, .rc-st { margin: 0; padding-left: 18px; }
+.rc-ing li, .rc-st li { margin: 1px 0; }
+.rc-vid { margin: 2px 0; border: 0; border-radius: 99px; padding: 3px 10px; background: #FEE2E2; color: #B91C1C; font: 700 11.5px/1.4 var(--body); cursor: pointer; }
