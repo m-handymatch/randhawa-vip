@@ -1409,7 +1409,7 @@
   // ---------- the widgets ----------
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
-    laws: { name: 'New laws', rows: 12, sub: '' },   // Dec 25: bottom row, next to Quiz (same height)
+    laws: { name: 'New laws', rows: 9, sub: '' },   // Dec 25: bottom row, next to Quiz (same height)
     weather: { name: 'Weather', rows: 6, sub: '' },   // Dec 24: one row taller so the third day isn't cut off
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
@@ -1423,9 +1423,9 @@
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     comics: { name: 'Comics', rows: 12, sub: '' },
-    dyk: { name: 'Did you know?', rows: 12, sub: '' },   // Dec 25: replaces Comics in the bottom row
-    games: { name: 'Games', rows: 12, sub: '' },
-    quiz: { name: 'Quiz', rows: 12, sub: '' },
+    dyk: { name: 'Did you know?', rows: 9, sub: '' },   // Dec 25: replaces Comics in the bottom row
+    games: { name: 'Games', rows: 9, sub: '' },
+    quiz: { name: 'Quiz', rows: 9, sub: '' },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
   var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'dyk', 'comics', 'games', 'quiz', 'links', 'note'];
