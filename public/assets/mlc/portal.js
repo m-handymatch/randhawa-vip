@@ -1237,7 +1237,7 @@
         var v = list[at];
         box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">▶ Weather videos <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
           '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
-          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'hq') + '"><span class="vd-play" aria-hidden="true">▶</span></button>' +
+          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img class="bg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span></button>' +
           '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
       }
       function cycle() { clearInterval(el.__wxI); el.__wxI = setInterval(function () { if (!document.hidden) { at = (at + 1) % list.length; paint(); } }, 9000); }
