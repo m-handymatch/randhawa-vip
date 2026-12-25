@@ -1531,3 +1531,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .lw-mini li[data-lwid]:focus-visible { outline: 3px solid #2F6FDB; outline-offset: -2px; }
 .bd-split { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .bd-roll { font-size: 11.5px; color: #1E5BB8; }
+.bd-wrap { flex: 1; min-height: 0; display: flex; }
+.bd-wrap .bd-b { padding-left: 4px; padding-right: 4px; }
+.bd-nav { flex: none; width: 26px; border: 0; background: transparent; color: #8A97AD; font: 400 26px/1 var(--body); cursor: pointer; display: grid; place-items: center; }
+.bd-nav:hover, .bd-nav:focus-visible { background: #F1F5FB; color: #1E5BB8; outline: none; }
+.bd-nav:disabled { visibility: hidden; }
+.bd-n { flex: none; font: 700 11px/1 var(--body); color: #6B7A93; white-space: nowrap; }

@@ -1203,6 +1203,7 @@
         var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
         var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
+        S.billList = items.slice(0, 12).map(function (it) { return String(it.id); }); billCount();
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
           return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
@@ -1226,9 +1227,30 @@
   }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
   function billShell() {
-    return '<div class="bd-h"><span class="bd-ico" aria-hidden="true">🧾</span><h2>Bill details</h2><span class="bd-sub">Who backed it · how the vote went</span></div>' +
-      '<div class="bd-b"><p class="pt-small">Pick a bill in New laws to see who backed it and how the vote went.</p></div>';
+    return '<div class="bd-h"><span class="bd-ico" aria-hidden="true">🧾</span><h2>Bill details</h2><span class="bd-sub">Who backed it · how the vote went</span><span class="bd-n" aria-live="polite"></span></div>' +
+      '<div class="bd-wrap"><button type="button" class="bd-nav" data-bdnav="-1" aria-label="Previous bill">‹</button>' +
+      '<div class="bd-b"><p class="pt-small">Pick a bill in New laws to see who backed it and how the vote went.</p></div>' +
+      '<button type="button" class="bd-nav" data-bdnav="1" aria-label="Next bill">›</button></div>';
   }
+  // Dec 25: side arrows step through the bills listed in New laws (the tab that's showing)
+  function billCount() {
+    var c = document.querySelector('.pt-spot .bd-n'), L = S.billList || [], i = L.indexOf(String(S.billCur || S.billSel || S.billFirst || ''));
+    if (c) c.textContent = L.length ? (i >= 0 ? i + 1 : '–') + ' of ' + L.length : '';
+    [].forEach.call(document.querySelectorAll('.pt-spot .bd-nav'), function (bt) { bt.disabled = L.length < 2; });
+  }
+  function billStep(dir) {
+    var L = S.billList || []; if (!L.length) return;
+    var i = L.indexOf(String(S.billCur || S.billSel || S.billFirst || ''));
+    var id = L[i < 0 ? (dir > 0 ? 0 : L.length - 1) : (i + dir + L.length) % L.length];
+    S.billSel = id;
+    [].forEach.call(document.querySelectorAll('.laws [data-lwid]'), function (x) { x.classList.toggle('sel', x.getAttribute('data-lwid') === id); });
+    showBill(id, true);
+  }
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.pt-spot [data-bdnav]'); if (t) billStep(+t.getAttribute('data-bdnav')); });
+  document.addEventListener('keydown', function (e) {
+    if (!e.target.closest || !e.target.closest('.pt-spot') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault(); billStep(e.key === 'ArrowRight' ? 1 : -1);
+  });
   function billHTML(x) {
     var b = x && x.bill; if (!b) return '<p class="pt-small">Details for this bill aren’t available right now.</p>';
     var P = b.parties || {}, pn = { D: 'Democrat', R: 'Republican', I: 'Independent', L: 'Libertarian', G: 'Green' };
@@ -1257,7 +1279,7 @@
     if (!inSpot && !chosen) return;
     if (!S.bills) S.bills = {};
     if (!S.bills[id]) S.bills[id] = getJSON(SB + '/functions/v1/legis-bill?id=' + encodeURIComponent(id)).catch(function () { return null; });
-    if (inSpot) sp.querySelector('.bd-b').innerHTML = '<p class="pt-small">Loading…</p>';
+    if (inSpot) { S.billCur = String(id); billCount(); sp.querySelector('.bd-b').innerHTML = '<p class="pt-small">Loading…</p>'; }
     else openDlg('🧾', 'Bill details', 'Who backed it · how the vote went', '<p class="pt-small">Loading…</p>');
     S.bills[id].then(function (x) {
       var h = billHTML(x);
@@ -1713,7 +1735,7 @@
     if (lw) lw.style.gridColumn = '';
     g.classList.remove('lw4');
     if (g.clientWidth >= 1000) {
-      if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
+      if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
       sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/\d+/) || [6])[0]);
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
