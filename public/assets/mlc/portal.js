@@ -1244,9 +1244,9 @@
     var b = S.billData && S.billData.bill;
     if (!b) { el.innerHTML = '<p class="pt-small">Pick a bill in Politics to see what it costs.</p>'; return; }
     var head = '<h3>This bill <small>' + esc(b.number) + '</small></h3>';
-    if (b.state !== 'US') { el.innerHTML = head + '<p class="pk-none">State bills don’t get a federal cost estimate. Check ' + esc(b.state) + '’s legislature page for a fiscal note.</p>'; return; }
+    if (b.state !== 'US') { el.innerHTML = head + '<p class="pk-none">No federal cost estimate for state bills. Look for a fiscal note on ' + esc(b.state) + '’s bill page.</p>'; return; }
     var cbo = (b.congress && b.congress.cbo) || [];
-    if (!cbo.length) { el.innerHTML = head + '<p class="pk-none">No official cost estimate. The Congressional Budget Office scores bills that committees send to the floor; many smaller bills never get one.</p>'; return; }
+    if (!cbo.length) { el.innerHTML = head + '<p class="pk-none">No official cost estimate. Most smaller bills never get one.</p>'; return; }
     var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
     el.innerHTML = head + (amt
       ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +

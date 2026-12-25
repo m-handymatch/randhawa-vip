@@ -1570,3 +1570,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pk-tl { font: 700 10.5px/1.2 var(--body); color: #6B7A93; }
 .pk-tile b { font: 800 14px/1.2 var(--body); color: #10203A; }
 .pk-tile small { font-size: 10.5px; line-height: 1.25; color: #6B7A93; }
+.pk-b { padding: 4px 12px 8px; }
+.pk-b h3 { margin: 4px 0 3px; }
+.pk-tile { padding: 4px 6px; }
+.pk-tile small { font-size: 10px; }
+.pk-tax .bd-src { margin-top: 6px; }
