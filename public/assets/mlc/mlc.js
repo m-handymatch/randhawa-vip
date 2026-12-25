@@ -822,12 +822,19 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     while (p.length > 1 && /^([A-Z]{2}|California|Puerto Rico|[A-Z][a-z]+( [A-Z][a-z]+)?)( \d{5}(-\d{4})?)?$/.test(p[p.length - 1]) && /^([A-Z]{2}\b|California|Puerto Rico|.* \d{5})/.test(p[p.length - 1])) p.pop();
     return p.length > 1 ? cut(p[p.length - 1], 22) : '';
   }
-  function nearSpots(rows) {   // notable places within about 6 miles, from Wikipedia (free, no key)
+  function nearSpots(rows) {   // notable places to visit within about 6 miles, from Wikipedia (free, no key)
     var f = rows && rows[0]; if (!f || !isFinite(f.lat)) return [];
-    return get('https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=' + f.lat + '%7C' + f.lon + '&gsradius=10000&gslimit=40&format=json&origin=*').then(function (j) {
-      var skip = /\b(school|elementary|high school|middle school|station|street|road|avenue|boulevard|highway|interchange|district|county|city|census|church of|cemetery|apartments?|building|hospital|post office|airport|zip)\b/i;
-      return ((j && j.query && j.query.geosearch) || []).filter(function (g) { return g.title && !skip.test(g.title) && g.title !== f.name; })
-        .map(function (g) { return { title: g.title, pageid: g.pageid, mi: (g.dist || 0) / 1609.34 }; });
+    return get('https://en.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=' + f.lat + '%7C' + f.lon + '&ggsradius=10000&ggslimit=50&prop=description%7Ccoordinates&format=json&origin=*').then(function (j) {
+      var good = /\b(park|museum|garden|gardens|historic|landmark|theat(er|re)|zoo|beach|trail|plaza|mission|winery|gallery|arena|stadium|lake|preserve|reserve|library|monument|memorial|observatory|aquarium|amusement|market|pier|lighthouse|bridge|mansion|house museum|art|concert|venue|center for the arts|shopping|recreation|open space|golf|marina|ballpark)\b/i;
+      var bad = /\b(shooting|attack|murder|crash|fire|riot|school|college|university|company|corporation|facility|station|street|road|highway|neighborhood|district|census|church|cemetery|hospital|apartment|office|building|airport|politician|person|born|died)\b/i;
+      var pages = (j && j.query && j.query.pages) || {}, out = [];
+      Object.keys(pages).forEach(function (k) {
+        var g = pages[k], d = g.description || '', c = g.coordinates && g.coordinates[0];
+        if (!g.title || !d || !good.test(d + ' ' + g.title) || bad.test(d) || bad.test(g.title)) return;
+        var mi = c ? Math.hypot((c.lat - f.lat) * 69, (c.lon - f.lon) * 69 * Math.cos(f.lat * Math.PI / 180)) : 0;
+        out.push({ title: g.title, pageid: g.pageid, mi: mi, d: d });
+      });
+      return out.sort(function (a, b) { return a.mi - b.mi; });
     });
   }
   function nearMarkets(rows) {   // farmers markets within 10 miles of the ZIP (USDA directory files on this site)
