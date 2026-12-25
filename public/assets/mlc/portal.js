@@ -1150,7 +1150,7 @@
   }
 
   // Dec 24: after 30 s the Weather card turns into weather videos in the same spot; "Back to weather" (or the header) returns
-  var WXV_RE = /weather|forecast|storm|rain|snow|wind|flood|heat ?wave|heat|cold|freez|frost|fog|thunder|tornado|hurricane|atmospheric river|drought|wildfire smoke|air quality/i;
+  var WXV_RE = /\b(weather|forecasts?|storms?|stormy|rain|rainy|rainfall|showers?|snow\w*|winds?|windy|flood\w*|heat ?waves?|cold snap|freez\w*|frost\w*|fog|foggy|thunder\w*|tornado\w*|hurricanes?|atmospheric rivers?|drought|air quality|king tides?|high surf|blizzard\w*)\b/i;   // whole words only
   function wxVidList() {
     if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
     return S.data.video.then(function (x) {
