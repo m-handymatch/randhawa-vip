@@ -1445,3 +1445,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wxv-pic { flex: 1; }
 .wxv-pic img.bg { object-fit: cover; filter: blur(14px) brightness(.6); transform: scale(1.15); }
 .wxv-pic img.fg { object-fit: contain; }
+
+/* Dec 24: today's low/high in the middle of the Weather heading */
+.pt-w.weather .pt-w-h .wx-hl { flex: 1; display: flex; justify-content: center; gap: 10px; font: 700 15px/1 var(--body); }
+.pt-w.weather .pt-w-h .wx-hl .lo { color: #2F6FDB; }
+.pt-w.weather .pt-w-h .wx-hl .hi { color: #E2552B; }

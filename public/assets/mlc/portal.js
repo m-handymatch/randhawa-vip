@@ -1270,6 +1270,13 @@
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
       for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
+      // Dec 24: today's low and high sit in the middle of the Weather heading
+      var hd = el.querySelector('.pt-w-h'), p0 = pairs[0];
+      if (hd && p0) {
+        var hl = hd.querySelector('.wx-hl'); if (!hl) { hl = document.createElement('span'); hl.className = 'wx-hl'; hd.insertBefore(hl, sub); }
+        hl.innerHTML = (p0.lo != null ? '<span class="lo" title="Low">↓ ' + esc(p0.lo) + '°</span>' : '') + (p0.hi != null ? '<span class="hi" title="High">↑ ' + esc(p0.hi) + '°</span>' : '');
+        hl.setAttribute('aria-label', (p0.name || 'Today') + (p0.lo != null ? ', low ' + p0.lo + '°' : '') + (p0.hi != null ? ', high ' + p0.hi + '°' : ''));
+      }
       return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<span class="wx-wind"> · Wind ' + esc(now.wind) + '</span>' : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
