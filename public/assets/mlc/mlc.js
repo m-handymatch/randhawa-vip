@@ -834,14 +834,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     Promise.all([get('/api/mlc-wx?zip=' + zip), Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/events-near?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (q) { return { events: [].concat((q[0] && q[0].events) || [], (q[1] && q[1].events) || []) }; }), get('/__fn/local-news?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (r) {
       if (zip !== zipNow) return;
       var wx = r[0], ev = r[1], nw = r[2], out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
-      if (wx && wx.hourly && wx.hourly[0]) out.push({ k: 'wx', tag: 'Now', text: wx.hourly[0].temp + '° and ' + String(wx.hourly[0].short || '').toLowerCase() + ' in ' + place });
       // Dec 24: local events from the town and nearby cities instead of alerts (alerts stay in the header boxes)
       ((ev && ev.events) || []).slice(0, 6).forEach(function (e) {
         var when = e.start ? new Date(e.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (e.when || ''), where = e.place || e.venue || '';
         out.push({ k: 'ev', tag: 'Event', text: cut(e.title, 60) + (when ? ' · ' + cut(when, 24) : '') + (where ? ' · ' + cut(where, 22) : ''), href: /^https:\/\//.test(e.link || '') ? e.link : '' });
       });
-      if (wx && wx.days && wx.days[1]) { var t = wx.days[0].day ? wx.days[1] : wx.days[1]; out.push({ k: 'wx', tag: t.name, text: t.temp + '°, ' + String(t.short || '').toLowerCase() }); }
-      ((nw && nw.articles) || []).slice(0, 4).forEach(function (a) { if (/^https:\/\//.test(a.link || '')) out.push({ k: 'nw', tag: 'News', text: cut(a.title, 78), href: a.link }); });
+      // Dec 24: events only here, then local news when there aren't enough events (weather lives in its own card)
+      ((nw && nw.articles) || []).slice(0, out.length >= 4 ? 0 : 6 - out.length).forEach(function (a) { if (/^https:\/\//.test(a.link || '')) out.push({ k: 'nw', tag: 'Local news', text: cut(a.title, 78), href: a.link }); });
       items = out; i = 0; show(false);
       clearInterval(timer);
       if (!reduce && items.length > 1) timer = setInterval(function () { if (hold || document.hidden) return; i = (i + 1) % items.length; show(true); }, 4200);
