@@ -1385,7 +1385,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .vd-split > .wd2-media { display: grid; border: 1px solid #10203A; border-radius: 14px; overflow: hidden; min-height: 0; }
 .vd-split > .vd-wrap { min-width: 0; }
 @media (max-width: 640px) { .vd-split { grid-template-columns: 1fr; } .vd-split > .wd2-media { max-height: 300px; } }
-.vd-split .wdm-stage { min-height: 96px; }
+.vd-split .wdm-stage { min-height: 70px; }
 .vd-split .wdm-cap { padding: 6px 10px 2px; }
 .vd-split .wdm-cap b { font-size: 12.5px; }
 .vd-split .wdm-ctl { padding: 0 8px 6px; }
