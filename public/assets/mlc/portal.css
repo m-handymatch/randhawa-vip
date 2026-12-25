@@ -1647,7 +1647,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .nw-hpubs a:hover { border-color: #93B4E8; background: #F5F8FE; }
 .nw-hpubs .nw-b { min-width: 22px; height: 18px; border-radius: 99px; font-size: 8.5px; }
 @container (max-width: 900px) { .nw-hpubs .nw-n { display: none; } .nw-hpubs a { padding: 3px; } }
-/* Dec 25: Health panel without the CDC warnings strip or the "5 / 49" counter */
-.pt-w.health .hp-cdc { display: none !important; }
-.pt-w.health .pt-w-b { grid-template-rows: minmax(0, 1fr); }
+/* Dec 25: Health panel keeps the CDC warnings, without the "5 / 49" and "6 / 16" counters */
 .pt-w.health .wdm-ctl small { visibility: hidden; }
+.pt-w.health .hp-cdc-n { display: none; }
+.pt-w.health .hp-cdc { grid-template-columns: auto minmax(0, 1fr); }
