@@ -1661,3 +1661,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* Dec 25: Around town is shorter now: tighter fact text and buttons so everything fits */
 .pt-grid.lw4 .pt-w.markets .vd-dyk .vd-dyk-t { font-size: 14.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .pt-grid.lw4 .pt-w.markets .pt-gbtns > .pt-x3 { min-height: 0; height: 44px; flex: none; }
+.pt-grid.lw4 .pt-w.markets .pt-gbtns > .vd-dyk { min-height: 0; max-height: 126px; overflow: hidden; padding-top: 8px; padding-bottom: 18px; row-gap: 4px; }
+.pt-grid.lw4 .pt-w.markets .vd-dyk .vd-dyk-t { -webkit-line-clamp: 3; }
