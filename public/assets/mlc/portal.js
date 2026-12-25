@@ -2374,7 +2374,11 @@
       deck(b.querySelector('.fx-dyk'), L.filter(function (f) { return f.k.indexOf('today') < 0; }), function (f) { return f.t.replace(/^Did you know that /, '… that '); });
       // this day in history, oldest first
       var O = L.filter(function (f) { return f.k.indexOf('today') >= 0; }).sort(function (x, y) { return (+(x.t.match(/in (-?\d+):/) || [0, 0])[1]) - (+(y.t.match(/in (-?\d+):/) || [0, 0])[1]); });
-      deck(b.querySelector('.fx-otd'), O, function (f) { return f.t.replace(/^On this day in (-?\d+): /, '$1 · '); });
+      deck(b.querySelector('.fx-otd'), O, function (f) {
+        var m = f.t.match(/^On this day in (-?\d+): (.*)$/); if (!m) return f.t;
+        var y = +m[1]; return 'In ' + (y < 0 ? -y + ' BC' : y < 1000 ? y + ' AD' : y) + ', ' + m[2].charAt(0).toLowerCase() + m[2].slice(1);
+      });
+      var kd = b.querySelector('.fx-otd .fx-k'); if (kd) kd.insertAdjacentHTML('beforeend', ' · ' + esc(new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
     });
   }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
