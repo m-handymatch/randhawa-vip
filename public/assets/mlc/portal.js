@@ -1845,8 +1845,8 @@
       // Dec 25: Around town moves under the top row (it ends where it used to); a blank panel holds the top-right spot
       if (mk && !mk.dataset.base) mk.dataset.base = mk.dataset.rows || (mk.style.gridRow.match(/(\d+)\s*$/) || [0, 15])[1];
       if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
-      var bl = g.querySelector('.pt-blank');
-      if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }
+      var bl = g.querySelector('.pt-tr');
+      if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }
       bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
       [[mk, span + 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
@@ -1861,7 +1861,7 @@
       pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
-      var bl2 = g.querySelector('.pt-blank'); if (bl2) bl2.hidden = true;
+      var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
