@@ -1640,3 +1640,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .fx-nav button:hover { background: #EEF2F8; border-color: #B8C6DA; color: #10203A; }
 .fx-src { color: #6B7A93; } .fx-src:hover { color: #1E5BB8; }
 .fx-bar { background: #CBD5E1; }
+/* Dec 25: News heading: Local · USA · World right after the title, news-site links after them */
+.pt-w.news .pt-w-h .pt-w-sub { margin-left: 12px; flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+.nw-hpubs { margin-left: auto; display: flex; align-items: center; gap: 5px; min-width: 0; }
+.nw-hpubs a { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 3px 3px; border: 1px solid #E6ECF5; border-radius: 99px; background: #fff; color: #10203A; text-decoration: none; font: 600 11.5px/1.2 var(--body); white-space: nowrap; }
+.nw-hpubs a:hover { border-color: #93B4E8; background: #F5F8FE; }
+.nw-hpubs .nw-b { min-width: 22px; height: 18px; border-radius: 99px; font-size: 8.5px; }
+@container (max-width: 900px) { .nw-hpubs .nw-n { display: none; } .nw-hpubs a { padding: 3px; } }

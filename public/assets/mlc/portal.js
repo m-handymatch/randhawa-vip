@@ -1699,9 +1699,9 @@
       var src = tabs.some(function (o) { return o[0] === w.src; }) ? w.src : 'local';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
-      }).join('') + '</span>';
-      if (src === 'local') fill(b, d.news, function (x) { return newsWrap(localNewsHTML(x)); });
-      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], function (x) { return newsWrap(storiesHTML(x)); }); }
+      }).join('') + '</span>' + newsPubs();   // Dec 25: news-site links sit in the heading, after Local · USA · World
+      if (src === 'local') fill(b, d.news, localNewsHTML);
+      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
       function localNewsHTML(x) {
         var a = (x.articles || []).slice(0, 12);
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
@@ -2268,9 +2268,10 @@
   // Dec 25: links to a few news sites, to the right of the headlines (plain links; nothing is loaded from them)
   var NEWS_PUBS = [['TH', 'Taste of Home', 'https://www.tasteofhome.com/', 'p-th'], ['N', 'Newsweek', 'https://www.newsweek.com/', 'p-nw'], ['NBC', 'NBC News', 'https://www.nbcnews.com/', 'p-nbc'],
     ['BBC', 'BBC', 'https://www.bbc.com/news', 'p-bbc'], ['CNBC', 'CNBC', 'https://www.cnbc.com/', 'p-cnbc']];
-  function newsWrap(html) {
-    return '<div class="nw-grid"><div class="nw-main">' + html + '</div><aside class="nw-pubs" aria-label="More news sites"><h3>More news</h3>' +
-      NEWS_PUBS.map(function (p) { return '<a href="' + p[2] + '" target="_blank" rel="noopener"><span class="nw-b ' + p[3] + '" aria-hidden="true">' + p[0] + '</span><span>' + esc(p[1]) + '</span><i aria-hidden="true">↗</i></a>'; }).join('') + '</aside></div>';
+  function newsPubs() {
+    return '<span class="nw-hpubs" aria-label="More news sites">' + NEWS_PUBS.map(function (p) {
+      return '<a href="' + p[2] + '" target="_blank" rel="noopener" title="' + esc(p[1]) + ' (opens in a new tab)" aria-label="' + esc(p[1]) + '"><span class="nw-b ' + p[3] + '" aria-hidden="true">' + p[0] + '</span><span class="nw-n">' + esc(p[1]) + '</span></a>';
+    }).join('') + '</span>';
   }
   // Dec 25: "Did you know?" panel: hundreds of facts from Wikipedia's Did you know section (the last three months, CC BY-SA)
   // and "On this day" history, sorted into topics by their wording; facts already seen go last
