@@ -1730,3 +1730,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-grid .bd-ht .bd-row { flex: none; }
 .pt-grid .pt-w.dyk .pt-w-h, .pt-grid .pt-w.games .pt-w-h, .pt-grid .pt-w.quiz .pt-w-h, .pt-grid .pt-w.laws .pt-w-h { padding: 5px 12px; }
 .pt-grid .pt-w.dyk .pt-w-ico, .pt-grid .pt-w.games .pt-w-ico, .pt-grid .pt-w.quiz .pt-w-ico, .pt-grid .pt-w.laws .pt-w-ico { width: 24px; height: 24px; }
+/* Dec 25: Weather heading always fits: the town name shortens first, then "Videos" becomes just ▶ */
+.pt-w.weather { container-type: inline-size; }
+.pt-grid .pt-w.weather .pt-w-h h2 { flex: none; }
+.pt-grid .pt-w.weather .wx-hl { flex: none; }
+.pt-grid .pt-w.weather .pt-w-h .pt-w-sub { display: flex; align-items: center; gap: 5px; flex: 1 1 auto; min-width: 0; max-width: none; margin-left: auto; justify-content: flex-end; overflow: visible; }
+.pt-w.weather .wx-pl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-w.weather .wxv-open { flex: none; white-space: nowrap; }
+@container (max-width: 330px) { .pt-w.weather .wxv-w { display: none; } }
+@container (max-width: 270px) { .pt-w.weather .wx-pl { display: none; } }

@@ -1561,7 +1561,7 @@
     if (w.t === 'weather') fill(b, d.wx, function (x) {
       var h = x.hourly || [], now = h[0], days = (x.days || []);
       if (!now && !days.length) return '<p class="pt-empty">No forecast right now.</p>';
-      sub.innerHTML = esc(x.place + ', ' + x.state) + '<button type="button" class="wxv-open" title="Watch weather videos">▶ Videos</button>';
+      sub.innerHTML = '<span class="wx-pl" title="' + esc(x.place + ', ' + x.state) + '">' + esc(x.place + ', ' + x.state) + '</span><button type="button" class="wxv-open" title="Watch weather videos" aria-label="Watch weather videos">▶<span class="wxv-w"> Videos</span></button>';
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
       for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
