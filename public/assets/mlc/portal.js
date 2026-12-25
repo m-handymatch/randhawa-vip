@@ -1837,6 +1837,7 @@
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
     var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.games):not(.quiz)'));
+    if (g.classList.contains('wxlow')) cards = cards.filter(function (el) { return !el.classList.contains('weather'); });   // Weather sits beside Local video then
     cards.forEach(function (el) { if (el.dataset.rows) rowSpan(el, el.dataset.rows); else el.dataset.rows = (el.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
