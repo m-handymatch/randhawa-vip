@@ -1205,7 +1205,7 @@
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
-          return '<li><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
+          return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (S.billSel === it.id ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.number) + '</b> ' + esc(it.title) + '</a>' : '<b>' + esc(it.number) + '</b> ' + esc(it.title)) + '</span><small>' + esc(d(it.date)) + '</small></li>';
         }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>') +
           '<p class="lw-foot"><button type="button" class="lw-all">See all with details →</button><span>Data: LegiScan · CC BY 4.0</span></p>';
@@ -1214,8 +1214,54 @@
       el.addEventListener('click', el.__lwClick = function (e) {
         var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); return; }
         if (e.target.closest('.lw-all')) openLaws(tab);
+        var li = e.target.closest('[data-lwid]'); if (li && !e.target.closest('a')) { S.billSel = +li.getAttribute('data-lwid'); [].forEach.call(el.querySelectorAll('[data-lwid]'), function (x) { x.classList.toggle('sel', x === li); }); showBill(S.billSel, true); }
       });
       paint();
+      // fill the Bill details spot with the first bill until someone picks another
+      var first = ((tab === 'st' ? x.state : x.congress) || {}).items; first = first && first[0];
+      if (first) S.billFirst = first.id;
+      if (first && !S.billSel) showBill(first.id, false);
+      el.addEventListener('keydown', function (e) { var li = e.target.closest && e.target.closest('[data-lwid]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); li.click(); } });
+    });
+  }
+  // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
+  function billShell() {
+    return '<div class="bd-h"><span class="bd-ico" aria-hidden="true">🧾</span><h2>Bill details</h2><span class="bd-sub">Who backed it · how the vote went</span></div>' +
+      '<div class="bd-b"><p class="pt-small">Pick a bill in New laws to see who backed it and how the vote went.</p></div>';
+  }
+  function billHTML(x) {
+    var b = x && x.bill; if (!b) return '<p class="pt-small">Details for this bill aren’t available right now.</p>';
+    var P = b.parties || {}, pn = { D: 'Democrat', R: 'Republican', I: 'Independent', L: 'Libertarian', G: 'Green' };
+    var mix = Object.keys(P).sort(function (a, c) { return P[c] - P[a]; }).map(function (k) { return '<span class="bd-pty p-' + esc(k) + '">' + esc(P[k] + ' ' + (pn[k] || k)) + '</span>'; }).join('');
+    var lead = (b.sponsors || []).filter(function (p) { return p.role === 'Sponsor'; })[0];
+    var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+    var u = safeUrl(b.official) || safeUrl(b.url), cg = b.congress;
+    var votes = (b.votes || []).length ? (b.votes || []).map(function (v) {
+      var tot = (v.yea || 0) + (v.nay || 0), pct = tot ? Math.round((v.yea || 0) / tot * 100) : 0;
+      return '<div class="bd-vote"><div class="bd-vt"><b>' + esc(v.chamber || 'Vote') + '</b> ' + esc(d(v.date)) + (v.passed ? ' · <span class="ok">passed</span>' : ' · <span class="no">failed</span>') + '</div>' +
+        '<div class="bd-bar" role="img" aria-label="' + esc((v.yea || 0) + ' yes, ' + (v.nay || 0) + ' no') + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="bd-vn"><span>✓ ' + esc(v.yea != null ? v.yea : '–') + ' yes</span><span>✗ ' + esc(v.nay != null ? v.nay : '–') + ' no</span>' + (v.nv || v.absent ? '<span>' + esc((v.nv || 0) + (v.absent || 0)) + ' not voting</span>' : '') + '</div></div>';
+    }).join('') : '<p class="pt-small">No recorded roll-call vote yet. Bills often pass by voice vote, which doesn’t record how each member voted.</p>';
+    return '<p class="bd-t"><b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(b.number) + '</a>' : esc(b.number)) + '</b> ' + esc(b.title) + '</p>' +
+      (b.description && b.description !== b.title ? '<p class="bd-desc">' + esc(b.description) + '</p>' : '') +
+      '<h3>Backed by</h3><p class="bd-sp">' + (lead ? esc(lead.name) + (lead.party ? ' (' + esc(lead.party) + ')' : '') + (b.sponsor_count > 1 ? ' and ' + (b.sponsor_count - 1) + ' others' : '') : '—') + '</p>' + (mix ? '<div class="bd-ptys">' + mix + '</div>' : '') +
+      '<h3>How the vote went</h3>' + votes +
+      (cg && cg.summary ? '<h3>Summary <small>Congressional Research Service</small></h3><p class="bd-sum">' + esc(cg.summary.text.length > 420 ? cg.summary.text.slice(0, 420) + '…' : cg.summary.text) + '</p>' : '') +
+      (cg && cg.cbo && cg.cbo.length ? '<h3>Cost <small>Congressional Budget Office</small></h3>' + cg.cbo.map(function (c) { var cu = safeUrl(c.url); return '<p class="bd-cbo">' + (cu ? '<a href="' + esc(cu) + '" target="_blank" rel="noopener">' + esc(c.title || 'Cost estimate') + '</a>' : esc(c.title)) + (c.date ? ' <small>' + esc(d(c.date)) + '</small>' : '') + '</p>'; }).join('') : '') +
+      (b.state === 'US' && !x.congress_key ? '<p class="pt-small bd-soon">Official summaries and cost estimates are coming soon.</p>' : '') +
+      '<p class="bd-src">Data: LegiScan (CC BY 4.0)' + (cg ? ' · Congress.gov' : '') + '</p>';
+  }
+  function showBill(id, chosen) {
+    var sp = document.querySelector('.pt-spot'), inSpot = sp && !sp.hidden && sp.offsetParent;
+    if (!inSpot && !chosen) return;
+    if (!S.bills) S.bills = {};
+    if (!S.bills[id]) S.bills[id] = getJSON(SB + '/functions/v1/legis-bill?id=' + encodeURIComponent(id)).catch(function () { return null; });
+    if (inSpot) sp.querySelector('.bd-b').innerHTML = '<p class="pt-small">Loading…</p>';
+    else openDlg('🧾', 'Bill details', 'Who backed it · how the vote went', '<p class="pt-small">Loading…</p>');
+    S.bills[id].then(function (x) {
+      var h = billHTML(x);
+      if (inSpot) { S.billHTML = h; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; }
+      else { var body = $('#pt-dlg-body'); if (body) body.innerHTML = '<div class="bd-b">' + h + '</div>'; }
     });
   }
   function openLaws(tab) {
@@ -1665,7 +1711,7 @@
     if (lw) lw.style.gridColumn = '';
     g.classList.remove('lw4');
     if (g.clientWidth >= 1000) {
-      if (!sp) { sp = document.createElement('div'); sp.className = 'pt-spot'; sp.setAttribute('aria-hidden', 'true'); wx.after(sp); }
+      if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
       sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/\d+/) || [6])[0]);
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
