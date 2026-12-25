@@ -276,12 +276,29 @@
   try { FUN.src = localStorage.getItem('mlc-comic-src') || 'xkcd'; } catch (e) { /* off */ }
   var CSRC = [['xkcd', 'xkcd (science & life)'], ['turnoff', 'Tech & office (turnoff.us)'], ['world', 'Around the world'], ['pepper', 'Pepper&Carrot (fantasy)'], ['classic', 'Classic Sunday strips']];
   // Dec 23: the World tab's series
-  var WSER = [['sw', 'Sandra and Woo · Germany'], ['mm', 'Max und Moritz · Germany, 1865'], ['tp', 'Töpffer · Switzerland, 1830s'], ['as', 'Ally Sloper · Britain, 1870s']];
+  var WSER = [['sw', 'Sandra and Woo · Germany'], ['mm', 'Max und Moritz · Germany, 1865'], ['tp', 'Töpffer · Switzerland, 1830s'], ['as', 'Ally Sloper · Britain, 1870s'], ['gt', 'Gaganendranath Tagore · India, 1910s']];
   FUN.ws = 'sw'; try { FUN.ws = localStorage.getItem('mlc-comic-world') || 'sw'; } catch (e) { /* off */ }
+  // Dec 25: Gaganendranath Tagore's cartoons (India, 1910s–20s, public domain), read straight from Wikimedia Commons
+  function gtComic(n) {
+    if (!FUN.gt) FUN.gt = getJSON('https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=Category:Cartoons_by_Gaganendranath_Tagore&gcmtype=file&gcmlimit=100&prop=imageinfo&iiprop=url&iiurlwidth=1000&format=json&origin=*')
+      .then(function (j) {
+        return Object.keys((j && j.query && j.query.pages) || {}).map(function (k) { return j.query.pages[k]; })
+          .filter(function (p) { return /\.(jpe?g|png|gif|tiff?)$/i.test(p.title) && p.imageinfo && p.imageinfo[0]; })
+          .sort(function (a, b) { return a.title.localeCompare(b.title); });
+      });
+    return FUN.gt.then(function (L) {
+      if (!L.length) return null;
+      var i = n ? Math.min(L.length, Math.max(1, n)) : 1, p = L[i - 1], ii = p.imageinfo[0];
+      var name = p.title.replace(/^File:/, '').replace(/\.[a-z]+$/i, '').replace(/\s*-\s*cartoon by Gaganendranath Tagore.*$/i, '');
+      var img = /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(ii.thumburl || '') ? ii.thumburl : ii.url;
+      return { src: 'world', s: 'gt', num: i, total: L.length, title: name.charAt(0).toUpperCase() + name.slice(1), img: img, alt: name,
+        link: ii.descriptionurl, credit: 'Cartoon by Gaganendranath Tagore (1867–1938) · public domain (Wikimedia Commons)' };
+    });
+  }
   function comicLoad(b, n, src, page) {
     if (src) { FUN.src = src; try { localStorage.setItem('mlc-comic-src', src); } catch (e) { /* off */ } }
     var body = b.querySelector('.cm-body'); if (body) body.classList.add('busy');
-    getJSON('/api/mlc-comic?src=' + FUN.src + (FUN.src === 'world' ? '&s=' + FUN.ws : '') + (n ? '&n=' + n : '')).then(function (c) {
+    (FUN.src === 'world' && FUN.ws === 'gt' ? gtComic(n) : getJSON('/api/mlc-comic?src=' + FUN.src + (FUN.src === 'world' ? '&s=' + FUN.ws : '') + (n ? '&n=' + n : ''))).then(function (c) {
       if (!c || !c.num) throw new Error('none');
       if (c.img && c.img.charAt(0) === '/' && c.s === 'sw') c.img = 'https://www.sandraandwoo.com' + c.img;   // an early answer had a short address
       FUN.comic = c; FUN.page = page === 'last' && c.pages ? c.pages.length - 1 : 0;
