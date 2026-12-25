@@ -1250,7 +1250,6 @@
       '<h3>How the vote went</h3>' + votes +
       (cg && cg.summary ? '<h3>Summary <small>Congressional Research Service</small></h3><p class="bd-sum">' + esc(cg.summary.text.length > 420 ? cg.summary.text.slice(0, 420) + '…' : cg.summary.text) + '</p>' : '') +
       (cg && cg.cbo && cg.cbo.length ? '<h3>Cost <small>Congressional Budget Office</small></h3>' + cg.cbo.filter(function (c, i, all) { var k = (c.url || '') + '|' + c.title + '|' + c.date; return all.findIndex(function (o) { return (o.url || '') + '|' + o.title + '|' + o.date === k; }) === i; }).map(function (c) { var cu = safeUrl(c.url); return '<p class="bd-cbo">' + (cu ? '<a href="' + esc(cu) + '" target="_blank" rel="noopener">' + esc(c.title || 'Cost estimate') + '</a>' : esc(c.title)) + (c.date ? ' <small>' + esc(d(c.date)) + '</small>' : '') + '</p>'; }).join('') : '') +
-      (b.state === 'US' && !x.congress_key ? '<p class="pt-small bd-soon">Official summaries and cost estimates are coming soon.</p>' : '') +
       '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov' : 'LegiScan (CC BY 4.0)' + (cg ? ' · Congress.gov' : '')) + '</p>';
   }
   function showBill(id, chosen) {
