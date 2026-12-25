@@ -1353,7 +1353,7 @@
       });
     }
     else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
-      sub.textContent = 'CDC · NIH · Mayo Clinic · WHO';
+      sub.innerHTML = '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
       setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
     }

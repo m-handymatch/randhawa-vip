@@ -1407,10 +1407,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health { grid-column: 1 / 2; }
 .pt-w.video { grid-column: 2 / -1; }
 @media (max-width: 760px) { .pt-w.health, .pt-w.video { grid-column: auto; } }
-.pt-w.health .pt-w-ico { color: #fff; background: rgba(255, 255, 255, .16); }
+.pt-w.health .pt-w-ico { color: #F43F5E; background: #fff; box-shadow: 0 2px 8px rgba(244, 63, 94, .35); }
+.pt-w.health .pt-w-ico svg { fill: rgba(244, 63, 94, .15); }
 .pt-w.health .pt-w-h { background: linear-gradient(100deg, #0F1B2E 0%, #1E3A6E 60%, #0E7490 100%); border-bottom: 0; border-radius: 16px 16px 0 0; padding: 12px 16px; color: #fff; }
-.pt-w.health .pt-w-h h2 { color: #fff; font-size: 19px; letter-spacing: -.01em; }
-.pt-w.health .pt-w-sub { color: #C7D6EE; }
+.pt-w.health .pt-w-h h2 { color: #fff; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; overflow: visible; text-overflow: clip; flex: none; }
+.pt-w.health .pt-w-sub { margin-left: auto; min-width: 0; text-align: right; }
+.hp-src { display: inline-block; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); color: #DCE7F7; font: 600 10.5px/1.3 var(--body); letter-spacing: .03em; white-space: nowrap; }
 .pt-w.health .pt-w-b { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding-top: 14px; overflow: hidden; }
 .pt-w.health .wd2-media { display: grid; min-height: 0; border-radius: 14px; overflow: hidden; border: 1px solid #10203A; }
 .pt-w.health .wdm-stage { min-height: 0; }
