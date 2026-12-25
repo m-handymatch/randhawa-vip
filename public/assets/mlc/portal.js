@@ -1807,17 +1807,29 @@
     g.classList.remove('lw4');
     if (g.clientWidth >= 1000) {
       if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); billTabs(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
-      sp.hidden = false; sp.style.gridRow = 'span ' + (wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1]);
+      if (!S.topSpan) S.topSpan = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
+      sp.hidden = false; sp.style.gridRow = 'span ' + S.topSpan;
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
       var pk = g.querySelector('.pt-pocket');
       if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How Congress hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
-      var span = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
+      var span = S.topSpan;
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
-      [[wx, 1], [mk, 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
-      pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; wx.style.gridColumn = '3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
-    } else { [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
+      [[mk, 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
+      var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
+      if (he && vd) {
+        if (!he.dataset.hrows) he.dataset.hrows = (he.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
+        he.style.gridColumn = '3'; he.style.gridRow = '1 / span ' + span;
+        delete wx.dataset.top; wx.dataset.rows = he.dataset.hrows; rowSpan(wx, he.dataset.hrows); wx.style.gridColumn = '1';
+        [].forEach.call(g.children, function (c, i) { c.style.order = String(i * 2); });
+        wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
+      } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
+      pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+    } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
+      if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
+      [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   // cards pinned to the top row keep starting at row 1 when their height changes
