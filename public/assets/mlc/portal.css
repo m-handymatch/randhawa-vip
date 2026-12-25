@@ -1494,3 +1494,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-grid.lw4 .pt-w.weather .wxv-open { margin-left: 0; padding: 2px 6px; }
 .pt-grid.lw4 .pt-w.markets .pt-w-h h2 { flex: none; font-size: 16px; }
 .pt-grid.lw4 .pt-w.markets .pt-w-sub { min-width: 0; overflow: hidden; }
+
+/* Dec 25: spot-the-differences levels */
+.sp-lv { display: inline-flex; gap: 4px; margin-bottom: 8px; padding: 3px; border-radius: 99px; background: #EEF2F8; }
+.sp-lv button { padding: 5px 12px; border: 0; border-radius: 99px; background: none; color: #33415C; font: 700 12.5px/1.2 var(--body); cursor: pointer; }
+.sp-lv button small { margin-left: 2px; font-weight: 600; color: #6B7A93; }
+.sp-lv button[aria-pressed="true"] { background: #7C3AED; color: #fff; }
+.sp-lv button[aria-pressed="true"] small { color: #E9D5FF; }
+.sp-lv button:focus-visible { outline: 3px solid #A78BFA; outline-offset: 1px; }

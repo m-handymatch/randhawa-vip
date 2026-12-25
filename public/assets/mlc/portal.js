@@ -407,64 +407,98 @@
 
   // ---- Spot the difference (Dec 23): 100 puzzles, drawn here (three scenes: town, beach, winter), each picture twice;
   // the second has 5 changes. A timer runs until all 5 are found; best times are kept on this device. ----
-  var SPOT = { N: 100, timer: 0 };
+  var SPOT = { N: 100, timer: 0, lvl: 0 };   // Dec 25: three levels: Easy (5 differences), Hard (8, busier and subtler), Expert (10, tiny changes)
+  var SPOT_LV = [['Easy', 5], ['Hard', 8], ['Expert', 10]];
+  try { SPOT.lvl = Math.min(2, Math.max(0, +localStorage.getItem('mlc-spot-lvl') || 0)); } catch (e) { /* off */ }
   function spotToday() { var d = new Date(), s = new Date(d.getFullYear(), 0, 0); return (Math.floor((d - s) / 864e5) % SPOT.N) + 1; }
-  function spotBest() { try { return JSON.parse(localStorage.getItem('mlc-spot-best') || '{}'); } catch (e) { return {}; } }
+  function spotKey() { return 'mlc-spot-best' + (SPOT.lvl ? '-' + SPOT.lvl : ''); }
+  function spotBest() { try { return JSON.parse(localStorage.getItem(spotKey()) || '{}'); } catch (e) { return {}; } }
   function spotFmt(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
-  function spotScene(n) {
-    var rnd = seeded('spot100|' + n), W = 480, H = 330, R = function (a, b) { return a + rnd() * (b - a); }, pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+  function spotShade(c, amt) {   // lighten (+) or darken (-) a #rrggbb colour
+    var m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return c;
+    var v = parseInt(m[1], 16), f = function (x) { return Math.max(0, Math.min(255, Math.round(amt > 0 ? x + (255 - x) * amt : x * (1 + amt)))); };
+    return '#' + [v >> 16 & 255, v >> 8 & 255, v & 255].map(function (x) { return ('0' + f(x).toString(16)).slice(-2); }).join('');
+  }
+  function spotScene(n, lvl) {
+    lvl = lvl || 0;
+    var MUL = [1, 1.7, 2.3][lvl], CNT = function (k) { return Math.round(k * MUL); };
+    var rnd = seeded('spot100|' + n + (lvl ? '|L' + lvl : '')), W = 480, H = 330, R = function (a, b) { return a + rnd() * (b - a); }, pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
     var theme = ['town', 'beach', 'winter'][(n - 1) % 3], night = theme !== 'beach' && rnd() < .2;
     var WALL = ['#F4A261', '#E9C46A', '#E76F51', '#8ECAE6', '#B5E48C', '#F2CC8F', '#CDB4DB', '#FFAFCC'], ROOF = ['#9B2226', '#264653', '#6D597A', '#386641', '#7F5539', '#1D3557'];
     var LEAF = ['#2D6A4F', '#40916C', '#52B788', '#1B4332', '#588157'], CAR = ['#E63946', '#1D4ED8', '#F59E0B', '#10B981', '#7C3AED'], FLOW = ['#EF476F', '#FFD166', '#F8F9FA', '#C77DFF', '#FB8500'];
     var BRIGHT = ['#EF476F', '#FFD166', '#06D6A0', '#118AB2', '#F78C6B', '#9B5DE5', '#F15BB5'];
     var obj = [], i;
     obj.push({ k: 'sun', x: R(330, 440), y: R(36, 70), r: R(20, 28), c: night ? '#F1FAEE' : theme === 'winter' ? '#FFF3B0' : '#FFD60A' });
-    for (i = 0; i < 3; i++) obj.push({ k: 'cloud', x: R(30, 300) + i * 40, y: R(30, 90), s: R(.8, 1.25), c: theme === 'winter' ? '#E2E8F0' : '#FFFFFF' });
+    for (i = 0; i < CNT(3); i++) obj.push({ k: 'cloud', x: R(30, 300) + i * 40, y: R(30, 90), s: R(.8, 1.25), c: theme === 'winter' ? '#E2E8F0' : '#FFFFFF' });
     var sun0 = obj[0];
-    for (i = 0; i < 3; i++) { var bx0, by0, t0 = 0; do { bx0 = R(120, 440); by0 = R(40, 130); } while (Math.hypot(bx0 - sun0.x, by0 - sun0.y) < 60 && ++t0 < 30); obj.push({ k: 'bird', x: bx0, y: by0, s: R(.8, 1.3), c: '#1F2937' }); }
+    for (i = 0; i < CNT(3); i++) { var bx0, by0, t0 = 0; do { bx0 = R(120, 440); by0 = R(40, 130); } while (Math.hypot(bx0 - sun0.x, by0 - sun0.y) < 60 && ++t0 < 30); obj.push({ k: 'bird', x: bx0, y: by0, s: R(.8, 1.3), c: '#1F2937' }); }
     if (theme === 'town' || theme === 'winter') {
       var hx = 14; while (hx < W - 90) { var hw = R(62, 84); obj.push({ k: 'house', x: hx, y: 205, w: hw, h: R(54, 70), c: pick(WALL), roof: theme === 'winter' ? '#F8FAFC' : pick(ROOF), door: pick(['#6B4226', '#1D3557', '#9B2226']), win: true, chim: rnd() < .6 }); hx += hw + R(22, 40); }
-      for (i = 0; i < 2; i++) obj.push({ k: 'car', x: R(30, W - 110) + i * 40, y: 284, c: pick(CAR), dir: rnd() < .5 ? 1 : -1 });
+      for (i = 0; i < CNT(2); i++) obj.push({ k: 'car', x: R(30, W - 110) + i * 40, y: 284, c: pick(CAR), dir: rnd() < .5 ? 1 : -1 });
     }
     if (theme === 'town') {
-      for (i = 0; i < 4; i++) obj.push({ k: 'tree', x: R(20, W - 20), y: R(236, 250), s: R(.8, 1.15), c: pick(LEAF) });
-      for (i = 0; i < 6; i++) obj.push({ k: 'flower', x: R(10, W - 10), y: R(262, 274), c: pick(FLOW) });
+      for (i = 0; i < CNT(4); i++) obj.push({ k: 'tree', x: R(20, W - 20), y: R(236, 250), s: R(.8, 1.15), c: pick(LEAF) });
+      for (i = 0; i < CNT(6); i++) obj.push({ k: 'flower', x: R(10, W - 10), y: R(262, 274), c: pick(FLOW) });
       obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
     }
     if (theme === 'winter') {
-      for (i = 0; i < 4; i++) obj.push({ k: 'pine', x: R(20, W - 20), y: R(238, 252), s: R(.8, 1.2), c: pick(LEAF) });
-      for (i = 0; i < 2; i++) obj.push({ k: 'snowman', x: R(40, W - 40), y: R(262, 270), s: R(.8, 1.1), c: pick(['#E63946', '#1D4ED8', '#10B981', '#F59E0B']) });
+      for (i = 0; i < CNT(4); i++) obj.push({ k: 'pine', x: R(20, W - 20), y: R(238, 252), s: R(.8, 1.2), c: pick(LEAF) });
+      for (i = 0; i < CNT(2); i++) obj.push({ k: 'snowman', x: R(40, W - 40), y: R(262, 270), s: R(.8, 1.1), c: pick(['#E63946', '#1D4ED8', '#10B981', '#F59E0B']) });
       obj.push({ k: 'sign', x: R(60, W - 60), y: 262, c: '#E63946' });
     }
     if (theme === 'beach') {
-      for (i = 0; i < 3; i++) obj.push({ k: 'boat', x: R(20, W - 80), y: R(178, 205), s: R(.7, 1.1), c: pick(BRIGHT), dir: rnd() < .5 ? 1 : -1 });
-      for (i = 0; i < 3; i++) obj.push({ k: 'umbrella', x: R(30, W - 30), y: R(262, 282), s: R(.85, 1.15), c: pick(BRIGHT) });
+      for (i = 0; i < CNT(3); i++) obj.push({ k: 'boat', x: R(20, W - 80), y: R(178, 205), s: R(.7, 1.1), c: pick(BRIGHT), dir: rnd() < .5 ? 1 : -1 });
+      for (i = 0; i < CNT(3); i++) obj.push({ k: 'umbrella', x: R(30, W - 30), y: R(262, 282), s: R(.85, 1.15), c: pick(BRIGHT) });
       for (i = 0; i < 2; i++) obj.push({ k: 'palm', x: i ? R(W - 90, W - 20) : R(20, 90), y: 250, s: R(.9, 1.2), c: pick(LEAF) });
-      for (i = 0; i < 2; i++) obj.push({ k: 'ball', x: R(30, W - 30), y: R(292, 312), s: 1, c: pick(BRIGHT) });
-      for (i = 0; i < 2; i++) obj.push({ k: 'star', x: R(20, W - 20), y: R(300, 320), s: R(.8, 1.2), c: pick(['#F97316', '#EF4444', '#EAB308']) });
+      for (i = 0; i < CNT(2); i++) obj.push({ k: 'ball', x: R(30, W - 30), y: R(292, 312), s: 1, c: pick(BRIGHT) });
+      for (i = 0; i < CNT(2); i++) obj.push({ k: 'star', x: R(20, W - 20), y: R(300, 320), s: R(.8, 1.2), c: pick(['#F97316', '#EF4444', '#EAB308']) });
     }
-    var used = {}, cand = shuffle(obj.map(function (o, i) { return i; }), rnd).filter(function (i) { var k = obj[i].k; if (used[k]) return false; used[k] = 1; return true; }).slice(0, 5), diff = [];
-    cand.forEach(function (i) {
-      var o = obj[i], kinds = ['color', 'gone', 'size'];
-      if (o.k === 'house') kinds = kinds.concat(['nowin', 'nochim', 'color']);
-      if (o.k === 'car' || o.k === 'boat') kinds.push('flip');
-      if (o.k === 'sun') kinds = ['color', 'size'];
-      var t = pick(kinds); if (t === 'nochim' && !o.chim) t = 'color';
-      var alt = Object.assign({}, o);
-      if (t === 'color') { var pal = { house: WALL, tree: LEAF, pine: LEAF, palm: LEAF, car: CAR, sun: ['#FB8500', '#F94144'], bird: ['#E63946', '#1D4ED8'], cloud: ['#CBD5E1', '#FDE68A'], flower: FLOW, star: ['#3B82F6', '#A855F7'] }[o.k] || BRIGHT; alt.c = pick(pal.filter(function (c) { return c !== o.c; })); }
+    var D = SPOT_LV[lvl][1], diff = [], taken = [], used = {};
+    var over = function (A, B) { return !(A[2] + 6 < B[0] || B[2] + 6 < A[0] || A[3] + 6 < B[1] || B[3] + 6 < A[1]); };
+    var SMALL = { flower: 1, bird: 1, star: 1, ball: 1 };
+    shuffle(obj.map(function (o, i) { return i; }), rnd).forEach(function (i) {
+      if (diff.length >= D) return;
+      var o = obj[i];
+      if (lvl === 0) { if (used[o.k]) return; }            // Easy: one change per kind of thing, as before
+      else if (o.k === 'sun' && rnd() < .5) return;
+      var t, kinds;
+      if (lvl === 0) {
+        kinds = ['color', 'gone', 'size'];
+        if (o.k === 'house') kinds = kinds.concat(['nowin', 'nochim', 'color']);
+        if (o.k === 'car' || o.k === 'boat') kinds.push('flip');
+        if (o.k === 'sun') kinds = ['color', 'size'];
+      } else {
+        kinds = lvl === 1 ? ['shade', 'gone', 'size', 'nudge'] : ['shade', 'nudge', 'size'].concat(SMALL[o.k] ? ['gone'] : []);
+        if (o.k === 'house') kinds = kinds.concat(['door', 'nowin'], lvl === 1 ? ['nochim'] : []);
+        if (o.k === 'car' || o.k === 'boat') kinds.push('flip');
+        if (o.k === 'sun') kinds = ['shade', 'size'];
+      }
+      t = pick(kinds); if (t === 'nochim' && !o.chim) t = lvl ? 'shade' : 'color';
+      var alt = Object.assign({}, o), SZ = [1.35, 1.22, 1.14][lvl];
+      if (t === 'color') { var pal = { house: WALL, tree: LEAF, pine: LEAF, palm: LEAF, car: CAR, sun: ['#FB8500', '#F94144'], bird: ['#E63946', '#1D4ED8'], cloud: ['#CBD5E1', '#FDE68A'], flower: FLOW, star: ['#3B82F6', '#A855F7'] }[o.k] || BRIGHT; alt.c = pick(pal.filter(function (c) { return c !== o.c; })) || '#E63946'; }
+      if (t === 'shade') { var amt = (lvl === 1 ? .26 : .17) * (rnd() < .5 ? -1 : 1); if (o.k === 'house' && rnd() < .4) alt.roof = spotShade(o.roof, amt); else alt.c = spotShade(o.c, amt); }
       if (t === 'gone') alt.gone = true;
-      if (t === 'size') { alt.s = (o.s || 1) * 1.35; if (o.r) alt.r = o.r * 1.35; if (o.k === 'house') alt.h = o.h * 1.25; }
+      if (t === 'size') { alt.s = (o.s || 1) * SZ; if (o.r) alt.r = o.r * SZ; if (o.k === 'house') alt.h = o.h * (1 + (SZ - 1) * .8); }
+      if (t === 'nudge') { if (o.k === 'house') { alt.h = o.h * (lvl === 1 ? 1.12 : 1.08); } else alt.x = o.x + (rnd() < .5 ? -1 : 1) * (lvl === 1 ? 14 : 9); }
+      if (t === 'door') alt.door = pick(['#6B4226', '#1D3557', '#9B2226', '#2D6A4F'].filter(function (c) { return c !== o.door; }));
       if (t === 'nowin') alt.win = false;
       if (t === 'nochim') alt.chim = false;
       if (t === 'flip') alt.dir = -o.dir;
-      o.alt = alt; diff.push(o);
+      o.alt = alt;
+      var bx = box(o);
+      if (taken.some(function (B) { return over(bx, B); })) { delete o.alt; return; }   // keep differences apart so each tap is clear
+      used[o.k] = 1; taken.push(bx); diff.push(o);
     });
     function box(o) {
-      var s = Math.max(o.s || 1, o.alt && o.alt.s || 0);
-      if (o.k === 'sun') { var r = Math.max(o.r, o.alt && o.alt.r || 0); return [o.x - r * 1.4, o.y - r * 1.4, o.x + r * 1.4, o.y + r * 1.4]; }
+      var A = box1(o, o), B = o.alt ? box1(o.alt, o) : A;
+      return [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[2], B[2]), Math.max(A[3], B[3])];
+    }
+    function box1(o, base) {
+      var s = o.s || 1;
+      if (o.k === 'sun') { var r = o.r; return [o.x - r * 1.4, o.y - r * 1.4, o.x + r * 1.4, o.y + r * 1.4]; }
       if (o.k === 'cloud') return [o.x - 30 * s, o.y - 22 * s, o.x + 40 * s, o.y + 14 * s];
       if (o.k === 'bird') return [o.x - 16 * s, o.y - 12 * s, o.x + 16 * s, o.y + 8 * s];
-      if (o.k === 'house') return [o.x - 4, o.y - Math.max(o.h, o.alt ? o.alt.h : 0) - 40, o.x + o.w + 4, o.y + 2];
+      if (o.k === 'house') return [o.x - 4, o.y - o.h - 40, o.x + o.w + 4, o.y + 2];
       if (o.k === 'tree' || o.k === 'pine') return [o.x - 32 * s, o.y - 90 * s, o.x + 32 * s, o.y + 4];
       if (o.k === 'palm') return [o.x - 40 * s, o.y - 110 * s, o.x + 40 * s, o.y + 4];
       if (o.k === 'car') return [o.x - 4, o.y - 30, o.x + 80, o.y + 12];
@@ -534,13 +568,14 @@
   function openSpot(n) {
     n = Math.min(SPOT.N, Math.max(1, +n || spotToday()));
     clearInterval(SPOT.timer);
-    var sc = spotScene(n), W = sc.W, H = sc.H, best = spotBest(), THEMES = { town: 'Town', beach: 'Beach', winter: 'Winter' };
-    var b = openDlg('🔎', 'Spot 5 differences', 'Puzzle ' + n + ' of ' + SPOT.N + ' · ' + THEMES[sc.theme] + (n === spotToday() ? ' · today’s puzzle' : '') + ' · tap what’s different, in either picture',
-      '<div class="sp"><div class="sp-top"><button type="button" data-sp="prev" aria-label="Previous puzzle"' + (n <= 1 ? ' disabled' : '') + '>‹</button><span class="sp-no">#' + n + '</span>' +
+    var sc = spotScene(n, SPOT.lvl), W = sc.W, H = sc.H, best = spotBest(), THEMES = { town: 'Town', beach: 'Beach', winter: 'Winter' }, D = sc.diff.length;
+    var b = openDlg('🔎', 'Spot ' + D + ' differences', 'Puzzle ' + n + ' of ' + SPOT.N + ' · ' + THEMES[sc.theme] + (n === spotToday() ? ' · today’s puzzle' : '') + ' · tap what’s different, in either picture',
+      '<div class="sp"><div class="sp-lv" role="group" aria-label="Level">' + SPOT_LV.map(function (l, i) { return '<button type="button" data-splv="' + i + '" aria-pressed="' + (SPOT.lvl === i) + '">' + l[0] + ' <small>' + l[1] + '</small></button>'; }).join('') + '</div>' +
+      '<div class="sp-top"><button type="button" data-sp="prev" aria-label="Previous puzzle"' + (n <= 1 ? ' disabled' : '') + '>‹</button><span class="sp-no">#' + n + '</span>' +
       '<button type="button" data-sp="next" aria-label="Next puzzle"' + (n >= SPOT.N ? ' disabled' : '') + '>›</button><button type="button" data-sp="rand">🎲 Random</button><button type="button" data-sp="all">All 100</button>' +
       '<span class="sp-time" aria-live="off">⏱ 0:00</span>' + (best[n] ? '<span class="sp-best">Best ' + spotFmt(best[n]) + '</span>' : '') + '</div>' +
       '<div class="sp-pics"><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture A"></canvas><canvas class="sp-c" width="' + W + '" height="' + H + '" aria-label="Picture B"></canvas></div>' +
-      '<div class="sp-bar"><span class="sp-n" aria-live="polite">0 of 5 found</span><span class="sp-miss"></span><button type="button" class="pt-btn pt-btn-sm ghost" data-sp="show">Show me</button></div>' +
+      '<div class="sp-bar"><span class="sp-n" aria-live="polite">0 of ' + D + ' found</span><span class="sp-miss"></span><button type="button" class="pt-btn pt-btn-sm ghost" data-sp="show">Show me</button></div>' +
       '<div class="sp-all" hidden></div></div>');
     $('#pt-dlg').classList.add('pt-wide');
     var cs = [].slice.call(b.querySelectorAll('.sp-c')), cx = cs.map(function (c) { return c.getContext('2d'); }), found = [], miss = 0, t0 = Date.now(), done = false, peeked = false;
@@ -551,16 +586,16 @@
         sc.draw(ctx, i === 1);
         found.forEach(function (o) { var bx = sc.box(o); ctx.strokeStyle = o.shown ? '#F59E0B' : '#16A34A'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2, (bx[2] - bx[0]) / 2 + 6, (bx[3] - bx[1]) / 2 + 6, 0, 0, 7); ctx.stroke(); });
       });
-      var ok = found.filter(function (o) { return !o.shown; }).length, msg = found.length + ' of 5 found';
-      if (found.length === 5 && !done) {
+      var ok = found.filter(function (o) { return !o.shown; }).length, msg = found.length + ' of ' + D + ' found';
+      if (found.length === D && !done) {
         done = true; clearInterval(SPOT.timer);
         var secs = Math.round((Date.now() - t0) / 1000);
         tEl.textContent = '⏱ ' + spotFmt(secs);
         if (!peeked) {
           var bb = spotBest(), rec = !bb[n] || secs < bb[n];
-          if (rec) { bb[n] = secs; try { localStorage.setItem('mlc-spot-best', JSON.stringify(bb)); } catch (e) { /* off */ } }
-          msg = '🎉 All 5 in ' + spotFmt(secs) + (rec ? ' · your best!' : ' · best ' + spotFmt(bb[n]));
-        } else msg = ok + ' of 5 found by you';
+          if (rec) { bb[n] = secs; try { localStorage.setItem(spotKey(), JSON.stringify(bb)); } catch (e) { /* off */ } }
+          msg = '🎉 All ' + D + ' in ' + spotFmt(secs) + (rec ? ' · your best!' : ' · best ' + spotFmt(bb[n]));
+        } else msg = ok + ' of ' + D + ' found by you';
         b.querySelector('.sp-bar').insertAdjacentHTML('beforeend', n < SPOT.N ? '<button type="button" class="pt-btn pt-btn-sm" data-sp="next">Next puzzle →</button>' : '');
       } else if (done) msg = b.querySelector('.sp-n').textContent;
       b.querySelector('.sp-n').textContent = msg;
@@ -578,6 +613,7 @@
     if (SPOT.h) b.removeEventListener('click', SPOT.h);         // the pop-up body is reused: one handler at a time
     b.addEventListener('click', SPOT.h = function (e) {
       var pn0 = e.target.closest('[data-spn]'); if (pn0) { openSpot(+pn0.dataset.spn); return; }
+      var lv = e.target.closest('[data-splv]'); if (lv) { SPOT.lvl = +lv.dataset.splv; try { localStorage.setItem('mlc-spot-lvl', SPOT.lvl); } catch (er) { /* off */ } openSpot(n); return; }
       var k = e.target.closest('[data-sp]'); if (!k) return; var a = k.dataset.sp;
       if (a === 'show') { peeked = true; sc.diff.forEach(function (o) { if (found.indexOf(o) < 0) { o.shown = true; found.push(o); } }); paint(); }
       if (a === 'prev') openSpot(n - 1);
@@ -1385,7 +1421,7 @@
         '<button type="button" class="pt-g g-sk2" data-game="medium"><span class="e" aria-hidden="true">🧩</span><span><b>Sudoku · Medium</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-sk3" data-game="hard"><span class="e" aria-hidden="true">🧠</span><span><b>Sudoku · Hard</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-ws" data-game="ws"><span class="e" aria-hidden="true">🔍</span><span><b>Word search</b><small>Today’s theme</small></span></button>' +
-        '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot 5 differences</b><small>100 timed puzzles · today’s is #' + spotToday() + '</small></span></button></div>' +
+        '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot the differences</b><small>Easy · Hard · Expert · today’s is #' + spotToday() + '</small></span></button></div>' +
         '<p class="pt-small">A new puzzle every day, the same for all your neighbors.</p>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
