@@ -1597,9 +1597,9 @@
     // Dec 24: New laws sits beside Weather at the same size; News spans under both (wide screens only)
     var lw = g.querySelector('.pt-w.laws');
     if (lw) {
-      lw.style.gridColumn = '';
+      lw.style.gridColumn = ''; g.classList.remove('lw4');
       if (g.clientWidth >= 1000) {
-        g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))';
+        g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
         var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
         if (hm) hm.style.gridColumn = '1'; wx.style.gridColumn = '2'; lw.style.gridColumn = '3'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
       } else lw.style.gridColumn = String(col);

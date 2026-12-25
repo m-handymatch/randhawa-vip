@@ -1486,3 +1486,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .lw-all { padding: 0; border: 0; background: none; color: #1E5BB8; font: 700 12px var(--body); cursor: pointer; }
 .lw-all:hover { text-decoration: underline; }
 .lw-off, .lw-none { margin: 8px 0; }
+
+/* Dec 24: four narrower columns when New laws sits beside Weather: keep headings readable */
+.pt-grid.lw4 .pt-w.weather .pt-w-h h2 { flex: none; }
+.pt-grid.lw4 .pt-w.weather .pt-w-h .wx-hl { gap: 6px; font-size: 13px; white-space: nowrap; }
+.pt-grid.lw4 .pt-w.weather .pt-w-sub { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; white-space: nowrap; overflow: hidden; }
+.pt-grid.lw4 .pt-w.weather .wxv-open { margin-left: 0; padding: 2px 6px; }
+.pt-grid.lw4 .pt-w.markets .pt-w-h h2 { flex: none; font-size: 16px; }
+.pt-grid.lw4 .pt-w.markets .pt-w-sub { min-width: 0; overflow: hidden; }
