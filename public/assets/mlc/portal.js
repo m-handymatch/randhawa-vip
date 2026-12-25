@@ -1205,16 +1205,16 @@
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
-          return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (S.billSel === it.id ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
+          return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.number) + '</b> ' + esc(it.title) + '</a>' : '<b>' + esc(it.number) + '</b> ' + esc(it.title)) + '</span><small>' + esc(d(it.date)) + '</small></li>';
         }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>') +
-          '<p class="lw-foot"><button type="button" class="lw-all">See all with details →</button><span>Data: LegiScan · CC BY 4.0</span></p>';
+          '<p class="lw-foot"><button type="button" class="lw-all">See all with details →</button><span>Data: ' + (tab === 'fed' && x.federal_source === 'Congress.gov' ? 'Congress.gov' : 'LegiScan · CC BY 4.0') + '</span></p>';
       }
       if (el.__lwClick) el.removeEventListener('click', el.__lwClick);
       el.addEventListener('click', el.__lwClick = function (e) {
         var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); return; }
         if (e.target.closest('.lw-all')) openLaws(tab);
-        var li = e.target.closest('[data-lwid]'); if (li && !e.target.closest('a')) { S.billSel = +li.getAttribute('data-lwid'); [].forEach.call(el.querySelectorAll('[data-lwid]'), function (x) { x.classList.toggle('sel', x === li); }); showBill(S.billSel, true); }
+        var li = e.target.closest('[data-lwid]'); if (li && !e.target.closest('a')) { S.billSel = li.getAttribute('data-lwid'); [].forEach.call(el.querySelectorAll('[data-lwid]'), function (x) { x.classList.toggle('sel', x === li); }); showBill(S.billSel, true); }
       });
       paint();
       // fill the Bill details spot with the first bill until someone picks another
@@ -1240,7 +1240,9 @@
       var tot = (v.yea || 0) + (v.nay || 0), pct = tot ? Math.round((v.yea || 0) / tot * 100) : 0;
       return '<div class="bd-vote"><div class="bd-vt"><b>' + esc(v.chamber || 'Vote') + '</b> ' + esc(d(v.date)) + (v.passed ? ' · <span class="ok">passed</span>' : ' · <span class="no">failed</span>') + '</div>' +
         '<div class="bd-bar" role="img" aria-label="' + esc((v.yea || 0) + ' yes, ' + (v.nay || 0) + ' no') + '"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="bd-vn"><span>✓ ' + esc(v.yea != null ? v.yea : '–') + ' yes</span><span>✗ ' + esc(v.nay != null ? v.nay : '–') + ' no</span>' + (v.nv || v.absent ? '<span>' + esc((v.nv || 0) + (v.absent || 0)) + ' not voting</span>' : '') + '</div></div>';
+        (v.yea != null ? '<div class="bd-vn"><span>✓ ' + esc(v.yea) + ' yes</span><span>✗ ' + esc(v.nay != null ? v.nay : '–') + ' no</span>' + (v.nv || v.absent ? '<span>' + esc((v.nv || 0) + (v.absent || 0)) + ' not voting</span>' : '') + '</div>' : '') +
+        ((v.parties || []).length ? '<div class="bd-split">' + v.parties.map(function (t) { var pk = String(t.party).charAt(0).toUpperCase(); return '<span class="bd-pty p-' + esc(pk) + '">' + esc((pn[pk] || t.party) + ': ' + (t.yea || 0) + ' yes · ' + (t.nay || 0) + ' no') + '</span>'; }).join('') + '</div>' : '') +
+        (v.yea == null && safeUrl(v.link) ? '<a class="bd-roll" href="' + esc(safeUrl(v.link)) + '" target="_blank" rel="noopener">See the roll call ↗</a>' : '') + '</div>';
     }).join('') : '<p class="pt-small">No recorded roll-call vote yet. Bills often pass by voice vote, which doesn’t record how each member voted.</p>';
     return '<p class="bd-t"><b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(b.number) + '</a>' : esc(b.number)) + '</b> ' + esc(b.title) + '</p>' +
       (b.description && b.description !== b.title ? '<p class="bd-desc">' + esc(b.description) + '</p>' : '') +
@@ -1249,7 +1251,7 @@
       (cg && cg.summary ? '<h3>Summary <small>Congressional Research Service</small></h3><p class="bd-sum">' + esc(cg.summary.text.length > 420 ? cg.summary.text.slice(0, 420) + '…' : cg.summary.text) + '</p>' : '') +
       (cg && cg.cbo && cg.cbo.length ? '<h3>Cost <small>Congressional Budget Office</small></h3>' + cg.cbo.map(function (c) { var cu = safeUrl(c.url); return '<p class="bd-cbo">' + (cu ? '<a href="' + esc(cu) + '" target="_blank" rel="noopener">' + esc(c.title || 'Cost estimate') + '</a>' : esc(c.title)) + (c.date ? ' <small>' + esc(d(c.date)) + '</small>' : '') + '</p>'; }).join('') : '') +
       (b.state === 'US' && !x.congress_key ? '<p class="pt-small bd-soon">Official summaries and cost estimates are coming soon.</p>' : '') +
-      '<p class="bd-src">Data: LegiScan (CC BY 4.0)' + (cg ? ' · Congress.gov' : '') + '</p>';
+      '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov' : 'LegiScan (CC BY 4.0)' + (cg ? ' · Congress.gov' : '')) + '</p>';
   }
   function showBill(id, chosen) {
     var sp = document.querySelector('.pt-spot'), inSpot = sp && !sp.hidden && sp.offsetParent;
@@ -1283,7 +1285,8 @@
       var stName = x.state && x.state.state ? x.state.state : '';
       var showSt = x.state && tab !== 'fed', showFed = tab !== 'st' || !x.state;
       body.innerHTML = (showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? block('Congress', x.congress, true) : '') +
-        '<p class="pc-src">Legislative data: <a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Updated daily; check the official bill page for the latest status.</p>';
+        '<p class="pc-src">Legislative data: ' + (showFed && x.federal_source === 'Congress.gov' ? '<a href="https://www.congress.gov/" target="_blank" rel="noopener">Congress.gov</a> (Library of Congress)' + (showSt ? ' and ' : '') : '') +
+        (showSt || x.federal_source !== 'Congress.gov' ? '<a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>' : '') + '. Updated daily; check the official bill page for the latest status.</p>';
     });
   }
   function exploreHTML() {

@@ -1529,3 +1529,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .lw-mini li[data-lwid]:hover { background: #F5F8FD; }
 .lw-mini li.sel { background: #EEF4FD; box-shadow: inset 3px 0 0 #2F6FDB; }
 .lw-mini li[data-lwid]:focus-visible { outline: 3px solid #2F6FDB; outline-offset: -2px; }
+.bd-split { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.bd-roll { font-size: 11.5px; color: #1E5BB8; }
