@@ -1598,7 +1598,6 @@
       }).catch(function () { /* no name */ });
       b.innerHTML = '<div class="pt-gbtns">' +
         '<button type="button" class="pt-g g-mk" data-open="markets"><span class="e" aria-hidden="true">🥕</span><span><b>Farmers markets</b><small data-mk-n>Click to view</small></span></button>' +
-        '<button type="button" class="pt-g g-ev" data-open="events"><span class="e" aria-hidden="true">🎉</span><span><b>Local events</b><small data-ev-n>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-gs" data-open="garage"><span class="e" aria-hidden="true">🏷️</span><span><b>Garage sales</b><small>Click to view</small></span></button>' +
         '<button type="button" class="pt-g g-es" data-open="estate"><span class="e" aria-hidden="true">🛋️</span><span><b>Estate sales</b><small>Click to view</small></span></button>' +
         (S.widgets.some(function (x) { return x.t === 'explore'; }) ? '' : exploreHTML()) + '</div>';
