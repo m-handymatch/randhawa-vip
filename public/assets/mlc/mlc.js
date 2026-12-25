@@ -817,6 +817,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function cut(s, n) { s = String(s || '').replace(/\s+-\s+[^-]+$/, ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
   function get(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return /\/api\/mlc-alerts/.test(u) ? fixAlerts(j) : j; }).catch(function () { return null; }); }
+  function townOf(addr) {   // "123 Main St, San Jose, CA, 95112" -> "San Jose"
+    var p = String(addr || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^\d{5}(-\d{4})?$/.test(x) && !/^(USA|United States)$/i.test(x); });
+    while (p.length > 1 && /^([A-Z]{2}|California|Puerto Rico|[A-Z][a-z]+( [A-Z][a-z]+)?)( \d{5}(-\d{4})?)?$/.test(p[p.length - 1]) && /^([A-Z]{2}\b|California|Puerto Rico|.* \d{5})/.test(p[p.length - 1])) p.pop();
+    return p.length > 1 ? cut(p[p.length - 1], 22) : '';
+  }
   function nearMarkets(rows) {   // farmers markets within 10 miles of the ZIP (USDA directory files on this site)
     var f = rows && rows[0]; if (!f || !isFinite(f.lat)) return [];
     var R = 10, pad = R / 69, keys = {};
@@ -856,7 +861,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 24: events only here, then local news when there aren't enough events (weather lives in its own card)
       // Dec 24: no news here; farmers markets nearby fill in after the events
       mk.slice(0, 5).forEach(function (m) {
-        out.push({ k: 'mk', tag: 'Market', text: cut(m.name, 56) + ' · ' + (m.mi < 1 ? 'under a mile' : m.mi.toFixed(1) + ' mi') + (m.addr ? ' · ' + cut(String(m.addr).split(',').slice(-2, -1)[0] || '', 20) : ''),
+        out.push({ k: 'mk', tag: 'Market', text: cut(m.name, 56) + ' · ' + (m.mi < 1 ? 'under a mile' : m.mi.toFixed(1) + ' mi') + (townOf(m.addr) ? ' · ' + townOf(m.addr) : ''),
           href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ' ' + (m.addr || '')) });
       });
       if (!out.length) out.push({ k: 'ev', tag: 'Events', text: 'No events listed near you right now. Check back soon.' });
