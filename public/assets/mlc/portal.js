@@ -1123,6 +1123,16 @@
     if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '')); }).catch(function () { return { configured: false }; });
     return S.laws;
   }
+  // Dec 24: federal bills link to the official Congress.gov page (state bills keep LegiScan's page, which links to the legislature)
+  function lawUrl(it, fed, session) {
+    if (fed) {
+      var m = String(it.number || '').toUpperCase().match(/^(HB|SB|HR|SR|HJR|SJR|HCR|SCR)(\d+)$/), yr = (String(session || '').match(/(20\d\d)/) || [])[1];
+      var cong = yr ? Math.floor((+yr - 1789) / 2) + 1 : 119;
+      var kind = { HB: 'house-bill', SB: 'senate-bill', HR: 'house-resolution', SR: 'senate-resolution', HJR: 'house-joint-resolution', SJR: 'senate-joint-resolution', HCR: 'house-concurrent-resolution', SCR: 'senate-concurrent-resolution' };
+      if (m) return 'https://www.congress.gov/bill/' + cong + (cong % 10 === 1 && cong % 100 !== 11 ? 'st' : cong % 10 === 2 && cong % 100 !== 12 ? 'nd' : cong % 10 === 3 && cong % 100 !== 13 ? 'rd' : 'th') + '-congress/' + kind[m[1]] + '/' + m[2];
+    }
+    return safeUrl(it.url);
+  }
   function lawsPanel(el, b, sub) {
     b.innerHTML = '<p class="pt-small">Loading…</p>';
     Promise.all([lawsData(), S.data.facts.catch(function () { return null; })]).then(function (r) {
@@ -1141,7 +1151,7 @@
         var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
-          var u = safeUrl(it.url);
+          var u = lawUrl(it, tab === 'fed', g && g.session);
           return '<li><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.number) + '</b> ' + esc(it.title) + '</a>' : '<b>' + esc(it.number) + '</b> ' + esc(it.title)) + '</span><small>' + esc(d(it.date)) + '</small></li>';
         }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>') +
@@ -1150,29 +1160,30 @@
       if (el.__lwClick) el.removeEventListener('click', el.__lwClick);
       el.addEventListener('click', el.__lwClick = function (e) {
         var t = e.target.closest('[data-lw]'); if (t) { tab = t.getAttribute('data-lw'); try { localStorage.setItem('mlc-laws-tab', tab); } catch (er) { /* storage blocked */ } paint(); return; }
-        if (e.target.closest('.lw-all')) openLaws();
+        if (e.target.closest('.lw-all')) openLaws(tab);
       });
       paint();
     });
   }
-  function openLaws() {
+  function openLaws(tab) {
     openDlg('🏛️', 'New laws', 'Bills that passed or became law in the last two weeks', '<p class="ar-none">Loading…</p>');
     lawsData().then(function (x) {
       var body = $('#pt-dlg-body'); if (!body) return;
       if (!x || !x.configured) { body.innerHTML = '<p class="ar-none">New laws aren’t set up yet.</p>'; return; }
       var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
       var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
-      function block(title, g) {
+      function block(title, g, fed) {
         var items = (g && g.items) || [];
         return '<section class="lw-sec"><h3>' + esc(title) + (g && g.session ? ' <small>' + esc(g.session) + '</small>' : '') + '</h3>' +
           (items.length ? '<ul class="lw-list">' + items.slice(0, 40).map(function (b) {
-            var u = safeUrl(b.url);
+            var u = lawUrl(b, fed, g && g.session);
             return '<li><span class="lw-st ' + cls(b.code) + '">' + esc(b.status) + '</span><div><b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(b.number) + '</a>' : esc(b.number)) + '</b> ' + esc(b.title) +
               '<small>' + esc(d(b.date)) + (b.action ? ' · ' + esc(b.action) : '') + '</small></div></li>';
           }).join('') + '</ul>' : '<p class="ar-none">Nothing passed in the last two weeks' + (g && g.session ? '' : ', or the legislature isn’t in session') + '.</p>') + '</section>';
       }
       var stName = x.state && x.state.state ? x.state.state : '';
-      body.innerHTML = (x.state ? block(stName + ' legislature', x.state) : '') + block('Congress', x.congress) +
+      var showSt = x.state && tab !== 'fed', showFed = tab !== 'st' || !x.state;
+      body.innerHTML = (showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? block('Congress', x.congress, true) : '') +
         '<p class="pc-src">Legislative data: <a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Updated daily; check the official bill page for the latest status.</p>';
     });
   }
