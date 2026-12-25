@@ -67,7 +67,23 @@
       f.replaceWith(m); }
     fetch('https://www.youtube-nocookie.com/favicon.ico', { mode: 'no-cors', cache: 'no-store' }).then(function () { done = true; clearTimeout(t); }, function () { clearTimeout(t); fail(); });
   }
-  function getJSON(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  // Dec 24: tidy wildfire alerts: drop fires with no news in 21 days, and turn codes like "CA GNP 12008 TENNESSEE" into "Tennessee fire"
+  function fixAlerts(d) {
+    if (!d || typeof d !== 'object') return d;
+    var cut = Date.now() - 21 * 864e5;
+    function fx(list) {
+      return list.filter(function (f) { return !f || !f.sent || Date.parse(f.sent) >= cut; }).map(function (f) {
+        if (f && f.title) {
+          var t = String(f.title).replace(/^[A-Z]{2}\s+[A-Z0-9]{2,6}\s+\d{3,8}\s+/, '').replace(/\b([A-Z])([A-Z'-]+)\b/g, function (m, a, b) { return a + b.toLowerCase(); }).trim();
+          f.title = /\b(fire|complex)\b/i.test(t) ? t : t + ' fire';
+        }
+        return f;
+      });
+    }
+    [d, d.alerts, d.us, d.state, d.world].forEach(function (o) { if (o && typeof o === 'object') ['fire', 'fires'].forEach(function (k) { if (Array.isArray(o[k])) o[k] = fx(o[k]); }); });
+    return d;
+  }
+  function getJSON(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { return /\/api\/mlc-alerts/.test(u) ? fixAlerts(j) : j; }); }
   function rpc(fn, body) {
     return fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, SBH), body: JSON.stringify(body) })
       .then(function (r) { if (!r.ok) throw new Error('Server ' + r.status); return r.json(); });

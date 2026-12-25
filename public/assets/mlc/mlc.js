@@ -83,6 +83,22 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function pct(n) { return n == null ? '–' : Math.round(n) + '%'; }
   function mins(n) { return n == null ? '–' : Math.round(n) + ' min'; }
   function num(n) { return n == null ? '–' : Number(n).toLocaleString('en-US'); }
+  // Dec 24: tidy wildfire alerts: drop fires with no news in 21 days, and turn codes like "CA GNP 12008 TENNESSEE" into "Tennessee fire"
+  function fixAlerts(d) {
+    if (!d || typeof d !== 'object') return d;
+    var cut = Date.now() - 21 * 864e5;
+    function fx(list) {
+      return list.filter(function (f) { return !f || !f.sent || Date.parse(f.sent) >= cut; }).map(function (f) {
+        if (f && f.title) {
+          var t = String(f.title).replace(/^[A-Z]{2}\s+[A-Z0-9]{2,6}\s+\d{3,8}\s+/, '').replace(/\b([A-Z])([A-Z'-]+)\b/g, function (m, a, b) { return a + b.toLowerCase(); }).trim();
+          f.title = /\b(fire|complex)\b/i.test(t) ? t : t + ' fire';
+        }
+        return f;
+      });
+    }
+    [d, d.alerts, d.us, d.state, d.world].forEach(function (o) { if (o && typeof o === 'object') ['fire', 'fires'].forEach(function (k) { if (Array.isArray(o[k])) o[k] = fx(o[k]); }); });
+    return d;
+  }
   function get(path) {
     return fetch(SB + '/rest/v1/' + path, { headers: { apikey: KEY } }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; });
   }
@@ -800,7 +816,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function cut(s, n) { s = String(s || '').replace(/\s+-\s+[^-]+$/, ''); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s; }
-  function get(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).catch(function () { return null; }); }
+  function get(u, h) { return fetch(u, { headers: h || {} }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { return /\/api\/mlc-alerts/.test(u) ? fixAlerts(j) : j; }).catch(function () { return null; }); }
   function show(anim) {
     var box = document.getElementById('mlc-tick'); if (!box || !items.length) return;
     var it = items[i % items.length], line = document.createElement('span');
@@ -1060,7 +1076,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           .concat([al.length ? '' : 'No flood alerts right now', esc(gs.length + ' river and creek gauges within 25 mi: ' + (g ? g + ' in flood' : 'none in flood') + (up ? ', ' + up + ' forecast to flood' : '')), '<i>NWS · NOAA · click to see gauges on the map</i>'])));
     }).catch(function () { set('flood', 'Couldn’t check'); });
     // Dec 21: Police = police & safety alerts + police news + DUI checkpoints
-    var J = function (url) { return fetch(url).then(function (r) { return r.json(); }).catch(function () { return {}; }); };
+    var J = function (url) { return fetch(url).then(function (r) { return r.json(); }).then(function (j) { return /\/api\/mlc-alerts/.test(url) ? fixAlerts(j) : j; }).catch(function () { return {}; }); };
     Promise.all([J('/api/mlc-dui?zip=' + zip + '&v=4'), J('/api/mlc-alerts?zip=' + zip + '&f=2'), J('/api/mlc-alerts?scope=county&zip=' + zip + '&f=2')]).then(function (r) {
       if (zip !== zipNow) return;
       var x = r[0] || {}, A = (r[1] && r[1].alerts) || {}, C = r[2] || {};

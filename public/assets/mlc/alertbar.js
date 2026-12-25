@@ -193,9 +193,25 @@
     var n = T.items.length;
     pos.innerHTML = n < 2 ? '' : n <= 7 ? T.items.map(function (_, j) { return '<i' + (j === T.i ? ' class="on"' : '') + '></i>'; }).join('') : '<em>' + (T.i + 1) + ' / ' + n + '</em>';
   }
+  // Dec 24: tidy wildfire alerts: drop fires with no news in 21 days, and turn codes like "CA GNP 12008 TENNESSEE" into "Tennessee fire"
+  function fixAlerts(d) {
+    if (!d || typeof d !== 'object') return d;
+    var cut = Date.now() - 21 * 864e5;
+    function fx(list) {
+      return list.filter(function (f) { return !f || !f.sent || Date.parse(f.sent) >= cut; }).map(function (f) {
+        if (f && f.title) {
+          var t = String(f.title).replace(/^[A-Z]{2}\s+[A-Z0-9]{2,6}\s+\d{3,8}\s+/, '').replace(/\b([A-Z])([A-Z'-]+)\b/g, function (m, a, b) { return a + b.toLowerCase(); }).trim();
+          f.title = /\b(fire|complex)\b/i.test(t) ? t : t + ' fire';
+        }
+        return f;
+      });
+    }
+    [d, d.alerts, d.us, d.state, d.world].forEach(function (o) { if (o && typeof o === 'object') ['fire', 'fires'].forEach(function (k) { if (Array.isArray(o[k])) o[k] = fx(o[k]); }); });
+    return d;
+  }
   function load(k, url, also) {
     data[k] = { loading: true }; done(k);
-    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+    fetch(url).then(function (r) { return r.json(); }).then(fixAlerts).then(function (d) {
       if (data[k] && data[k].url && data[k].url !== url) return;
       data[k] = d.error ? { error: true } : d; done(k); if (also && !d.error) also(d);
     }).catch(function () { data[k] = { error: true }; done(k); if (also) { data.usa = { error: true }; done('usa'); } });
