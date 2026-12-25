@@ -1633,3 +1633,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .nw-b { flex: none; display: grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border-radius: 6px; color: #fff; font: 800 9.5px/1 var(--body); letter-spacing: .02em; }
 .nw-b.p-th { background: #2F2F2F; } .nw-b.p-nw { background: #E1251B; } .nw-b.p-nbc { background: #1F4E9C; } .nw-b.p-bbc { background: #B80000; } .nw-b.p-cnbc { background: #005594; }
 @container (max-width: 560px) { .nw-grid { grid-template-columns: minmax(0, 1fr); } .nw-pubs { flex-direction: row; flex-wrap: wrap; padding: 8px 0 0; border-left: 0; border-top: 1px solid #EEF2F8; } .nw-pubs h3 { width: 100%; } }
+/* Dec 25: Did you know? card in plain colors */
+.fx-card { background: #F8FAFC; border: 1px solid #E6ECF5; color: #10203A; }
+.fx-t { color: #10203A; }
+.fx-nav button { background: #fff; border-color: #D5DEEB; color: #4B5A75; }
+.fx-nav button:hover { background: #EEF2F8; border-color: #B8C6DA; color: #10203A; }
+.fx-src { color: #6B7A93; } .fx-src:hover { color: #1E5BB8; }
+.fx-bar { background: #CBD5E1; }
