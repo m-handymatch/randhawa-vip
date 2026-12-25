@@ -682,7 +682,7 @@
         '<section class="ar-c ar-mapc"><div id="ar-map" role="region" aria-label="Map of the address and what’s nearby"></div><p class="ar-key"><i class="me"></i>this address <i class="k1"></i>groceries <i class="k2"></i>schools <i class="k3"></i>parks <i class="k4"></i>transit <i class="k5"></i>health</p></section>' +
         arCard('risk', '⚠️', 'Risks at this spot') + arCard('where', '🏛️', 'Districts and schools') +
         arCard('near', '🚶', 'Within a mile') + arCard('zip', '👥', 'The neighborhood (ZIP ' + (A.zip || '') + ')') +
-        arCard('prop', '🧾', 'Property tax and sale history', '', true) + arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
+        arCard('val', '💲', 'Estimated value', '', true) + arCard('prop', '🧾', 'Property tax and sale history', '', true) + arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
         '</div><p class="pt-small ar-src">Sources: U.S. Census Bureau (geocoder, ACS 2020–24), FEMA flood maps, USGS elevation' + (A.state === 'CA' ? ', CAL FIRE fire hazard zones' : '') +
         ', OpenStreetMap, National Weather Service, NOAA, BLS, BEA, FEMA disaster declarations, NOAA billion-dollar disasters' + (A.state === 'CA' ? ', Caltrans' : '') +
         ', RentCast listings. Always check the official sources before you buy, rent or build.</p>';
@@ -736,7 +736,7 @@
         ['Federal disasters since 2000', dis.length ? dis.slice(0, 4).map(function (d) { return esc(d.incident_type) + ' ' + d.declarations; }).join(' · ') : 'None', dis[0] ? 'last ' + new Date(dis.reduce(function (a, d) { return d.last_declared > a ? d.last_declared : a; }, '') + 'T12:00:00').getFullYear() : ''],
         [A.state + '’s costliest hazards', hz.length ? hz.map(function (h) { return esc(h.hazard); }).join(' · ') : null, 'billion-dollar disasters since 1980']]));
     });
-    addrProp(A, live);
+    addrValue(A, live); addrProp(A, live);
     // ---- right now: weather, alerts, road closures, rivers ----
     if (zip) Promise.all([getJSON('/api/mlc-wx?zip=' + zip).catch(function () { return null; }), getJSON('/api/mlc-alerts?zip=' + zip + '&f=2').catch(function () { return null; }),
       getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
@@ -803,6 +803,31 @@
   // Tax assessments, property taxes and sale history (RentCast property records). Saved per address; a new lookup is paid,
   // so only signed-in members can start one. Owner names are never shown.
   function memberToken() { try { var v = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); return v && v.user && v.access_token ? v.access_token : ''; } catch (e) { return ''; } }
+  // Dec 24: estimated value with comparable homes (RentCast value estimate). Members start new lookups; then everyone sees it for 30 days.
+  function addrValue(A, live) {
+    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
+    var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
+    var $$ = function (n) { return n == null ? '—' : '$' + num(Math.round(n)); };
+    fetch('/__fn/property-record', { method: 'POST', headers: h, body: JSON.stringify({ address: addr, kind: 'value' }) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (!live()) return;
+      if (!x.configured) { arSet('val', '<p class="ar-none">Value estimates aren’t set up yet.</p>'); return; }
+      if (x.member_only && !x.value) { arSet('val', '<p class="ar-none">This home’s value hasn’t been estimated yet. <a href="/mypage?signin=1">Sign in</a> as a member to estimate it; after that it shows for everyone for 30 days. No phone number, no agent calls.</p>'); return; }
+      if (x.error === 'budget') { arSet('val', '<p class="ar-none">This month’s value estimates are used up. Try again next month.</p>'); return; }
+      if (x.error) { arSet('val', '<p class="ar-none">The value estimate isn’t answering right now. Try again in a minute.</p>'); return; }
+      var v = x.value;
+      if (!v || !v.price) { arSet('val', '<p class="ar-none">There isn’t enough nearby sales data to estimate this home’s value.</p>'); return; }
+      var lo = v.low || v.price, hi = v.high || v.price, pct = hi > lo ? Math.max(0, Math.min(100, (v.price - lo) / (hi - lo) * 100)) : 50;
+      var comps = (v.comps || []).filter(function (c) { return c.price; });
+      var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''; };
+      arSet('val', '<div class="ar-val"><div class="ar-val-main"><small>Estimated value</small><b>' + $$(v.price) + '</b>' +
+        '<div class="ar-val-bar" aria-hidden="true"><i style="left:' + pct.toFixed(0) + '%"></i></div><span class="ar-val-rng"><span>' + $$(lo) + '</span><span>likely range</span><span>' + $$(hi) + '</span></span></div>' +
+        (comps.length ? '<div class="ar-val-comps"><h4>Comparable homes</h4><table class="ar-tab"><thead><tr><th>Home</th><th>Price</th><th>Size</th><th>Distance</th><th>When</th></tr></thead><tbody>' + comps.map(function (c) {
+          return '<tr><td>' + esc(String(c.address || '').split(',')[0]) + '</td><td><b>' + $$(c.price) + '</b></td><td>' + esc([c.beds != null ? c.beds + ' bd' : '', c.baths != null ? c.baths + ' ba' : '', c.sqft ? num(c.sqft) + ' sq ft' : ''].filter(Boolean).join(' · ')) +
+            '</td><td>' + (c.mi != null ? c.mi.toFixed(1) + ' mi' : '') + '</td><td>' + esc(c.status === 'Active' ? 'For sale now' : d(c.removed || c.listed)) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '') + '</div>' +
+        '<p class="pt-small">An automated estimate from RentCast, based on nearby listings and sales' + (x.value_at ? ', made ' + esc(ago(x.value_at)) : '') + '. It doesn’t know the home’s condition or upgrades, so treat it as a starting point, not an appraisal.</p>');
+    }).catch(function () { if (live()) arSet('val', '<p class="ar-none">The value estimate isn’t answering right now.</p>'); });
+  }
   function addrProp(A, live) {
     var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
     var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
