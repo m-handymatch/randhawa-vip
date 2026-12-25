@@ -1547,3 +1547,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .bd-h .bd-n:empty { display: none; }
 .bd-ht h2 { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
 .bd-h .bd-n { padding: 3px 7px; }
+.bd-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bd-row .bd-sub { flex: 1 1 auto; min-width: 0; }
+.bd-row .bd-n { flex: none; padding: 1px 7px; font-size: 10.5px; }

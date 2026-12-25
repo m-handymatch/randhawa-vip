@@ -1227,7 +1227,7 @@
   }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
   function billShell() {
-    return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-sub">Who backed it · how they voted</span></div><span class="bd-n" aria-live="polite"></span></div>' +
+    return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-row"><span class="bd-sub">Who backed it, how they voted</span><span class="bd-n" aria-live="polite"></span></span></div></div>' +
       '<div class="bd-wrap"><button type="button" class="bd-nav" data-bdnav="-1" aria-label="Previous bill">‹</button>' +
       '<div class="bd-b"><p class="pt-small">Pick a bill in New laws to see who backed it and how the vote went.</p></div>' +
       '<button type="button" class="bd-nav" data-bdnav="1" aria-label="Next bill">›</button></div>';
