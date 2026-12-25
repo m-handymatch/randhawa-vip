@@ -1308,14 +1308,14 @@
         var by = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) by[sec.topic] = sec; });
         sub.textContent = x.day ? new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
         S.wdState = { refs: refs, by: by, day: x.day };
-        return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + WD_TOPICS.map(function (t, i) {
+        return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + wdMediaCard() + WD_TOPICS.map(function (t, i) {
           var sec = by[t.id] || {}, st = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
           var pic = st.filter(function (r) { return /^https:\/\//.test(r.image || ''); })[0];
           return '<button type="button" class="wd2-card wd2-c' + i + '" data-wd="' + i + '">' +
             '<span class="wd2-pic">' + (pic ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic.image) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">' + t.icon + '</span></span>' +
             '<span class="wd2-b"><b>' + esc(t.heading) + '</b><span class="wd2-snip' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today.') + '</span>' +
             '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></span></button>';
-        }).join('') + wdMediaCard() + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
+        }).join('') + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
       });
       S.wellness.then(function () { setTimeout(function () { wdMediaStart(b); }, 0); }).catch(function () {});
     }
