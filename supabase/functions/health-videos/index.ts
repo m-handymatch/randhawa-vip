@@ -26,6 +26,28 @@ const HEALTH = /\b(health\w*|body|brain|heart|blood|sleep|disease|virus\w*|vacci
 
 let memo: { at: number; body: unknown } | null = null;
 
+// Dec 24: CDC warnings for the same panel: food safety recalls/alerts and travel health notices (public CDC RSS feeds).
+const WARN_FEEDS = [
+  { url: "https://tools.cdc.gov/api/v2/resources/media/379374.rss", kind: "Food safety" },
+  { url: "https://tools.cdc.gov/api/v2/resources/media/285740.rss", kind: "Travel notice" },
+];
+async function readWarnings() {
+  const out: { title: string; link: string | null; at: string | null; kind: string }[] = [];
+  await Promise.all(WARN_FEEDS.map(async (f) => {
+    const r = await fetch(f.url, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+    if (!r || !r.ok) return;
+    const x = await r.text(), now = Date.now();
+    x.split("<item>").slice(1, 20).forEach((e) => {
+      const title = decode(((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/<!\[CDATA\[|\]\]>/g, ""));
+      const link = ((e.match(/<link>([^<]+)<\/link>/) || [])[1] || "").trim();
+      const at = ((e.match(/<pubDate>([^<]+)<\/pubDate>/) || [])[1] || "").trim();
+      const t = at ? Date.parse(at) : NaN;
+      if (title && (!isFinite(t) || now - t < 30 * 864e5)) out.push({ title, link: /^https:\/\//.test(link) ? link : null, at: isFinite(t) ? new Date(t).toISOString() : null, kind: f.kind });
+    });
+  }));
+  return out.sort((a, b) => String(b.at || "").localeCompare(String(a.at || ""))).slice(0, 16);
+}
+
 function cors(origin: string | null): Record<string, string> {
   const ok = origin && (ALLOWED.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
   return {
@@ -61,13 +83,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
   if (!memo || Date.now() - memo.at > 30 * 60e3) {
-    const lists = await Promise.all(SOURCES.map((s) => readFeed(s).catch(() => [])));
+    const [lists, warnings] = await Promise.all([Promise.all(SOURCES.map((s) => readFeed(s).catch(() => []))), readWarnings().catch(() => [])]);
     // newest first within each kind, then alternate video / animation so the box mixes them
     const vids = lists.flat().filter((v) => v.kind === "video").sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
     const anis = lists.flat().filter((v) => v.kind === "animation").sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0"));
     const items = [];
     for (let i = 0; i < Math.max(vids.length, anis.length); i++) { if (vids[i]) items.push(vids[i]); if (anis[i]) items.push(anis[i]); }
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 30) } };
+    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 30), warnings } };
   }
   return new Response(JSON.stringify(memo.body), {
     headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },

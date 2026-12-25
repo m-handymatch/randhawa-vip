@@ -38,7 +38,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -102,6 +102,7 @@
     facts: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
     quakes: '<path d="M2.5 12h4l2-5 3 10 3-8 2 3h5"/>',
+    health: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M10.5 10.5 14 12.5l-3.5 2z"/>',
     video: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M10.5 9.3v5.4l4.6-2.7-4.6-2.7Z"/>',
     comics: '<path d="M4 5h16v11H9l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     games: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/>',
@@ -1142,7 +1143,8 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
-    video: { name: 'Local video', rows: 7, sub: '' },
+    health: { name: 'Health videos & charts', rows: 9, sub: '' },   // Dec 24: its own panel, left of Local video
+    video: { name: 'Local video', rows: 9, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     comics: { name: 'Comics', rows: 12, sub: '' },
@@ -1342,13 +1344,17 @@
           }).join('') + '</span>' : '';
         S.vids = it;
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>';
-        setTimeout(function () { vdArrows(b); wdMediaStart(b); }, 0);
-        // Dec 24: the Health videos & charts box sits on the left of the Local video panel; clips scroll to its right
-        return '<div class="vd-split">' + wdMediaCard() + '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
+        setTimeout(function () { vdArrows(b); }, 0);
+        return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
           return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
-        }).join('') + '</div></div></div>';
+        }).join('') + '</div></div>';
       });
+    }
+    else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
+      sub.textContent = 'CDC · NIH · Mayo Clinic · WHO';
+      b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
+      setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
     }
     else if (w.t === 'wellness') {
       if (!S.wellness) S.wellness = rpc('mlc_wellness_latest', {});
@@ -1512,7 +1518,7 @@
     var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
     if (!wx || !nw || cols < 2 || S.editing) return;
     // with Weather and News sharing a column, wide screens can have a column left empty: use fewer, wider columns then
-    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video)').length, need = cards - 1;
+    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health)').length, need = cards - 1;
     if (need >= 2 && need < cols) { g.style.gridTemplateColumns = 'repeat(' + need + ', minmax(0, 1fr))'; cols = need; }
     var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
     wx.style.gridColumn = nw.style.gridColumn = String(col);
@@ -1520,7 +1526,7 @@
   addEventListener('resize', function () { clearTimeout(stackWeatherNews.t); stackWeatherNews.t = setTimeout(function () { stackWeatherNews(); evenBottoms(); }, 150); });
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.comics):not(.games):not(.quiz)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.comics):not(.games):not(.quiz)'));
     cards.forEach(function (el) { if (el.dataset.rows) el.style.gridRow = 'span ' + el.dataset.rows; else el.dataset.rows = (el.style.gridRow.match(/\d+/) || [8])[0]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
     var cols = {}, maxB = 0;
@@ -1691,6 +1697,23 @@
       });
       return WDM_PD.map(function (t) { return by[t]; }).filter(function (x) { return x && /^https:\/\/upload\.wikimedia\.org\//.test(x.webm); });
     }).catch(function () { return []; });
+  }
+  function cdcStart(root) {
+    var box = root.querySelector('.hp-cdc'); if (!box || box.__on) return; box.__on = true;
+    if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
+    S.hv.then(function (x) {
+      var L = (x.warnings || []).filter(function (w) { return w.title; }), at = 0, hold = false, t = box.querySelector('.hp-cdc-t'), n = box.querySelector('.hp-cdc-n');
+      if (!L.length) { t.innerHTML = '<span>No new CDC food safety alerts or travel notices this month.</span>'; return; }
+      function paint() {
+        var w = L[at], u = safeUrl(w.link);
+        t.innerHTML = '<span class="hp-cdc-line"><b>' + esc(w.kind) + '</b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(w.title) + '</a>' : esc(w.title)) + (w.at ? '<small>' + esc(ago(w.at)) + '</small>' : '') + '</span>';
+        n.textContent = (at + 1) + ' / ' + L.length;
+      }
+      box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
+      box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
+      setInterval(function () { if (!hold && !document.hidden && box.isConnected) { at = (at + 1) % L.length; paint(); } }, 6000);
+      paint();
+    });
   }
   function wdMediaCard() {
     return '<div class="wd2-card wd2-media" role="region" aria-label="Health videos and charts" aria-roledescription="carousel">' +
@@ -2642,6 +2665,12 @@
       if (vi >= 0 && hm >= 0 && vi > hm) { var v = S.widgets.splice(vi, 1)[0]; S.widgets.splice(hm, 0, v); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     }
     store('mlc-video-top', 1);
+    // Dec 24: the Health videos & charts panel is new: add it once, just before Local video
+    if (saved && !load('mlc-health-added') && !S.widgets.some(function (w) { return w.t === 'health'; })) {
+      var vj = -1; S.widgets.forEach(function (w, i) { if (w.t === 'video' && vj < 0) vj = i; });
+      S.widgets.splice(vj >= 0 ? vj : 0, 0, { t: 'health' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-health-added', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
       ['comics', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
