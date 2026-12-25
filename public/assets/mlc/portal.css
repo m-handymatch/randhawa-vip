@@ -1590,3 +1590,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-grid.lw4 .pt-w.health .pt-w-h h2 { font-size: 15px; }
 .pt-grid.lw4 .pt-w.health .hp-src { display: none; }
 .pt-grid.lw4 .pt-w.health .pt-w-b { padding: 8px 10px 10px; gap: 6px; }
+/* Dec 25: Wikipedia credit small, in the card's bottom-right corner */
+.pt-w.markets .pt-gbtns > .vd-dyk { padding-bottom: 20px; }
+.pt-w.markets .vd-dyk .vd-dyk-src { position: absolute; right: 9px; bottom: 6px; margin: 0; padding: 0; font: 600 9.5px/1 'Public Sans', sans-serif; background: transparent !important; color: rgba(255, 255, 255, .75) !important; text-decoration: underline; text-underline-offset: 2px; }
+.pt-w.markets .vd-dyk .vd-dyk-src:hover { color: #fff !important; background: transparent !important; }
