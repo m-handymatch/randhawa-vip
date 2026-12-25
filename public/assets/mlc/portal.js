@@ -1227,8 +1227,8 @@
   }
   // Dec 25: "How it hits your pocket": the cost of the bill showing in Politics, and the taxes paid where you live
   function pocketShell() {
-    return '<div class="bd-h pk-h"><span class="bd-ico pk-ico" aria-hidden="true">💵</span><div class="bd-ht"><h2>How it hits your pocket</h2><span class="bd-sub">This bill’s cost · your taxes</span></div></div>' +
-      '<div class="pk-b"><div class="pk-bill"><p class="pt-small">Loading…</p></div><div class="pk-tax"><p class="pt-small">Loading…</p></div></div>';
+    return '<div class="bd-h pk-h"><span class="bd-ico pk-ico" aria-hidden="true">💵</span><div class="bd-ht"><h2>How it hits your pocket</h2><span class="bd-sub">What the bill in Politics touches and costs</span></div></div>' +
+      '<div class="pk-b"><div class="pk-bill"><p class="pt-small">Loading…</p></div></div>';
   }
   var US_HOUSEHOLDS = 131e6;   // about 131 million U.S. households (Census ACS 2020-24)
   function money(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : '$' + Math.round(n).toLocaleString('en-US'); }
@@ -1242,38 +1242,29 @@
   function pocketBill() {
     var el = document.querySelector('.pt-pocket .pk-bill'); if (!el) return;
     var b = S.billData && S.billData.bill;
-    if (!b) { el.innerHTML = '<p class="pt-small">Pick a bill in Politics to see what it costs.</p>'; return; }
-    var head = '<h3>This bill <small>' + esc(b.number) + '</small></h3>';
-    if (b.state !== 'US') { el.innerHTML = head + '<p class="pk-none">No federal cost estimate for state bills. Look for a fiscal note on ' + esc(b.state) + '’s bill page.</p>'; return; }
-    var cbo = (b.congress && b.congress.cbo) || [];
-    if (!cbo.length) { el.innerHTML = head + '<p class="pk-none">No official cost estimate. Most smaller bills never get one.</p>'; return; }
-    var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
-    el.innerHTML = head + (amt
-      ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
-        '<p class="pk-per">≈ <b>' + esc(money(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household' + (amt.years ? ' over those years' : '') + ' <small>(simple split across 131 million households)</small></p>'
-      : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + '. The dollar figures are in its estimate.</p>') +
-      (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
+    if (!b) { el.innerHTML = '<p class="pt-small">Pick a bill in Politics to see what it touches and what it costs.</p>'; return; }
+    var d = function (x) { return x ? new Date(String(x).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+    var h = '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
+    var subj = (b.subjects || []).slice(0, 6);
+    if (b.policy_area || subj.length) h += '<h3>Touches</h3><div class="pk-chips">' + (b.policy_area ? '<span class="pk-chip main">' + esc(b.policy_area) + '</span>' : '') + subj.map(function (x) { return '<span class="pk-chip">' + esc(x) + '</span>'; }).join('') + '</div>';
+    if (b.latest && b.latest.text) h += '<h3>Where it stands</h3><p class="pk-none">' + esc(b.latest.text) + (b.latest.date ? ' <small>' + esc(d(b.latest.date)) + '</small>' : '') + '</p>';
+    h += '<h3>Cost</h3>';
+    if (b.state !== 'US') h += '<p class="pk-none">No federal cost estimate for state bills. Look for a fiscal note on ' + esc(b.state) + '’s bill page.</p>';
+    else {
+      var cbo = (b.congress && b.congress.cbo) || [];
+      if (!cbo.length) h += '<p class="pk-none">No official cost estimate. Most smaller bills never get one.</p>';
+      else {
+        var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
+        h += (amt
+          ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
+            '<p class="pk-per">≈ <b>' + esc(money(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household <small>(simple split across 131 million households)</small></p>'
+          : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + '.</p>') +
+          (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
+      }
+    }
+    el.innerHTML = h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
   }
-  function pocketFill() {
-    pocketBill();
-    S.data.facts.then(function (f) {
-      var st = f && f.state, el = document.querySelector('.pt-pocket .pk-tax'); if (!el) return;
-      if (!st || !/^\d{5}$/.test(String(S.zip || ''))) { el.innerHTML = ''; return; }
-      if (!S.pocket) S.pocket = getJSON(SB + '/functions/v1/pocket-tax?zip=' + S.zip + '&st=' + encodeURIComponent(st)).catch(function () { return null; });
-      S.pocket.then(function (x) {
-        var e2 = document.querySelector('.pt-pocket .pk-tax'); if (!e2) return;
-        if (!x) { e2.innerHTML = '<p class="pt-small">Tax figures aren’t available right now.</p>'; return; }
-        var pct = function (n) { return (+n).toFixed(n % 1 ? 2 : 0).replace(/(\.\d)0$/, '$1') + '%'; };
-        var s = x.sales, i = x.income, p = x.property, tiles = [];
-        if (s) tiles.push(['🛒', 'Sales tax', s.combined ? pct(s.combined) : 'None', s.combined ? 'state ' + pct(s.state) + (s.local_avg ? ' + local ' + pct(s.local_avg) + ' avg' : '') : 'no state or local sales tax']);
-        if (p && p.median_tax) tiles.push(['🏠', 'Property tax', '$' + Math.round(p.median_tax).toLocaleString('en-US') + '/yr', 'typical in ' + S.zip + (p.rate ? ' · ' + pct(p.rate) + ' of home value' : '')]);
-        if (i) tiles.push(['💼', 'State income tax', i.none ? 'None' : i.low === i.high ? pct(i.low) + ' flat' : pct(i.low) + '–' + pct(i.high), i.none ? (x.income_note || 'no tax on wages') : i.brackets > 1 ? i.brackets + ' brackets, rising with income' : 'same rate for everyone']);
-        e2.innerHTML = '<h3>Your taxes <small>' + esc(st) + (p && p.median_tax ? ' · ' + esc(S.zip) : '') + '</small></h3><div class="pk-tiles">' + tiles.map(function (t) {
-          return '<div class="pk-tile"><span class="pk-ti" aria-hidden="true">' + t[0] + '</span><span class="pk-tl">' + esc(t[1]) + '</span><b>' + esc(t[2]) + '</b><small>' + esc(t[3]) + '</small></div>';
-        }).join('') + '</div><p class="bd-src">Rates: state tax laws via Tax Foundation (2026)' + (p && p.median_tax ? ' · Property: Census ACS ' + esc(p.year || '') : '') + ' · Bill cost: CBO via Congress.gov</p>';
-      });
-    }).catch(function () { /* no location */ });
-  }
+  function pocketFill() { pocketBill(); }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
   function billShell() {
     return '<div class="bd-h"><span class="bd-ico">' + svg(I.laws) + '</span><div class="bd-ht"><h2>Politics: Know your Congress</h2><span class="bd-row"><span class="bd-sub">Who backed it, how they voted</span><span class="bd-n" aria-live="polite"></span></span></div></div>' +

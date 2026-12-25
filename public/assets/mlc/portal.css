@@ -1575,3 +1575,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pk-tile { padding: 4px 6px; }
 .pk-tile small { font-size: 10px; }
 .pk-tax .bd-src { margin-top: 6px; }
+.pk-t { margin: 2px 0 0; color: #10203A; font-size: 12.5px; }
+.pk-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.pk-chip { padding: 1px 8px; border-radius: 99px; background: #F1F5F9; color: #334155; font: 600 11px/1.6 var(--body); }
+.pk-chip.main { background: #DCFCE7; color: #166534; font-weight: 700; }
+.pk-none small { color: #8A97AD; }

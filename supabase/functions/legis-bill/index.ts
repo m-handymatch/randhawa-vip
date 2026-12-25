@@ -1,11 +1,9 @@
-// mylocalcircle.us: facts about one bill for the "Bill details" panel: sponsors (with party), recorded votes,
+// mylocalcircle.us: facts about one bill for the Politics panel: sponsors (with party), recorded votes, subjects,
 // and for federal bills the Congressional Research Service summary and Congressional Budget Office cost estimates.
 //
 // LegiScan (LEGISCAN_KEY, CC BY 4.0): getBill + up to 2 getRollCall per bill, cached 3 days in private.legis_bill and
 // counted against the same monthly cap as legis-new (private.take_legis_request).
-// Congress.gov (CONGRESS_KEY, optional, public domain): summaries and CBO estimates; skipped when the key isn't set.
-// Dec 25: ids like "cg:119/hr/2001" (from the Congress.gov federal list) are answered from Congress.gov alone:
-// sponsor and cosponsors with party, House roll-call votes with the party split, CRS summary, CBO estimates.
+// Congress.gov (CONGRESS_KEY, public domain): ids like "cg:119/hr/2001" are answered from Congress.gov alone.
 // Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
@@ -35,16 +33,17 @@ async function ls(op: string, id: number) {
   return j && j.status === "OK" ? j : null;
 }
 
+const cg = (p: string) => fetch(`https://api.congress.gov/v3/${p}${p.includes("?") ? "&" : "?"}format=json&api_key=${encodeURIComponent(CKEY)}`, { signal: AbortSignal.timeout(15000) })
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
 // deno-lint-ignore no-explicit-any
 async function congressFacts(b: any) {
   if (!CKEY || b.state !== "US") return null;
   const m = String(b.bill_number || "").toUpperCase().match(/^(HB|SB|HR|SR|HJR|SJR|HCR|SCR)(\d+)$/);
   const yr = Number(String(b.session?.year_start || "").slice(0, 4)) || new Date().getFullYear();
   if (!m) return null;
-  const cong = Math.floor((yr - 1789) / 2) + 1, path = `${cong}/${CG_TYPE[m[1]]}/${m[2]}`;
-  const get = (p: string) => fetch(`https://api.congress.gov/v3/bill/${p}?format=json&api_key=${encodeURIComponent(CKEY)}`, { signal: AbortSignal.timeout(15000) })
-    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [bill, sums] = await Promise.all([get(path), get(path + "/summaries")]);
+  const cong = Math.floor((yr - 1789) / 2) + 1, path = `bill/${cong}/${CG_TYPE[m[1]]}/${m[2]}`;
+  const [bill, sums] = await Promise.all([cg(path), cg(path + "/summaries")]);
   // deno-lint-ignore no-explicit-any
   const s = ((sums?.summaries || []) as any[]).sort((a, c) => String(c.updateDate || c.actionDate || "").localeCompare(String(a.updateDate || a.actionDate || "")))[0];
   // deno-lint-ignore no-explicit-any
@@ -52,7 +51,7 @@ async function congressFacts(b: any) {
     note: strip(String(c.description || "")).slice(0, 400), url: safeUrl(c.url) }));
   return {
     summary: s ? { text: strip(String(s.text || "")).slice(0, 1600), stage: String(s.actionDesc || "").slice(0, 80), date: s.actionDate || s.updateDate || null } : null,
-    cbo, page: `https://www.congress.gov/bill/${cong}${cong % 10 === 1 && cong % 100 !== 11 ? "st" : cong % 10 === 2 && cong % 100 !== 12 ? "nd" : cong % 10 === 3 && cong % 100 !== 13 ? "rd" : "th"}-congress/${{ hr: "house-bill", s: "senate-bill", hres: "house-resolution", sres: "senate-resolution", hjres: "house-joint-resolution", sjres: "senate-joint-resolution", hconres: "house-concurrent-resolution", sconres: "senate-concurrent-resolution" }[CG_TYPE[m[1]]]}/${m[2]}`,
+    cbo, page: `https://www.congress.gov/bill/${ordn(cong)}-congress/${CG_PATH2[CG_TYPE[m[1]]]}/${m[2]}`,
   };
 }
 
@@ -77,6 +76,9 @@ async function build(id: number) {
     id, state: b.state, number: b.bill_number, title: String(b.title || "").slice(0, 300), description: String(b.description || "").slice(0, 600),
     status_date: b.status_date || null, url: safeUrl(b.url), official: safeUrl(b.state_link),
     sponsors: sponsors.slice(0, 12), sponsor_count: sponsors.length, parties, votes,
+    // deno-lint-ignore no-explicit-any
+    subjects: ((b.subjects || []) as any[]).map((x) => String(x.subject_name || "").slice(0, 80)).filter(Boolean).slice(0, 12),
+    latest: b.history && b.history.length ? { date: b.history[b.history.length - 1].date || null, text: String(b.history[b.history.length - 1].action || "").slice(0, 200) } : null,
     congress: await congressFacts(b).catch(() => null),
   };
   await sql`insert into private.legis_bill (bill_id, fetched_at, data) values (${id}, now(), ${sql.json(data)})
@@ -87,13 +89,11 @@ async function build(id: number) {
 const CG_PATH2: Record<string, string> = { hr: "house-bill", s: "senate-bill", hres: "house-resolution", sres: "senate-resolution", hjres: "house-joint-resolution",
   sjres: "senate-joint-resolution", hconres: "house-concurrent-resolution", sconres: "senate-concurrent-resolution" };
 const CG_LABEL2: Record<string, string> = { hr: "H.R.", s: "S.", hres: "H.Res.", sres: "S.Res.", hjres: "H.J.Res.", sjres: "S.J.Res.", hconres: "H.Con.Res.", sconres: "S.Con.Res." };
-const ordn = (n: number) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
-const cg = (p: string) => fetch(`https://api.congress.gov/v3/${p}${p.includes("?") ? "&" : "?"}format=json&api_key=${encodeURIComponent(CKEY)}`, { signal: AbortSignal.timeout(15000) })
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+function ordn(n: number) { return n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"); }
 
 async function buildCg(key: string) {
   const [congress, type, number] = key.split("/"), base = `bill/${congress}/${type}/${number}`;
-  const [bj, cj, sj, aj] = await Promise.all([cg(base), cg(base + "/cosponsors?limit=250"), cg(base + "/summaries"), cg(base + "/actions?limit=250")]);
+  const [bj, cj, sj, aj, tj] = await Promise.all([cg(base), cg(base + "/cosponsors?limit=250"), cg(base + "/summaries"), cg(base + "/actions?limit=250"), cg(base + "/subjects?limit=60")]);
   const b = bj?.bill; if (!b) return null;
   // deno-lint-ignore no-explicit-any
   const lead = ((b.sponsors || []) as any[]).map((p) => ({ name: String(p.fullName || p.name || "").replace(/^(Rep\.|Sen\.)\s*/, "").replace(/\s*\[[^\]]*\]$/, "").slice(0, 80), party: String(p.party || "").slice(0, 3), role: "Sponsor", district: [p.state, p.district].filter(Boolean).join("-") }));
@@ -135,6 +135,10 @@ async function buildCg(key: string) {
     status_date: b.latestAction?.actionDate || null, url: page, official: page, sponsors: sponsors.slice(0, 12), sponsor_count: sponsors.length, parties, votes,
     congress: { summary: s ? { text: strip(String(s.text || "")).slice(0, 1600), stage: String(s.actionDesc || "").slice(0, 80), date: s.actionDate || s.updateDate || null } : null, cbo, page },
     source: "congress.gov",
+    policy_area: String(b.policyArea?.name || tj?.subjects?.policyArea?.name || "").slice(0, 80) || null,
+    // deno-lint-ignore no-explicit-any
+    subjects: ((tj?.subjects?.legislativeSubjects || []) as any[]).map((x) => String(x.name || "").slice(0, 80)).filter(Boolean).slice(0, 12),
+    latest: b.latestAction ? { date: b.latestAction.actionDate || null, text: String(b.latestAction.text || "").slice(0, 200) } : null,
   };
   await sql`insert into private.legis_bill_cg (bill_key, fetched_at, data) values (${key}, now(), ${sql.json(data)})
     on conflict (bill_key) do update set fetched_at = now(), data = excluded.data`;
@@ -151,7 +155,7 @@ Deno.serve(async (req) => {
     if (!CKEY) return json({ configured: false }, origin);
     if (!/^\d{2,3}\/(hr|s|hres|sres|hjres|sjres|hconres|sconres)\/\d{1,5}$/.test(key)) return json({ error: "id" }, origin, 400);
     const [row] = await sql`select data, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh from private.legis_bill_cg where bill_key = ${key}`;
-    if (row?.fresh) return json({ configured: true, congress_key: true, bill: row.data }, origin);
+    if (row?.fresh && row.data && "subjects" in row.data) return json({ configured: true, congress_key: true, bill: row.data }, origin);
     const data = await buildCg(key).catch((e) => { console.error("legis-bill cg", String(e)); return null; });
     return json({ configured: true, congress_key: true, bill: data || row?.data || null, stale: !data && !!row }, origin);
   }
@@ -159,7 +163,8 @@ Deno.serve(async (req) => {
   const id = Number(raw);
   if (!Number.isInteger(id) || id <= 0) return json({ error: "id" }, origin, 400);
   const [row] = await sql`select data, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh from private.legis_bill where bill_id = ${id}`;
-  if (row?.fresh) return json({ configured: true, congress_key: !!CKEY, bill: row.data }, origin);
+  if (row?.fresh && row.data && "subjects" in row.data) return json({ configured: true, congress_key: !!CKEY, bill: row.data }, origin);
   const data = await build(id).catch((e) => { console.error("legis-bill", String(e)); return null; });
   return json({ configured: true, congress_key: !!CKEY, bill: data || row?.data || null, stale: !data && !!row }, origin);
 });
+
