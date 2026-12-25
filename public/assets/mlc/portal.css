@@ -1425,3 +1425,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .hp-cdc-n { font: 600 11px var(--body); color: #A16207; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .hp-cdc-line { animation: none; } }
 @keyframes hpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Dec 24: Local video cards fill the panel height so they line up with the Health panel beside it */
+@media (min-width: 761px) {
+  .pt-w.video .pt-w-b { display: flex; flex-direction: column; }
+  .pt-w.video .vd-wrap { flex: 1; min-height: 0; }
+  .pt-w.video .vd-row { height: 100%; grid-auto-rows: 100%; box-sizing: border-box; }
+  .pt-w.video .vd-card { grid-template-rows: minmax(0, 1fr) auto auto; align-content: stretch; }
+  .pt-w.video .vd-pic { aspect-ratio: auto; min-height: 0; }
+}
