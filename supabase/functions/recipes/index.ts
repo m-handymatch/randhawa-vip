@@ -32,6 +32,31 @@ function section(html: string, re: RegExp): string[] {
   return [...part.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map((m) => text(m[1].replace(/<(ul|ol)[\s\S]*?<\/\1>/g, ""))).filter((s) => s.length > 1 && s.length < 400);
 }
 
+async function parsePage(title: string) {
+  const pj = await fetch("https://en.wikibooks.org/w/api.php?action=parse&format=json&prop=text&disablelimitreport=1&redirects=1&page=" + encodeURIComponent(title), { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
+  const html: string = pj?.parse?.text?.["*"] || "";
+  const ing = section(html, /^ingredients?/i), steps = section(html, /^(procedure|directions|method|preparation|instructions)/i);
+  const page = String(pj?.parse?.title || title), url = "https://en.wikibooks.org/wiki/" + encodeURIComponent(page.replace(/ /g, "_"));
+  if (ing.length < 2 || steps.length < 1) return { url, missing: true, title: page.replace(/^Cookbook:/, "") };
+  return { page, source: "wikibooks", title: page.replace(/^Cookbook:/, ""), ingredients: ing.slice(0, 30), steps: steps.slice(0, 20), url,
+    credit: "Wikibooks Cookbook contributors", license: "CC BY-SA 4.0", license_url: "https://creativecommons.org/licenses/by-sa/4.0/" };
+}
+// Dec 25: search by cuisine: Wikibooks "<cuisine> recipes" categories, plus the USDA cookbook under American
+const CUISINES: Record<string, string> = { American: "United States", Indian: "Indian", Italian: "Italian", Mexican: "Mexican", "Tex-Mex": "Tex-Mex", Chinese: "Chinese",
+  Japanese: "Japanese", Thai: "Thai", Korean: "Korean", Vietnamese: "Vietnamese", Filipino: "Filipino", Indonesian: "Indonesian", Malaysian: "Malaysian", Pakistani: "Pakistani",
+  "Middle Eastern": "Middle Eastern", Turkish: "Turkish", Greek: "Greek", French: "French", Spanish: "Spanish", German: "German", English: "English", Irish: "Irish",
+  Polish: "Polish", Russian: "Russian", African: "African", Ethiopian: "Ethiopian", Caribbean: "Caribbean", Brazilian: "Brazilian", Jewish: "Jewish" };
+const memo: Record<string, { at: number; v: unknown }> = {};
+async function cuisineList(c: string) {
+  const k = "c:" + c; if (memo[k] && Date.now() - memo[k].at < 6 * 3600e3) return memo[k].v;
+  const cat = CUISINES[c]; if (!cat) return null;
+  const j = await fetch("https://en.wikibooks.org/w/api.php?action=query&format=json&list=categorymembers&cmnamespace=102&cmlimit=300&cmtitle=" + encodeURIComponent("Category:" + cat + " recipes"), { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
+  const items: { title: string; page?: string; usda?: number; source: string }[] = ((j?.query?.categorymembers || []) as { title: string }[])
+    .filter((m) => m.title.startsWith("Cookbook:")).map((m) => ({ title: m.title.replace(/^Cookbook:/, ""), page: m.title, source: "wikibooks" }));
+  if (c === "American") (USDA as { title: string }[]).forEach((u, i) => items.unshift({ title: u.title, usda: i, source: "usda" }));
+  const v = { cuisine: c, items: items.sort((a, b) => a.title.localeCompare(b.title)) };
+  memo[k] = { at: Date.now(), v }; return v;
+}
 async function wikibooks(day: Date, want = 1, skip: string[] = []) {
   const n = Math.floor(day.getTime() / 864e5), letters = "ABCDEFGHIJKLMNOPRSTW", got: Record<string, unknown>[] = [];
   for (let k = 0; k < 4 + want * 2 && got.length < want; k++) {
@@ -74,6 +99,20 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
+  const q = new URL(req.url).searchParams, J = (b: unknown, age = 3600) => new Response(JSON.stringify(b), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
+  if (q.has("cuisines")) return J({ cuisines: Object.keys(CUISINES) }, 86400);
+  if (q.get("cuisine")) return J((await cuisineList(q.get("cuisine")!)) || { error: "cuisine" }, 21600);
+  if (q.get("page")) {
+    const t = q.get("page")!; if (!/^Cookbook:[^|#<>[\]{}]{1,200}$/.test(t)) return J({ error: "page" }, 60);
+    const k = "p:" + t; if (!memo[k]) memo[k] = { at: Date.now(), v: await parsePage(t).catch(() => null) };
+    return J({ recipe: memo[k].v }, 86400);
+  }
+  if (q.get("usda")) {
+    const U0 = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[], x = U0[Number(q.get("usda"))];
+    if (!x) return J({ error: "usda" }, 60);
+    return J({ recipe: { source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
+      url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain" } }, 86400);
+  }
   const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z"), d = today.toISOString().slice(0, 10);
   const rows = await sql`select source, data from private.recipe_day where day = ${d}`;
   const have: Record<string, unknown> = {}; rows.forEach((r) => { have[r.source] = r.data; });

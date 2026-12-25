@@ -1261,6 +1261,48 @@
         r.source === 'wikibooks' ? 'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>, Wikibooks Cookbook contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>' :
         'Recipe and photo: <a href="' + esc(u) + '" target="_blank" rel="noopener">TheMealDB</a>') + '.</p>';
   }
+  // Dec 25: Find a recipe: pick a cuisine, filter the list, open a recipe (Wikibooks Cookbook categories, plus the USDA cookbook under American)
+  var RF = { c: null };
+  function recipeFinder() {
+    var b = openDlg('🔍', 'Find a recipe', 'Pick a cuisine', '<p class="pt-small">Loading cuisines…</p>');
+    getJSON(SB + '/functions/v1/recipes?cuisines=1').then(function (x) {
+      var C = x.cuisines || [];
+      b.innerHTML = '<div class="rf-cz">' + C.map(function (c) { return '<button type="button" data-rfc="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div><div class="rf-out"></div>';
+      if (RF.c) rfList(b, RF.c);
+    }).catch(function () { b.innerHTML = '<p class="pt-small">Recipe search isn’t available right now.</p>'; });
+  }
+  function rfList(b, c) {
+    RF.c = c; $('#pt-dlg-sub').textContent = c + ' recipes';
+    [].forEach.call(b.querySelectorAll('[data-rfc]'), function (x) { x.classList.toggle('on', x.getAttribute('data-rfc') === c); });
+    var out = b.querySelector('.rf-out'); out.innerHTML = '<p class="pt-small">Loading ' + esc(c) + ' recipes…</p>';
+    getJSON(SB + '/functions/v1/recipes?cuisine=' + encodeURIComponent(c)).then(function (x) {
+      var I = x.items || [];
+      if (!I.length) { out.innerHTML = '<p class="pt-small">No ' + esc(c) + ' recipes found.</p>'; return; }
+      out.innerHTML = '<input type="search" class="rf-q" placeholder="Filter ' + I.length + ' ' + esc(c) + ' recipes…" aria-label="Filter recipes"><ul class="rf-list">' +
+        I.map(function (it) { return '<li><button type="button" ' + (it.source === 'usda' ? 'data-rfu="' + it.usda + '"' : 'data-rfp="' + esc(it.page) + '"') + '>' + esc(it.title) + (it.source === 'usda' ? ' <small>USDA</small>' : '') + '</button></li>'; }).join('') + '</ul>';
+      var q = out.querySelector('.rf-q');
+      q.addEventListener('input', function () { var v = q.value.toLowerCase(); [].forEach.call(out.querySelectorAll('.rf-list li'), function (li) { li.hidden = v && li.textContent.toLowerCase().indexOf(v) < 0; }); });
+    }).catch(function () { out.innerHTML = '<p class="pt-small">That list couldn’t be loaded right now.</p>'; });
+  }
+  function rfOpen(b, qs, back) {
+    var keep = b.innerHTML;
+    b.innerHTML = '<p class="pt-small">Loading the recipe…</p>';
+    getJSON(SB + '/functions/v1/recipes?' + qs).then(function (x) {
+      var r = x.recipe;
+      if (!r) { b.innerHTML = '<p class="pt-small">That recipe couldn’t be loaded.</p>'; return; }
+      $('#pt-dlg-sub').textContent = (RF.c ? RF.c + ' · ' : '') + (r.source === 'usda' ? 'USDA' : 'Wikibooks');
+      b.innerHTML = '<button type="button" class="rf-back" data-rfback>← Back to ' + esc(RF.c || 'cuisines') + '</button><h3 class="rc-t">' + esc(r.title) + '</h3>' +
+        (r.missing ? '<p class="pt-small">This page doesn’t list its ingredients and steps in the usual way. <a href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">Read it on Wikibooks ↗</a></p>' : '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>');
+      b.__back = keep; b.scrollTop = 0;
+    }).catch(function () { b.innerHTML = '<p class="pt-small">That recipe couldn’t be loaded.</p>'; });
+  }
+  document.addEventListener('click', function (e) {
+    var b = $('#pt-dlg-body'); if (!b || !b.contains(e.target)) return;
+    var c = e.target.closest('[data-rfc]'); if (c) { rfList(b, c.getAttribute('data-rfc')); return; }
+    var p = e.target.closest('[data-rfp]'); if (p) { rfOpen(b, 'page=' + encodeURIComponent(p.getAttribute('data-rfp'))); return; }
+    var u = e.target.closest('[data-rfu]'); if (u) { rfOpen(b, 'usda=' + encodeURIComponent(u.getAttribute('data-rfu'))); return; }
+    if (e.target.closest('[data-rfback]')) { $('#pt-dlg-h').textContent = 'Find a recipe'; recipeFinder(); }
+  });
   function recipeShell() {
     return '<div class="bd-h rc-h"><span class="bd-ico rc-ico" aria-hidden="true">🥘</span><div class="bd-ht"><h2>Recipe of the day</h2><span class="bd-row"><span class="bd-tog rc-tog" role="tablist" aria-label="Recipe source"></span></span></div></div>' +
       '<div class="rc-b"><p class="pt-small">Finding today’s recipe…</p></div>';
@@ -1296,7 +1338,7 @@
     });
   }
   function cookShell() {
-    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking &amp; recipes</h2><span class="bd-sub ck-sub">Videos and today’s recipes</span></div></div>' +
+    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking</h2><span class="ck-sub2">&amp; recipes<button type="button" class="ck-find" data-ckfind>🔍 Find a recipe</button></span></div></div>' +
       '<div class="ck-b"><button type="button" class="ck-stage" data-ck="open"><span class="ck-kind">Loading…</span></button>' +
       '<div class="ck-cap"><b></b><span></span></div>' +
       '<div class="ck-ctl"><button type="button" data-ck="-1" aria-label="Previous video">‹</button><button type="button" data-ck="1" aria-label="Next video">›</button></div></div>';
@@ -1340,6 +1382,7 @@
         at = (at + 1) % L.length; paint(); shown = Date.now();
       }, 2000);
       box.addEventListener('click', function (e) {
+        if (e.target.closest('[data-ckfind]')) { recipeFinder(); return; }
         var c = e.target.closest('[data-ck]') || (e.target.closest('.ck-cap') ? st : null); if (!c) return;
         var k = c.getAttribute('data-ck');
         if (k !== 'open') { at = (at + (+k) + L.length) % L.length; paint(); shown = Date.now(); return; }
