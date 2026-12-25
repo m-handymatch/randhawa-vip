@@ -1351,7 +1351,9 @@
       var x = xr[0], RC = (xr[1] && (xr[1].deck && xr[1].deck.length ? xr[1].deck : xr[1].recipes)) || [];   // Dec 25: a deck of the day's recipes, so they don't repeat
       var V = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), L = [], at = 0, hold = false;
       // Dec 25: today's recipes take turns with the videos (a recipe after every two videos)
-      V.forEach(function (v, i) { L.push(v); if (i % 2 === 1 && RC.length) L.push({ recipe: RC[((i - 1) / 2) % RC.length] }); });
+      // Dec 25: up to 100 items: every video and every recipe of the day, recipes spread evenly between the videos
+      V = V.slice(0, Math.max(0, 100 - RC.length)); var ri = 0;
+      V.forEach(function (v, i) { L.push(v); while (RC.length && ri < RC.length && ri < Math.floor((i + 1) * RC.length / V.length)) L.push({ recipe: RC[ri++] }); });
       if (!V.length) RC.forEach(function (r) { L.push({ recipe: r }); });
       var st = box.querySelector('.ck-stage'), cap = box.querySelector('.ck-cap');
       if (!L.length) { st.innerHTML = '<span class="ck-kind">No cooking videos right now.</span>'; box.querySelector('.ck-ctl').hidden = true; return; }
@@ -1378,7 +1380,7 @@
       var timer = setInterval(function () {
         if (!box.isConnected) return clearInterval(timer);
         if (hold || document.hidden || $('#pt-dlg').open) return;
-        if (Date.now() - shown < (L[at].recipe ? 24000 : 7500)) return;   // recipes stay up longer, to read
+        if (Date.now() - shown < (L[at].recipe ? 30000 : 12000)) return;   // Dec 25: longer pauses: 12 s a video, 30 s a recipe
         at = (at + 1) % L.length; paint(); shown = Date.now();
       }, 2000);
       box.addEventListener('click', function (e) {

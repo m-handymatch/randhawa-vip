@@ -48,7 +48,7 @@ async function readFeed(s: Src) {
     const at = (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null;
     const isShort = /\/shorts\//.test(e) || /#shorts?\b/i.test(title);
     return { id, title, at, by: s.by, cuisine: s.cuisine, isShort };
-  }).filter((v) => v.id && v.title && !SKIP.test(v.title) && !v.isShort).slice(0, 4)
+  }).filter((v) => v.id && v.title && !SKIP.test(v.title) && !v.isShort).slice(0, 15)
     .map(({ isShort: _s, ...v }) => v);
   return { name, items };
 }
@@ -66,8 +66,8 @@ Deno.serve(async (req) => {
     // take turns across channels, newest first within each, so no single channel fills the panel
     lists.forEach((L) => L.sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0")));
     const items = [];
-    for (let i = 0; i < 4; i++) for (const L of lists) if (L[i]) items.push(L[i]);
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 40) } };
+    for (let i = 0; i < 15; i++) for (const L of lists) if (L[i]) items.push(L[i]);
+    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 70) } };
   }
   return new Response(JSON.stringify(memo.body), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
 });

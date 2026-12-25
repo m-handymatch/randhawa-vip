@@ -122,11 +122,11 @@ Deno.serve(async (req) => {
     const r = await fn().catch((e) => { console.error("recipes", k, String(e)); return null; });
     if (r) { have[k] = r; await sql`insert into private.recipe_day (day, source, data) values (${d}, ${k}, ${sql.json(r as Record<string, unknown>)}) on conflict do nothing`; }
   }
-  // Dec 25: a deck to flip through: 6 more Wikibooks recipes (cached for the day) and 10 USDA recipes, taking turns
-  if (!have.wikimore) {
+  // Dec 25: a deck to flip through: 9 more Wikibooks recipes (cached for the day) and 20 USDA recipes, taking turns
+  if (!have.wikimore2) {
     const first = (have.wikibooks as { page?: string } | undefined)?.page;
-    const more = await wikibooks(today, 6, first ? [first] : []).catch(() => []);
-    if (Array.isArray(more) && more.length) { have.wikimore = more; await sql`insert into private.recipe_day (day, source, data) values (${d}, 'wikimore', ${sql.json(more as unknown as Record<string, unknown>)}) on conflict do nothing`; }
+    const more = await wikibooks(today, 9, first ? [first] : []).catch(() => []);
+    if (Array.isArray(more) && more.length) { have.wikimore2 = more; await sql`insert into private.recipe_day (day, source, data) values (${d}, 'wikimore2', ${sql.json(more as unknown as Record<string, unknown>)}) on conflict do nothing`; }
   }
   // USDA: the same recipe all day, a different one each day
   const U = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
@@ -135,8 +135,8 @@ Deno.serve(async (req) => {
     url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null };
   const base = Math.floor(today.getTime() / 864e5), toR = (x: typeof u) => ({ source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
     url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null });
-  const usdaDeck = Array.from({ length: Math.min(10, U.length) }, (_, i) => toR(U[(base + i) % U.length]));
-  const seenT = new Set<string>(), wikiDeck = [have.wikibooks, ...((have.wikimore as unknown[]) || [])].filter((r) => { const t = (r as { title?: string } | undefined)?.title; if (!t || seenT.has(t)) return false; seenT.add(t); return true; });
+  const usdaDeck = Array.from({ length: Math.min(20, U.length) }, (_, i) => toR(U[(base + i) % U.length]));
+  const seenT = new Set<string>(), wikiDeck = [have.wikibooks, ...((have.wikimore2 as unknown[]) || [])].filter((r) => { const t = (r as { title?: string } | undefined)?.title; if (!t || seenT.has(t)) return false; seenT.add(t); return true; });
   const deck: unknown[] = []; for (let i = 0; i < Math.max(usdaDeck.length, wikiDeck.length); i++) { if (usdaDeck[i]) deck.push(usdaDeck[i]); if (wikiDeck[i]) deck.push(wikiDeck[i]); }
   if (have.mealdb) deck.splice(1, 0, have.mealdb);
   return new Response(JSON.stringify({ day: d, recipes: ["usda", "wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), deck, mealdb_key: !!MEALDB_KEY }),
