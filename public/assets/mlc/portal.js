@@ -1856,8 +1856,10 @@
     var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
     if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
     var span = +S.topSpan + 3, V = (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
-    hm.style.gridRow = (span + 1) + ' / span ' + Math.max(4, V + 4 - (span + 1));   // Dec 25: one more row to Open houses
-    wx.style.gridRow = (V + 4) + ' / span ' + Math.max(4, hr - 4);
+    // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
+    var wr = Math.max(4, hr - 4), end = V + hr;
+    wx.style.gridRow = (span + 1) + ' / span ' + wr;
+    hm.style.gridRow = (span + 1 + wr) + ' / span ' + Math.max(4, end - (span + 1 + wr));
   }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
