@@ -1151,10 +1151,11 @@
 
   // Dec 24: after 30 s the Weather card turns into weather videos in the same spot; "Back to weather" (or the header) returns
   var WXV_RE = /\b(weather|forecasts?|storms?|stormy|rain|rainy|rainfall|showers?|snow\w*|winds?|windy|flood\w*|heat ?waves?|cold snap|freez\w*|frost\w*|fog|foggy|thunder\w*|tornado\w*|hurricanes?|atmospheric rivers?|drought|air quality|king tides?|high surf|blizzard\w*)\b/i;   // whole words only
+  function isWxVid(v) { return WXV_RE.test(v.title || '') || /weather/i.test(v.by || ''); }
   function wxVidList() {
     if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
     return S.data.video.then(function (x) {
-      return (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && (WXV_RE.test(v.title || '') || /weather/i.test(v.by || '')); }).slice(0, 15);
+      return (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && isWxVid(v); }).slice(0, 15);
     });
   }
   function wxVidSetup(el) {
@@ -1271,7 +1272,7 @@
     else if (w.t === 'video') {
       if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
       fill(b, S.data.video, function (x) {
-        var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); });
+        var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && !isWxVid(v); });   // Dec 24: weather clips live in the Weather card
         var nl = it.filter(function (v) { return v.scope === 'local'; }).length, nu = it.length - nl;
         var hh = el.querySelector('.pt-w-h h2');
         if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep no data · videos play in YouTube’s player</span>');
