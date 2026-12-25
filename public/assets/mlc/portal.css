@@ -1772,3 +1772,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .rc-ing, .rc-st { margin: 0; padding-left: 18px; }
 .rc-ing li, .rc-st li { margin: 1px 0; }
 .rc-vid { margin: 2px 0; border: 0; border-radius: 99px; padding: 3px 10px; background: #FEE2E2; color: #B91C1C; font: 700 11.5px/1.4 var(--body); cursor: pointer; }
+.rc-d { margin: 0 0 4px; color: #4B5A75; font-size: 12px; }
+.rc-sv { margin: 0; font: 700 11px/1.3 var(--body); color: #B45309; }

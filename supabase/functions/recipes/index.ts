@@ -1,9 +1,11 @@
 // mylocalcircle.us "Recipe of the day": one written recipe a day from each open source, same for every visitor.
 // - Wikibooks Cookbook (CC BY-SA 4.0): read through the official MediaWiki API; ingredients and steps from the recipe page.
+// - USDA "A Harvest of Recipes with USDA Foods" (public domain, U.S. government): 41 recipes loaded once from the cookbook (usda.json).
 // - TheMealDB: only when MEALDB_KEY (a supporter key) is set, as its terms ask for public sites.
 // Cached for the day in private.recipe_day. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
+import USDA from "./usda.json" with { type: "json" };
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 const MEALDB_KEY = Deno.env.get("MEALDB_KEY") || "";
@@ -79,6 +81,11 @@ Deno.serve(async (req) => {
     const r = await fn().catch((e) => { console.error("recipes", k, String(e)); return null; });
     if (r) { have[k] = r; await sql`insert into private.recipe_day (day, source, data) values (${d}, ${k}, ${sql.json(r as Record<string, unknown>)}) on conflict do nothing`; }
   }
-  return new Response(JSON.stringify({ day: d, recipes: ["wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), mealdb_key: !!MEALDB_KEY }),
+  // USDA: the same recipe all day, a different one each day
+  const U = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
+  const u = U[Math.floor(today.getTime() / 864e5) % U.length];
+  have.usda = { source: "usda", title: u.title, description: u.description, serves: u.serves, ingredients: u.ingredients, steps: u.steps,
+    url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null };
+  return new Response(JSON.stringify({ day: d, recipes: ["usda", "wikibooks", "mealdb"].map((k) => have[k]).filter(Boolean), mealdb_key: !!MEALDB_KEY }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 });

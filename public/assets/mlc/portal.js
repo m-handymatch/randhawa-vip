@@ -1260,16 +1260,17 @@
     S.recipes.then(function (x) {
       var L = x.recipes || [], b = box.querySelector('.rc-b'), tog = box.querySelector('.rc-tog'), at = 0;
       if (!L.length) { b.innerHTML = '<p class="pt-small">No recipe today. Check back tomorrow.</p>'; return; }
-      var name = { wikibooks: 'Wikibooks', mealdb: 'TheMealDB' };
+      var name = { usda: 'USDA', wikibooks: 'Wikibooks', mealdb: 'TheMealDB' };
       var paint = function () {
         var r = L[at], u = safeUrl(r.url);
         tog.innerHTML = L.length > 1 ? L.map(function (o, i) { return '<button type="button" role="tab" data-rc="' + i + '" aria-selected="' + (i === at) + '">' + esc(name[o.source] || o.source) + '</button>'; }).join('') : '';
         b.innerHTML = (safeUrl(r.image) ? '<img class="rc-img" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(safeUrl(r.image)) + '">' : '') +
           '<h3 class="rc-t">' + esc(r.title) + (r.cuisine ? ' <small>' + esc(r.cuisine) + '</small>' : '') + '</h3>' +
+          (r.description ? '<p class="rc-d">' + esc(r.description) + '</p>' : '') + (r.serves ? '<p class="rc-sv">' + esc(r.serves) + '</p>' : '') +
           (r.video ? '<button type="button" class="rc-vid" data-rcv="' + esc(r.video) + '">▶ Watch it being made</button>' : '') +
           '<h4>Ingredients</h4><ul class="rc-ing">' + (r.ingredients || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
           '<h4>Steps</h4><ol class="rc-st">' + (r.steps || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ol>' +
-          '<p class="bd-src">' + (r.source === 'wikibooks' ? 'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>, Wikibooks Cookbook contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'
+          '<p class="bd-src">' + (r.source === 'usda' ? 'Recipe: U.S. Department of Agriculture, <a href="' + esc(u) + '" target="_blank" rel="noopener">A Harvest of Recipes with USDA Foods</a> (public domain)' : r.source === 'wikibooks' ? 'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>, Wikibooks Cookbook contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>'
             : 'Recipe and photo: <a href="' + esc(u) + '" target="_blank" rel="noopener">TheMealDB</a>') + '. A new recipe every day.</p>';
         b.scrollTop = 0;
       };
