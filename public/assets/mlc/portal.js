@@ -1082,7 +1082,7 @@
   // ---------- the widgets ----------
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
-    weather: { name: 'Weather', rows: 5, sub: '' },
+    weather: { name: 'Weather', rows: 6, sub: '' },   // Dec 24: one row taller so the third day isn't cut off
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
     stories: { name: 'Top stories', rows: 10, sub: '' },
