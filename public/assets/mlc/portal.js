@@ -1700,15 +1700,16 @@
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</span>';
-      if (src === 'local') fill(b, d.news, function (x) {
+      if (src === 'local') fill(b, d.news, function (x) { return newsWrap(localNewsHTML(x)); });
+      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], function (x) { return newsWrap(storiesHTML(x)); }); }
+      function localNewsHTML(x) {
         var a = (x.articles || []).slice(0, 12);
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
         return '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + '</p><ul class="pt-list">' + a.map(function (n) {
           var u = safeUrl(n.link);
           return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
         }).join('') + '</ul>';
-      });
-      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
+      }
     }
     else if (w.t === 'events') fill(b, d.events, function (x) {
       var e = (x.events || []).slice(0, 7);
@@ -2254,6 +2255,13 @@
     [l, r].forEach(function (a) { a.addEventListener('click', function () { row.scrollBy({ left: +a.dataset.dir * row.clientWidth * 0.9, behavior: 'smooth' }); }); });
     row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
     [].slice.call(row.querySelectorAll('img')).forEach(function (im) { im.addEventListener('load', upd, { once: true }); });
+  }
+  // Dec 25: links to a few news sites, to the right of the headlines (plain links; nothing is loaded from them)
+  var NEWS_PUBS = [['TH', 'Taste of Home', 'https://www.tasteofhome.com/', 'p-th'], ['N', 'Newsweek', 'https://www.newsweek.com/', 'p-nw'], ['NBC', 'NBC News', 'https://www.nbcnews.com/', 'p-nbc'],
+    ['BBC', 'BBC', 'https://www.bbc.com/news', 'p-bbc'], ['CNBC', 'CNBC', 'https://www.cnbc.com/', 'p-cnbc']];
+  function newsWrap(html) {
+    return '<div class="nw-grid"><div class="nw-main">' + html + '</div><aside class="nw-pubs" aria-label="More news sites"><h3>More news</h3>' +
+      NEWS_PUBS.map(function (p) { return '<a href="' + p[2] + '" target="_blank" rel="noopener"><span class="nw-b ' + p[3] + '" aria-hidden="true">' + p[0] + '</span><span>' + esc(p[1]) + '</span><i aria-hidden="true">↗</i></a>'; }).join('') + '</aside></div>';
   }
   // Dec 25: "Did you know?" panel: hundreds of facts from Wikipedia's Did you know section (the last three months, CC BY-SA)
   // and "On this day" history, sorted into topics by their wording; facts already seen go last
