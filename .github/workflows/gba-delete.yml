@@ -1,0 +1,32 @@
+# One-time clean-up (Dec 25, 2026): deletes the 3D building map files (gba/metros/*.pmtiles and *.json, and gba/index.json)
+# from Cloudflare R2. The 3D map has been off since Dec 20. Keeps gba/zip_stats.json and the building figures in Supabase.
+# Runs when the gba-delete branch is pushed. To bring 3D back later, run the GlobalBuildingAtlas metros job again.
+name: Delete 3D building files
+
+on:
+  push:
+    branches: [gba-delete]
+    paths: ['.github/workflows/gba-delete.yml']
+
+jobs:
+  delete:
+    runs-on: ubuntu-24.04
+    env:
+      R2_ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      BUCKET: ${{ vars.R2_BUCKET }}
+    steps:
+      - name: R2 address
+        run: |
+          ACC=$(printf '%s' "$R2_ACCOUNT" | sed -E 's#^[a-z]+://##; s#\.r2\.cloudflarestorage\.com.*$##; s#[/[:space:]].*$##')
+          echo "R2_ENDPOINT=https://$ACC.r2.cloudflarestorage.com" >> "$GITHUB_ENV"
+      - name: Before
+        run: aws s3 ls "s3://$BUCKET/gba/" --recursive --summarize --endpoint-url "$R2_ENDPOINT" | tail -n 2
+      - name: Delete the metro files and the index
+        run: |
+          aws s3 rm "s3://$BUCKET/gba/metros/" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          aws s3 rm "s3://$BUCKET/gba/index.json" --endpoint-url "$R2_ENDPOINT" --only-show-errors || true
+      - name: After
+        run: aws s3 ls "s3://$BUCKET/gba/" --recursive --summarize --endpoint-url "$R2_ENDPOINT" | tail -n 2
