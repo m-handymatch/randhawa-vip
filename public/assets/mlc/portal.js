@@ -1249,6 +1249,42 @@
     var yrs = String(t).match(/(20\d\d)\s*[-–]\s*(20\d\d)/), save = /sav|reduc|decreas/i.test(String(t).slice(Math.max(0, m.index - 60), m.index));
     return isFinite(v) && v > 0 ? { v: v, years: yrs ? yrs[1] + '–' + yrs[2] : '', save: save } : null;
   }
+  // Dec 25: Cooking videos: newest clips from cooking channels around the world (cooking-videos function); plays in the pop-up
+  function cookShell() {
+    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking videos</h2><span class="bd-sub ck-sub">Recipes from around the world</span></div></div>' +
+      '<div class="ck-b"><button type="button" class="ck-stage" data-ck="open"><span class="ck-kind">Loading…</span></button>' +
+      '<div class="ck-cap"><b></b><span></span></div>' +
+      '<div class="ck-ctl"><button type="button" data-ck="-1" aria-label="Previous video">‹</button><button type="button" data-ck="1" aria-label="Next video">›</button></div></div>';
+  }
+  function cookStart(box) {
+    if (box.__on) return; box.__on = true;
+    if (!S.cook) S.cook = getJSON(SB + '/functions/v1/cooking-videos').catch(function () { return { items: [] }; });
+    S.cook.then(function (x) {
+      var L = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), at = 0, hold = false;
+      var st = box.querySelector('.ck-stage'), cap = box.querySelector('.ck-cap');
+      if (!L.length) { st.innerHTML = '<span class="ck-kind">No cooking videos right now.</span>'; box.querySelector('.ck-ctl').hidden = true; return; }
+      var paint = function () {
+        var v = L[at];
+        st.innerHTML = '<img class="bg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '">' +
+          '<span class="vd-play" aria-hidden="true">▶</span><span class="ck-kind">' + esc(v.cuisine || 'Cooking') + '</span>';
+        st.setAttribute('aria-label', 'Play: ' + v.title);
+        cap.querySelector('b').textContent = v.title; cap.querySelector('span').textContent = v.by + (v.at ? ' · ' + ago(v.at) : '');
+      };
+      box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
+      var timer = setInterval(function () { if (!box.isConnected) return clearInterval(timer); if (!hold && !document.hidden && !$('#pt-dlg').open) { at = (at + 1) % L.length; paint(); } }, 8000);
+      box.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-ck]') || (e.target.closest('.ck-cap') ? st : null); if (!c) return;
+        var k = c.getAttribute('data-ck');
+        if (k !== 'open') { at = (at + (+k) + L.length) % L.length; paint(); return; }
+        var v = L[at];
+        setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
+        openDlg('🍳', v.by, (v.cuisine ? v.cuisine + ' · ' : '') + (v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''),
+          '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+          '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
+      });
+      paint();
+    });
+  }
   function pocketBill() { /* Dec 25: the pocket view now shows inside Politics (spotCycle); the top-left panel is blank */ }
   function pocketHTML(b) {
     if (!b) return '<p class="pt-small">Pick a bill to see what it touches and what it costs.</p>';
@@ -1838,7 +1874,7 @@
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
       var pk = g.querySelector('.pt-pocket');
-      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket pt-blank'; pk.setAttribute('aria-hidden', 'true'); sp.after(pk); }   // Dec 25: blank for now
+      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket pt-cook'; pk.setAttribute('aria-label', 'Cooking videos'); pk.innerHTML = cookShell(); sp.after(pk); cookStart(pk); }   // Dec 25: Cooking videos
       var span = +S.topSpan + 3;   // Dec 25: top row three rows taller
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');

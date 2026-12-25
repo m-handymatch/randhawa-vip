@@ -1739,3 +1739,21 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.weather .wxv-open { flex: none; white-space: nowrap; }
 @container (max-width: 314px) { .pt-w.weather .wxv-w { display: none; } }
 @container (max-width: 270px) { .pt-w.weather .wx-pl { display: none; } }
+
+/* Dec 25: Cooking videos panel (top-left) */
+.pt-pocket.pt-cook { background: #fff; border: 1px solid #E1E8F4; }
+.ck-h { background: linear-gradient(135deg, #FFF4E8 0%, #FFFFFF 70%); }
+.ck-h .ck-ico { background: linear-gradient(135deg, #FB923C, #EA580C); box-shadow: 0 2px 6px rgba(234, 88, 12, .25); font-size: 14px; }
+.ck-b { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 8px 10px 10px; gap: 0; position: relative; }
+.ck-stage { position: relative; min-height: 0; border: 0; padding: 0; border-radius: 12px 12px 0 0; overflow: hidden; background: #1E1B16; cursor: pointer; }
+.ck-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ck-stage img.bg { object-fit: cover; filter: blur(14px) brightness(.6); transform: scale(1.1); }
+.ck-stage img.fg { object-fit: contain; }
+.ck-stage .vd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.ck-kind { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #fff; font: 700 11px/1.5 var(--body); }
+.ck-cap { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px 8px; border-radius: 0 0 12px 12px; background: #1E1B16; color: #fff; cursor: pointer; min-width: 0; }
+.ck-cap b { font: 700 12.5px/1.3 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-cap span { font-size: 11px; color: #E7D9C8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-ctl { position: absolute; right: 18px; top: 16px; display: flex; gap: 4px; }
+.ck-ctl button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); background: rgba(0, 0, 0, .4); color: #fff; font: 700 14px/1 var(--body); cursor: pointer; display: grid; place-items: center; padding-bottom: 2px; }
+.ck-ctl button:hover { background: #FB923C; border-color: #FB923C; }
