@@ -39,7 +39,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'comics' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'dyk' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -107,6 +107,7 @@
     health: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M10.5 10.5 14 12.5l-3.5 2z"/>',
     video: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M10.5 9.3v5.4l4.6-2.7-4.6-2.7Z"/>',
     comics: '<path d="M4 5h16v11H9l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
+    dyk: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
     games: '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 10v4M6 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/>',
     quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14"/><circle cx="12" cy="17" r=".6"/>',
     wellness: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/><path d="M7.5 12h2.5l1.2-2.2 1.8 4 1.2-1.8h2.3"/>',
@@ -1414,11 +1415,12 @@
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     comics: { name: 'Comics', rows: 12, sub: '' },
+    dyk: { name: 'Did you know?', rows: 12, sub: '' },   // Dec 25: replaces Comics in the bottom row
     games: { name: 'Games', rows: 12, sub: '' },
     quiz: { name: 'Quiz', rows: 12, sub: '' },
     note: { name: 'Note', rows: 4, sub: '', max: 4 }
   };
-  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'comics', 'games', 'quiz', 'links', 'note'];
+  var ADD_ORDER = ['weather', 'alerts', 'news', 'markets', 'homes', 'video', 'facts', 'wellness', 'dyk', 'comics', 'games', 'quiz', 'links', 'note'];
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
@@ -1576,6 +1578,7 @@
       });
     }
     else if (w.t === 'comics') comicLoad(b, 0, FUN.src);
+    else if (w.t === 'dyk') factsPanel(b, sub);
     else if (w.t === 'games') {
       b.innerHTML = '<div class="pt-gbtns gm">' +
         '<button type="button" class="pt-g g-sk1" data-game="easy"><span class="e" aria-hidden="true">🔢</span><span><b>Sudoku · Easy</b><small>Today’s puzzle</small></span></button>' +
@@ -1838,7 +1841,7 @@
   function rowSpan(el, n) { el.style.gridRow = (el.dataset.top ? el.dataset.top + ' / ' : '') + 'span ' + n; }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.games):not(.quiz)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.dyk):not(.games):not(.quiz)'));
     if (g.classList.contains('wxlow')) cards = cards.filter(function (el) { return !el.classList.contains('weather'); });   // Weather sits beside Local video then
     cards.forEach(function (el) { if (el.dataset.rows) rowSpan(el, el.dataset.rows); else el.dataset.rows = (el.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
@@ -2251,6 +2254,86 @@
     [l, r].forEach(function (a) { a.addEventListener('click', function () { row.scrollBy({ left: +a.dataset.dir * row.clientWidth * 0.9, behavior: 'smooth' }); }); });
     row.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
     [].slice.call(row.querySelectorAll('img')).forEach(function (im) { im.addEventListener('load', upd, { once: true }); });
+  }
+  // Dec 25: "Did you know?" panel: hundreds of facts from Wikipedia's Did you know section (this month and last, CC BY-SA)
+  // and "On this day" history, sorted into topics by their wording; facts already seen go last
+  var FX = { all: null, tab: 'all', i: 0, timer: 0 };
+  var FX_TABS = [['all', 'All'], ['history', 'History'], ['geo', 'Geography & travel'], ['politics', 'Politics'], ['science', 'Science & nature'], ['arts', 'Arts & culture'], ['sports', 'Sports'], ['today', 'On this day']];
+  var FX_RULES = {
+    politics: /\b(election|elected|senator|senate|congress|parliament|minister|president|prime|governor|mayor|politic|party|legislat|vote|campaign|diplomat|ambassador|government|law|court|judge|constitution)/i,
+    sports: /\b(football|soccer|cricket|baseball|basketball|hockey|tennis|golf|olymp|athlete|racing|race|boxer|boxing|wrestl|rugby|cyclist|swimmer|goal|league|championship|medal|coach|tournament|chess)/i,
+    science: /\b(species|genus|plant|animal|bird|fish|insect|frog|snake|spider|fungus|flower|tree|dinosaur|fossil|scientist|physic|chemi|biolog|astronom|asteroid|planet|star|galaxy|disease|virus|medic|doctor|gene|mathemat|invent|discover|engineer|volcano|earthquake|climate)/i,
+    geo: /\b(river|mountain|island|lake|village|town|city|country|province|county|desert|valley|coast|bay|sea|ocean|beach|forest|park|bridge|railway|railroad|station|airport|road|highway|hotel|museum|castle|church|cathedral|temple|mosque|palace|tower|tourist|travel|lighthouse|canal|harbou?r|waterfall)/i,
+    arts: /\b(film|movie|song|album|music|singer|band|novel|book|poem|poet|author|writer|painting|painter|artist|sculpt|actor|actress|opera|ballet|theat|play\b|television|tv|anime|manga|game|comic|photograph|architect|composer|dance)/i,
+    history: /\b(century|war|battle|ancient|empire|emperor|king|queen|prince|princess|dynasty|medieval|colonial|revolution|soldier|army|navy|castle|1[0-8]\d\d|19[0-5]\d|bc\b|archaeolog|knight|pharaoh|roman|viking)/i
+  };
+  function fxTopic(t) { var k = []; Object.keys(FX_RULES).forEach(function (r) { if (FX_RULES[r].test(t)) k.push(r); }); return k; }
+  function fxMonths() {
+    var M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], d = new Date(), p = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+    return [d.getFullYear() + '/' + M[d.getMonth()], p.getFullYear() + '/' + M[p.getMonth()]];
+  }
+  function fxLoad() {
+    if (FX.all) return FX.all;
+    var hooks = function (page) {
+      return fetch('https://en.wikipedia.org/w/api.php?action=parse&format=json&origin=*&prop=text&disablelimitreport=1&page=' + encodeURIComponent('Wikipedia:Did you know archive/' + page))
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.parse) return [];
+          var doc = new DOMParser().parseFromString(j.parse.text['*'], 'text/html');
+          return [].slice.call(doc.querySelectorAll('li')).map(function (li) {
+            var t = li.textContent.replace(/\s+/g, ' ').trim(); if (!/^\.\.\.\s*that\b/.test(t)) return null;
+            t = t.replace(/^\.\.\.\s*that\s*/, '').replace(/\s*\((pictured|shown|depicted|illustrated|audio featured|video featured)[^)]*\)/gi, '').replace(/\s+([,?.])/g, '$1');
+            var a = li.querySelector('b a[href^="/wiki/"]') || li.querySelector('a[href^="/wiki/"]');
+            return { t: 'Did you know that ' + t, w: a ? a.getAttribute('href').slice(6) : '', k: fxTopic(t) };
+          }).filter(Boolean);
+        }).catch(function () { return []; });
+    };
+    var d = new Date(), mm = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0'), m = fxMonths();
+    var otd = fetch('https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/' + mm + '/' + dd).then(function (r) { return r.json(); }).then(function (j) {
+      return (j.events || []).map(function (e) {
+        var pg = (e.pages || [])[0];
+        return { t: 'On this day in ' + e.year + ': ' + e.text, w: pg && pg.titles ? pg.titles.canonical : '', k: ['today', 'history'].concat(fxTopic(e.text)) };
+      });
+    }).catch(function () { return []; });
+    FX.all = Promise.all([hooks(m[0]), hooks(m[1]), otd]).then(function (r) {
+      var L = r[0].concat(r[1], r[2]), u = {};
+      L = L.filter(function (f) { if (u[f.t]) return false; u[f.t] = 1; return true; });
+      for (var i = L.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = L[i]; L[i] = L[j]; L[j] = x; }
+      var seen = fxSeen(); return L.filter(function (f) { return seen.indexOf(f.t.slice(18, 66)) < 0; }).concat(L.filter(function (f) { return seen.indexOf(f.t.slice(18, 66)) >= 0; }));
+    });
+    return FX.all;
+  }
+  function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
+  function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
+  function factsPanel(b, sub) {
+    try { var sv = localStorage.getItem('mlc-fx-tab'); if (sv) FX.tab = sv; } catch (e) { /* storage blocked */ }
+    sub.innerHTML = '';
+    b.innerHTML = '<div class="fx-tabs" role="tablist" aria-label="Topics">' + FX_TABS.map(function (t) { return '<button type="button" role="tab" data-fx="' + t[0] + '" aria-selected="' + (FX.tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="fx-card"><span class="fx-ic" aria-hidden="true">💡</span><p class="fx-t" aria-live="polite">Gathering facts…</p>' +
+      '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous fact">‹</button><small></small><button type="button" data-fxn="1" aria-label="Next fact">›</button></div>' +
+      '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
+    var card = b.querySelector('.fx-card');
+    fxLoad().then(function (L) {
+      if (!b.isConnected) return;
+      var list = function () { return FX.tab === 'all' ? L : L.filter(function (f) { return f.k.indexOf(FX.tab) >= 0; }); };
+      var show = function (k) {
+        var A = list(), t = b.querySelector('.fx-t'), a = b.querySelector('.fx-src'), n = b.querySelector('.fx-nav small');
+        if (!A.length) { t.textContent = 'No facts on this topic right now. Try another.'; a.hidden = true; n.textContent = ''; return; }
+        FX.i = (k + A.length) % A.length; var f = A[FX.i];
+        t.classList.add('out');
+        setTimeout(function () { t.textContent = f.t; t.classList.remove('out'); }, 180);
+        fxMark(f.t); n.textContent = (FX.i + 1) + ' of ' + A.length;
+        a.hidden = !f.w; if (f.w) a.href = 'https://en.wikipedia.org/wiki/' + f.w;
+        var bar = b.querySelector('.fx-bar'); if (bar) { bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go'); }
+      };
+      var go = function () { clearInterval(FX.timer); FX.timer = setInterval(function () { if (!b.isConnected) return clearInterval(FX.timer); if (!card.matches(':hover') && !document.hidden) show(FX.i + 1); }, 15000); };
+      b.addEventListener('click', function (e) {
+        var tb = e.target.closest('[data-fx]'), nv = e.target.closest('[data-fxn]');
+        if (tb) { FX.tab = tb.getAttribute('data-fx'); try { localStorage.setItem('mlc-fx-tab', FX.tab); } catch (er) { /* storage blocked */ }
+          [].forEach.call(b.querySelectorAll('[data-fx]'), function (x) { x.setAttribute('aria-selected', String(x === tb)); }); show(0); go(); }
+        if (nv) { show(FX.i + (+nv.getAttribute('data-fxn'))); go(); }
+      });
+      show(0); go();
+    });
   }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island', SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming', PR: 'Puerto Rico' };
@@ -3027,6 +3110,12 @@
       S.widgets.splice(wj >= 0 ? wj + 1 : S.widgets.length, 0, { t: 'laws' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-laws-added', 1);
+    // Dec 25: Did you know? takes Comics' place
+    if (saved && !load('mlc-dyk-swap')) {
+      var ci2 = -1; S.widgets.forEach(function (w, i) { if (w.t === 'comics') ci2 = i; });
+      if (ci2 >= 0 && !S.widgets.some(function (w) { return w.t === 'dyk'; })) { S.widgets[ci2] = { t: 'dyk' }; store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
+    }
+    store('mlc-dyk-swap', 1);
     // Dec 25: New laws moves to the bottom row, right after Quiz
     if (saved && !load('mlc-laws-moved')) {
       var li = -1; S.widgets.forEach(function (w, i) { if (w.t === 'laws') li = i; });
@@ -3036,7 +3125,7 @@
     store('mlc-laws-moved', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
-      ['comics', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
+      ['dyk', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
       store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-fun-added', 1);
