@@ -1188,7 +1188,7 @@
         var v = list[at];
         box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">▶ Weather videos <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
           '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
-          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="\' + ytThumb(v.id, \'hq\') + \'"><span class="vd-play" aria-hidden="true">▶</span></button>' +
+          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'hq') + '"><span class="vd-play" aria-hidden="true">▶</span></button>' +
           '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
       }
       function cycle() { clearInterval(el.__wxI); el.__wxI = setInterval(function () { if (!document.hidden) { at = (at + 1) % list.length; paint(); } }, 9000); }
@@ -1297,7 +1297,7 @@
         if (!it.length) return '<p class="pt-empty">No new clips right now. Check back soon.</p>';
         setTimeout(function () { vdArrows(b); }, 0);
         return '<div class="vd-wrap"><button type="button" class="vd-arr l" data-dir="-1" aria-label="Earlier clips" hidden>‹</button><button type="button" class="vd-arr r" data-dir="1" aria-label="More clips" hidden>›</button><div class="vd-row">' + it.map(function (v, i) {
-          return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="\' + ytThumb(v.id, \'mq\') + \'"><span class="vd-play" aria-hidden="true">▶</span>' +
+          return '<button type="button" class="vd-card" data-vd="' + i + '" data-sc="' + (v.scope || 'local') + '"><span class="vd-pic"><img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span>' +
             (v.here ? '<span class="vd-here">' + esc(x.place) + '</span>' : v.scope === 'usa' ? '<span class="vd-usa">USA</span>' : '') + '</span><span class="vd-t">' + esc(v.title) + '</span><span class="vd-m">' + esc(v.by) + (v.at ? ' · ' + ago(v.at) : '') + '</span></button>';
         }).join('') + '</div></div>';
       });
@@ -1677,7 +1677,7 @@
           cap.innerHTML = '<b>' + esc(it.c[1]) + '</b><span>Our World in Data</span>';
           st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
         } else {
-          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="\' + ytThumb(it.v.id, \'mq\') + \'"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
+          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(it.v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
           cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + esc(it.v.by) + '</span>';
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
