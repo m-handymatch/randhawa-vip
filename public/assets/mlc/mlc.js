@@ -822,6 +822,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     while (p.length > 1 && /^([A-Z]{2}|California|Puerto Rico|[A-Z][a-z]+( [A-Z][a-z]+)?)( \d{5}(-\d{4})?)?$/.test(p[p.length - 1]) && /^([A-Z]{2}\b|California|Puerto Rico|.* \d{5})/.test(p[p.length - 1])) p.pop();
     return p.length > 1 ? cut(p[p.length - 1], 22) : '';
   }
+  function nearSpots(rows) {   // notable places within about 6 miles, from Wikipedia (free, no key)
+    var f = rows && rows[0]; if (!f || !isFinite(f.lat)) return [];
+    return get('https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=' + f.lat + '%7C' + f.lon + '&gsradius=10000&gslimit=40&format=json&origin=*').then(function (j) {
+      var skip = /\b(school|elementary|high school|middle school|station|street|road|avenue|boulevard|highway|interchange|district|county|city|census|church of|cemetery|apartments?|building|hospital|post office|airport|zip)\b/i;
+      return ((j && j.query && j.query.geosearch) || []).filter(function (g) { return g.title && !skip.test(g.title) && g.title !== f.name; })
+        .map(function (g) { return { title: g.title, pageid: g.pageid, mi: (g.dist || 0) / 1609.34 }; });
+    });
+  }
   function nearMarkets(rows) {   // farmers markets within 10 miles of the ZIP (USDA directory files on this site)
     var f = rows && rows[0]; if (!f || !isFinite(f.lat)) return [];
     var R = 10, pad = R / 69, keys = {};
@@ -850,9 +858,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var box = document.getElementById('mlc-tick'); if (!box) return;
     box.onmouseenter = function () { hold = true; }; box.onmouseleave = function () { hold = false; };
     box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
-    Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=name,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK }).then(nearMarkets), Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/events-near?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (q) { return { events: [].concat((q[0] && q[0].events) || [], (q[1] && q[1].events) || []) }; }), null]).then(function (r) {
+    var placeP = get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=name,state,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK });
+    Promise.all([placeP.then(nearMarkets), Promise.all([get('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/events-near?zip=' + zip), get('/__fn/local-events?zip=' + zip, { apikey: SBK, Authorization: 'Bearer ' + SBK })]).then(function (q) { return { events: [].concat((q[0] && q[0].events) || [], (q[1] && q[1].events) || []) }; }), placeP.then(nearSpots), placeP]).then(function (r) {
       if (zip !== zipNow) return;
-      var mk = r[0] || [], ev = r[1], nw = r[2], wx = null, out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
+      var mk = r[0] || [], ev = r[1], sp = r[2] || [], pl = (r[3] && r[3][0]) || {}, nw = null, wx = null, out = [], place = (wx && wx.place) || (nw && nw.location && nw.location.city) || 'your town';
       // Dec 24: local events from the town and nearby cities instead of alerts (alerts stay in the header boxes)
       ((ev && ev.events) || []).slice(0, 6).forEach(function (e) {
         var when = e.start ? new Date(e.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : (e.when || ''), where = e.place || e.venue || '';
@@ -864,6 +873,17 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         out.push({ k: 'mk', tag: 'Market', text: cut(m.name, 56) + ' · ' + (m.mi < 1 ? 'under a mile' : m.mi.toFixed(1) + ' mi') + (townOf(m.addr) ? ' · ' + townOf(m.addr) : ''),
           href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(m.name + ' ' + (m.addr || '')) });
       });
+      // Dec 24: the other Around town buttons add to the line too: things to do, garage sales and estate sales
+      var town = pl.name || '', where = town && pl.state ? town + ', ' + pl.state : town;
+      var extra = sp.slice(0, 4).map(function (g) { return { k: 'sp', tag: 'To do', text: cut(g.title, 56) + ' · ' + (g.mi < 1 ? 'under a mile' : g.mi.toFixed(1) + ' mi'), href: 'https://en.wikipedia.org/?curid=' + g.pageid }; });
+      if (where) {
+        extra.push({ k: 'gs', tag: 'Garage sales', text: 'Garage and yard sales around ' + town + ' this weekend', href: 'https://www.google.com/search?q=' + encodeURIComponent('garage sales near ' + where + ' this weekend') });
+        extra.push({ k: 'gs', tag: 'Estate sales', text: 'Estate sales near ' + town + ', with photos and dates', href: 'https://www.estatesales.net/' + pl.state + '/' + encodeURIComponent(town.replace(/ /g, '-')) + '/' + zip });
+      }
+      // mix: events first, then alternate markets and the rest so the line stays varied
+      var mix = out.filter(function (o) { return o.k === 'ev'; }), rest = out.filter(function (o) { return o.k !== 'ev'; });
+      for (var ii = 0; ii < Math.max(rest.length, extra.length); ii++) { if (rest[ii]) mix.push(rest[ii]); if (extra[ii]) mix.push(extra[ii]); }
+      out = mix;
       if (!out.length) out.push({ k: 'ev', tag: 'Events', text: 'No events listed near you right now. Check back soon.' });
       items = out; i = 0; show(false);
       clearInterval(timer);
