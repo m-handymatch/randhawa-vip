@@ -26,6 +26,7 @@
       if (e.data.what === 'flood') openFlood();
       if (e.data.what === 'dui') openDui();
       if (e.data.what === 'homemap') openHomeMap();
+      if (e.data.what === 'events') openEvents();
       if (e.data.what === 'waze') openWaze();
       var sel = { claim: '[data-claim]', discover: '[data-discover]', edit: '[data-edit]' }[e.data.what];
       if (sel) { var el = document.querySelector(sel); if (el) el.click(); }
