@@ -1700,3 +1700,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.dyk .pt-w-ico, .pt-w.games .pt-w-ico, .pt-w.quiz .pt-w-ico, .pt-w.laws .pt-w-ico { width: 24px; height: 24px; border-radius: 7px; box-shadow: none; }
 .pt-w.dyk .pt-w-ico svg, .pt-w.games .pt-w-ico svg, .pt-w.quiz .pt-w-ico svg, .pt-w.laws .pt-w-ico svg { width: 14px; height: 14px; }
 .pt-w.laws .lw-tog button { padding: 1px 9px; }
+
+/* Dec 25: pocket view inside Politics; the old pocket spot is blank */
+.pt-pocket.pt-blank { background: #fff; border: 1px dashed #D5DEEB; box-shadow: none; }
+.pt-spot .bd-b { transition: opacity .2s; } .pt-spot .bd-b.out { opacity: 0; }
+.pk-lbl { margin: 0 0 4px; font: 800 11px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #15803D; }
+.pk-in { padding: 0; overflow: visible; }

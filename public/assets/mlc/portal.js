@@ -1249,10 +1249,9 @@
     var yrs = String(t).match(/(20\d\d)\s*[-–]\s*(20\d\d)/), save = /sav|reduc|decreas/i.test(String(t).slice(Math.max(0, m.index - 60), m.index));
     return isFinite(v) && v > 0 ? { v: v, years: yrs ? yrs[1] + '–' + yrs[2] : '', save: save } : null;
   }
-  function pocketBill() {
-    var el = document.querySelector('.pt-pocket .pk-bill'); if (!el) return;
-    var b = S.billData && S.billData.bill;
-    if (!b) { el.innerHTML = '<p class="pt-small">Pick a bill in Politics to see what it touches and what it costs.</p>'; return; }
+  function pocketBill() { /* Dec 25: the pocket view now shows inside Politics (spotCycle); the top-left panel is blank */ }
+  function pocketHTML(b) {
+    if (!b) return '<p class="pt-small">Pick a bill to see what it touches and what it costs.</p>';
     var d = function (x) { return x ? new Date(String(x).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
     var h = '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
     var subj = (b.subjects || []).slice(0, 6);
@@ -1272,7 +1271,25 @@
           (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
       }
     }
-    el.innerHTML = h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
+    return h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
+  }
+  // Dec 25: Politics shows a bill (20 s), then how it hits your pocket (12 s), then the next bill; it waits while you point at it
+  function spotCycle() {
+    clearTimeout(S.spotT); S.spotPhase = 'bill';
+    var tick = function (ms) {
+      S.spotT = setTimeout(function () {
+        var sp = document.querySelector('.pt-spot'); if (!sp || sp.hidden || !sp.offsetParent) return;
+        if (sp.matches(':hover') || sp.contains(document.activeElement) || document.hidden || ($('#pt-dlg') && $('#pt-dlg').open)) return tick(4000);
+        if (S.spotPhase === 'bill' && S.billData && S.billData.bill) {
+          S.spotPhase = 'pocket';
+          var bb = sp.querySelector('.bd-b'); bb.classList.add('out');
+          setTimeout(function () { bb.innerHTML = '<p class="pk-lbl">💵 How Congress hits your pocket</p><div class="pk-b pk-in">' + pocketHTML(S.billData.bill) + '</div>'; bb.scrollTop = 0; bb.classList.remove('out'); }, 200);
+          return tick(12000);
+        }
+        if ((S.billList || []).length > 1) billStep(1); else { S.spotPhase = 'bill'; var b2 = sp.querySelector('.bd-b'); if (b2 && S.billHTML) b2.innerHTML = S.billHTML; tick(20000); }
+      }, ms);
+    };
+    tick(20000);
   }
   function pocketFill() { pocketBill(); }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
@@ -1364,7 +1381,7 @@
     else openDlg('🧾', 'Bill details', 'Who backed it · how the vote went', '<p class="pt-small">Loading…</p>');
     S.bills[id].then(function (x) {
       var h = billHTML(x);
-      if (inSpot) { S.billHTML = h; S.billData = x; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; pocketBill(); }
+      if (inSpot) { S.billHTML = h; S.billData = x; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; spotCycle(); }
       else { var body = $('#pt-dlg-body'); if (body) body.innerHTML = '<div class="bd-b">' + h + '</div>'; }
     });
   }
@@ -1821,7 +1838,7 @@
       g.style.gridTemplateColumns = 'repeat(4, minmax(0, 1fr))'; g.classList.add('lw4');
       // Dec 25: top row = Your pocket · Politics · Weather · Around town; Open houses moves under Your pocket
       var pk = g.querySelector('.pt-pocket');
-      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket'; pk.setAttribute('aria-label', 'How Congress hits your pocket'); pk.innerHTML = pocketShell(); sp.after(pk); pocketFill(); }
+      if (!pk) { pk = document.createElement('section'); pk.className = 'pt-pocket pt-blank'; pk.setAttribute('aria-hidden', 'true'); sp.after(pk); }   // Dec 25: blank for now
       var span = +S.topSpan + 3;   // Dec 25: top row three rows taller
       pk.hidden = false; sp.style.gridRow = pk.style.gridRow = '1 / span ' + span;
       var hm = g.querySelector('.pt-w.homes'), mk = g.querySelector('.pt-w.markets');
