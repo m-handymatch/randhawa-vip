@@ -12,7 +12,7 @@
   if (EMBED) {
     document.documentElement.classList.add('pt-embed');
     var base = document.createElement('base'); base.target = '_top'; document.head.appendChild(base);
-    var lastH = 0, postH = function () { var h = Math.ceil(document.documentElement.scrollHeight); if (Math.abs(h - lastH) > 2) { lastH = h; parent.postMessage({ type: 'mlc-pt-h', h: h }, location.origin); } };
+    var lastH = 0, postH = function () { var bd = document.body, bs = getComputedStyle(bd), h = Math.ceil(bd.scrollHeight + (parseFloat(bs.marginTop) || 0) + (parseFloat(bs.marginBottom) || 0)); if (Math.abs(h - lastH) > 2) { lastH = h; parent.postMessage({ type: 'mlc-pt-h', h: h }, location.origin); } };
     document.documentElement.style.overflow = 'hidden';
     try { new ResizeObserver(postH).observe(document.documentElement); } catch (e) { setInterval(postH, 800); }
     addEventListener('load', postH); setTimeout(postH, 500);
@@ -1241,7 +1241,7 @@
       '<div class="pk-b"><div class="pk-bill"><p class="pt-small">Loading…</p></div></div>';
   }
   var US_HOUSEHOLDS = 131e6;   // about 131 million U.S. households (Census ACS 2020-24)
-  function money(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : '$' + Math.round(n).toLocaleString('en-US'); }
+  function pkMoney(n) { return n >= 1e9 ? '$' + (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + ' billion' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + ' million' : '$' + Math.round(n).toLocaleString('en-US'); }
   function cboAmount(t) {
     // finds the first "$X million/billion" in CBO's own words, and the years it covers when CBO gives them
     var m = String(t || '').match(/\$\s?([\d.,]+)\s*(million|billion|trillion)/i); if (!m) return null;
@@ -1266,8 +1266,8 @@
       else {
         var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
         h += (amt
-          ? '<div class="pk-big"><b>' + esc(money(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
-            '<p class="pk-per">≈ <b>' + esc(money(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household <small>(simple split across 131 million households)</small></p>'
+          ? '<div class="pk-big"><b>' + esc(pkMoney(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
+            '<p class="pk-per">≈ <b>' + esc(pkMoney(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household <small>(simple split across 131 million households)</small></p>'
           : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + '.</p>') +
           (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
       }
