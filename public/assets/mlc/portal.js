@@ -1117,11 +1117,38 @@
     }).join('') + '</ul>';
   }
 
+  // Dec 24: New laws: bills that passed a chamber or became law in the last two weeks (LegiScan, CC BY 4.0)
+  function lawsData() {
+    if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '')); }).catch(function () { return { configured: false }; });
+    return S.laws;
+  }
+  function openLaws() {
+    openDlg('🏛️', 'New laws', 'Bills that passed or became law in the last two weeks', '<p class="ar-none">Loading…</p>');
+    lawsData().then(function (x) {
+      var body = $('#pt-dlg-body'); if (!body) return;
+      if (!x || !x.configured) { body.innerHTML = '<p class="ar-none">New laws aren’t set up yet.</p>'; return; }
+      var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; };
+      var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
+      function block(title, g) {
+        var items = (g && g.items) || [];
+        return '<section class="lw-sec"><h3>' + esc(title) + (g && g.session ? ' <small>' + esc(g.session) + '</small>' : '') + '</h3>' +
+          (items.length ? '<ul class="lw-list">' + items.slice(0, 40).map(function (b) {
+            var u = safeUrl(b.url);
+            return '<li><span class="lw-st ' + cls(b.code) + '">' + esc(b.status) + '</span><div><b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(b.number) + '</a>' : esc(b.number)) + '</b> ' + esc(b.title) +
+              '<small>' + esc(d(b.date)) + (b.action ? ' · ' + esc(b.action) : '') + '</small></div></li>';
+          }).join('') + '</ul>' : '<p class="ar-none">Nothing passed in the last two weeks' + (g && g.session ? '' : ', or the legislature isn’t in session') + '.</p>') + '</section>';
+      }
+      var stName = x.state && x.state.state ? x.state.state : '';
+      body.innerHTML = (x.state ? block(stName + ' legislature', x.state) : '') + block('Congress', x.congress) +
+        '<p class="pc-src">Legislative data: <a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Updated daily; check the official bill page for the latest status.</p>';
+    });
+  }
   function exploreHTML() {
     return '' +
       '<button type="button" class="pt-x3 x-see" data-guide="see"><span class="e" aria-hidden="true">🧭</span><span><b>Top things to do</b><small data-near>Notable spots near you</small></span><i aria-hidden="true">→</i></button>' +
       '<button type="button" class="pt-x3 x-eat" data-open="eat"><span class="e" aria-hidden="true">🍽️</span><span><b>Places to eat</b><small>Restaurants near you</small></span><i aria-hidden="true">→</i></button>' +
-      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>';
+      '<button type="button" class="pt-x3 x-qk" data-guide="quirky"><span class="e" aria-hidden="true">🎭</span><span><b>Quirky culture</b><small>Hidden gems &amp; history</small></span><i aria-hidden="true">→</i></button>' +
+      '<button type="button" class="pt-x3 x-law" data-open="laws"><span class="e" aria-hidden="true">🏛️</span><span><b>New laws</b><small data-law-n>Passed in your state and Congress</small></span><i aria-hidden="true">→</i></button>';
   }
   function fillExplore(b) {
     S.data.facts.then(function (f) {
@@ -2344,6 +2371,7 @@
     if (t.dataset.open === 'markets') return openMarkets();
     if (t.dataset.open === 'eat') return openEat();
     if (t.dataset.open === 'events') return openEvents();
+    if (t.dataset.open === 'laws') return openLaws();
     if (t.dataset.open === 'garage') return openSales('garage');
     if (t.dataset.open === 'estate') return openSales('estate');
     if (t.dataset.open === 'homes') return openHomes(null);

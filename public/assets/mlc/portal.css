@@ -1450,3 +1450,19 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.weather .pt-w-h .wx-hl { flex: 1; display: flex; justify-content: center; gap: 10px; font: 700 15px/1 var(--body); }
 .pt-w.weather .pt-w-h .wx-hl .lo { color: #2F6FDB; }
 .pt-w.weather .pt-w-h .wx-hl .hi { color: #E2552B; }
+
+/* Dec 24: New laws */
+.x-law { background: linear-gradient(90deg, #1F3A68, #3B5BA9); }
+.lw-sec { margin-bottom: 14px; }
+.lw-sec h3 { margin: 0 0 6px; font: 700 16px/1.3 var(--display, Georgia), serif; color: #10203A; }
+.lw-sec h3 small { font: 500 12px var(--body); color: #6B7A93; }
+.lw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lw-list li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 10px; border: 1px solid #E1E8F4; border-radius: 10px; background: #fff; font-size: 13.5px; line-height: 1.35; }
+.lw-list b a { color: #1E5BB8; }
+.lw-list small { display: block; margin-top: 3px; color: #6B7A93; font-size: 12px; }
+.lw-st { justify-self: start; padding: 3px 8px; border-radius: 99px; font: 700 11px/1.3 var(--body); text-align: center; }
+.lw-st.law { background: #DCFCE7; color: #166534; }
+.lw-st.both { background: #E0EAFF; color: #1E40AF; }
+.lw-st.one { background: #F1F5F9; color: #334155; }
+.lw-st.veto { background: #FEE2E2; color: #991B1B; }
+@media (max-width: 560px) { .lw-list li { grid-template-columns: 1fr; } }
