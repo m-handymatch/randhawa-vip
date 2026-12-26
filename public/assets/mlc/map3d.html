@@ -180,28 +180,34 @@ body.more-open #show .xtra { display: inline-block; }
 /* Dec 25: the place card is a round bubble, drawn above the pin chips */
 .maplibregl-popup.pin-round { z-index: 6; }
 .pin-round .maplibregl-popup-tip { display: none; }
-.pin-round .maplibregl-popup-content { position: relative; width: 290px; height: 290px; box-sizing: border-box; padding: 34px 30px 26px !important; border-radius: 50%; overflow: hidden;
+.pin-round .maplibregl-popup-content { position: relative; width: 232px; height: 232px; box-sizing: border-box; padding: 26px 22px 20px !important; border-radius: 50%; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer;
   box-shadow: 0 12px 34px rgba(16, 32, 58, .30), 0 0 0 4px rgba(255, 255, 255, .92); transition: box-shadow .15s; }
 .pin-round .maplibregl-popup-content:hover { box-shadow: 0 14px 38px rgba(16, 32, 58, .36), 0 0 0 4px #BFD3F2; }
-.pin-round .maplibregl-popup-content:has(.pd-img img) { justify-content: flex-start; padding-top: 112px !important; }
-.pin-round .maplibregl-popup-close-button { top: 26px; right: 66px; z-index: 3; background: rgba(255, 255, 255, .9); border-radius: 50%; width: 22px; height: 22px; line-height: 20px; }
-.pin-round .pd-img { position: absolute; top: 0; left: 0; right: 0; height: 120px; z-index: 0; }
+.pin-round .maplibregl-popup-content:has(.pd-img img) { justify-content: flex-start; padding-top: 88px !important; }
+.pin-round .maplibregl-popup-close-button { top: 20px; right: 50px; z-index: 3; background: rgba(255, 255, 255, .9); border-radius: 50%; width: 22px; height: 22px; line-height: 20px; }
+.pin-round .pd-img { position: absolute; top: 0; left: 0; right: 0; height: 96px; z-index: 0; }
+.pin-round .pd-near { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 1px 7px; border-radius: 99px; background: rgba(16,32,58,.55); color: #fff; font: 600 9px/1.4 Inter, sans-serif; white-space: nowrap; }
 .pin-round .pd-img img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
 .pin-round b, .pin-round .meta, .pin-round .pd, .pin-round .pd-foot { position: relative; z-index: 1; }
-.pin-round b { padding: 0; font-size: 15px; line-height: 1.2; max-width: 210px; }
-.pin-round .meta { margin: 2px 0 0; font-size: 11.5px; }
-.pin-round .pd { margin: 6px 0 0; max-width: 222px; max-height: 128px; overflow: hidden; }
+.pin-round b { padding: 0; font-size: 13.5px; line-height: 1.2; max-width: 170px; }
+.pin-round .meta { margin: 1px 0 0; font-size: 10.5px; }
+.pin-round .pd { margin: 4px 0 0; max-width: 180px; max-height: 100px; overflow: hidden; font-size: 11.5px; }
 .pin-round .pd-oh summary { justify-content: center; pointer-events: none; }
 .pin-round .pd-ohm, .pin-round .pd-oh ul { display: none !important; }
 .pin-round .pd-ch { justify-content: center; margin-top: 5px; }
-.pin-round .pd-ch span:nth-child(n+4) { display: none; }
+.pin-round .pd-ch span:nth-child(n+3) { display: none; }
+.pin-round .pd-ch span { font-size: 10px; padding: 1px 6px; }
+.pin-round .pd-st { font-size: 11.5px; }
 .pin-round .pd-ln { justify-content: center; gap: 2px 10px; margin-top: 5px; }
-.pin-round .pd-ln a { font-size: 12px; }
-.pin-round .pd-dist { margin-top: 5px; font-size: 11.5px; font-weight: 600; color: #44546C; }
+.pin-round .pd-ln a { font-size: 11px; }
+.pin-round .pd-dist { margin-top: 4px; font-size: 10.5px; font-weight: 600; color: #44546C; }
 .pin-round .ad, .pin-round .pd-wk, .pin-round .tr-to { display: none !important; }
-.pin-round .tr-ls { justify-content: center; max-height: 48px; overflow: hidden; }
-.pin-round .tr-op { font-size: 11.5px; }
+.pin-round .tr-ls { justify-content: center; max-height: 42px; overflow: hidden; }
+.pin-round .tr-h { font-size: 9.5px; }
+.pin-round .tr-l { font-size: 10.5px; padding: 1px 5px; }
+.pin-round .tr-none { font-size: 10.5px; }
+.pin-round .tr-op, .pin-round .tr-op a { font-size: 10.5px; }
 .pin-round .pd-foot { margin: 4px 0 0; }
 .pin-round .pd-src { margin-top: 2px; }
 /* Dec 25: transit cards */
@@ -1091,6 +1097,24 @@ body.in-home #base { display: none !important; }
         if (refit) { var ig = im && im.querySelector('img'); refit(); if (ig) ig.onload = refit; }
       }).catch(function () { /* the card stays as it is */ });
   }
+  // Dec 25: when a place has no photo of its own, the closest Wikimedia Commons photo taken within 80 m, marked "Nearby photo"
+  function pdCommons(card, ll, name, refit) {
+    setTimeout(function () {
+      var im = card.querySelector('.pd-img'); if (!im || !im.isConnected || im.querySelector('img')) return;
+      fetch('https://commons.wikimedia.org/w/api.php?action=query&list=geosearch&gsnamespace=6&gsradius=80&gslimit=12&format=json&origin=*&gscoord=' + ll[1] + '|' + ll[0])
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+          var g = (d && d.query && d.query.geosearch || []).filter(function (x) { return /\.(jpe?g|png|webp)$/i.test(x.title); });
+          if (!g.length) return;
+          var n = String(name || '').toLowerCase().split(/\W+/).filter(function (w) { return w.length > 3; });
+          g.sort(function (a, b) { var ma = n.some(function (w) { return a.title.toLowerCase().indexOf(w) >= 0; }) ? 0 : 1, mb = n.some(function (w) { return b.title.toLowerCase().indexOf(w) >= 0; }) ? 0 : 1; return ma - mb || a.dist - b.dist; });
+          var t = g[0].title, own = n.some(function (w) { return t.toLowerCase().indexOf(w) >= 0; });
+          if (!im.isConnected || im.querySelector('img')) return;
+          im.innerHTML = '<img alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(t.replace(/^File:/, '')) + '?width=420">' +
+            (own ? '' : '<span class="pd-near">Nearby photo</span>');
+          var pg = im.querySelector('img'); pg.onload = refit; pg.onerror = function () { im.innerHTML = ''; refit(); };
+        }).catch(function () { /* no photo */ });
+    }, 1400);
+  }
   function placeCard(name, meta) {          // the card's HTML; placeMore() fills it in
     return '<div class="pd-img"></div><b>' + esc(name) + '</b><div class="meta">' + esc(meta) + '</div>' +
       '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div><div class="pd-foot"></div>';
@@ -1127,6 +1151,7 @@ body.in-home #base { display: none !important; }
       var pim = card.querySelector('.pd-img');
       if (photo && pim) { pim.innerHTML = '<img alt="" src="' + esc(photo) + '">'; var pg = pim.querySelector('img'); pg.onload = refit; pg.onerror = function () { pim.innerHTML = ''; refit(); }; }
       pdWikiTitle(t, ll, t.name || rawName).then(function (ti) { if (ti) pdWiki(ti, card, refit); });
+      pdCommons(card, ll, t.name || rawName, refit);
     });
   }
   var ICON = {
@@ -1590,6 +1615,7 @@ body.in-home #base { display: none !important; }
       var dist = pdDistance(ll); if (dist) h += '<div class="pd-dist">📍 ' + esc(dist) + '</div>';
       h += '<div class="pd-ln"><a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(ll[1].toFixed(6) + ',' + ll[0].toFixed(6)) + '" target="_blank" rel="noopener">🕒 Schedules &amp; trips here</a></div>';
       box.innerHTML = h;
+      pdCommons(card, ll, name, refit);
       var fb = card.querySelector('.pd-foot');
       if (fb) fb.innerHTML = '<div class="pd-src">Routes © <a href="https://www.openstreetmap.org/' + (best ? esc(best.type + '/' + best.id) : '') + '" target="_blank" rel="noopener">OpenStreetMap</a>' + (best ? ' · <a href="https://www.openstreetmap.org/edit?' + esc(best.type + '=' + best.id) + '" target="_blank" rel="noopener">edit</a>' : '') + '</div>';
       refit();
@@ -1603,7 +1629,7 @@ body.in-home #base { display: none !important; }
   }
   function hlColor(ft) {
     var lid = ft.layer && ft.layer.id || '', k = lid === 'clp-all' ? ft.properties.ck : lid.replace(/^cat-/, ''), c = CATS.find(function (x) { return x.k === k; });
-    return c ? c.color : lid === 'banks' ? '#16573F' : lid === 'poi_transit' ? '#2563EB' : '#1E5BB8';
+    return c ? c.color : lid === 'banks' ? '#16573F' : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? '#2563EB' : '#1E5BB8';
   }
   function hlPoint(ft, sel) { return { type: 'Feature', geometry: { type: 'Point', coordinates: ft.geometry.coordinates.slice() }, properties: { color: hlColor(ft), sel: !!sel } }; }
   here.on('close', function () { HL.sel = null; hlDraw(); hov.key = ''; rowTuck(false); });
@@ -1624,13 +1650,14 @@ body.in-home #base { display: none !important; }
     NEAR.raf = requestAnimationFrame(function () {
       NEAR.raf = 0;
       if ((hk && hk.on) || base === 'map') return;
-      var ids = CATS.filter(function (c) { return !c.line; }).map(function (c) { return 'cat-' + c.k; }).concat(['clp-all', 'clc-all', 'banks', 'poi_transit'])
+      var ids = CATS.filter(function (c) { return !c.line; }).map(function (c) { return 'cat-' + c.k; }).concat(['clp-all', 'clc-all', 'banks', 'poi_transit', 'poi_r1', 'poi_r7', 'poi_r20'])
         .filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
       var p = e.point, r = 22, fs = ids.length ? map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], { layers: ids }) : [];
       var best = null, bd = r * r + 1;
       fs.forEach(function (f) {
         if (!f.geometry || f.geometry.type !== 'Point') return;
         if (f.layer.id === 'poi_transit' && f.properties.class === 'airport') return;
+        if (/^poi_r/.test(f.layer.id) && !/^(bus|railway|rail)$/.test(f.properties.class || '')) return;   // the base map's other places stay plain
         var q = map.project(f.geometry.coordinates), d = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y);
         if (d < bd) { bd = d; best = f; }
       });
@@ -1639,7 +1666,7 @@ body.in-home #base { display: none !important; }
       cv.style.cursor = PIN_CUR;
       var lid = best.layer.id;
       if (lid === 'clc-all') return;                      // a bubble: click to zoom in
-      var open = lid === 'banks' ? showBank : lid === 'poi_transit' ? showTransit : function (ft) {
+      var open = lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
         var k = lid === 'clp-all' ? ft.properties.ck : lid.slice(4), c = CATS.find(function (x) { return x.k === k; });
         if (c) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }
       };
@@ -1663,7 +1690,8 @@ body.in-home #base { display: none !important; }
     }
     var cn = catNear(e.point);
     if (cn) { if (cn.c.k === 'transit') showTransit(cn.ft); else showCat(cn.ft, cn.c); return; }
-    if (map.getLayer('poi_transit')) { var tq = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], { layers: ['poi_transit'] })[0]; if (tq && tq.properties.class !== 'airport') { showTransit(tq); return; } }
+    var tL = ['poi_transit', 'poi_r1', 'poi_r7', 'poi_r20'].filter(function (id) { return map.getLayer(id); });
+    if (tL.length) { var tq = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: tL }).filter(function (f) { return /^(bus|railway|rail)$/.test(f.properties.class || '') && f.geometry.type === 'Point'; })[0]; if (tq) { showTransit(tq); return; } }
     if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
       var tr = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['cat-trail'] })[0];
       if (tr) { roundOff(); here.setLngLat(e.lngLat).setHTML('<b>' + esc(tr.properties.name || 'Trail') + '</b><div class="meta">' + esc(({ cycleway: 'Bike path', bridleway: 'Bridle path', path: 'Walking path' })[tr.properties.subclass] || 'Track') + '</div>').addTo(map); return; }
