@@ -1756,10 +1756,23 @@
       g.innerHTML = h;
     });
   }
+  // Dec 26: weather clips posted by people nearby (YouTube search, see the weather-clips function) come first, then the stations' clips
+  function wxHidden() { try { return JSON.parse(localStorage.getItem('mlc-wx-hide') || '[]'); } catch (e) { return []; } }
+  function wxNeighbors() {
+    if (!S.data.wxnb) S.data.wxnb = (S.data.wx || getJSON('/api/mlc-wx?zip=' + S.zip)).then(function (w) {
+      if (!w || w.lat == null) return [];
+      return getJSON(SB + '/functions/v1/weather-clips?lat=' + (+w.lat).toFixed(3) + '&lon=' + (+w.lon).toFixed(3) + '&town=' + encodeURIComponent(w.place || ''))
+        .then(function (x) { return (x && x.items || []).map(function (v) { return { id: v.id, title: v.title, by: v.by, at: v.at, nb: true }; }); });
+    }).catch(function () { return []; });
+    return S.data.wxnb;
+  }
   function wxVidList() {
     if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
-    return S.data.video.then(function (x) {
-      return (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && isWxVid(v); }).slice(0, 15);
+    var hide = wxHidden();
+    return Promise.all([wxNeighbors(), S.data.video.catch(function () { return { items: [] }; })]).then(function (r) {
+      var nb = r[0].filter(function (v) { return hide.indexOf(v.id) < 0; }).slice(0, 8);
+      var tv = (r[1].items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && isWxVid(v); }).slice(0, 15);
+      return nb.concat(tv);
     });
   }
   function wxVidSetup(el) {
@@ -1779,7 +1792,7 @@
       el.classList.add('wxv-on');
       function paint() {
         var v = list[at];
-        box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">▶ Weather videos <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
+        box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">' + (v.nb ? '\ud83c\udfd8\ufe0f From your neighbors' : '▶ Weather videos') + ' <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
           '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
           '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img class="bg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span></button>' +
           '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
@@ -1794,13 +1807,20 @@
           setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
           openDlg('▶', v.by || 'Weather video', v.at ? new Date(v.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '',
             '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
-            '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by || '') + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
+            '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by || '') + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.' +
+            (v.nb ? ' Posted by someone nearby, found by YouTube search. <button type="button" class="wx-hide" data-id="' + v.id + '">Not weather? Hide this clip</button>' : '') + '</p>');
         }
       };
       paint(); cycle();
     }).catch(function () { /* no videos: keep the forecast */ });
   }
   document.addEventListener('click', function (e) {
+    var hb = e.target.closest && e.target.closest('.wx-hide');
+    if (hb) {
+      var hs = wxHidden(); if (hs.indexOf(hb.dataset.id) < 0) hs.push(hb.dataset.id);
+      try { localStorage.setItem('mlc-wx-hide', JSON.stringify(hs.slice(-200))); } catch (x) { /* storage blocked */ }
+      hb.outerHTML = '<span class="wx-hidden">Hidden. It won\u2019t show here again.</span>'; return;
+    }
     var o = e.target.closest && e.target.closest('.wxv-open'); var el = o && o.closest('.pt-w.weather');
     if (el) { e.stopPropagation(); S.wxBack = false; wxVidShow(el, false); return; }
     var h = e.target.closest && e.target.closest('.pt-w.weather.wxv-on .pt-w-h'); if (h) wxVidBack(h.closest('.pt-w'));
