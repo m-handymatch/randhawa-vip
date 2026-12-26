@@ -1627,7 +1627,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 // Dec 25: the intro under the headline, in Mandeep's own words, styled: an opening line, three things it does, and the hand-off
 (function () {
   var HTML = '<span class="ms-open">I built this page for myself, to consolidate the things I\u2019m curious about: ' +
-      '<i class="ms-e" aria-hidden="true">\ud83e\udd13</i>information for my geek self at my fingertips, and ' +
+      '<i class="ms-e" aria-hidden="true">\ud83e\udd13</i>information for my geek self at my fingertips without advertisements and redirects, and ' +
       '<i class="ms-e" aria-hidden="true">\ud83d\uddd3\ufe0f</i>planning my day and knowing local happenings.</span>' +
     '<span class="ms-share"><b>NOW</b> I share this with <em>you</em>\u2026</span>';
   function set() {
