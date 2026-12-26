@@ -1834,7 +1834,7 @@
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
     health: { name: 'Health & Fitness', rows: 9, sub: '' },   // Dec 24: its own panel, left of Local video
     video: { name: 'Local video', rows: 9, sub: '' },
-    wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
+    wellness: { name: 'Today’s wellness news', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
     comics: { name: 'Comics', rows: 12, sub: '' },
     dyk: { name: 'Did you know?', rows: 9, sub: '' },   // Dec 25: replaces Comics in the bottom row
@@ -3002,7 +3002,7 @@
   function openWellness(i) {
     var t = WD_TOPICS[i], W2 = S.wdState; if (!t || !W2) return;
     var sec = W2.by[t.id] || {}, st = (sec.refs || []).map(function (n) { return W2.refs[n]; }).filter(function (r) { return r && safeUrl(r.link); });
-    openDlg(t.icon, t.heading, W2.day ? 'Today’s wellness · ' + new Date(W2.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Today’s wellness',
+    openDlg(t.icon, t.heading, W2.day ? 'Today’s wellness news · ' + new Date(W2.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Today’s wellness news',
       '<div class="wd2-focus wd2-c' + i + '"><p class="wd2-about">' + esc(t.about) + '</p>' +
       '<p class="wd2-text' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today. The links below are good places to read more.') + '</p>' +
       (st.length ? '<h3 class="pc-h">Today’s stories</h3><ul class="wd2-stories">' + st.map(function (r) {
