@@ -914,3 +914,14 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 @media (min-width: 1100px) { .civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; max-width: 620px !important; } }
 .mlc-road .mlc-trf.cf .t b { font-size: 11.5px !important; letter-spacing: -.015em; }
 @media (max-width: 1200px) { .mlc-road .mlc-trf.cf .t b { font-size: 10.5px !important; } }
+
+/* Dec 26: the four map buttons stand in a column on the right side of the map; their tooltips open to the left */
+.civ-pane-map > .mlc-road.on-mapbar { left: auto !important; right: 10px !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%);
+  grid-template-columns: 1fr !important; width: 176px !important; max-width: 176px !important; gap: 7px !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf { height: auto !important; min-height: 40px; padding: 5px 8px !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf.cf .t b { font-size: 12px !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-tip,
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf:nth-child(3) .mlc-tip { left: auto !important; right: calc(100% + 10px) !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%) !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-tip::before,
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf:nth-child(3) .mlc-tip::before { left: auto !important; right: -5px !important; top: calc(50% - 5px) !important; bottom: auto !important; }
+@media (max-width: 760px) { .civ-pane-map > .mlc-road.on-mapbar { width: 150px !important; max-width: 150px !important; } }
