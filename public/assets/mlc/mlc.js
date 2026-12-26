@@ -1587,3 +1587,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   window.addEventListener('load', function () { rest(); setTimeout(rest, 600); setTimeout(rest, 1800); });
   window.addEventListener('pageshow', rest);
 })();
+
+// Dec 25: the intro under the headline, in Mandeep's own words
+(function () {
+  var TXT = 'I built this page for myself to consolidate things that I\u2019m curious about. Information for my geek self at my fingertips. Plan my day and know local happenings. Use the cyber information highway to keep me informed. NOW I share this with you\u2026';
+  function set() { var p = document.querySelector('.mlc-left .hl-lead') || document.querySelector('.hl-lead'); if (p && p.textContent !== TXT) p.textContent = TXT; return !!p; }
+  if (!set()) document.addEventListener('DOMContentLoaded', set);
+})();
