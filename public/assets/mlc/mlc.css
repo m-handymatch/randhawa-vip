@@ -906,3 +906,9 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-open { font-size: 14px; line-height: 1.38; }
 .ms-story .ms-e { width: 16px; height: 16px; font-size: 9.5px; vertical-align: -2px; border-radius: 4px; }
 .ms-story .ms-share { font-size: 14.5px; margin-top: 0; }
+
+/* Dec 26: one "Closures & flooding" button in place of Roads and Flooding; the row now has four */
+.mlc-road .mlc-trf.cf { background: linear-gradient(#FFFBF5, #F3F8FF) padding-box, linear-gradient(120deg, #EA580C, #F59E0B, #38BDF8, #1D4ED8) border-box; box-shadow: 0 4px 14px rgba(29, 78, 216, .12); }
+.mlc-road .mlc-trf.cf .i { background: linear-gradient(135deg, #F59E0B, #EA580C 45%, #38BDF8 55%, #1D4ED8); }
+.mlc-road .mlc-tip .tt-sep { border: 0; border-top: 1px solid rgba(255, 255, 255, .25); margin: 6px 0; }
+@media (min-width: 1100px) { .civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; max-width: 620px !important; } }

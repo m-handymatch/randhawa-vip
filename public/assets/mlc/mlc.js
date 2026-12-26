@@ -1013,9 +1013,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       row = document.createElement('div'); row.className = 'mlc-road'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Around you');
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
-      row.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding') +
+      // Dec 26: Roads and Flooding are one button, "Closures & flooding"; both checks still run (on hidden buttons) and feed it
+      row.innerHTML = btn('cf', 'cf', '🚧', 'Closures &amp; flooding') +
         btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎉', 'Local events') + btn('plan', 'pl', '🧭', 'House hunt');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
+      var hd = document.createElement('div'); hd.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding');
+      trafficBtn.hid = { traffic: hd.children[0], flood: hd.children[1] };
       // a click anywhere on the page closes the map's More pins list (and brings these buttons back)
       document.addEventListener('click', function () {
         if (!row.classList.contains('dd-hide')) return;
@@ -1030,6 +1033,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         if (b.dataset.w === 'events') { openIn('events'); return; }   // Dec 25: Local events replaced Homes here
         if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip('house'); return; }
         if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
+        if (b.dataset.w === 'cf') { if (!onMapCF(b)) openIn('traffic'); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
       });
@@ -1045,11 +1049,26 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         window.__mlcSafety = { txt: txt, badge: badge || '', hot: !!hot, tip: tip || esc(txt) };
         if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: 'mlc-safety', s: window.__mlcSafety }, location.origin);
       }
-      var b = w === 'dui' ? SAFE : row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
+      var HID = trafficBtn.hid || {};
+      var b = w === 'dui' ? SAFE : HID[w] || row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
       b.querySelector('small').textContent = txt; n.hidden = !badge; n.textContent = badge || ''; n.classList.toggle('hot', !!hot);
       b.querySelector('.mlc-tip').innerHTML = tip || esc(txt);
       b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
       if (w === 'traffic') { delete b.querySelector('small').dataset.base; delete n.dataset.base; if (trafficBtn.liveMerge) trafficBtn.liveMerge(); }
+      if (w === 'traffic' || w === 'flood') cfSync();
+    }
+    // the combined button: a short status from both, their counts added up, both tooltips
+    function cfSync() {
+      var H = trafficBtn.hid, b = row.querySelector('[data-w="cf"]'); if (!H || !b) return;
+      var tr = H.traffic.querySelector('small').textContent, fl = H.flood.querySelector('small').textContent;
+      var tq = tr.replace(/^No closures · /, '').replace(/^(None nearby|None now|Not here yet|Couldn’t check|No closures)$/, '');
+      var fq = fl.replace(/^(None now|Couldn’t check)$/, '');
+      var txt = [tq === 'Checking…' ? '' : tq, fq === 'Checking…' ? '' : fq].filter(Boolean).join(' · ') || (tr === 'Checking…' || fl === 'Checking…' ? 'Checking…' : 'All clear');
+      var cnt = (+H.traffic.querySelector('.n').textContent || 0) + (+H.flood.querySelector('.n').textContent || 0);
+      var hot = H.traffic.querySelector('.n').classList.contains('hot') || H.flood.querySelector('.n').classList.contains('hot');
+      var n = b.querySelector('.n'); b.querySelector('small').textContent = txt; n.hidden = !cnt; n.textContent = cnt || ''; n.classList.toggle('hot', hot);
+      b.querySelector('.mlc-tip').innerHTML = H.traffic.querySelector('.mlc-tip').innerHTML + '<hr class="tt-sep">' + H.flood.querySelector('.mlc-tip').innerHTML;
+      b.setAttribute('aria-label', 'Closures & flooding: ' + txt);
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
     function onMap(w, b) {
@@ -1061,6 +1080,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (!pts.length && !(w === 'traffic' && LIVE.on)) return false;      // nothing to place: show the list instead
       b.classList.add('on-map');
       mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title + (w === 'traffic' && LIVE.on ? ' · ' + LIVE.total + ' live' : ''), points: pts, flow: w === 'traffic' && LIVE.on }, location.origin);
+      var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return true;
+    }
+    function onMapCF(b) {
+      var mw = mapWin(); if (!mw) return false;
+      var on = !b.classList.contains('on-map');
+      [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+      if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
+      var t = MAPDATA.traffic, f = MAPDATA.flood;
+      var pts = (t ? t.points : []).concat(LIVE.pts || [], f ? f.points : []);
+      if (!pts.length && !LIVE.on) return false;                      // nothing to place: show the list instead
+      var title = [t ? t.title + (LIVE.on ? ' · ' + LIVE.total + ' live' : '') : LIVE.on ? '🚧 ' + LIVE.total + ' live incidents' : '', f ? f.title : ''].filter(Boolean).join('  ·  ');
+      b.classList.add('on-map');
+      mw.postMessage({ type: 'mlc-overlay', kind: 'traffic', title: title, points: pts, flow: LIVE.on }, location.origin);
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
@@ -1084,13 +1117,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var LIVE = trafficBtn.live = { on: false, total: 0, pts: null };
     trafficBtn.liveMerge = null;
     var liveMerge = function () {
-      var b = row.querySelector('[data-w="traffic"]'); if (!b || !LIVE.on) return;
+      var b = (trafficBtn.hid && trafficBtn.hid.traffic) || row.querySelector('[data-w="traffic"]'); if (!b || !LIVE.on) return;
       var sm0 = b.querySelector('small'); if (sm0.dataset.base != null) return;                 // already merged for this status
       var sm = b.querySelector('small'), base = sm.dataset.base || sm.textContent; sm.dataset.base = base;
       sm.textContent = base.replace(/^Not here yet$/, '').replace(/^None nearby$/, 'No closures') + (LIVE.total ? (base ? ' · ' : '') + LIVE.total + ' live' : '');
       var n = b.querySelector('.n'), c0 = +(n.dataset.base != null ? n.dataset.base : (n.textContent || 0)); n.dataset.base = c0;
       var tot = c0 + LIVE.total; n.hidden = !tot; n.textContent = tot || ''; if (LIVE.major) n.classList.add('hot');
       var tip = b.querySelector('.mlc-tip'); if (tip && !tip.querySelector('.tt-live')) tip.insertAdjacentHTML('beforeend', '<span class="tt-live">Live from TomTom: ' + esc(LIVE.summary) + '</span>');
+      cfSync();
     };
     fetch('/api/mlc-tt?zip=' + zip).then(function (r) { return r.json(); }).then(function (t) {
       if (zip !== zipNow || !t || !t.configured || t.error) return;
@@ -1285,7 +1319,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
         var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
         var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
-        if (x[0] === 'road') { var rb = document.querySelector('.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
+        if (x[0] === 'road') { var rb = document.querySelector('.mlc-road [data-w="' + (/^(traffic|flood)$/.test(x[2]) ? 'cf' : x[2]) + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
         var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
           : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]
           : '/' + zip + '?embed=1&open=' + (OPEN[x[2]] || '');
