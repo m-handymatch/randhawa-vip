@@ -1854,7 +1854,9 @@
     return Promise.all([wxNeighbors(), S.data.video.catch(function () { return { items: [] }; })]).then(function (r) {
       var nb = r[0].filter(function (v) { return hide.indexOf(v.id) < 0; }).slice(0, 8);
       var tv = (r[1].items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && isWxVid(v); }).slice(0, 15);
-      return nb.concat(tv);
+      // Dec 26: alternate a neighbor clip and a weather-news clip; whatever is left over goes at the end
+      var out = []; for (var i = 0; i < Math.max(nb.length, tv.length); i++) { if (nb[i]) out.push(nb[i]); if (tv[i]) out.push(tv[i]); }
+      return out;
     });
   }
   function wxVidSetup(el) {
