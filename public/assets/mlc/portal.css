@@ -1988,3 +1988,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-key { margin: 8px 0 0; font-size: 13px; color: #6B7A93; display: flex; align-items: center; gap: 6px; }
 .mv-dot { width: 12px; height: 12px; border-radius: 50%; background: #F97316; box-shadow: 0 0 6px #F97316; }
 .mv-how { margin: 0 0 10px; padding-left: 22px; line-height: 1.55; }
+/* Dec 26: yoga and stretch cards get a calmer green-teal background */
+.pt-w.health .hl-mv.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }
+.pt-w.health .hl-mv.calm .sp-k { color: #0F766E; }
+.mv-big.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }

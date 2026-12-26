@@ -8,7 +8,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const MAX_AGE_DAYS = 45;   // news-style clips; animations may be older
 
-type Src = { id: string; by: string; kind: "video" | "animation" | "workout"; healthOnly?: boolean };
+type Src = { id: string; by: string; kind: "video" | "animation" | "workout" | "yoga"; healthOnly?: boolean; stretchOnly?: boolean };
 const SOURCES: Src[] = [
   { id: "UCiMg06DjcUk5FRiM3g5sqoQ", by: "CDC", kind: "video" },
   { id: "UC_NQ14VoXhmabaSZ4RWgKWw", by: "NIH", kind: "video" },
@@ -26,7 +26,6 @@ const SOURCES: Src[] = [
   { id: "UCiTGKA9W0G0TL8Hm7Uf_u9A", by: "Alila Medical Media", kind: "animation" },
   { id: "UCesNt4_Z-Pm41RzpAClfVcg", by: "Armando Hasudungan", kind: "animation" },
   // Dec 26: follow-along workouts (their public upload feeds)
-  { id: "UCFKE7WVJfvaHW5q283SxchA", by: "Yoga With Adriene", kind: "workout" },
   { id: "UCiP6wD_tYlYLYh3agzbByWQ", by: "Fitness Blender", kind: "workout" },
   { id: "UCBINFWq52ShSgUFEoynfSwg", by: "POPSUGAR Fitness", kind: "workout" },
   { id: "UCpQ34afVgk8cRQBjSJ1xuJQ", by: "MadFit", kind: "workout" },
@@ -34,8 +33,19 @@ const SOURCES: Src[] = [
   { id: "UCCgLoMYIyP0U56dEhEL1wXQ", by: "Chloe Ting", kind: "workout" },
   { id: "UC68TLK0mAEzUyHx5x5k-S1Q", by: "Jeff Nippard", kind: "workout" },
   { id: "UCXIJ2-RSIGn53HA-x9RDevA", by: "HASfit", kind: "workout" },
+  // Dec 26: yoga and stretching follow-alongs (public uploads). Bob & Brad post many topics, so only their stretch/mobility clips count.
+  { id: "UCFKE7WVJfvaHW5q283SxchA", by: "Yoga With Adriene", kind: "yoga" },
+  { id: "UCX32D3gKXENrhOXdZjWWtMA", by: "Yoga with Kassandra", kind: "yoga" },
+  { id: "UCxYVPua6HC46HzgT8IIn3vg", by: "Yoga With Bird", kind: "yoga" },
+  { id: "UC2ZEmNa1Q2yottu4fn3Ok7Q", by: "DoYogaWithMe", kind: "yoga" },
+  { id: "UCciuZl2ydLCvN5txlLW0rIg", by: "Yoga With Tim", kind: "yoga" },
+  { id: "UCU0DZhN-8KFLYO6beSaYljg", by: "Tom Merrick", kind: "yoga", stretchOnly: true },
+  { id: "UCmTe0LsfEbpkDpgrxKAWbRA", by: "Bob & Brad", kind: "yoga", stretchOnly: true },
 ];
 const ROUTINE = /(\d+\s*-?\s*(min|minute|day)\b|yoga|stretch|hiit|pilates|follow along|routine|workout (for|with|at home)|home workout|full body workout)/i;
+const YOGA = /\b(yoga|stretch\w*|flow|yin|vinyasa|hatha|mobility|flexib\w*|restorative|morning|bedtime|gentle|hips?|back pain|neck|shoulders?|hamstrings?|splits?)\b/i;
+const STRETCH = /\b(stretch\w*|mobility|flexib\w*|loosen|tight|yoga|limber)\b/i;
+const yogaOk = (s: Src, t: string) => s.kind !== "yoga" || (s.stretchOnly ? STRETCH.test(t) : YOGA.test(t));
 const WORKOUT = /\b(workout|exercise|yoga|stretch\w*|hiit|cardio|pilates|abs|core|strength|walk(ing)?|mobility|full body|arms?|legs?|glutes?|beginner|minute|min)\b/i;
 // Long meetings and staff features aren't a good fit for a small flipping box.
 const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end|testimonial|fellowship|residency|recruit\w*|careers?|alumni|donor|gala|ribbon|groundbreaking|meet (dr|our|the team)|employee|staff spotlight|award|congratulat\w*|loves our|study with|promo|sponsored|giveaway|merch|subscribe)\b|,\s*(MD|DO|PhD|RN|NP|PA-C)\b|^(dr\.?|doctor)\s+[A-Z]\w+\s+[A-Z]\w+$/i;
@@ -102,7 +112,7 @@ async function readFeed(s: Src) {
     const all = await readDeep(s).catch(() => null);
     if (all) {
       const now = Date.now();
-      const ok = all.filter((v) => !SKIP.test(v.title) && !/#shorts/i.test(v.title) && (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || (WORKOUT.test(v.title) && ROUTINE.test(v.title))) &&
+      const ok = all.filter((v) => !SKIP.test(v.title) && !/#shorts/i.test(v.title) && (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || (WORKOUT.test(v.title) && ROUTINE.test(v.title))) && yogaOk(s, v.title) &&
         (s.kind !== "video" || (v.at && now - Date.parse(v.at) < 180 * 864e5)));
       return pick(ok, s.kind === "video" ? 4 : 5);
     }
@@ -118,7 +128,7 @@ async function readFeed(s: Src) {
     const at = (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null;
     return { id, title, at, by: s.by, kind: s.kind };
   }).filter((v) => v.id && v.title && !SKIP.test(v.title) && !/#shorts/i.test(v.title) &&
-    (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || WORKOUT.test(v.title)) &&
+    (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || WORKOUT.test(v.title)) && yogaOk(s, v.title) &&
     (s.kind !== "video" || (v.at && now - Date.parse(v.at) < MAX_AGE_DAYS * 864e5)))
     .slice(0, s.kind === "video" ? 4 : s.kind === "workout" ? 4 : 5);
 }
@@ -137,9 +147,10 @@ Deno.serve(async (req) => {
     const vids = pick(lists.flat().filter((v) => v.kind === "video"), 999);
     const anis = pick(lists.flat().filter((v) => v.kind === "animation"), 999);
     const wos = lists.flat().filter((v) => v.kind === "workout").sort(() => Math.random() - 0.5);
+    const yos = lists.flat().filter((v) => v.kind === "yoga").sort(() => Math.random() - 0.5);
     const items = [];
-    for (let i = 0; i < Math.max(vids.length, anis.length, wos.length); i++) { if (vids[i]) items.push(vids[i]); if (wos[i]) items.push(wos[i]); if (anis[i]) items.push(anis[i]); }
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 48), warnings } };
+    for (let i = 0; i < Math.max(vids.length, anis.length, wos.length, yos.length); i++) { if (vids[i]) items.push(vids[i]); if (wos[i]) items.push(wos[i]); if (anis[i]) items.push(anis[i]); if (yos[i]) items.push(yos[i]); }
+    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 60), warnings } };
   }
   return new Response(JSON.stringify(memo.body), {
     headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },

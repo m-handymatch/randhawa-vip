@@ -2427,6 +2427,37 @@
       b: { hip: [118, 172], torso: 193, foot: [184, 158], hand: [18, 146], fa: -10 },
       how: ['Lie face down with arms stretched out in front.', 'Gently lift your arms, chest and legs a few inches off the floor; look down to keep your neck long.', 'Hold 2 seconds, then lower.'], dose: '2–3 sets of 8–10' }
   ];
+  // Dec 26: yoga poses and stretches (same figure; the glow marks the muscles being stretched; most poses ease in, hold, ease out)
+  var YOGA = [
+    { id: 'dog', cat: 'yoga', hold: true, knee: 'down', elbow: 'up', name: 'Downward dog', works: 'Calves, hamstrings and shoulders', hl: ['shin', 'thigh', 'shoulder'], tempo: 6,
+      a: { hip: [100, 108], torso: 48, foot: [60, 166], hand: [168, 179], fa: 55 },
+      b: { hip: [96, 104], torso: 50, foot: [54, 174], hand: [168, 179], fa: 0 },
+      how: ['Start on hands and knees, hands a little in front of your shoulders.', 'Tuck your toes and lift your hips up and back into an upside-down V.', 'Press the floor away, let your head hang, and let your heels sink toward the floor. Bent knees are fine.'], dose: 'Hold 5 slow breaths, 2–3 times' },
+    { id: 'child', cat: 'yoga', hold: true, knee: 'fwd', elbow: 'down', name: 'Child\u2019s pose', works: 'Lower back, hips and shoulders', hl: ['torso', 'glute'], tempo: 7,
+      a: { hip: [80, 140], torso: -90, foot: [48, 177], hand: [94, 150], fa: 180 },
+      b: { hip: [58, 160], torso: 6, foot: [56, 177], hand: [158, 178], fa: 180 },
+      how: ['Kneel with your big toes touching and knees apart.', 'Sit your hips back toward your heels and fold forward.', 'Rest your forehead down and reach your arms long in front. Breathe into your back.'], dose: 'Rest here 30–60 seconds' },
+    { id: 'cobra', cat: 'yoga', hold: true, knee: 'up', elbow: 'back', name: 'Cobra', works: 'Stomach, chest and the front of the hips', hl: ['torso'], tempo: 6, lying: true,
+      a: { hip: [80, 170], torso: -2, foot: [6, 174], hand: [128, 178], fa: 180 },
+      b: { hip: [80, 170], torso: -34, foot: [6, 174], hand: [130, 178], fa: 180 },
+      how: ['Lie face down, legs long, hands under your shoulders.', 'Press the tops of your feet down and gently lift your chest, keeping your elbows soft and close in.', 'Lift only as high as feels good for your lower back, then lower down.'], dose: 'Hold 3–5 breaths, 3 times' },
+    { id: 'warrior', cat: 'yoga', hold: true, knee: 'fwd', knee2: 'down', elbow: 'down', name: 'Warrior I', works: 'Hip flexors, thighs and shoulders', hl: ['thigh', 'shoulder'], tempo: 7,
+      a: { hip: [100, 108], torso: -90, foot: [108, 178], foot2: [94, 178], hand: [106, 158], hand2: [102, 158], fa: 0 },
+      b: { hip: [96, 140], torso: -88, foot: [140, 178], foot2: [30, 178], hand: [104, 38], hand2: [100, 38], fa: 0, fa2: 30 },
+      how: ['From standing, step one foot far back and turn that back foot out slightly.', 'Bend your front knee over your ankle; keep the back leg straight and strong.', 'Reach your arms overhead and lift through your chest. Switch sides.'], dose: 'Hold 5 breaths each side' },
+    { id: 'fold', cat: 'stretch', hold: true, knee: 'fwd', elbow: 'down', name: 'Standing forward fold', works: 'Hamstrings and back', hl: ['thigh', 'torso'], tempo: 7,
+      a: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [104, 4], fa: 0 },
+      b: { hip: [84, 106], torso: 50, foot: [102, 178], foot2: [96, 178], hand: [128, 178], fa: 0 },
+      how: ['Stand with feet hip-width apart and reach your arms up.', 'Hinge at your hips and fold forward, letting your head and arms hang.', 'Keep your knees soft. Roll up slowly, one bit of your spine at a time.'], dose: 'Hang for 20–30 seconds, 2–3 times' },
+    { id: 'seated', cat: 'stretch', hold: true, knee: 'up', elbow: 'down', name: 'Seated hamstring stretch', works: 'Hamstrings and lower back', hl: ['thigh', 'torso'], tempo: 7, lying: true,
+      a: { hip: [60, 172], torso: -85, foot: [130, 174], hand: [70, 176], fa: -90 },
+      b: { hip: [60, 172], torso: -22, foot: [130, 174], hand: [128, 168], fa: -90 },
+      how: ['Sit tall with your legs straight out in front, toes pointing up.', 'Breathe in to lengthen your back; breathe out and hinge forward from your hips.', 'Reach toward your shins or toes. Stop where you feel a gentle pull, not pain.'], dose: 'Hold 20–30 seconds, 2–3 times' },
+    { id: 'kneechest', cat: 'stretch', hold: true, knee: 'up', elbow: 'up', name: 'Knee-to-chest stretch', works: 'Lower back and glutes', hl: ['glute', 'torso'], tempo: 6, lying: true,
+      a: { hip: [96, 172], torso: 180, foot: [166, 175], foot2: [166, 175], hand: [72, 177], fa: -90, fa2: -90 },
+      b: { hip: [96, 172], torso: 180, foot: [166, 175], foot2: [110, 150], hand: [78, 140], fa: -90, fa2: 0 },
+      how: ['Lie on your back with your legs long.', 'Hug one knee toward your chest with both hands; keep the other leg relaxed on the floor.', 'Breathe slowly, then switch legs.'], dose: 'Hold 20–30 seconds each side' }
+  ];
   function mvDir(d) { var r = d * Math.PI / 180; return [Math.cos(r), Math.sin(r)]; }
   function mvAdd(p, d, l) { return [p[0] + d[0] * l, p[1] + d[1] * l]; }
   function mvIK(root, target, a, b, pref) {     // pref: which way the middle joint bends: 'fwd' (right), 'back', 'up' or 'down'
@@ -2474,6 +2505,7 @@
     (function tick(now) {
       if (!svg.isConnected) return;
       var ph = ((now - t0) / 1000 / m.tempo) % 1, t = 0.5 - 0.5 * Math.cos(ph * 2 * Math.PI);   // down and back up, eased
+      if (m.hold) t = ph < 0.25 ? 0.5 - 0.5 * Math.cos(ph * 4 * Math.PI) : ph < 0.7 ? 1 : 0.5 + 0.5 * Math.cos((ph - 0.7) / 0.3 * Math.PI);   // ease in, hold, ease out
       mvDraw(svg, m, mvPose(m, t));
       requestAnimationFrame(tick);
     })(t0);
@@ -2514,6 +2546,7 @@
       if (hl && hl.tip) list.splice(Math.min(5, list.length), 0, { t: 'tip', h: hl });
       // Dec 26: 4 exercise animations (one muscle group each) spread through the deck, a different 4 each visit
       MOVES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 4).forEach(function (mo, k) { list.splice(Math.min(2 + k * 6, list.length), 0, { t: 'move', m: mo }); });
+      YOGA.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3).forEach(function (mo, k) { list.splice(Math.min(5 + k * 8, list.length), 0, { t: 'move', m: mo }); });   // Dec 26: yoga poses and stretches
       if (hl && hl.wastewater) list.splice(Math.min(3, list.length), 0, { t: 'ww', h: hl });
       if (hl && hl.places && hl.places.measures && hl.places.measures.length) list.splice(Math.min(1, list.length), 0, { t: 'zip', h: hl });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
@@ -2523,9 +2556,10 @@
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
         if (it.t === 'move') {
-          st.innerHTML = '<span class="hl-card hl-mv"><span class="sp-k">\ud83c\udfcb\ufe0f Exercise \u00b7 ' + esc(it.m.works) + '</span><span class="mv-stage"></span><b class="mv-n">' + esc(it.m.name) + '</b></span>';
+          var mvK = it.m.cat === 'yoga' ? '\ud83e\uddd8 Yoga pose' : it.m.cat === 'stretch' ? '\ud83e\udd38 Stretch' : '\ud83c\udfcb\ufe0f Exercise';
+          st.innerHTML = '<span class="hl-card hl-mv' + (it.m.cat ? ' calm' : '') + '"><span class="sp-k">' + mvK + ' \u00b7 ' + esc(it.m.works) + '</span><span class="mv-stage"></span><b class="mv-n">' + esc(it.m.name) + '</b></span>';
           mvRun(st.querySelector('.mv-stage'), it.m);
-          cap.innerHTML = '<b>' + esc(it.m.name) + ': how to do it</b><span>Works: ' + esc(it.m.works) + ' \u00b7 glowing = muscles working</span>';
+          cap.innerHTML = '<b>' + esc(it.m.name) + ': how to do it</b><span>' + (it.m.cat ? 'Stretches: ' : 'Works: ') + esc(it.m.works) + ' \u00b7 glowing = ' + (it.m.cat ? 'muscles stretching' : 'muscles working') + '</span>';
           st.setAttribute('aria-label', 'Open exercise: ' + it.m.name);
         } else if (it.t === 'year' || it.t === 'drug') {
           var yd = it.t === 'year' ? it.y.drugs[0] : it.d;
@@ -2571,8 +2605,8 @@
           st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
         } else {
           try { hvSeen = hvSeen.filter(function (k) { return k !== it.v.id; }).concat(it.v.id).slice(-300); localStorage.setItem('mlc-hv-seen', JSON.stringify(hvSeen)); } catch (e) { /* storage blocked */ }
-          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(it.v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
-          cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + (it.v.kind === 'workout' ? '\ud83d\udcaa Workout \u00b7 ' : '') + esc(it.v.by) + '</span>';
+          st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(it.v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : it.v.kind === 'yoga' ? '🧘 Yoga' : '▶ Video') + '</span>';
+          cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + (it.v.kind === 'workout' ? '\ud83d\udcaa Workout \u00b7 ' : it.v.kind === 'yoga' ? '\ud83e\uddd8 Yoga & stretching \u00b7 ' : '') + esc(it.v.by) + '</span>';
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
         box.querySelector('.wdm-ctl small').textContent = (at + 1) + ' / ' + list.length;
@@ -2591,10 +2625,10 @@
         var it = list[at];
         if (it.t === 'move') {
           var mo = it.m;
-          openDlg('\ud83c\udfcb\ufe0f', mo.name, 'Works: ' + mo.works,
-            '<div class="mv-big"></div><p class="mv-key"><span class="mv-dot"></span>Glowing = the muscles doing the work</p>' +
+          openDlg(mo.cat === 'yoga' ? '\ud83e\uddd8' : mo.cat === 'stretch' ? '\ud83e\udd38' : '\ud83c\udfcb\ufe0f', mo.name, (mo.cat ? 'Stretches: ' : 'Works: ') + mo.works,
+            '<div class="mv-big' + (mo.cat ? ' calm' : '') + '"></div><p class="mv-key"><span class="mv-dot"></span>' + (mo.cat ? 'Glowing = the muscles being stretched' : 'Glowing = the muscles doing the work') + '</p>' +
             '<h4 class="sp-h">How to do it</h4><ol class="mv-how">' + mo.how.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
-            '<p><b>Try:</b> ' + esc(mo.dose) + ', resting about a minute between sets. Move slowly and breathe out on the hard part.</p>' +
+            '<p><b>Try:</b> ' + esc(mo.dose) + (mo.cat ? '. Breathe slowly and ease in; a stretch should feel like a gentle pull, never sharp pain.' : ', resting about a minute between sets. Move slowly and breathe out on the hard part.') + '</p>' +
             '<p class="pc-src">General fitness guidance, not medical advice. Stop if anything hurts, and check with your doctor before starting a new exercise routine if you have a health condition, an injury or are pregnant.</p>');
           setTimeout(function () { var bg = document.querySelector('#pt-dlg .mv-big'); if (bg) mvRun(bg, mo); }, 0);
         } else if (it.t === 'year' || it.t === 'drug') {
