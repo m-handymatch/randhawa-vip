@@ -174,8 +174,8 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .pd-ln a { font-size: 12.5px; text-decoration: none; }
 .pin-pop .pd-dist { margin-top: 6px; color: #3A392F; font-weight: 600; }
 .pin-pop .pd-foot { margin: 0 12px; }
-.pin-pop .pd-src { margin-top: 6px; font-size: 10.5px; color: #8A8676; }
-.pin-pop .pd-src a { font-weight: 600; font-size: 10.5px; }
+.pin-pop .pd-src { margin-top: 4px; font-size: 9.5px; line-height: 1.2; color: #A09C8C; }
+.pin-pop .pd-src a { font-weight: 500; font-size: 9.5px; color: #8A8676; }
 .pin-pop .pd-wk p { font-size: 12px; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
@@ -922,9 +922,54 @@ body.in-home #base { display: none !important; }
     };
     return go(0);
   }
+  // Dec 25: faster cards: when zoomed in, one request fetches the details of every named place in view (in 0.01° cells),
+  // so hovering or clicking a pin shows them at once instead of asking OpenStreetMap place by place
+  var PDA = { cells: {}, els: [] };
+  function pdCell(la, lo) { return Math.floor(la * 100) + ':' + Math.floor(lo * 100); }
+  function pdAreaLoad() {
+    if (map.getZoom() < 14.5) return;
+    var on = CATS.some(function (c) { return !c.line && map.getLayer('cat-' + c.k) && map.getLayoutProperty('cat-' + c.k, 'visibility') === 'visible'; }) || (map.getLayer('banks') && show.bank);
+    if (!on) return;
+    var b = map.getBounds(), s0 = Math.floor(b.getSouth() * 100), n0 = Math.floor(b.getNorth() * 100), w0 = Math.floor(b.getWest() * 100), e0 = Math.floor(b.getEast() * 100);
+    if ((n0 - s0 + 1) * (e0 - w0 + 1) > 12) return;     // too big an area for one request
+    var miss = [], i, j;
+    for (i = s0; i <= n0; i++) for (j = w0; j <= e0; j++) if (!PDA.cells[i + ':' + j]) miss.push([i, j]);
+    if (!miss.length) return;
+    var la1 = Math.min.apply(null, miss.map(function (m) { return m[0]; })), la2 = Math.max.apply(null, miss.map(function (m) { return m[0]; })) + 1;
+    var lo1 = Math.min.apply(null, miss.map(function (m) { return m[1]; })), lo2 = Math.max.apply(null, miss.map(function (m) { return m[1]; })) + 1;
+    var q = '[out:json][timeout:20];nwr[~"^(amenity|shop|healthcare|tourism|leisure|office|craft)$"~"."](' + la1 / 100 + ',' + lo1 / 100 + ',' + la2 / 100 + ',' + lo2 / 100 + ');out tags center;';
+    var pr = pdOverpass(q).then(function (d) {
+      if (!d) { miss.forEach(function (m) { delete PDA.cells[m[0] + ':' + m[1]]; }); return; }
+      (d.elements || []).forEach(function (e) {
+        var la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
+        if (la != null) PDA.els.push({ la: la, lo: lo, n: String((e.tags || {}).name || '').toLowerCase(), v: { tags: e.tags || {}, osm: e.type + '/' + e.id } });
+      });
+      miss.forEach(function (m) { PDA.cells[m[0] + ':' + m[1]] = true; });
+    });
+    miss.forEach(function (m) { PDA.cells[m[0] + ':' + m[1]] = pr; });
+  }
+  function pdFromArea(ll, name) {           // undefined if this spot's cell isn't loaded; else the match or { }
+    var st = PDA.cells[pdCell(ll[1], ll[0])];
+    if (!st) return undefined;
+    var find = function () {
+      var n = String(name || '').toLowerCase(), kx = Math.cos(ll[1] * Math.PI / 180), best = null, bd = Infinity, lim = n ? 80 : 20;
+      PDA.els.forEach(function (e) {
+        if (n && e.n !== n) return;
+        var dm = Math.hypot((e.la - ll[1]) * 111000, (e.lo - ll[0]) * 111000 * kx);
+        if (dm < lim && dm < bd) { bd = dm; best = e; }
+      });
+      return best ? best.v : (PDA.cells[pdCell(ll[1], ll[0])] === true ? {} : undefined);
+    };
+    return st === true ? Promise.resolve(find()) : st.then(find);
+  }
   function pdLookup(ll, name) {             // → { tags, osm } or { } when OSM has nothing more
     var k = ll[1].toFixed(4) + ',' + ll[0].toFixed(4) + '|' + String(name || '').toLowerCase(), c = pdCache(k);
     if (c !== undefined) return Promise.resolve(c);
+    var fa = pdFromArea(ll, name);
+    if (fa) return fa.then(function (v) { return v === undefined ? pdLookup1(ll, name, k) : v; });
+    return pdLookup1(ll, name, k);
+  }
+  function pdLookup1(ll, name, k) {
     var nm = String(name || '').replace(/[\\"]/g, '\\$&');
     var q = '[out:json][timeout:8];nwr(around:' + (name ? 60 : 20) + ',' + ll[1] + ',' + ll[0] + ')' + (name ? '["name"="' + nm + '"]' : '[~"^(amenity|shop|healthcare|tourism|leisure)$"~"."]') + ';out tags center 5;';
     return pdOverpass(q).then(function (d) {
@@ -991,8 +1036,8 @@ body.in-home #base { display: none !important; }
       if (links.length) h += '<div class="pd-ln">' + links.join('') + '</div>';
       h += base;
       var ft = '';
-      if (v && v.osm) ft = '<div class="pd-src">Details © <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">fix something</a></div>';
-      else if (v === null) ft = '<div class="pd-src">Hours couldn\'t be looked up just now. Try again in a minute.</div>';
+      if (v && v.osm) ft = '<div class="pd-src">© <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">edit</a></div>';
+      else if (v === null) ft = '<div class="pd-src">Details busy, try again shortly</div>';
       box.innerHTML = h;
       var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = ft;
       refit();
@@ -1101,6 +1146,8 @@ body.in-home #base { display: none !important; }
       layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.45], 'text-anchor': 'top', 'text-optional': true },
       paint: { 'text-color': '#16573F', 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
     map.on('mouseenter', 'banks', function () { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mousemove', 'banks', function (e) { hoverPin(e, showBank); });
+    map.on('mouseleave', 'banks', function () { clearTimeout(hov.t); });
     map.on('mouseleave', 'banks', function () { map.getCanvas().style.cursor = ''; });
   }
 
@@ -1141,6 +1188,10 @@ body.in-home #base { display: none !important; }
           'text-field': ['step', ['zoom'], '', 16, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
         paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
       map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = 'pointer'; });
+      if (!c.line) {
+        map.on('mousemove', 'cat-' + c.k, function (e) { hoverPin(e, function (ft) { showCat(ft, c); }); });
+        map.on('mouseleave', 'cat-' + c.k, function () { clearTimeout(hov.t); });
+      }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
     });
     var bar = document.getElementById('show'), more = document.getElementById('more-btn');
@@ -1289,20 +1340,39 @@ body.in-home #base { display: none !important; }
 
   // ---- Click anywhere: what is here (building height, and that ZIP's figures) ----
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
+  var hov = { t: 0, key: '' };
+  function pinKey(ft) { var c = ft.geometry.coordinates; return c[0].toFixed(5) + ',' + c[1].toFixed(5); }
+  function showCat(ft, c) {
+    var cp = ft.properties, cname = cp['name:en'] || cp.name || c.what, cl = ft.geometry.coordinates.slice();
+    var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
+    hov.key = pinKey(ft);
+    here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map);
+    addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
+    placeMore(here.getElement(), cl, cp.name || cname, here);
+  }
+  function showBank(ft) {
+    var bp = ft.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = ft.geometry.coordinates.slice();
+    hov.key = pinKey(ft);
+    here.setLngLat(ll).setHTML(placeCard(bname, (bp.class === 'atm' || bp.subclass === 'atm') ? 'ATM' : 'Bank')).addTo(map);
+    addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
+    placeMore(here.getElement(), ll, bp.name || bname, here);
+  }
+  // Dec 25: hovering a pin opens its card (after a short pause, so sweeping across the map doesn't flash cards)
+  function hoverPin(e, open) {
+    if ((hk && hk.on) || base === 'map' || !e.features || !e.features.length) return;
+    var ft = e.features[0], key = pinKey(ft);
+    if (key === hov.key && here.isOpen()) { clearTimeout(hov.t); return; }
+    clearTimeout(hov.t);
+    hov.t = setTimeout(function () { open(ft); }, 140);
+  }
+  map.on('moveend', function () { clearTimeout(pdAreaLoad.t); pdAreaLoad.t = setTimeout(pdAreaLoad, 400); });
   map.on('click', function (e) {
     if (hk && hk.on) return;                                     // Dec 22: while planning a hike, clicks belong to the planner
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
     var cn = catNear(e.point);
-    if (cn) {
-      var cp = cn.ft.properties, cname = cp['name:en'] || cp.name || cn.c.what, cl = cn.ft.geometry.coordinates;
-      var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
-      here.setLngLat(cl).setHTML(placeCard(cname, cn.c.what + (kind && kind.toLowerCase() !== cn.c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map);
-      addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
-      placeMore(here.getElement(), cl, cp.name || cname, here);
-      return;
-    }
+    if (cn) { showCat(cn.ft, cn.c); return; }
     if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
       var tr = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['cat-trail'] })[0];
       if (tr) { here.setLngLat(e.lngLat).setHTML('<b>' + esc(tr.properties.name || 'Trail') + '</b><div class="meta">' + esc(({ cycleway: 'Bike path', bridleway: 'Bridle path', path: 'Walking path' })[tr.properties.subclass] || 'Track') + '</div>').addTo(map); return; }
@@ -1314,13 +1384,7 @@ body.in-home #base { display: none !important; }
         var c = ft.geometry.coordinates, sp2 = map.project(c), dx = sp2.x - pt.x, dy = sp2.y - pt.y, dd = dx * dx + dy * dy;
         if (dd < nd) { nd = dd; near = ft; }
       });
-      if (near) {
-        var bp = near.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = near.geometry.coordinates;
-        here.setLngLat(ll).setHTML(placeCard(bname, (bp.class === 'atm' || bp.subclass === 'atm') ? 'ATM' : 'Bank')).addTo(map);
-        addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
-        placeMore(here.getElement(), ll, bp.name || bname, here);
-        return;
-      }
+      if (near) { showBank(near); return; }
     }
     if (FLAT) { here.remove(); return; }            // Dec 21: the flat street map has no area card; places still open theirs
     var h = '', blIds = ['building-3d'].concat(GBA.active ? ['gba-' + GBA.active] : []).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
