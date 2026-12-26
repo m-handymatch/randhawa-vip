@@ -93,19 +93,21 @@ export function run(host, opts) {
     head: blob(scene, M.skin, 0.235, 0.29, 0.22),
     delt: [blob(scene, M.skin, 0.15, 0.17, 0.15), blob(scene, M.skinB, 0.15, 0.17, 0.15)],
   };
-  // red muscles: ellipsoids that sit slightly proud of the skin where the muscle is
-  const R = {};
-  if (on('quad')) R.quad = [blob(scene, M.red, 0.13, 0.34, 0.16, false), blob(scene, M.red, 0.13, 0.34, 0.16, false)];
-  if (on('ham')) R.ham = [blob(scene, M.red, 0.13, 0.33, 0.15, false), blob(scene, M.red, 0.13, 0.33, 0.15, false)];
-  if (on('calf')) R.calf = [blob(scene, M.red, 0.1, 0.2, 0.11, false), blob(scene, M.red, 0.1, 0.2, 0.11, false)];
-  if (on('bi')) R.bi = [blob(scene, M.red, 0.08, 0.2, 0.09, false), blob(scene, M.red, 0.08, 0.2, 0.09, false)];
-  if (on('tri')) R.tri = [blob(scene, M.red, 0.08, 0.22, 0.09, false), blob(scene, M.red, 0.08, 0.22, 0.09, false)];
-  if (on('delt')) R.delt = [blob(scene, M.red, 0.16, 0.18, 0.16, false), blob(scene, M.red, 0.16, 0.18, 0.16, false)];
-  if (on('chest')) R.chest = blob(scene, M.red, 0.12, 0.2, 0.36, false);
-  if (on('abs')) R.abs = blob(scene, M.red, 0.1, 0.3, 0.2, false);
-  if (on('back')) R.back = blob(scene, M.red, 0.12, 0.28, 0.38, false);
-  if (on('lowback')) R.lowback = blob(scene, M.red, 0.1, 0.24, 0.26, false);
-  if (on('glute')) R.glute = blob(scene, M.red, 0.14, 0.2, 0.33, false);
+  // muscles: always drawn for definition (skin tone); the target muscles are red
+  const mm = (k, far) => on(k) ? M.red : (far ? M.skinB : M.skin);
+  const R = {
+    quad: [blob(scene, mm('quad'), 0.12, 0.33, 0.15, false), blob(scene, mm('quad', 1), 0.12, 0.33, 0.15, false)],
+    ham: [blob(scene, mm('ham'), 0.12, 0.31, 0.14, false), blob(scene, mm('ham', 1), 0.12, 0.31, 0.14, false)],
+    calf: [blob(scene, mm('calf'), 0.095, 0.2, 0.1, false), blob(scene, mm('calf', 1), 0.095, 0.2, 0.1, false)],
+    bi: [blob(scene, mm('bi'), 0.075, 0.19, 0.085, false), blob(scene, mm('bi', 1), 0.075, 0.19, 0.085, false)],
+    tri: [blob(scene, mm('tri'), 0.075, 0.21, 0.085, false), blob(scene, mm('tri', 1), 0.075, 0.21, 0.085, false)],
+    delt: [blob(scene, mm('delt'), 0.155, 0.175, 0.155, false), blob(scene, mm('delt', 1), 0.155, 0.175, 0.155, false)],
+    chest: [blob(scene, mm('chest'), 0.11, 0.15, 0.17, false), blob(scene, mm('chest'), 0.11, 0.15, 0.17, false)],
+    abs: blob(scene, mm('abs'), 0.09, 0.27, 0.17, false),
+    back: [blob(scene, mm('back'), 0.11, 0.26, 0.16, false), blob(scene, mm('back'), 0.11, 0.26, 0.16, false)],
+    lowback: blob(scene, mm('lowback'), 0.09, 0.22, 0.22, false),
+    glute: on('glute') ? [blob(scene, M.red, 0.13, 0.18, 0.17, false), blob(scene, M.red, 0.13, 0.18, 0.17, false)] : null,
+  };
   let bells = null;
   if (m.weight) bells = [0, 1].map(() => {
     const g = new THREE.Group(), h = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.34, 16), M.grip);
@@ -128,29 +130,31 @@ export function run(host, opts) {
     [p.l1, p.l2].forEach((L, i) => {
       const h = hip.clone().setZ(hipZ[i]), k = V(L.knee, hipZ[i] * 0.9), an = V(L.ankle, hipZ[i] * 0.85), to = V(L.toe, hipZ[i] * 0.85);
       parts.th[i](h, k); parts.sh[i](k, an); parts.ft[i](an, to); parts.shorts[i](h, lerp(h, k, 0.38));
-      if (R.quad) muscle(R.quad[i], h, k, 0.56, face, true, 0.13);
-      if (R.ham) muscle(R.ham[i], h, k, 0.5, face, false, 0.13);
-      if (R.calf) muscle(R.calf[i], k, an, 0.32, face, false, 0.09);
+      muscle(R.quad[i], h, k, 0.62, face, true, 0.085);
+      muscle(R.ham[i], h, k, 0.56, face, false, 0.085);
+      muscle(R.calf[i], k, an, 0.3, face, false, 0.065);
     });
     [p.a1, p.a2].forEach((A, i) => {
       const s = sh.clone().addScaledVector(spine, -0.06).setZ(shZ[i]), e = V(A.elbow, shZ[i] * 1.05), w = V(A.wrist, shZ[i]);
       parts.ua[i](s, e); parts.fa[i](e, w); parts.band[i](lerp(e, w, 0.82), lerp(e, w, 0.92));
       const fdir = tmp.subVectors(w, e).normalize().clone(); parts.hand[i](w.clone().addScaledVector(fdir, 0.09), fdir, face);
-      parts.delt[i](s, spine, face);
-      if (R.delt) R.delt[i](s.clone().addScaledVector(face, 0.03).addScaledVector(spine, 0.02), spine, face);
-      if (R.bi) muscle(R.bi[i], s, e, 0.55, face, true, 0.075);
-      if (R.tri) muscle(R.tri[i], s, e, 0.55, face, false, 0.075);
+      parts.delt[i](s, spine, face, false);
+      R.delt[i](s.clone().addScaledVector(face, 0.02).addScaledVector(spine, 0.01), spine, face);
+      muscle(R.bi[i], s, e, 0.56, face, true, 0.05);
+      muscle(R.tri[i], s, e, 0.55, face, false, 0.05);
       if (bells) bells[i].position.copy(w.clone().addScaledVector(fdir, 0.07)).setZ(shZ[i]);
     });
     const chestC = lerp(hip, sh, 0.68), waistC = lerp(hip, sh, 0.34), pelvC = lerp(hip, sh, 0.06);
     parts.chest(chestC, spine, face); parts.waist(waistC, spine, face); parts.pelvis(pelvC, spine, face);
     parts.neck(sh.clone().addScaledVector(spine, 0.02), lerp(sh, hd, 0.6));
     parts.head(hd.clone().addScaledVector(spine, 0.02), spine, face);
-    if (R.chest) R.chest(chestC.clone().addScaledVector(face, 0.16).addScaledVector(spine, 0.07), spine, face);
-    if (R.abs) R.abs(waistC.clone().addScaledVector(face, 0.135).addScaledVector(spine, 0.02), spine, face);
-    if (R.back) R.back(chestC.clone().addScaledVector(face, -0.15), spine, face);
-    if (R.lowback) R.lowback(waistC.clone().addScaledVector(face, -0.13), spine, face);
-    if (R.glute) R.glute(pelvC.clone().addScaledVector(face, -0.14).addScaledVector(spine, -0.03), spine, face);
+    [0.17, -0.17].forEach((z, i) => {
+      R.chest[i](chestC.clone().addScaledVector(face, 0.155).addScaledVector(spine, 0.08).setZ(z), spine, face);
+      R.back[i](chestC.clone().addScaledVector(face, -0.13).addScaledVector(spine, -0.02).setZ(z * 1.15), spine, face);
+      if (R.glute) R.glute[i](pelvC.clone().addScaledVector(face, -0.12).addScaledVector(spine, -0.02).setZ(z * 0.9), spine, face);
+    });
+    R.abs(waistC.clone().addScaledVector(face, 0.125).addScaledVector(spine, 0.03), spine, face);
+    R.lowback(waistC.clone().addScaledVector(face, -0.115), spine, face);
   }
 
   // frame the camera on both end poses, seen from front-right and a little above
