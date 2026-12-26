@@ -8,7 +8,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const MAX_AGE_DAYS = 45;   // news-style clips; animations may be older
 
-type Src = { id: string; by: string; kind: "video" | "animation"; healthOnly?: boolean };
+type Src = { id: string; by: string; kind: "video" | "animation" | "workout"; healthOnly?: boolean };
 const SOURCES: Src[] = [
   { id: "UCiMg06DjcUk5FRiM3g5sqoQ", by: "CDC", kind: "video" },
   { id: "UC_NQ14VoXhmabaSZ4RWgKWw", by: "NIH", kind: "video" },
@@ -19,7 +19,17 @@ const SOURCES: Src[] = [
   { id: "UCNI0qOojpkhsUtaQ4_2NUhQ", by: "Osmosis", kind: "animation" },
   { id: "UC85VW73bQLEjs_taFKP7TwQ", by: "Nucleus Medical Media", kind: "animation" },
   { id: "UCsooa4yRKGN_zEE8iknghZA", by: "TED-Ed", kind: "animation", healthOnly: true },
+  // Dec 26: follow-along workouts (their public upload feeds)
+  { id: "UCFKE7WVJfvaHW5q283SxchA", by: "Yoga With Adriene", kind: "workout" },
+  { id: "UCiP6wD_tYlYLYh3agzbByWQ", by: "Fitness Blender", kind: "workout" },
+  { id: "UCBINFWq52ShSgUFEoynfSwg", by: "POPSUGAR Fitness", kind: "workout" },
+  { id: "UCpQ34afVgk8cRQBjSJ1xuJQ", by: "MadFit", kind: "workout" },
+  { id: "UChVRfsT_ASBZk10o0An7Ucg", by: "Pamela Reif", kind: "workout" },
+  { id: "UCCgLoMYIyP0U56dEhEL1wXQ", by: "Chloe Ting", kind: "workout" },
+  { id: "UC68TLK0mAEzUyHx5x5k-S1Q", by: "Jeff Nippard", kind: "workout" },
+  { id: "UCXIJ2-RSIGn53HA-x9RDevA", by: "HASfit", kind: "workout" },
 ];
+const WORKOUT = /\b(workout|exercise|yoga|stretch\w*|hiit|cardio|pilates|abs|core|strength|walk(ing)?|mobility|full body|arms?|legs?|glutes?|beginner|minute|min)\b/i;
 // Long meetings and staff features aren't a good fit for a small flipping box.
 const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end)\b/i;
 const HEALTH = /\b(health\w*|body|brain|heart|blood|sleep|disease|virus\w*|vaccin\w*|cancer|medicine|medical|immune|gut|diet|food|eat\w*|exercise|muscle\w*|bones?|lungs?|skin|eyes?|teeth|pain|stress|anxiety|depression|drugs?|antibiotic\w*|bacteria|cells?|genes?|dna|allerg\w*|aging|wake|breath\w*)\b/i;
@@ -67,29 +77,36 @@ async function readFeed(s: Src) {
   const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + s.id, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) return [];
   const x = await r.text(), now = Date.now();
+  const chan = decode((x.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "");
+  (s as Src & { chan?: string }).chan = chan;
   return x.split("<entry>").slice(1).map((e) => {
     const id = (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1];
     const title = decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "");
     const at = (e.match(/<published>([^<]+)<\/published>/) || [])[1] || null;
     return { id, title, at, by: s.by, kind: s.kind };
   }).filter((v) => v.id && v.title && !SKIP.test(v.title) && !/#shorts/i.test(v.title) &&
-    (!s.healthOnly || HEALTH.test(v.title)) &&
-    (s.kind === "animation" || (v.at && now - Date.parse(v.at) < MAX_AGE_DAYS * 864e5)))
-    .slice(0, s.kind === "animation" ? 5 : 4);
+    (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || WORKOUT.test(v.title)) &&
+    (s.kind !== "video" || (v.at && now - Date.parse(v.at) < MAX_AGE_DAYS * 864e5)))
+    .slice(0, s.kind === "video" ? 4 : s.kind === "workout" ? 4 : 5);
 }
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
+  if (new URL(req.url).searchParams.has("check")) {
+    const r = await Promise.all(SOURCES.map(async (s) => { const l = await readFeed(s).catch(() => []); return { by: s.by, feed: (s as Src & { chan?: string }).chan || null, n: l.length, first: l[0]?.title || null }; }));
+    return new Response(JSON.stringify(r), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
   if (!memo || Date.now() - memo.at > 30 * 60e3) {
     const [lists, warnings] = await Promise.all([Promise.all(SOURCES.map((s) => readFeed(s).catch(() => []))), readWarnings().catch(() => [])]);
     // newest first within each kind, then alternate video / animation so the box mixes them
     const vids = lists.flat().filter((v) => v.kind === "video").sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
     const anis = lists.flat().filter((v) => v.kind === "animation").sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0"));
+    const wos = lists.flat().filter((v) => v.kind === "workout").sort(() => Math.random() - 0.5);
     const items = [];
-    for (let i = 0; i < Math.max(vids.length, anis.length); i++) { if (vids[i]) items.push(vids[i]); if (anis[i]) items.push(anis[i]); }
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 30), warnings } };
+    for (let i = 0; i < Math.max(vids.length, anis.length, wos.length); i++) { if (vids[i]) items.push(vids[i]); if (wos[i]) items.push(wos[i]); if (anis[i]) items.push(anis[i]); }
+    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 48), warnings } };
   }
   return new Response(JSON.stringify(memo.body), {
     headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
