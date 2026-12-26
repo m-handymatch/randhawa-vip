@@ -499,7 +499,7 @@ body.in-home #base { display: none !important; }
         }
         if (l.type === 'line' && sl === 'transportation') {
           var rail = /rail/.test(id), cas = /casing/.test(id), mw = /motorway/.test(id), maj = /trunk|primary|secondary|tertiary|link/.test(id);
-          sp(id, 'line-color', rail ? '#C3CAD6' : cas ? (mw ? '#E9C58E' : maj ? '#CBD4E1' : '#DCE2EB') : mw ? '#FFE3B3' : '#FFFFFF');
+          sp(id, 'line-color', rail ? '#C3CAD6' : cas ? (mw ? '#E3B978' : maj ? '#BFCADB' : '#D9DFE8') : mw ? '#FFDFA6' : maj ? '#FFFBF0' : '#FFFFFF');
         }
         if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', '#AFCBEB');
         if (l.type === 'symbol' && !/^(cat-|cl|bank|zip-label|pin-)/.test(id)) {
@@ -508,8 +508,8 @@ body.in-home #base { display: none !important; }
         }
       });
     }
-    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-color', glow ? '#06101F' : sat ? '#000000' : '#FFFFFF');
-    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-opacity', glow ? 0.45 : sat ? 0.35 : 0.5);
+    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-color', glow ? '#06101F' : sat ? '#000000' : '#B8C3D6');
+    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-opacity', glow ? 0.45 : sat ? 0.35 : 0.32);
     if (map.getLayer('building-3d')) {
       sp('building-3d', 'visibility', sat || FLAT ? 'none' : 'visible', true);                     // photo shows roofs; 2D shows footprints and house numbers
       sp('building-3d', 'fill-extrusion-color', glow ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#4A2E0A', 8, '#7A4E12', 20, '#B97A1C', 45, '#EDA834', 90, '#FFD66B', 200, '#FFF0B0'] : city ? ['to-color',
@@ -725,7 +725,7 @@ body.in-home #base { display: none !important; }
     map.addLayer({ id: 'zip-selfill', type: 'fill', source: 'zips', filter: ['==', ['get', 'zip'], ''], paint: { 'fill-color': '#3B82F6', 'fill-opacity': 0.035 } }, below);
     // Dec 25: your ZIP stands out: everything outside it is gently faded, and its outline glows in the site's blue
     map.addSource('zipmask', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'zip-mask', type: 'fill', source: 'zipmask', minzoom: 10, paint: { 'fill-color': '#FFFFFF', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0, 11.5, 0.5] } }, firstSymbol());
+    map.addLayer({ id: 'zip-mask', type: 'fill', source: 'zipmask', minzoom: 10, paint: { 'fill-color': '#B8C3D6', 'fill-opacity': 0.32 } }, firstSymbol());
     map.addLayer({ id: 'cty-line', type: 'line', source: 'ctys', paint: { 'line-color': '#7E5DB8', 'line-width': 1.6, 'line-opacity': 0.65, 'line-dasharray': [4, 3] } }, below);
     map.addLayer({ id: 'zip-line', type: 'line', source: 'zips', minzoom: 9, paint: { 'line-color': '#5C7CB0', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 1.4], 'line-opacity': 0.6 } }, below);
     map.addLayer({ id: 'cty-sel', type: 'line', source: 'ctys', filter: ['==', ['get', 'geoid'], ''], paint: { 'line-color': '#7E5DB8', 'line-width': 3, 'line-opacity': 0.9 } }, below);
@@ -1228,31 +1228,28 @@ body.in-home #base { display: none !important; }
   // Dec 25: declutter. Below zoom 15 each kind of place is grouped into numbered bubbles (from the map's own data in view);
   // from zoom 15 overlapping pins give way to better-known places (lower OSM rank) instead of piling up.
   var CL = { key: '' };
-  function clIds(k) { return ['clc-' + k, 'clt-' + k, 'clp-' + k]; }
+  function clAny() { return CATS.some(function (c) { return !c.line && map.getLayer('cat-' + c.k) && map.getLayoutProperty('cat-' + c.k, 'visibility') === 'visible'; }); }
   function clSync() {
-    CATS.forEach(function (c) {
-      if (c.line || !map.getLayer('cat-' + c.k)) return;
-      var v = map.getLayoutProperty('cat-' + c.k, 'visibility') || 'visible';
-      clIds(c.k).forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
-    });
+    var v = clAny() ? 'visible' : 'none';
+    ['clc-all', 'clt-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
   function clFeed(force) {
-    if (!map.getSource('cl-food')) return;
+    var src = map.getSource('cl-all'); if (!src) return;
     clSync();
     var z = map.getZoom(); if (z < 12.5 || z >= 15.2) return;
     var b = map.getBounds(), key = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (x) { return x.toFixed(3); }).join(',') + '|' + Math.floor(z);
     if (!force && key === CL.key) return; CL.key = key;
+    var seen = {}, out = [];
     CATS.forEach(function (c) {
-      var src = map.getSource('cl-' + c.k); if (c.line || !src) return;
-      if (map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') { src.setData({ type: 'FeatureCollection', features: [] }); return; }
-      var seen = {}, out = [];
+      if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
       map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
-        out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co }, properties: ft.properties });
+        var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + c.k });
+        out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co }, properties: pr });
       });
-      src.setData({ type: 'FeatureCollection', features: out });
     });
+    src.setData({ type: 'FeatureCollection', features: out });
   }
   function addCats() {
     var font = (map.getStyle().layers.find(function (l) { return l.type === 'symbol' && l.layout && l.layout['text-font']; }) || { layout: {} }).layout['text-font'] || ['Noto Sans Regular'];
@@ -1270,19 +1267,6 @@ body.in-home #base { display: none !important; }
           'text-field': ['step', ['zoom'], '', 16, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
         paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
       map.setLayerZoomRange('cat-' + c.k, 15.2, 24);
-      map.addSource('cl-' + c.k, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
-      map.addLayer({ id: 'clc-' + c.k, type: 'circle', source: 'cl-' + c.k, minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'], layout: { visibility: 'none' },
-        paint: { 'circle-color': c.color, 'circle-opacity': 0.92, 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 30, 19, 80, 23], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 } });
-      map.addLayer({ id: 'clt-' + c.k, type: 'symbol', source: 'cl-' + c.k, minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'],
-        layout: { visibility: 'none', 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
-        paint: { 'text-color': '#FFFFFF' } });
-      map.addLayer({ id: 'clp-' + c.k, type: 'symbol', source: 'cl-' + c.k, minzoom: 12.5, maxzoom: 15.2, filter: ['!', ['has', 'point_count']],
-        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.62], 'icon-allow-overlap': true } });
-      ['clc-' + c.k, 'clp-' + c.k].forEach(function (id) {
-        map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer'; });
-        map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; clearTimeout(hov.t); });
-      });
-      map.on('mousemove', 'clp-' + c.k, function (e) { hoverPin(e, function (ft) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }); });
       map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = 'pointer'; });
       if (!c.line) {
         map.on('mousemove', 'cat-' + c.k, function (e) { hoverPin(e, function (ft) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }); });
@@ -1291,6 +1275,21 @@ body.in-home #base { display: none !important; }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
     });
     if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); }); map.on('moveend', function () { CL.key = ''; }); }
+    if (!map.getSource('cl-all')) {             // Dec 25: one set of bubbles for every kind of place (navy, with a count)
+      map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 60, clusterMaxZoom: 14 });
+      map.addLayer({ id: 'clc-all', type: 'circle', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'], layout: { visibility: 'none' },
+        paint: { 'circle-color': '#1E3F78', 'circle-opacity': 0.9, 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 30, 19, 80, 23], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 } });
+      map.addLayer({ id: 'clt-all', type: 'symbol', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'],
+        layout: { visibility: 'none', 'text-field': ['get', 'point_count_abbreviated'], 'text-font': font, 'text-size': 12, 'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': '#FFFFFF' } });
+      map.addLayer({ id: 'clp-all', type: 'symbol', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['!', ['has', 'point_count']],
+        layout: { visibility: 'none', 'icon-image': ['get', 'ico'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.62], 'icon-allow-overlap': true } });
+      ['clc-all', 'clp-all'].forEach(function (id) {
+        map.on('mouseenter', id, function () { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; clearTimeout(hov.t); });
+      });
+      map.on('mousemove', 'clp-all', function (e) { hoverPin(e, function (ft) { var c = CATS.find(function (x) { return x.k === ft.properties.ck; }); if (!c) return; if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }); });
+    }
     if (!map.getSource('pin-hl')) {
       map.addSource('pin-hl', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'pin-hl', type: 'circle', source: 'pin-hl', paint: {
@@ -1550,7 +1549,7 @@ body.in-home #base { display: none !important; }
     src.setData({ type: 'FeatureCollection', features: [HL.sel, HL.hov].filter(Boolean) });
   }
   function hlColor(ft) {
-    var lid = ft.layer && ft.layer.id || '', k = lid.replace(/^(cat|clp)-/, ''), c = CATS.find(function (x) { return x.k === k; });
+    var lid = ft.layer && ft.layer.id || '', k = lid === 'clp-all' ? ft.properties.ck : lid.replace(/^cat-/, ''), c = CATS.find(function (x) { return x.k === k; });
     return c ? c.color : lid === 'banks' ? '#16573F' : lid === 'poi_transit' ? '#2563EB' : '#1E5BB8';
   }
   function hlPoint(ft, sel) { return { type: 'Feature', geometry: { type: 'Point', coordinates: ft.geometry.coordinates.slice() }, properties: { color: hlColor(ft), sel: !!sel } }; }
@@ -1573,7 +1572,7 @@ body.in-home #base { display: none !important; }
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
-    var clL = CATS.map(function (c) { return 'clc-' + c.k; }).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') === 'visible'; });
+    var clL = ['clc-all'].filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') === 'visible'; });
     var clHit = clL.length ? map.queryRenderedFeatures(e.point, { layers: clL })[0] : null;
     if (clHit) {
       var csrc = map.getSource(clHit.source), cco = clHit.geometry.coordinates;
