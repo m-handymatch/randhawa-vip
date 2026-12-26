@@ -1571,6 +1571,11 @@
       '<div class="hv-wrap"><button type="button" class="hv-stage" aria-label="Loading health videos"><span class="hv-kind">Loading…</span></button>' +
       '<div class="hv-cap"><button type="button" class="hv-nav" data-hv="-1" aria-label="Previous video">‹</button><p><b></b><span></span></p><button type="button" class="hv-nav" data-hv="1" aria-label="Next video">›</button></div></div>';
   }
+  function hvCard() {   // Dec 26: Health videos as the last card in Today's wellness
+    return '<div class="wd2-card wd2-hv" role="group" aria-label="Health videos"><span class="hv-top"><b>\ud83c\udfac Health videos</b><span class="hv-n" aria-live="polite"></span></span>' +
+      '<button type="button" class="hv-stage" aria-label="Loading health videos"><span class="hv-kind">Loading…</span></button>' +
+      '<div class="hv-cap"><button type="button" class="hv-nav" data-hv="-1" aria-label="Previous video">‹</button><p><b></b><span></span></p><button type="button" class="hv-nav" data-hv="1" aria-label="Next video">›</button></div></div>';
+  }
   function hvidStart(box) {
     if (box.__on) return; box.__on = true;
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
@@ -2097,8 +2102,10 @@
             '<span class="wd2-pic">' + (pic ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(pic.image) + '" onerror="this.remove()">' : '') + '<span class="e" aria-hidden="true">' + t.icon + '</span></span>' +
             '<span class="wd2-b"><b>' + esc(t.heading) + '</b><span class="wd2-snip' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today.') + '</span>' +
             '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></span></button>';
-        }).join('') + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
+        }).join('') + hvCard() + '</div><p class="wd2-note">Written by AI from today’s health headlines, so it can miss details. Not medical advice.</p>';
       });
+      // Dec 26: start the Health videos card once the row is on the page
+      (S.wellness || Promise.resolve()).then(function () { setTimeout(function () { var c = b.querySelector('.wd2-hv'); if (c) hvidStart(c); }, 0); });
     }
     else if (w.t === 'explore') { b.innerHTML = '<div class="pt-xbtns">' + exploreHTML() + '</div>'; fillExplore(b); }
     else if (w.t === 'homes') {
@@ -2259,10 +2266,7 @@
       if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
       var bl = g.querySelector('.pt-tr');
       if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
-      bl.hidden = true;   // Dec 26: Health videos take the top-right spot
-      var hvp = g.querySelector('.pt-hvid');
-      if (!hvp) { hvp = document.createElement('section'); hvp.className = 'pt-hvid'; hvp.setAttribute('aria-label', 'Health videos'); hvp.innerHTML = hvidShell(); bl.after(hvp); hvidStart(hvp); }
-      hvp.hidden = false; hvp.style.gridColumn = '4'; hvp.style.gridRow = '1 / span ' + span;
+      bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;   // Dec 26: kept empty for the next idea (Health videos moved into Today's wellness)
       // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
       // Dec 26: Politics spans the first three top spots; the second row is Cooking · Health & Fitness · Weather · Did you know (same height as before)
       var R2 = span, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
@@ -2289,7 +2293,6 @@
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
-      var hv2 = g.querySelector('.pt-hvid'); if (hv2) hv2.hidden = true;
       var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
@@ -2759,7 +2762,7 @@
       // Dec 26: split into Health and Fitness; Fitness gets every exercise, pose and 3D clip, with the workout and yoga videos between them
       var isFit = function (it) { return it.t === 'move' || it.t === 'vital' || (it.v && (it.v.kind === 'workout' || it.v.kind === 'yoga')); };
       var shuf = function (a) { return a.slice().sort(function () { return Math.random() - 0.5; }); };
-      var hvOwn = !!document.querySelector('.pt-hvid:not([hidden])');   // Dec 26: health videos live in their own panel on wide screens
+      var hvOwn = !!document.querySelector('.pt-w.wellness');   // Dec 26: health videos live in Today's wellness
       var HLIST = list.filter(function (it) { return !isFit(it) && !(hvOwn && it.v && (it.v.kind === 'video' || it.v.kind === 'animation')); }), FVID = shuf(list.filter(function (it) { return it.v && isFit(it); }));
       var FCARD = shuf(MOVES.concat(YOGA).map(function (mo) { return { t: 'move', m: mo }; }).concat(VITAL.map(function (vx) { return { t: 'vital', x: vx }; })));
       var FLIST = []; FCARD.forEach(function (c, k) { FLIST.push(c); if (k % 2 === 1 && FVID.length) FLIST.push(FVID.shift()); }); FLIST = FLIST.concat(FVID);
