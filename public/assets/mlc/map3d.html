@@ -187,6 +187,26 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-round .maplibregl-popup-content:has(.pd-img img) { justify-content: flex-start; padding-top: 88px !important; }
 .pin-round .maplibregl-popup-close-button { top: 20px; right: 50px; z-index: 3; background: rgba(255, 255, 255, .9); border-radius: 50%; width: 22px; height: 22px; line-height: 20px; }
 .pin-round .pd-img { position: absolute; top: 0; left: 0; right: 0; height: 96px; z-index: 0; }
+/* Dec 26: Caltrans camera bubble (bigger snapshot) and the big camera view */
+.pin-round .maplibregl-popup-content:has(.cam-mark) { padding-top: 112px !important; justify-content: flex-start; }
+.pin-round .maplibregl-popup-content:has(.cam-mark) .pd-img { height: 124px; background: #0F172A; }
+.pin-round .maplibregl-popup-content:has(.cam-mark) .pd-img img { -webkit-mask-image: none; mask-image: none; }
+.cam-mark { display: none; }
+.cam-off { display: grid; place-items: center; height: 100%; color: #CBD5E1; font: 600 11px Inter, sans-serif; }
+.cam-hint { font-size: 10.5px; color: #1E5BB8; font-weight: 700; margin-top: 4px; }
+#cam-big { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 18, 34, .55); backdrop-filter: blur(2px); }
+#cam-big .cb-in { width: min(92%, 760px); max-height: 94%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); font-family: Inter, system-ui, sans-serif; }
+#cam-big .cb-h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #EEF2F8; }
+#cam-big .cb-h div { flex: 1; min-width: 0; } #cam-big .cb-h b { display: block; font-size: 15px; color: #10203A; } #cam-big .cb-h span { font-size: 12px; color: #6B7A93; }
+#cam-big .cb-x { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #EEF2F7; font-size: 16px; }
+#cam-big .cb-m { position: relative; background: #0F172A; min-height: 200px; display: grid; place-items: center; }
+#cam-big .cb-m img, #cam-big .cb-m video { display: block; width: 100%; max-height: 62vh; object-fit: contain; background: #0F172A; }
+#cam-big .cb-msg { color: #CBD5E1; font-size: 13px; padding: 30px; text-align: center; }
+#cam-big .cb-ctl { display: flex; gap: 6px; padding: 10px 14px 0; flex-wrap: wrap; }
+#cam-big .cb-ctl button { all: unset; cursor: pointer; font: 700 12.5px Inter, sans-serif; padding: 6px 12px; border-radius: 999px; background: #EEF2F7; color: #334155; }
+#cam-big .cb-ctl button[aria-pressed="true"] { background: #1E3F78; color: #fff; }
+#cam-big .cb-ctl .live[aria-pressed="true"] { background: #DC2626; }
+#cam-big .cb-src { margin: 0; padding: 8px 14px 12px; font-size: 11px; color: #8A97AD; }
 .pin-round .pd-near { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 1px 7px; border-radius: 99px; background: rgba(16,32,58,.55); color: #fff; font: 600 9px/1.4 Inter, sans-serif; white-space: nowrap; }
 .pin-round .pd-img img { width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
 .pin-round b, .pin-round .meta, .pin-round .pd, .pin-round .pd-foot { position: relative; z-index: 1; }
@@ -1531,6 +1551,7 @@ body.in-home #base { display: none !important; }
     el.addEventListener('mouseleave', function () { AUTO.inPop = false; autoClose(); });
     el.addEventListener('click', function (ev) {
       if (!el.classList.contains('pin-round') || ev.target.closest('a, button, summary')) return;
+      if (el.querySelector('.cam-mark')) { camBig(CAM.cur); return; }   // Dec 26: a camera opens its big view
       var g = el.querySelector('.ad .gm'); if (g) window.open(g.href, '_blank', 'noopener');
     });
     el.addEventListener('mouseover', function () {
@@ -1657,6 +1678,93 @@ body.in-home #base { display: none !important; }
     if (k === 'gauge') pdCommons(card, ll, p.t, function () { try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ } });
     try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ }
   }
+  // Dec 26: Caltrans highway cameras, shown with Closures & flooding (official CWWP2 feed through our function; images load from Caltrans)
+  var CAM = { on: false, keys: {}, feats: {}, cur: null, url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/cameras' };
+  function camName(n) { return (String(n || '').split('--').pop().trim().replace(/\s*:\s*/g, ' at ')) || 'Highway camera'; }
+  function camIcon() {
+    if (map.hasImage('cam-ic')) return;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64; var x = cv.getContext('2d');
+    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 6; x.shadowOffsetY = 2;
+    x.beginPath(); x.arc(32, 31, 22, 0, Math.PI * 2); x.fillStyle = '#0F172A'; x.fill();
+    x.shadowColor = 'transparent'; x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke();
+    x.fillStyle = '#fff'; x.fillRect(19, 24, 26, 17); x.fillRect(26, 20, 10, 5);
+    x.beginPath(); x.arc(32, 32.5, 6.5, 0, Math.PI * 2); x.fillStyle = '#0F172A'; x.fill();
+    x.beginPath(); x.arc(32, 32.5, 3.2, 0, Math.PI * 2); x.fillStyle = '#60A5FA'; x.fill();
+    map.addImage('cam-ic', x.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+  }
+  function camLayer() {
+    if (map.getSource('cams')) return;
+    camIcon();
+    map.addSource('cams', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    map.addLayer({ id: 'cam-dot', type: 'symbol', source: 'cams', minzoom: 9,
+      layout: { 'icon-image': 'cam-ic', 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.55, 13, 0.85, 16, 1.05], 'icon-allow-overlap': false, 'icon-padding': 1, visibility: 'none' } });
+  }
+  function camLoad() {
+    if (!CAM.on || map.getZoom() < 8.5) return;
+    var b = map.getBounds(), q = 0.25, w = Math.floor(b.getWest() / q) * q, s2 = Math.floor(b.getSouth() / q) * q, e = Math.ceil(b.getEast() / q) * q, n = Math.ceil(b.getNorth() / q) * q;
+    var key = [w, s2, e, n].map(function (v) { return v.toFixed(2); }).join(',');
+    if (CAM.keys[key]) return; CAM.keys[key] = 1;
+    fetch(CAM.url + '?bbox=' + key).then(function (r) { return r.json(); }).then(function (x) {
+      (x.cams || []).forEach(function (c) { CAM.feats[c.id] = { type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: { name: camName(c.n), r: c.r, d: c.d, c: c.c, img: c.img, v: c.v || '' } }; });
+      var src = map.getSource('cams'); if (src) src.setData({ type: 'FeatureCollection', features: Object.keys(CAM.feats).map(function (k) { return CAM.feats[k]; }) });
+    }).catch(function () { delete CAM.keys[key]; });
+  }
+  function camShow(on) {
+    CAM.on = !!on; camLayer();
+    map.setLayoutProperty('cam-dot', 'visibility', on ? 'visible' : 'none');
+    if (on) camLoad();
+  }
+  map.on('moveend', function () { if (CAM.on) camLoad(); });
+  function camImg(u) { return esc(u) + '?t=' + Math.floor(Date.now() / 60000); }   // a fresh snapshot each minute
+  function showCam(ft) {
+    var p = ft.properties, ll = ft.geometry.coordinates.slice();
+    hov.key = pinKey(ft); CAM.cur = p;
+    here.setLngLat(ll).setHTML(placeCard('📷 ' + p.name, 'Caltrans camera' + (p.d ? ' · facing ' + String(p.d).toLowerCase() : ''))).addTo(map); roundOn();
+    var card = here.getElement();
+    card.querySelector('.pd-img').innerHTML = '<img alt="Latest view from the ' + esc(p.name) + ' camera" referrerpolicy="no-referrer" src="' + camImg(p.img) + '" onerror="this.parentNode.innerHTML=\'<span class=cam-off>Snapshot not available</span>\'">';
+    var ch = [p.r, p.c ? p.c + ' County' : '', p.v ? '🔴 Live video' : ''].filter(Boolean);
+    card.querySelector('.pd').innerHTML = '<span class="cam-mark"></span>' + (ch.length ? '<div class="pd-ch">' + ch.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      '<div class="cam-hint">Click for a bigger view' + (p.v ? ' and live video' : '') + '</div>';
+    var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = '<div class="pd-src">Caltrans · updates every few minutes</div>';
+    try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ }
+  }
+  var HLS = null;
+  function camBig(p) {
+    if (!p) return;
+    var old = document.getElementById('cam-big'); if (old) camClose();
+    var d = document.createElement('div'); d.id = 'cam-big'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Camera: ' + p.name);
+    d.innerHTML = '<div class="cb-in"><div class="cb-h"><div><b>📷 ' + esc(p.name) + '</b><span>' + esc([p.r, p.d ? 'facing ' + String(p.d).toLowerCase() : '', p.c ? p.c + ' County' : ''].filter(Boolean).join(' · ')) + '</span></div><button type="button" class="cb-x" aria-label="Close">✕</button></div>' +
+      '<div class="cb-m"></div><div class="cb-ctl"><button type="button" data-cb="snap" aria-pressed="true">📸 Latest snapshot</button>' + (p.v ? '<button type="button" class="live" data-cb="live" aria-pressed="false">🔴 Live video</button>' : '') + '</div>' +
+      '<p class="cb-src">Caltrans highway camera. Snapshots refresh every few minutes; nothing is recorded or kept by this site.</p></div>';
+    document.body.appendChild(d);
+    var m = d.querySelector('.cb-m'), tm = 0;
+    function snap() {
+      if (HLS) { try { HLS.destroy(); } catch (e) { /* gone */ } HLS = null; }
+      m.innerHTML = '<img alt="Latest view from the ' + esc(p.name) + ' camera" referrerpolicy="no-referrer" src="' + camImg(p.img) + '" onerror="this.outerHTML=\'<div class=cb-msg>This camera\\\'s snapshot isn\\\'t available right now.</div>\'">';
+      clearInterval(tm); tm = setInterval(function () { var i = m.querySelector('img'); if (i && document.getElementById('cam-big')) i.src = esc(p.img) + '?t=' + Date.now(); else clearInterval(tm); }, 60000);
+    }
+    function live() {
+      clearInterval(tm);
+      m.innerHTML = '<video muted autoplay playsinline controls></video>';
+      var v = m.querySelector('video'), fail = function () { m.innerHTML = '<div class="cb-msg">Live video isn’t available from this camera right now. Try the snapshot.</div>'; };
+      if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = p.v; v.onerror = fail; return; }
+      var go = function () {
+        if (!window.Hls || !window.Hls.isSupported()) return fail();
+        HLS = new window.Hls({ maxBufferLength: 10 }); HLS.loadSource(p.v); HLS.attachMedia(v);
+        HLS.on(window.Hls.Events.ERROR, function (ev, data) { if (data && data.fatal) fail(); });
+      };
+      if (window.Hls) go(); else { var sc = document.createElement('script'); sc.src = 'hls.light.min.js'; sc.onload = go; sc.onerror = fail; document.head.appendChild(sc); }
+    }
+    d.addEventListener('click', function (e) {
+      if (e.target === d || e.target.closest('.cb-x')) { clearInterval(tm); camClose(); return; }
+      var b = e.target.closest('[data-cb]'); if (!b) return;
+      d.querySelectorAll('[data-cb]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      if (b.getAttribute('data-cb') === 'live') live(); else snap();
+    });
+    snap(); d.querySelector('.cb-x').focus();
+  }
+  function camClose() { if (HLS) { try { HLS.destroy(); } catch (e) { /* gone */ } HLS = null; } var d = document.getElementById('cam-big'); if (d) d.remove(); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('cam-big')) camClose(); });
   // Dec 25: hovering a pin opens its card (after a short pause, so sweeping across the map doesn't flash cards)
   var HL = { hov: null, sel: null, hk: '', on: {} };
   function hlDraw() {
@@ -1665,6 +1773,7 @@ body.in-home #base { display: none !important; }
   }
   function hlColor(ft) {
     if (ft.layer && ft.layer.id === 'ov-dot') return ft.properties.c || '#DC2626';
+    if (ft.layer && ft.layer.id === 'cam-dot') return '#0F172A';
     var lid = ft.layer && ft.layer.id || '', k = lid === 'clp-all' ? ft.properties.ck : lid.replace(/^cat-/, ''), c = CATS.find(function (x) { return x.k === k; });
     return c ? c.color : lid === 'banks' ? '#16573F' : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? '#2563EB' : '#1E5BB8';
   }
@@ -1688,7 +1797,7 @@ body.in-home #base { display: none !important; }
       NEAR.raf = 0;
       if ((hk && hk.on) || base === 'map') return;
       var ids = CATS.filter(function (c) { return !c.line; }).map(function (c) { return 'cat-' + c.k; }).concat(['clp-all', 'clc-all', 'banks', 'poi_transit', 'poi_r1', 'poi_r7', 'poi_r20'])
-        .concat(['ov-dot']).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
+        .concat(['ov-dot', 'cam-dot']).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
       var p = e.point, r = 22, fs = ids.length ? map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], { layers: ids }) : [];
       var best = null, bd = r * r + 1;
       fs.forEach(function (f) {
@@ -1704,7 +1813,7 @@ body.in-home #base { display: none !important; }
       cv.style.cursor = PIN_CUR; clearTimeout(AUTO.t);
       var lid = best.layer.id;
       if (lid === 'clc-all') return;                      // a bubble: click to zoom in
-      var open = lid === 'ov-dot' ? showOv : lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
+      var open = lid === 'cam-dot' ? showCam : lid === 'ov-dot' ? showOv : lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
         var k = lid === 'clp-all' ? ft.properties.ck : lid.slice(4), c = CATS.find(function (x) { return x.k === k; });
         if (c) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }
       };
@@ -1719,6 +1828,10 @@ body.in-home #base { display: none !important; }
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
+    if (CAM.on && map.getLayer('cam-dot')) {   // Dec 26
+      var cq = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: ['cam-dot'] })[0];
+      if (cq) { CAM.cur = cq.properties; camBig(cq.properties); return; }
+    }
     if (map.getLayer('ov-dot') && map.getLayoutProperty('ov-dot', 'visibility') !== 'none') {
       var oq = map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], { layers: ['ov-dot'] })[0];
       if (oq) { showOv(oq); return; }
@@ -2242,6 +2355,7 @@ body.in-home #base { display: none !important; }
       map.on('mouseleave', 'ov-dot', function () { map.getCanvas().style.cursor = ''; });
     } else map.getSource('ov').setData(fc);
     ['ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
+    camShow(!d.clear && (d.kind === 'traffic' || !!d.cams));   // Dec 26: highway cameras ride along with Closures & flooding
     ovPop.remove();
     // Dec 23: live traffic colors (TomTom, through our server) under the dots while Roads is shown
     if (d.flow && !map.getSource('tt-flow')) {
