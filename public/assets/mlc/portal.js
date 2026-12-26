@@ -1213,7 +1213,7 @@
         var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
         var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
-        S.billList = items.slice(0, 12).map(function (it) { return String(it.id); }); billCount();
+        S.billList = items.map(function (it) { return String(it.id); }); billCount();
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
           return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
@@ -1544,7 +1544,7 @@
     S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (e) { /* storage blocked */ }
     var lt = document.querySelector('.laws [data-lw="' + tab + '"]');
     if (lt) lt.click();   // New laws repaints and shows the first bill of that tab
-    else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).slice(0, 12).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
+    else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
     billTabs();
   }
   function billFirstOf(tab, x) {
