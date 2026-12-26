@@ -1890,3 +1890,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.weather .aq1 { background: #16A34A; } .pt-w.weather .aq2 { background: #CA8A04; } .pt-w.weather .aq3 { background: #EA580C; } .pt-w.weather .aq4 { background: #B91C1C; }
 .pt-w.weather .wx-src { margin: 6px 0 0; font-size: 9.5px; color: #98A3B6; }
 .pt-w.weather .wx-src a { color: inherit; }
+/* Dec 25: weather details fit the panel: 4 × 2 tiles, two lines of forecast text */
+.pt-w.weather .wx-more { margin-top: 6px; padding-top: 6px; }
+.pt-w.weather .wx-det { -webkit-line-clamp: 2; margin-bottom: 6px; font-size: 11px; line-height: 1.35; }
+.pt-w.weather .wx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.pt-w.weather .wx-grid > div { padding: 3px 6px; border-radius: 7px; }
+.pt-w.weather .wx-grid span { font-size: 8.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-w.weather .wx-grid b { font-size: 12px; line-height: 1.3; }
+.pt-w.weather .wx-grid i { font-size: 9.5px; }
+.pt-w.weather .wx-src { margin-top: 4px; font-size: 9px; }

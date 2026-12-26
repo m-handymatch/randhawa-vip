@@ -1744,18 +1744,15 @@
       var g = box.querySelector('.wx-grid'); if (!g || !g.isConnected) return;
       var c = r[0] && r[0].current || {}, dd = r[0] && r[0].daily || {}, aq = r[1] && r[1].current || {}, h = '';
       var clock = function (iso) { var m = String(iso || '').match(/T(\d\d):(\d\d)/); if (!m) return null; var hh = +m[1]; return (hh % 12 || 12) + ':' + m[2] + (hh < 12 ? ' am' : ' pm'); };
-      if (c.apparent_temperature != null) h += cell('Feels like', Math.round(c.apparent_temperature) + '°');
+      if (c.apparent_temperature != null) h += cell('Feels like', Math.round(c.apparent_temperature) + '°', c.dew_point_2m != null ? 'Dew point ' + Math.round(c.dew_point_2m) + '°' : '');
       if (c.relative_humidity_2m != null) h += cell('Humidity', Math.round(c.relative_humidity_2m) + '%');
       if (c.wind_gusts_10m != null) h += cell('Gusts', Math.round(c.wind_gusts_10m) + ' mph');
       if (dd.precipitation_sum && dd.precipitation_sum[0] != null) h += cell('Rain today', (+dd.precipitation_sum[0]).toFixed(2).replace(/^0/, '') + '″');
-      if (dd.uv_index_max && dd.uv_index_max[0] != null) { var uv = Math.round(dd.uv_index_max[0]); h += cell('UV max', uv + ' <i>' + (uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 'high' : uv < 11 ? 'very high' : 'extreme') + '</i>'); }
+      if (dd.uv_index_max && dd.uv_index_max[0] != null) { var uv = Math.round(dd.uv_index_max[0]); h += cell('UV max', uv + ' <i>' + (uv < 3 ? 'low' : uv < 6 ? 'mod.' : uv < 8 ? 'high' : uv < 11 ? 'v. high' : 'extreme') + '</i>'); }
       if (aq.us_aqi != null) { var a = Math.round(aq.us_aqi), lab = a <= 50 ? 'good' : a <= 100 ? 'moderate' : a <= 150 ? 'unhealthy for some' : a <= 200 ? 'unhealthy' : a <= 300 ? 'very unhealthy' : 'hazardous';
-        h += cell('Air quality', '<span class="aq aq' + (a <= 50 ? 1 : a <= 100 ? 2 : a <= 150 ? 3 : 4) + '">' + a + '</span> <i>' + lab + '</i>', 'US AQI' + (aq.pm2_5 != null ? ' · PM2.5 ' + Math.round(aq.pm2_5) + ' µg/m³' : '')); }
+        h += cell('Air', '<span class="aq aq' + (a <= 50 ? 1 : a <= 100 ? 2 : a <= 150 ? 3 : 4) + '">' + a + '</span>', 'US AQI ' + a + ', ' + lab + (aq.pm2_5 != null ? ' · PM2.5 ' + Math.round(aq.pm2_5) + ' µg/m³' : '')); }
       if (dd.sunrise && dd.sunrise[0]) h += cell('Sunrise', clock(dd.sunrise[0]));
       if (dd.sunset && dd.sunset[0]) h += cell('Sunset', clock(dd.sunset[0]));
-      if (c.dew_point_2m != null) h += cell('Dew point', Math.round(c.dew_point_2m) + '°');
-      if (c.pressure_msl != null) h += cell('Pressure', (c.pressure_msl * 0.02953).toFixed(2) + ' in');
-      if (c.visibility != null) h += cell('Visibility', Math.min(10, Math.round(c.visibility / 1609)) + (c.visibility / 1609 >= 10 ? '+' : '') + ' mi');
       g.innerHTML = h;
     });
   }
