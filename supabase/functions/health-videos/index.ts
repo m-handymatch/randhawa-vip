@@ -39,6 +39,7 @@ const SOURCES: Src[] = [
   { id: "UCxYVPua6HC46HzgT8IIn3vg", by: "Yoga With Bird", kind: "yoga" },
   { id: "UC2ZEmNa1Q2yottu4fn3Ok7Q", by: "DoYogaWithMe", kind: "yoga" },
   { id: "UCciuZl2ydLCvN5txlLW0rIg", by: "Yoga With Tim", kind: "yoga" },
+  { id: "UCHJBoCDxaCTRrwCHXEBA-BA", by: "Mady Morrison (in German)", kind: "yoga" },
   { id: "UCU0DZhN-8KFLYO6beSaYljg", by: "Tom Merrick", kind: "yoga", stretchOnly: true },
   { id: "UCmTe0LsfEbpkDpgrxKAWbRA", by: "Bob & Brad", kind: "yoga", stretchOnly: true },
 ];
