@@ -1346,12 +1346,19 @@
   function cookStart(box) {
     if (box.__on) return; box.__on = true;
     if (!S.cook) S.cook = getJSON(SB + '/functions/v1/cooking-videos').catch(function () { return { items: [] }; });
-    if (!S.recipes) S.recipes = getJSON(SB + '/functions/v1/recipes').catch(function () { return { recipes: [] }; });
+    // Dec 26: a fresh random draw of recipes on every visit (from a pool that keeps growing), not the same list all day
+    if (!S.recipes) S.recipes = getJSON(SB + '/functions/v1/recipes?mix=1').catch(function () { return getJSON(SB + '/functions/v1/recipes').catch(function () { return { recipes: [] }; }); });
     Promise.all([S.cook, S.recipes]).then(function (xr) {
       var x = xr[0], RC = (xr[1] && (xr[1].deck && xr[1].deck.length ? xr[1].deck : xr[1].recipes)) || [];   // Dec 25: a deck of the day's recipes, so they don't repeat
       var V = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), L = [], at = 0, hold = false;
       // Dec 25: today's recipes take turns with the videos (a recipe after every two videos)
       // Dec 25: up to 100 items: every video and every recipe of the day, recipes spread evenly between the videos
+      // Dec 26: shuffled every visit; what this browser showed lately goes to the back of the line
+      var ckSeen = []; try { ckSeen = JSON.parse(localStorage.getItem('mlc-ck-seen') || '[]'); } catch (e) { ckSeen = []; }
+      var ckKey = function (o) { return o.id ? 'v:' + o.id : 'r:' + (o.title || ''); };
+      var mix = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+        return a.filter(function (o) { return ckSeen.indexOf(ckKey(o)) < 0; }).concat(a.filter(function (o) { return ckSeen.indexOf(ckKey(o)) >= 0; })); };
+      V = mix(V.slice()); RC = mix(RC.slice());
       V = V.slice(0, Math.max(0, 100 - RC.length)); var ri = 0;
       V.forEach(function (v, i) { L.push(v); while (RC.length && ri < RC.length && ri < Math.floor((i + 1) * RC.length / V.length)) L.push({ recipe: RC[ri++] }); });
       if (!V.length) RC.forEach(function (r) { L.push({ recipe: r }); });
@@ -1359,6 +1366,7 @@
       if (!L.length) { st.innerHTML = '<span class="ck-kind">No cooking videos right now.</span>'; box.querySelector('.ck-ctl').hidden = true; return; }
       var paint = function () {
         var v = L[at];
+        try { var sk = ckKey(v.recipe || v); ckSeen = ckSeen.filter(function (k) { return k !== sk; }).concat(sk).slice(-300); localStorage.setItem('mlc-ck-seen', JSON.stringify(ckSeen)); } catch (e) { /* storage blocked */ }
         if (v.recipe) {
           var r = v.recipe, src = { usda: 'USDA recipe', wikibooks: 'Wikibooks recipe', mealdb: 'TheMealDB recipe' }[r.source] || 'Recipe';
           // Dec 25: the recipe itself (ingredients and steps), not a title card; it scrolls inside, and a click opens it larger

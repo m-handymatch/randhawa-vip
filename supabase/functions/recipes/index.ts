@@ -82,6 +82,29 @@ async function wikibooks(day: Date, want = 1, skip: string[] = []) {
   return want === 1 ? (got[0] || null) : got;
 }
 
+// Dec 26: the pool grows by a few random Cookbook recipes at a time (at most once an hour), so the panel has hundreds to draw from
+let growing = false;
+async function grow(n = 6) {
+  if (growing) return; growing = true;
+  try {
+    const last = await sql`select max(added_at) as t, count(*)::int as c from private.recipe_pool`;
+    if (last[0].c >= 3000 || (last[0].t && Date.now() - new Date(last[0].t).getTime() < 3600e3 && last[0].c >= 300)) return;   // fast until 300, then hourly
+    const letters = "ABCDEFGHIJKLMNOPRSTUVWY";
+    for (let k = 0, added = 0; k < n * 3 && added < n; k++) {
+      const pre = letters[Math.floor(Math.random() * letters.length)] + (Math.random() < 0.5 ? "" : "aeiou"[Math.floor(Math.random() * 5)]);
+      const lj = await fetch("https://en.wikibooks.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Recipes&cmnamespace=102&cmlimit=100&cmstartsortkeyprefix=" + pre, { headers: UA, signal: AbortSignal.timeout(10000) }).then((r) => r.json()).catch(() => null);
+      const L = ((lj?.query?.categorymembers || []) as { title: string }[]).map((m) => m.title).filter((t) => t.startsWith("Cookbook:"));
+      if (!L.length) continue;
+      const title = L[Math.floor(Math.random() * L.length)];
+      const have = await sql`select 1 from private.recipe_pool where page = ${title}`; if (have.length) continue;
+      const r = await parsePage(title).catch(() => null) as Record<string, unknown> | null;
+      if (r && Array.isArray(r.ingredients) && (r.ingredients as unknown[]).length >= 3 && Array.isArray(r.steps) && (r.steps as unknown[]).length >= 2) {
+        await sql`insert into private.recipe_pool (page, data) values (${title}, ${sql.json({ ...r, page: title })}) on conflict do nothing`; added++;
+      }
+    }
+  } catch (e) { console.error("grow", String(e)); } finally { growing = false; }
+}
+
 async function mealdb() {
   if (!MEALDB_KEY) return null;
   const j = await fetch("https://www.themealdb.com/api/json/v2/" + encodeURIComponent(MEALDB_KEY) + "/random.php", { headers: UA, signal: AbortSignal.timeout(12000) }).then((r) => r.json()).catch(() => null);
@@ -105,7 +128,19 @@ Deno.serve(async (req) => {
   if (q.get("page")) {
     const t = q.get("page")!; if (!/^Cookbook:[^|#<>[\]{}]{1,200}$/.test(t)) return J({ error: "page" }, 60);
     const k = "p:" + t; if (!memo[k]) memo[k] = { at: Date.now(), v: await parsePage(t).catch(() => null) };
+    const pv = memo[k].v as Record<string, unknown> | null;
+    if (pv && Array.isArray(pv.ingredients) && (pv.ingredients as unknown[]).length >= 3) sql`insert into private.recipe_pool (page, data) values (${t}, ${sql.json({ ...pv, page: t })}) on conflict do nothing`.catch(() => {});
     return J({ recipe: memo[k].v }, 86400);
+  }
+  if (q.has("mix")) {
+    const U0 = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
+    const wiki = (await sql`select data from private.recipe_pool order by random() limit 24`).map((r) => r.data);
+    const us = [...U0.keys()].sort(() => Math.random() - 0.5).slice(0, 14).map((i) => { const x = U0[i]; return { source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
+      url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null }; });
+    const deck = [...wiki, ...us].sort(() => Math.random() - 0.5);
+    // @ts-ignore EdgeRuntime is provided by Supabase
+    try { EdgeRuntime.waitUntil(grow()); } catch { grow(); }
+    return new Response(JSON.stringify({ deck, pool: wiki.length }), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
   if (q.get("usda")) {
     const U0 = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[], x = U0[Number(q.get("usda"))];
