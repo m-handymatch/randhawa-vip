@@ -177,6 +177,15 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .pd-src { margin-top: 4px; font-size: 9.5px; line-height: 1.2; color: #A09C8C; }
 .pin-pop .pd-src a { font-weight: 500; font-size: 9.5px; color: #8A8676; }
 .pin-pop .pd-wk p { font-size: 12px; }
+/* Dec 25: transit cards */
+.pin-pop .tr-h { font-size: 11px; font-weight: 700; color: #44546C; text-transform: uppercase; letter-spacing: .03em; }
+.pin-pop .tr-ls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pin-pop .tr-l { min-width: 22px; padding: 2px 6px; border-radius: 5px; font: 700 11.5px/1.3 Inter, sans-serif; text-align: center; cursor: default; }
+.pin-pop .tr-more { font-size: 11px; color: #6A6658; align-self: center; }
+.pin-pop .tr-to { margin: 5px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: #3A392F; }
+.pin-pop .tr-to b { display: inline-block; min-width: 24px; }
+.pin-pop .tr-op { margin-top: 5px; font-size: 12px; color: #3A392F; }
+.pin-pop .tr-op a { margin: 0; font-size: 12px; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
 #base button + button { border-left: 1px solid #5A4C27; }
@@ -1189,7 +1198,7 @@ body.in-home #base { display: none !important; }
         paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
       map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = 'pointer'; });
       if (!c.line) {
-        map.on('mousemove', 'cat-' + c.k, function (e) { hoverPin(e, function (ft) { showCat(ft, c); }); });
+        map.on('mousemove', 'cat-' + c.k, function (e) { hoverPin(e, function (ft) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }); });
         map.on('mouseleave', 'cat-' + c.k, function () { clearTimeout(hov.t); });
       }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
@@ -1357,6 +1366,77 @@ body.in-home #base { display: none !important; }
     addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
     placeMore(here.getElement(), ll, bp.name || bname, here);
   }
+  // Dec 25: bus stops and stations: the routes that stop there (OpenStreetMap route relations), who runs them and what the stop has
+  function showTransit(ft) {
+    var p = ft.properties, ll = ft.geometry.coordinates.slice(), name = p['name:en'] || p.name || '';
+    var cls = String(p.class || ''), sub = String(p.subclass || '');
+    if (cls === 'airport') return;
+    var kind = /rail|station|halt|subway|train/.test(cls + ' ' + sub) && cls !== 'bus' ? 'Train station' : /tram/.test(sub) ? 'Tram stop' : 'Bus stop';
+    hov.key = pinKey(ft);
+    here.setLngLat(ll).setHTML(placeCard(name || kind, kind).replace('Looking up hours and details…', 'Looking up routes…')).addTo(map);
+    addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], name);
+    transitMore(here.getElement(), ll, p.name || name, kind);
+  }
+  var trCache = {};
+  function transitMore(card, ll, name, kind) {
+    var box = card.querySelector('.pd'); if (!box) return;
+    var refit = function () { try { if (here.isOpen()) here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ } };
+    var k = ll[1].toFixed(4) + ',' + ll[0].toFixed(4), r = kind === 'Train station' ? 150 : 45;
+    var q = '[out:json][timeout:15];(node(around:' + r + ',' + ll[1] + ',' + ll[0] + ')[highway=bus_stop];node(around:' + r + ',' + ll[1] + ',' + ll[0] + ')[public_transport~"^(platform|stop_position|station)$"];' +
+      'nwr(around:' + r + ',' + ll[1] + ',' + ll[0] + ')[railway~"^(station|halt|tram_stop|platform)$"];)->.s;.s out tags center;(rel(bn.s)[type=route];rel(bw.s)[type=route];)->.r;.r out tags;';
+    var go = trCache[k] || (trCache[k] = pdOverpass(q));
+    go.then(function (d) {
+      if (!box.isConnected) return;
+      if (!d) { delete trCache[k]; box.innerHTML = '<div class="pd-src">Routes busy, try again shortly</div>' + (pdDistance(ll) ? '<div class="pd-dist">📍 ' + esc(pdDistance(ll)) + '</div>' : ''); return; }
+      var stops = [], routes = [], seen = {};
+      (d.elements || []).forEach(function (e) { if (e.type === 'relation') routes.push(e.tags || {}); else stops.push(e); });
+      // the stop itself: the closest one with this name, else the closest
+      var kx = Math.cos(ll[1] * Math.PI / 180), n = String(name || '').toLowerCase(), best = null, bd = Infinity;
+      stops.forEach(function (e) {
+        var la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon; if (la == null) return;
+        var dm = Math.hypot((la - ll[1]) * 111000, (lo - ll[0]) * 111000 * kx) - (n && String((e.tags || {}).name || '').toLowerCase() === n ? 1000 : 0);
+        if (dm < bd) { bd = dm; best = e; }
+      });
+      var t = best && best.tags || {}, h = '', ops = {};
+      // one chip per line (each direction is its own relation in OSM)
+      routes.forEach(function (rt) {
+        if (/^(bicycle|hiking|foot|road|mtb|horse|power|detour)$/.test(rt.route || '')) return;
+        var ref = rt.ref || rt.name || '', key2 = (rt.network || rt.operator || '') + '|' + ref;
+        if (!ref || seen[key2]) { if (seen[key2] && rt.to && seen[key2].dirs.indexOf(rt.to) < 0) seen[key2].dirs.push(rt.to); return; }
+        seen[key2] = { ref: ref, name: rt.name || '', mode: rt.route || '', color: /^#?[0-9a-f]{6}$/i.test(rt.colour || '') ? (rt.colour[0] === '#' ? rt.colour : '#' + rt.colour) : '', op: rt.operator || rt.network || '', dirs: rt.to ? [rt.to] : [], web: safeUrl(rt.website || rt.url || '') };
+        if (rt.operator || rt.network) ops[rt.operator || rt.network] = seen[key2].web || ops[rt.operator || rt.network] || '';
+      });
+      var lines = Object.keys(seen).map(function (x) { return seen[x]; }).sort(function (a, b) { return String(a.ref).localeCompare(String(b.ref), 'en', { numeric: true }); });
+      var icon = function (m) { return { bus: '🚌', trolleybus: '🚎', train: '🚆', light_rail: '🚈', subway: '🚇', tram: '🚊', ferry: '⛴️', monorail: '🚝' }[m] || '🚏'; };
+      if (lines.length) {
+        h += '<div class="tr-h">' + lines.length + ' route' + (lines.length > 1 ? 's' : '') + ' stop here</div><div class="tr-ls">' + lines.slice(0, 16).map(function (l) {
+          var fg = '#fff', c = l.color || '#1E5BB8';
+          if (l.color) { var rr = parseInt(c.slice(1, 3), 16), gg = parseInt(c.slice(3, 5), 16), bb = parseInt(c.slice(5, 7), 16); if (rr * 0.299 + gg * 0.587 + bb * 0.114 > 160) fg = '#10203A'; }
+          var tip = icon(l.mode) + ' ' + (l.name || l.ref) + (l.dirs.length ? ' · to ' + l.dirs.join(' / ') : '') + (l.op ? ' · ' + l.op : '');
+          return '<span class="tr-l" style="background:' + esc(c) + ';color:' + fg + '" title="' + esc(tip) + '">' + esc(String(l.ref).slice(0, 14)) + '</span>';
+        }).join('') + (lines.length > 16 ? '<span class="tr-more">+' + (lines.length - 16) + '</span>' : '') + '</div>';
+        var where = lines.filter(function (l) { return l.dirs.length; }).slice(0, 3).map(function (l) { return '<li><b>' + esc(String(l.ref).slice(0, 14)) + '</b> to ' + esc(l.dirs.slice(0, 2).join(' / ')) + '</li>'; });
+        if (where.length) h += '<ul class="tr-to">' + where.join('') + '</ul>';
+      } else h += '<div class="tr-h">No route list in OpenStreetMap for this stop yet</div>';
+      var opn = Object.keys(ops);
+      if (!opn.length && (t.operator || t.network)) opn = [t.operator || t.network];
+      if (opn.length) h += '<div class="tr-op">Run by ' + opn.slice(0, 3).map(function (o) { return ops[o] ? '<a href="' + esc(ops[o]) + '" target="_blank" rel="noopener">' + esc(o) + '</a>' : esc(o); }).join(', ') + '</div>';
+      var ch = [];
+      if (t.ref || t.local_ref) ch.push('Stop #' + (t.ref || t.local_ref));
+      if (t.shelter === 'yes') ch.push('Shelter'); if (t.bench === 'yes') ch.push('Bench'); if (t.lit === 'yes') ch.push('Lit at night');
+      if (t.bin === 'yes') ch.push('Trash can'); if (/yes|realtime/.test(t.departures_board || t.passenger_information_display || '')) ch.push('Live departures sign');
+      if (t.tactile_paving === 'yes') ch.push('Tactile paving');
+      if (t.wheelchair === 'yes') ch.push('♿ Wheelchair accessible'); else if (t.wheelchair === 'limited') ch.push('♿ Limited access'); else if (t.wheelchair === 'no') ch.push('Not wheelchair accessible');
+      if (t.parking === 'yes' || t.park_ride === 'yes') ch.push('Park & ride');
+      if (ch.length) h += '<div class="pd-ch">' + ch.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+      var dist = pdDistance(ll); if (dist) h += '<div class="pd-dist">📍 ' + esc(dist) + '</div>';
+      h += '<div class="pd-ln"><a href="https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(ll[1].toFixed(6) + ',' + ll[0].toFixed(6)) + '" target="_blank" rel="noopener">🕒 Schedules &amp; trips here</a></div>';
+      box.innerHTML = h;
+      var fb = card.querySelector('.pd-foot');
+      if (fb) fb.innerHTML = '<div class="pd-src">Routes © <a href="https://www.openstreetmap.org/' + (best ? esc(best.type + '/' + best.id) : '') + '" target="_blank" rel="noopener">OpenStreetMap</a>' + (best ? ' · <a href="https://www.openstreetmap.org/edit?' + esc(best.type + '=' + best.id) + '" target="_blank" rel="noopener">edit</a>' : '') + '</div>';
+      refit();
+    });
+  }
   // Dec 25: hovering a pin opens its card (after a short pause, so sweeping across the map doesn't flash cards)
   function hoverPin(e, open) {
     if ((hk && hk.on) || base === 'map' || !e.features || !e.features.length) return;
@@ -1366,13 +1446,17 @@ body.in-home #base { display: none !important; }
     hov.t = setTimeout(function () { open(ft); }, 140);
   }
   map.on('moveend', function () { clearTimeout(pdAreaLoad.t); pdAreaLoad.t = setTimeout(pdAreaLoad, 400); });
+  map.on('mousemove', 'poi_transit', function (e) { hoverPin(e, showTransit); });
+  map.on('mouseenter', 'poi_transit', function () { map.getCanvas().style.cursor = 'pointer'; });
+  map.on('mouseleave', 'poi_transit', function () { map.getCanvas().style.cursor = ''; clearTimeout(hov.t); });
   map.on('click', function (e) {
     if (hk && hk.on) return;                                     // Dec 22: while planning a hike, clicks belong to the planner
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
     var cn = catNear(e.point);
-    if (cn) { showCat(cn.ft, cn.c); return; }
+    if (cn) { if (cn.c.k === 'transit') showTransit(cn.ft); else showCat(cn.ft, cn.c); return; }
+    if (map.getLayer('poi_transit')) { var tq = map.queryRenderedFeatures([[e.point.x - 8, e.point.y - 8], [e.point.x + 8, e.point.y + 8]], { layers: ['poi_transit'] })[0]; if (tq && tq.properties.class !== 'airport') { showTransit(tq); return; } }
     if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
       var tr = map.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['cat-trail'] })[0];
       if (tr) { here.setLngLat(e.lngLat).setHTML('<b>' + esc(tr.properties.name || 'Trail') + '</b><div class="meta">' + esc(({ cycleway: 'Bike path', bridleway: 'Bridle path', path: 'Walking path' })[tr.properties.subclass] || 'Track') + '</div>').addTo(map); return; }
