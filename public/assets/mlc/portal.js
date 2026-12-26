@@ -2222,12 +2222,10 @@
       if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
       bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
       // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
-      var R2 = 9, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
-      [1, 2].forEach(function (c) {   // Dec 25: Weather takes the third spot of this row
-        var b2 = g.querySelector('.pt-r2.c' + c);
-        if (!b2) { b2 = document.createElement('section'); b2.className = 'pt-blank pt-r2 c' + c; b2.setAttribute('aria-hidden', 'true'); bl.after(b2); }
-        b2.hidden = false; b2.style.gridColumn = String(c); b2.style.gridRow = (span + 1) + ' / span ' + R2;
-      });
+      // Dec 26: Politics spans the first three top spots; the second row is Cooking · Health & Fitness · Weather · Did you know (same height as before)
+      var R2 = span, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
+      [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; });
+      pk.style.gridRow = (span + 1) + ' / span ' + R2;
       if (dy) { dy.style.gridColumn = '4'; dy.style.gridRow = (span + 1) + ' / span ' + R2; }
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
@@ -2235,12 +2233,12 @@
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
       if (he && vd) {
         if (!he.dataset.hrows) he.dataset.hrows = (he.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
-        he.style.gridColumn = '3'; he.style.gridRow = '1 / span ' + span;
+        he.style.gridColumn = '2'; he.style.gridRow = (span + 1) + ' / span ' + R2;
         delete wx.dataset.top; wx.dataset.rows = he.dataset.hrows; rowSpan(wx, he.dataset.hrows); wx.style.gridColumn = '1';
         [].forEach.call(g.children, function (c, i) { c.style.order = String(i * 2); });
         wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
       } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
-      pk.style.gridColumn = '1'; sp.style.gridColumn = '2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+      pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
