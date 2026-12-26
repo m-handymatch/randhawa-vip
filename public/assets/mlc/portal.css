@@ -2071,3 +2071,20 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wd2-hv .hv-stage { min-height: 110px; }
 .wd2-hv .hv-cap b { font-size: 12.5px; }
 .wd2-hv .hv-n { display: none !important; }   /* Dec 26: no counter on the Health videos card */
+/* Dec 26: Webcams panel */
+.pt-w.cams .pt-w-b, .pt-w.cams [data-body] { display: flex; flex-direction: column; gap: 8px; }
+.wc-tog { display: inline-flex; gap: 3px; background: #EEF2F7; border-radius: 999px; padding: 2px; }
+.wc-tog button { all: unset; cursor: pointer; font: 700 11px/1 var(--body); padding: 4px 9px; border-radius: 999px; color: #475569; }
+.wc-tog button[aria-selected="true"] { background: #1E3F78; color: #fff; }
+.wc-stage { all: unset; cursor: pointer; position: relative; display: block; flex: 1; min-height: 150px; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #14532D, #0F766E 55%, #1E3A8A); }
+.wc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.wc-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; opacity: .55; }
+.wc-live { position: absolute; left: 10px; top: 10px; z-index: 2; font: 800 10.5px/1 var(--body); color: #fff; background: #DC2626; padding: 4px 7px; border-radius: 5px; letter-spacing: .04em; }
+.wc-src { position: absolute; right: 8px; bottom: 8px; z-index: 2; font: 700 10px/1 var(--body); color: #fff; background: rgba(15, 23, 42, .65); padding: 3px 7px; border-radius: 999px; }
+.wc-stage:focus-visible { outline: 3px solid #1E5BB8; outline-offset: 2px; }
+.wc-cap { display: flex; align-items: center; gap: 6px; }
+.wc-cap p { flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+.wc-cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 13px/1.3 var(--body); color: #10203A; }
+.wc-cap span { display: block; font-size: 11.5px; color: #6B7A93; margin-top: 2px; }
+.wc-nav { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #EEF2F7; color: #334155; font-size: 16px; flex: none; }
+.wc-big { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: 12px; background: #0F172A; }

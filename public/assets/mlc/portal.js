@@ -39,7 +39,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'dyk' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'dyk' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }, { t: 'cams' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -96,6 +96,7 @@
   // ---------- icons ----------
   var I = {
     laws: '<path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M2 10l10-6 10 6z"/>',
+    cams: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/>',   // Dec 26: Webcams
     weather: '<path d="M7 18h10a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.1 9.2 4.5 4.5 0 0 0 7 18Z"/>',
     alerts: '<path d="M12 3.5 2.5 20h19L12 3.5Z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>',
     news: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M7 8.5h10M7 12h10M7 15.5h6"/>',
@@ -1196,6 +1197,53 @@
     }
     return safeUrl(it.url);
   }
+  // Dec 26: Webcams: national park cams (NPS, everywhere) and Windy cams near you (once a Windy key is set)
+  function camsPanel(el, b, sub) {
+    b.innerHTML = '<p class="pt-small">Loading webcams…</p>';
+    if (!S.cams) S.cams = getJSON(SB + '/functions/v1/webcams?zip=' + encodeURIComponent(S.zip || '')).catch(function () { return null; });
+    S.cams.then(function (x) {
+      if (!x) { b.innerHTML = '<p class="pt-small">Webcams aren’t available right now.</p>'; return; }
+      var shuf = function (a) { return a.slice().sort(function () { return Math.random() - 0.5; }); };
+      var nps = shuf((x.nps || []).filter(function (c) { return c.img; })).concat(shuf((x.nps || []).filter(function (c) { return !c.img; }))), wd = x.windy || [];
+      var tab = wd.length ? 'near' : 'nps', at = 0, hold = false;
+      function list() { return tab === 'near' ? wd : nps; }
+      function tabs() {
+        sub.innerHTML = '<span class="wc-tog" role="tablist" aria-label="Which webcams">' + (wd.length ? '<button type="button" role="tab" data-cm="near" aria-selected="' + (tab === 'near') + '">Near you</button>' : '') +
+          '<button type="button" role="tab" data-cm="nps" aria-selected="' + (tab === 'nps') + '">National parks</button></span>';
+      }
+      function paint() {
+        var L = list(); if (!L.length) { b.innerHTML = '<p class="pt-small">No webcams right now.</p>'; return; }
+        var c = L[at % L.length];
+        b.innerHTML = '<button type="button" class="wc-stage" aria-label="Open webcam: ' + esc(c.title) + '">' +
+          (c.img ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(c.img) + '" onerror="this.remove()">' : '') +
+          '<span class="wc-ph" aria-hidden="true">' + (c.src === 'nps' ? '🏞️' : '🌍') + '</span>' +
+          (c.live ? '<span class="wc-live">● LIVE</span>' : '') + '<span class="wc-src">' + (c.src === 'nps' ? 'National Park Service' : 'Windy.com') + '</span></button>' +
+          '<div class="wc-cap"><button type="button" class="wc-nav" data-cmn="-1" aria-label="Previous webcam">‹</button><p><b>' + esc(c.title) + '</b><span>' + esc([c.place, c.state].filter(Boolean).join(' · ')) + '</span></p><button type="button" class="wc-nav" data-cmn="1" aria-label="Next webcam">›</button></div>';
+      }
+      function open(c) {
+        if (c.src === 'windy') {
+          openDlg('🌍', c.title, c.place || 'Webcam',
+            (c.player ? '<div class="vd-player"><iframe src="' + esc(c.player) + '" title="' + esc(c.title) + '" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' : '<img class="wc-big" alt="" referrerpolicy="no-referrer" src="' + esc(c.img) + '">') +
+            '<p class="pc-src">Webcam provided by <a href="' + esc(c.link || 'https://www.windy.com/webcams') + '" target="_blank" rel="noopener">Windy.com</a>.</p>');
+          return;
+        }
+        openDlg('🏞️', c.title, [c.place, c.state].filter(Boolean).join(' · ') || 'National Park Service',
+          (c.img ? '<img class="wc-big" alt="' + esc(c.title) + '" referrerpolicy="no-referrer" src="' + esc(c.img) + '">' : '') +
+          (c.about ? '<p>' + esc(c.about) + '</p>' : '') +
+          '<p><a class="pt-btn" href="' + esc(c.link) + '" target="_blank" rel="noopener">' + (c.live ? '● Watch live on nps.gov ↗' : 'See the current view on nps.gov ↗') + '</a></p>' +
+          '<p class="pc-src">Webcam from the National Park Service. ' + (c.img ? 'The picture above is from the park’s page; the current view opens on nps.gov.' : '') + '</p>');
+      }
+      tabs(); paint();
+      if (el.__cm) el.removeEventListener('click', el.__cm);
+      el.addEventListener('click', el.__cm = function (e) {
+        var t = e.target.closest('[data-cm]'); if (t) { tab = t.getAttribute('data-cm'); at = 0; tabs(); paint(); return; }
+        var n = e.target.closest('[data-cmn]'); if (n) { var L = list(); at = (at + (+n.getAttribute('data-cmn')) + L.length) % L.length; paint(); return; }
+        if (e.target.closest('.wc-stage, .wc-cap p')) { var L2 = list(); if (L2.length) open(L2[at % L2.length]); }
+      });
+      el.addEventListener('mouseenter', function () { hold = true; }); el.addEventListener('mouseleave', function () { hold = false; });
+      setInterval(function () { if (!hold && !document.hidden && el.isConnected && !($('#pt-dlg') && $('#pt-dlg').open)) { at = (at + 1) % Math.max(1, list().length); paint(); } }, 9000);
+    });
+  }
   function lawsPanel(el, b, sub) {
     b.innerHTML = '<p class="pt-small">Loading…</p>';
     Promise.all([lawsData(), S.data.facts.catch(function () { return null; })]).then(function (r) {
@@ -1775,6 +1823,7 @@
   // rows: height in grid rows (a row is 24px plus a 16px gap: height = 40 × rows − 16)
   var W = {
     laws: { name: 'New laws', rows: 9, sub: '' },   // Dec 25: bottom row, next to Quiz (same height)
+    cams: { name: 'Webcams', rows: 9, sub: '' },   // Dec 26: national park and Windy webcams, bottom row after New laws
     weather: { name: 'Weather', rows: 6, sub: '' },   // Dec 24: one row taller so the third day isn't cut off
     alerts: { name: 'Alerts near you', rows: 5, sub: '' },
     news: { name: 'News', rows: 15, sub: '' },
@@ -2052,6 +2101,7 @@
         }).join('') + '</div></div>';
       });
     }
+    else if (w.t === 'cams') camsPanel(el, b, sub);   // Dec 26
     else if (w.t === 'laws') {   // Dec 24: New laws with a State / Federal toggle (state from the visitor's ZIP)
       lawsPanel(el, b, sub);
     }
@@ -2242,7 +2292,7 @@
     var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
     if (!wx || !nw || cols < 2 || S.editing) return;
     // with Weather and News sharing a column, wide screens can have a column left empty: use fewer, wider columns then
-    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws)').length, need = cards - 1;
+    var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.cams)').length, need = cards - 1;
     if (need >= 2 && need < cols) { g.style.gridTemplateColumns = 'repeat(' + need + ', minmax(0, 1fr))'; cols = need; }
     var col = Math.min(cols, 1 + Math.round((wx.getBoundingClientRect().left - g.getBoundingClientRect().left) / ((g.clientWidth + 16) / cols)));
     wx.style.gridColumn = nw.style.gridColumn = String(col);
@@ -2318,7 +2368,7 @@
   }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
-    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.comics):not(.dyk):not(.games):not(.quiz)'));
+    var cards = [].slice.call(g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.cams):not(.comics):not(.dyk):not(.games):not(.quiz)'));
     if (g.classList.contains('wxlow')) cards = cards.filter(function (el) { return !el.classList.contains('weather'); });   // Weather sits beside Local video then
     cards.forEach(function (el) { if (el.dataset.rows) rowSpan(el, el.dataset.rows); else el.dataset.rows = (el.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]; });
     if (S.editing || innerWidth <= 760 || cards.length < 2) return;
@@ -3973,6 +4023,12 @@
         S.widgets.splice(qi >= 0 ? qi + 1 : S.widgets.length, 0, lwW); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] }); }
     }
     store('mlc-laws-moved', 1);
+    // Dec 26: Webcams is new: add it once, right after New laws
+    if (saved && !load('mlc-cams-added') && !S.widgets.some(function (w) { return w.t === 'cams'; })) {
+      var lj = -1; S.widgets.forEach(function (w, i) { if (w.t === 'laws') lj = i; });
+      S.widgets.splice(lj >= 0 ? lj + 1 : S.widgets.length, 0, { t: 'cams' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-cams-added', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
       ['dyk', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
