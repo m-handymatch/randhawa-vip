@@ -524,20 +524,21 @@ body.in-home #base { display: none !important; }
     if (topo) {
       map.getStyle().layers.forEach(function (l) {
         var sl = l['source-layer'] || '', id = l.id;
-        if (l.type === 'background') sp(id, 'background-color', '#F4F6FA');
+        if (l.type === 'background') sp(id, 'background-color', '#F1F3F4');
         if (l.source !== 'openmaptiles' || /^(cat-|cl|hk-|bank|zip|pin-|gba)/.test(id)) return;   // only the base map's own layers
         if (l.type === 'fill' && id !== 'sat') {
-          var fc = sl === 'water' ? '#C3DAF3' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland|pitch|cemetery/.test(id)) ? '#DDEBD9' : sl === 'building' ? '#E2E7EF' : /residential/.test(id) ? 'rgba(232,236,243,0.7)' : /hospital/.test(id) ? '#F5E8EC' : /school/.test(id) ? '#ECEEF6' : /sand/.test(id) ? '#F1EEE2' : '#EBEFF5';
+          var fc = sl === 'water' ? '#AADAFF' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland|pitch|cemetery/.test(id)) ? '#C8EBCF' : sl === 'building' ? '#E8EAED' : /residential/.test(id) ? 'rgba(241,243,244,0)' : /hospital/.test(id) ? '#FBE3E3' : /school/.test(id) ? '#EDE9F7' : /sand/.test(id) ? '#F5EFD9' : '#EEF0F2';
           sp(id, 'fill-color', fc);
-          if (sl === 'building') sp(id, 'fill-outline-color', '#D3DAE5');
+          if (sl === 'building') sp(id, 'fill-outline-color', '#DADCE0');
         }
         if (l.type === 'line' && sl === 'transportation') {
           var rail = /rail/.test(id), cas = /casing/.test(id), mw = /motorway/.test(id), maj = /trunk|primary|secondary|tertiary|link/.test(id);
-          sp(id, 'line-color', rail ? '#C3CAD6' : cas ? (mw ? '#E3B978' : maj ? '#BFCADB' : '#D9DFE8') : mw ? '#FFDFA6' : maj ? '#FFFBF0' : '#FFFFFF');
+          var big = mw || /trunk/.test(id);
+          sp(id, 'line-color', rail ? '#BDC1C6' : cas ? (big ? '#9FB4CF' : maj ? '#C4C9D0' : '#D7DADF') : big ? '#BFD0E6' : '#FFFFFF');
         }
-        if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', '#AFCBEB');
+        if (l.type === 'line' && sl === 'waterway') sp(id, 'line-color', '#8FC8F2');
         if (l.type === 'symbol' && !/^(cat-|cl|bank|zip-label|pin-)/.test(id)) {
-          sp(id, 'text-color', /^label_(city|town|village|state|country)/.test(id) ? '#1E2B45' : /water/.test(id) ? '#4A6FA5' : /highway-name/.test(id) ? '#6B7A93' : '#5B6B82');
+          sp(id, 'text-color', /^label_(city|town|village|state|country)/.test(id) ? '#3C4043' : /water/.test(id) ? '#3F7FB8' : /highway-name/.test(id) ? '#5F6368' : '#70757A');
           sp(id, 'text-halo-color', 'rgba(255,255,255,0.95)');
         }
       });
@@ -1325,10 +1326,12 @@ body.in-home #base { display: none !important; }
         return;
       }
       if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
+      // Dec 26: every place pin shows at every zoom; its name sits to the right in the category's colour where there's room (Google-style)
       map.addLayer({ id: 'cat-' + c.k, type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: c.f,
-        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],   // Dec 26: every place shows, at every zoom 'icon-pitch-alignment': 'viewport',
-          'text-field': ['step', ['zoom'], '', 16, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
-        paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
+        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'icon-pitch-alignment': 'viewport',
+          'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name'], ''], 'text-font': font, 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
+          'text-offset': [1.05, 0], 'text-anchor': 'left', 'text-justify': 'left', 'text-max-width': 9, 'text-optional': true, 'text-padding': 3 },
+        paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6, 'text-halo-blur': 0.3 } });
       map.setLayerZoomRange('cat-' + c.k, 15.2, 24);
       map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = PIN_CUR; });
       if (!c.line) {
