@@ -96,7 +96,7 @@ export function run(host, opts) {
   };
   // muscles: always drawn for definition (skin tone); the target muscles are red
   const mm = (k, far) => on(k) ? M.red : (far ? M.skinB : M.skin);
-  const mb = (k, far, rx, ry, rz) => blob(scene, mm(k, far), on(k) ? rx * 1.3 : rx, on(k) ? ry * 1.06 : ry, on(k) ? rz * 1.12 : rz, false);   // red muscles sit a little prouder
+  const mb = (k, far, rx, ry, rz) => { const f = on(k) ? (k === 'delt' ? 1.06 : 1.3) : 1; return blob(scene, mm(k, far), rx * f, on(k) ? ry * 1.04 : ry, rz * (f > 1.1 ? 1.12 : f), false); };   // red muscles sit a little prouder
   const R = {
     quad: [mb('quad', 0, 0.12, 0.33, 0.15), mb('quad', 1, 0.12, 0.33, 0.15)],
     ham: [mb('ham', 0, 0.12, 0.31, 0.14), mb('ham', 1, 0.12, 0.31, 0.14)],

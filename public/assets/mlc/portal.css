@@ -2003,3 +2003,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .vt-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
 .vt-tags span { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #EEF2F7; color: #334155; }
 .vt-tags span:last-child { background: #FEE2E2; color: #B91C1C; }
+/* Dec 26: 3D mannequin canvas */
+.mv3d { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
+.mv-big { position: relative; }
+.pt-w.health .hl-mv, .mv-big { background: radial-gradient(circle at 50% 42%, #FFFFFF, #E9E9EB 78%); }
+.pt-w.health .hl-mv.calm, .mv-big.calm { background: radial-gradient(circle at 50% 42%, #FFFFFF, #DFF1EE 80%); }

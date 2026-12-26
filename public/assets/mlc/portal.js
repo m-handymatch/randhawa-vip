@@ -2560,6 +2560,12 @@
   }
   function mvRun(host, m) {             // animates while the drawing is on the page; still pose when motion is reduced
     host.innerHTML = mvSVG(m);
+    // Dec 26: swap in the 3D mannequin (three.js, self-hosted) once it loads; the drawing stays if WebGL isn't available
+    if (!window.__mlcNo3D) import('/assets/mlc/mv3d.js').then(function (mod) {
+      if (!host.isConnected) return;
+      try { mod.run(host, { move: m, pose: mvPose, muscles: MV_MUS[m.id] || [], onReady: function () { var sv = host.querySelector('svg.mv-svg'); if (sv) sv.remove(); host.classList.add('is3d'); } }); }
+      catch (e) { window.__mlcNo3D = true; }
+    }).catch(function () { window.__mlcNo3D = true; });
     var svg = host.querySelector('svg'), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
     if (still) { mvDraw(svg, m, mvPose(m, 0.6)); return; }
     (function tick(now) {
