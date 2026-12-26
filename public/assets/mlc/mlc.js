@@ -1594,7 +1594,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     '<span class="ms-list">' +
       '<span class="ms-i"><i aria-hidden="true">\ud83e\udd13</i>Information for my geek self, at my fingertips</span>' +
       '<span class="ms-i"><i aria-hidden="true">\ud83d\uddd3\ufe0f</i>Plan my day and know local happenings</span>' +
-      '<span class="ms-i"><i aria-hidden="true">\ud83d\udef0\ufe0f</i>The cyber information highway keeps me informed</span>' +
+      '<span class="ms-i"><i aria-hidden="true">\ud83d\udef0\ufe0f</i>The cyber information highway makes the world a smaller place</span>' +
     '</span>' +
     '<span class="ms-share"><b>NOW</b> I share this with <em>you</em>\u2026</span>';
   function set() {
