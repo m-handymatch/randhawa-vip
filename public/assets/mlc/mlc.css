@@ -912,3 +912,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-road .mlc-trf.cf .i { background: linear-gradient(135deg, #F59E0B, #EA580C 45%, #38BDF8 55%, #1D4ED8); }
 .mlc-road .mlc-tip .tt-sep { border: 0; border-top: 1px solid rgba(255, 255, 255, .25); margin: 6px 0; }
 @media (min-width: 1100px) { .civ-pane-map > .mlc-road.on-mapbar, .mlc-road { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; max-width: 620px !important; } }
+.mlc-road .mlc-trf.cf .t b { font-size: 11.5px !important; letter-spacing: -.015em; }
+@media (max-width: 1200px) { .mlc-road .mlc-trf.cf .t b { font-size: 10.5px !important; } }
