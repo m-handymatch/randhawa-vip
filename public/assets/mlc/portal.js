@@ -1405,7 +1405,7 @@
     var h = '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
     // Dec 25: what it does, in plain words: the opening of the official CRS summary
     var sm = b.congress && b.congress.summary && b.congress.summary.text, does = '';
-    if (sm) { var ms = String(sm).replace(/^[^.]{0,120}?(Act|Resolution)(\s+of\s+\d{4})?\s+(?=This )/, '').match(/(This (bill|resolution|joint resolution)[^.]*\.(\s+[A-Z][^.]*\.)?)/); does = ms ? ms[1] : ''; }
+    if (sm) { var ms = String(sm).match(/This (?:bill|resolution|joint resolution)[\s\S]*?(?<!\b[A-Z])\.(?=\s+[A-Z(]|\s*$)/); does = ms ? ms[0] : ''; }
     if (does) h += '<h3>What it does</h3><p class="pk-none">' + esc(does.length > 320 ? does.slice(0, 320) + '…' : does) + ' <small>From the Congressional Research Service summary</small></p>';
     var subj = (b.subjects || []).slice(0, 6);
     if (b.policy_area || subj.length) h += '<h3>Touches</h3><div class="pk-chips">' + (b.policy_area ? '<span class="pk-chip main">' + esc(b.policy_area) + '</span>' : '') + subj.map(function (x) { return '<span class="pk-chip">' + esc(x) + '</span>'; }).join('') + '</div>';
