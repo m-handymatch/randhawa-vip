@@ -1588,9 +1588,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   window.addEventListener('pageshow', rest);
 })();
 
-// Dec 25: the intro under the headline, in Mandeep's own words
+// Dec 25: the intro under the headline, in Mandeep's own words, styled: an opening line, three things it does, and the hand-off
 (function () {
-  var TXT = 'I built this page for myself to consolidate things that I\u2019m curious about. Information for my geek self at my fingertips. Plan my day and know local happenings. Use the cyber information highway to keep me informed. NOW I share this with you\u2026';
-  function set() { var p = document.querySelector('.mlc-left .hl-lead') || document.querySelector('.hl-lead'); if (p && p.textContent !== TXT) p.textContent = TXT; return !!p; }
+  var HTML = '<span class="ms-open">I built this page for myself, to consolidate the things I\u2019m curious about.</span>' +
+    '<span class="ms-list">' +
+      '<span class="ms-i"><i aria-hidden="true">\ud83e\udd13</i>Information for my geek self, at my fingertips</span>' +
+      '<span class="ms-i"><i aria-hidden="true">\ud83d\uddd3\ufe0f</i>Plan my day and know local happenings</span>' +
+      '<span class="ms-i"><i aria-hidden="true">\ud83d\udef0\ufe0f</i>The cyber information highway keeps me informed</span>' +
+    '</span>' +
+    '<span class="ms-share"><b>NOW</b> I share this with <em>you</em>\u2026</span>';
+  function set() {
+    var p = document.querySelector('.mlc-left .hl-lead') || document.querySelector('.hl-lead');
+    if (!p) return false;
+    if (!p.classList.contains('ms-story')) { p.classList.add('ms-story'); p.innerHTML = HTML; }
+    return true;
+  }
   if (!set()) document.addEventListener('DOMContentLoaded', set);
 })();
