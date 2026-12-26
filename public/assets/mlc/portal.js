@@ -1430,6 +1430,15 @@
   document.addEventListener('mouseover', function (e) {
     var h2 = e.target.closest && e.target.closest('.pt-w-h h2, .bd-h h2'); if (h2 && h2.scrollWidth > h2.clientWidth + 1 && !h2.title) h2.title = h2.textContent.trim();
   });
+  // Dec 25: clicking the Politics content opens it large in the pop-up (bill view or pocket view, whichever is showing); hovering hints at it
+  document.addEventListener('click', function (e) {
+    var bb = e.target.closest && e.target.closest('.pt-spot .bd-b'); if (!bb || e.target.closest('a, button, input, [data-lwid]')) return;
+    var b = S.billData && S.billData.bill; if (!b) return;
+    var pocket = !!bb.querySelector('.pk-in');
+    var d = openDlg(pocket ? '💵' : '🏛️', (b.number ? b.number + ' · ' : '') + (pocket ? 'How it hits your pocket' : 'Know your Congress'), String(b.title || '').slice(0, 140),
+      '<div class="pt-spot-dlg' + (pocket ? ' pk-dlg' : '') + '">' + bb.innerHTML + '</div>');
+    var lbl = d && d.querySelector('.pk-lbl'); if (lbl) lbl.remove();
+  });
   // Dec 25: extra context under the pocket view: federal money already spent in your state on the bill's area, and news coverage for bigger bills
   function pocketExtras(bb, b) {
     if (!b) return;
