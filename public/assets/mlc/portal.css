@@ -1810,3 +1810,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .rf-list button:hover { text-decoration: underline; }
 .rf-list small { color: #B45309; font-weight: 700; font-size: 10.5px; }
 .rf-back { border: 0; background: none; color: #1E5BB8; font: 600 13px var(--body); padding: 0; margin-bottom: 6px; cursor: pointer; }
+
+/* Dec 25: Cooking heading, one clean line */
+.pt-grid .ck-h { padding: 7px 10px 7px 12px; gap: 9px; align-items: center; background: linear-gradient(100deg, #FFF1E2 0%, #FFF8F0 55%, #FFFFFF 100%); border-bottom: 1px solid #F6E3CC; }
+.pt-grid .ck-h .ck-ico { width: 28px; height: 28px; border-radius: 9px; font-size: 15px; }
+.ck-t { margin: 0; font: 700 16px/1.1 var(--display, Georgia), serif; color: #3B2410; white-space: nowrap; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ck-t em { font-style: italic; font-weight: 600; color: #C2410C; }
+.ck-find { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; flex: none; border: 0; background: #EA580C; color: #fff; border-radius: 99px; padding: 4px 11px 4px 9px;
+  font: 700 11.5px/1.2 var(--body); cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(234, 88, 12, .35); transition: background .15s, transform .15s; }
+.ck-find:hover { background: #C2410C; color: #fff; transform: translateY(-1px); }
+.ck-find:focus-visible { outline: 2px solid #1E5BB8; outline-offset: 2px; }

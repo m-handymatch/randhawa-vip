@@ -1338,7 +1338,7 @@
     });
   }
   function cookShell() {
-    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><div class="bd-ht"><h2>Cooking</h2><span class="ck-sub2">&amp; recipes<button type="button" class="ck-find" data-ckfind>🔍 Find a recipe</button></span></div></div>' +
+    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><h2 class="ck-t">Cooking <em>&amp; recipes</em></h2><button type="button" class="ck-find" data-ckfind aria-label="Find a recipe by cuisine"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Find a recipe</button></div>' +
       '<div class="ck-b"><button type="button" class="ck-stage" data-ck="open"><span class="ck-kind">Loading…</span></button>' +
       '<div class="ck-cap"><b></b><span></span></div>' +
       '<div class="ck-ctl"><button type="button" data-ck="-1" aria-label="Previous video">‹</button><button type="button" data-ck="1" aria-label="Next video">›</button></div></div>';
