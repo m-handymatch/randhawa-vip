@@ -1061,7 +1061,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     function cfSync() {
       var H = trafficBtn.hid, b = row.querySelector('[data-w="cf"]'); if (!H || !b) return;
       var tr = H.traffic.querySelector('small').textContent, fl = H.flood.querySelector('small').textContent;
-      var tq = tr.replace(/^No closures · /, '').replace(/^(None nearby|None now|Not here yet|Couldn’t check|No closures)$/, '');
+      var tq = tr.replace(/^(No closures|None now) · /, '').replace(/^(None nearby|None now|Not here yet|Couldn’t check|No closures)$/, '');
       var fq = fl.replace(/^(None now|Couldn’t check)$/, '');
       var txt = [tq === 'Checking…' ? '' : tq, fq === 'Checking…' ? '' : fq].filter(Boolean).join(' · ') || (tr === 'Checking…' || fl === 'Checking…' ? 'Checking…' : 'All clear');
       var cnt = (+H.traffic.querySelector('.n').textContent || 0) + (+H.flood.querySelector('.n').textContent || 0);
