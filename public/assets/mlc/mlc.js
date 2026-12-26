@@ -1052,7 +1052,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var HID = trafficBtn.hid || {};
       var b = w === 'dui' ? SAFE : HID[w] || row.querySelector('[data-w="' + w + '"]'), n = b.querySelector('.n');
       b.querySelector('small').textContent = txt; n.hidden = !badge; n.textContent = badge || ''; n.classList.toggle('hot', !!hot);
-      b.querySelector('.mlc-tip').innerHTML = tip || esc(txt);
+      b.querySelector('.mlc-tip').innerHTML = '<span class="tt-name">' + esc(b.querySelector('b').textContent) + '</span><span class="tt-stat">' + esc(txt) + '</span>' + (tip || esc(txt));
       b.setAttribute('aria-label', b.querySelector('b').textContent + ': ' + txt);
       if (w === 'traffic') { delete b.querySelector('small').dataset.base; delete n.dataset.base; if (trafficBtn.liveMerge) trafficBtn.liveMerge(); }
       if (w === 'traffic' || w === 'flood') cfSync();
@@ -1067,7 +1067,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var cnt = (+H.traffic.querySelector('.n').textContent || 0) + (+H.flood.querySelector('.n').textContent || 0);
       var hot = H.traffic.querySelector('.n').classList.contains('hot') || H.flood.querySelector('.n').classList.contains('hot');
       var n = b.querySelector('.n'); b.querySelector('small').textContent = txt; n.hidden = !cnt; n.textContent = cnt || ''; n.classList.toggle('hot', hot);
-      b.querySelector('.mlc-tip').innerHTML = H.traffic.querySelector('.mlc-tip').innerHTML + '<hr class="tt-sep">' + H.flood.querySelector('.mlc-tip').innerHTML;
+      var strip = function (h) { return h.replace(/<span class="tt-name">[\s\S]*?<\/span><span class="tt-stat">[\s\S]*?<\/span>/, ''); };
+      b.querySelector('.mlc-tip').innerHTML = '<span class="tt-name">Closures &amp; flooding</span><span class="tt-stat">' + esc(txt) + '</span>' + strip(H.traffic.querySelector('.mlc-tip').innerHTML) + '<hr class="tt-sep">' + strip(H.flood.querySelector('.mlc-tip').innerHTML);
       b.setAttribute('aria-label', 'Closures & flooding: ' + txt);
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
