@@ -1992,4 +1992,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .hl-mv.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }
 .pt-w.health .hl-mv.calm .sp-k { color: #0F766E; }
 .mv-big.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }
-.mv-hl { opacity: .62; }   /* Dec 26: glow sits over the body as a soft orange */
+.mv-hl { opacity: .45; }   /* Dec 26: glow sits over the body as a soft orange */
+.mv-dot { background: #DC2626; box-shadow: 0 0 6px #F87171; }

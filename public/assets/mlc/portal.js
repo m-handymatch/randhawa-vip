@@ -2500,39 +2500,61 @@
       (m.cat === 'yoga' || m.lying ? '<rect x="14" y="179" width="172" height="4" rx="2" fill="' + (m.cat ? '#5EEAD4' : '#CBD5E1') + '"/>' : '') +
       '<line x1="6" y1="183" x2="194" y2="183" class="mv-floor"/><g class="mv-sh"></g><g class="mv-back"></g><g class="mv-front"></g><g class="mv-hl" filter="url(#mvglow-' + m.id + ')"></g></svg>';
   }
+  // Dec 26: anatomy look: rounded shading (light from the upper left), muscle shapes on the limbs, worked/stretched muscles filled red
+  var MV_MUS = { squat: ['quad', 'glute'], pushup: ['chest', 'tri', 'delt'], crunch: ['abs'], bridge: ['glute', 'ham'], lunge: ['quad', 'glute'], curl: ['bi'],
+    press: ['delt', 'tri'], row: ['back', 'bi'], calf: ['calf'], superman: ['lowback', 'glute'], dog: ['calf', 'ham', 'delt'], child: ['lowback', 'glute'],
+    cobra: ['abs', 'chest'], warrior: ['quad', 'delt'], fold: ['ham', 'lowback'], seated: ['ham', 'lowback'], kneechest: ['glute', 'lowback'] };
+  var MV_LIT = [-0.45, -0.89];
+  function mvShade(a, b, r1, r2, fill) {   // a limb with a soft shadow side and a highlight side
+    var s = function (k, f, op, col) { return mvCap([a[0] + MV_LIT[0] * k * r1, a[1] + MV_LIT[1] * k * r1], [b[0] + MV_LIT[0] * k * r2, b[1] + MV_LIT[1] * k * r2], r1 * f, r2 * f, col).replace('/>', ' opacity="' + op + '"/>'); };
+    return mvCap(a, b, r1, r2, fill) + s(-0.38, 0.62, 0.14, '#000') + s(0.4, 0.5, 0.2, '#fff');
+  }
   function mvDraw(svg, m, p) {
-    var c = mvLook(m), mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
-    var leg = function (L, pants, skin) {
-      return mvCap(p.hip, L.knee, 7.5, 5.6, pants) + mvCap(L.knee, L.ankle, 5.6, 3.8, pants) + mvCap(L.ankle, L.toe, 3.6, 3, '#F8FAFC') + mvCap(L.ankle, mid(L.ankle, L.toe, .5), 3.7, 3.2, '#CBD5E1');
-    };
-    var arm = function (A, shirt, skin) {
-      return mvCap(p.sh, A.elbow, 4.6, 3.8, skin) + mvCap(A.elbow, A.wrist, 3.8, 2.9, skin) + mvCap(p.sh, mid(p.sh, A.elbow, .45), 6, 5.2, shirt) + mvDot(A.wrist, 3.4, skin);
-    };
+    var c = mvLook(m), mus = MV_MUS[m.id] || [], on = function (k) { return mus.indexOf(k) >= 0; };
+    var mid = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
     var td = [p.sh[0] - p.hip[0], p.sh[1] - p.hip[1]], tl = Math.hypot(td[0], td[1]) || 1; td = [td[0] / tl, td[1] / tl];
     var face = [-td[1], td[0]], hd = p.head, neck = mid(p.sh, hd, .55);
-    var back = leg(p.l2, c.pantsB, c.skinB) + arm(p.a2, c.shirtB, c.skinB);
-    var front = mvCap(p.sh, neck, 4, 3.6, c.skinB) +
-      mvCap(p.hip, p.sh, 8.8, 10.6, c.shirt) + mvCap(p.hip, mid(p.hip, p.sh, .2), 9.2, 8.9, c.pants) +
-      leg(p.l1, c.pants, c.skin) +
-      mvDot([hd[0] - face[0] * 1.8 + td[0] * 1.2, hd[1] - face[1] * 1.8 + td[1] * 1.2], 10.4, c.hair) +
+    // a muscle: a small capsule along bone a→b, pushed toward the front (face side) or back
+    var M = function (a, b, t0, t1, front, off, r1, r2) {
+      var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, n = [-dy / l, dx / l];
+      if ((n[0] * face[0] + n[1] * face[1]) * (front ? 1 : -1) < 0) n = [-n[0], -n[1]];
+      var o = [n[0] * off, n[1] * off], p0 = mid(a, b, t0), p1 = mid(a, b, t1);
+      return function (col, op) { return mvCap([p0[0] + o[0], p0[1] + o[1]], [p1[0] + o[0], p1[1] + o[1]], r1, r2, col).replace('/>', ' opacity="' + op + '"/>'); };
+    };
+    var RED = '#DC2626', red = '', halo = '';
+    var hit = function (k, shape) { if (on(k)) { red += shape(RED, .88); halo += shape('#F87171', 1); } };
+    var leg = function (L, far) {
+      var sk = far ? c.skinB : c.skin, out = mvShade(p.hip, L.knee, 7.5, 5.6, sk) + mvShade(L.knee, L.ankle, 5.6, 3.8, sk);
+      var q = M(p.hip, L.knee, .18, .82, true, 2.3, 4.2, 3.1), h = M(p.hip, L.knee, .15, .8, false, 2.3, 4, 3), cf = M(L.knee, L.ankle, .1, .55, false, 1.9, 3.6, 2.3);
+      if (!far) out += q(c.skinB, .5) + h(c.skinB, .4) + cf(c.skinB, .5);
+      out += mvShade(p.hip, mid(p.hip, L.knee, .42), 8.2, 7, far ? c.pantsB : c.pants) + mvCap(L.ankle, L.toe, 3.6, 3, '#F8FAFC') + mvCap(L.ankle, mid(L.ankle, L.toe, .5), 3.7, 3.2, '#CBD5E1');
+      hit('quad', q); hit('ham', h); hit('calf', cf);
+      return out;
+    };
+    var arm = function (A, far) {
+      var sk = far ? c.skinB : c.skin, out = mvShade(p.sh, A.elbow, 4.6, 3.8, sk) + mvShade(A.elbow, A.wrist, 3.8, 2.9, sk) + mvDot(A.wrist, 3.4, sk);
+      var bi = M(p.sh, A.elbow, .3, .85, true, 1.2, 2.6, 2), tr = M(p.sh, A.elbow, .25, .85, false, 1.2, 2.6, 2), de = M(p.sh, A.elbow, -.05, .22, true, .6, 5, 4);
+      if (!far) out += bi(c.skinB, .5) + tr(c.skinB, .4) + de(c.skinB, .35);
+      hit('bi', bi); hit('tri', tr); hit('delt', de);
+      return out;
+    };
+    var back = leg(p.l2, true) + arm(p.a2, true);
+    var torso = mvShade(p.sh, neck, 4, 3.6, c.skinB) + mvShade(p.hip, p.sh, 8.8, 10.6, c.shirt) + mvShade(p.hip, mid(p.hip, p.sh, .2), 9.2, 8.9, c.pants) +
+      '<path d="M' + mid(p.hip, p.sh, .2).map(function (v, i) { return (v + face[i] * 0).toFixed(1); }).join(' ') + '" fill="none"/>';
+    var ch = M(p.hip, p.sh, .62, .9, true, 4, 5, 5.5), ab = M(p.hip, p.sh, .24, .58, true, 4.4, 4, 4.4), bk = M(p.hip, p.sh, .5, .9, false, 4, 5.4, 5.8), lb = M(p.hip, p.sh, .16, .5, false, 4.2, 4.4, 4.6), gl = M(p.hip, p.sh, -.1, .08, false, 4.5, 6.5, 6.2);
+    hit('chest', ch); hit('abs', ab); hit('back', bk); hit('lowback', lb); hit('glute', gl);
+    var head = mvDot([hd[0] - face[0] * 1.8 + td[0] * 1.2, hd[1] - face[1] * 1.8 + td[1] * 1.2], 10.4, c.hair) +
       mvDot([hd[0] + face[0] * 1.2, hd[1] + face[1] * 1.2], 8.9, c.skin) +
+      mvDot([hd[0] + face[0] * 1.2 - MV_LIT[0] * 3, hd[1] + face[1] * 1.2 - MV_LIT[1] * 3], 6, '#000', .1) +
+      mvDot([hd[0] + face[0] * 1.2 + MV_LIT[0] * 3, hd[1] + face[1] * 1.2 + MV_LIT[1] * 3], 4.5, '#fff', .2) +
       mvDot([hd[0] + face[0] * 9.4 - td[0] * .6, hd[1] + face[1] * 9.4 - td[1] * .6], 1.9, c.skin) +
       mvDot([hd[0] + face[0] * 5.6 + td[0] * 2.2, hd[1] + face[1] * 5.6 + td[1] * 2.2], 1.15, '#1F2937') +
-      mvDot([hd[0] - face[0] * .6, hd[1] - face[1] * .6], 2.2, c.skinB) +
-      arm(p.a1, c.shirt, c.skin);
+      mvDot([hd[0] - face[0] * .6, hd[1] - face[1] * .6], 2.2, c.skinB);
+    var front = torso + leg(p.l1, false) + head + arm(p.a1, false);
     if (m.weight) [p.a1.wrist, p.a2.wrist].forEach(function (w) { front += '<rect x="' + (w[0] - 8).toFixed(1) + '" y="' + (w[1] - 3).toFixed(1) + '" width="16" height="6" rx="2" fill="#334155"/><rect x="' + (w[0] - 9).toFixed(1) + '" y="' + (w[1] - 5).toFixed(1) + '" width="4" height="10" rx="1.5" fill="#475569"/><rect x="' + (w[0] + 5).toFixed(1) + '" y="' + (w[1] - 5).toFixed(1) + '" width="4" height="10" rx="1.5" fill="#475569"/>'; });
     var xs = [p.hip[0], p.sh[0], p.l1.toe[0], p.l2.toe[0], p.l1.ankle[0], p.l2.ankle[0], p.head[0]], x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs);
-    var sh = '<ellipse cx="' + ((x0 + x1) / 2).toFixed(1) + '" cy="183" rx="' + ((x1 - x0) / 2 + 12).toFixed(1) + '" ry="3.2" fill="#0F172A" opacity=".13"/>';
-    var hl = '';
-    m.hl.forEach(function (k) {
-      if (k === 'thigh') hl += mvCap(p.hip, p.l1.knee, 6, 4.6, '#F97316') + mvCap(p.hip, p.l2.knee, 6, 4.6, '#F97316');
-      if (k === 'shin') hl += mvCap(mid(p.l1.knee, p.l1.ankle, .12), mid(p.l1.knee, p.l1.ankle, .7), 4.6, 3.4, '#F97316') + mvCap(mid(p.l2.knee, p.l2.ankle, .12), mid(p.l2.knee, p.l2.ankle, .7), 4.6, 3.4, '#F97316');
-      if (k === 'torso') hl += mvCap(mid(p.hip, p.sh, .2), mid(p.hip, p.sh, .88), 8, 9, '#F97316');
-      if (k === 'uarm') hl += mvCap(p.sh, p.a1.elbow, 4.2, 3.6, '#F97316') + mvCap(p.sh, p.a2.elbow, 4.2, 3.6, '#F97316');
-      if (k === 'glute') hl += mvDot(p.hip, 9, '#F97316');
-      if (k === 'shoulder') hl += mvDot(p.sh, 7.5, '#F97316');
-    });
-    svg.querySelector('.mv-sh').innerHTML = sh; svg.querySelector('.mv-back').innerHTML = back; svg.querySelector('.mv-front').innerHTML = front; svg.querySelector('.mv-hl').innerHTML = hl;
+    svg.querySelector('.mv-sh').innerHTML = '<ellipse cx="' + ((x0 + x1) / 2).toFixed(1) + '" cy="183" rx="' + ((x1 - x0) / 2 + 12).toFixed(1) + '" ry="3.2" fill="#0F172A" opacity=".13"/>';
+    svg.querySelector('.mv-back').innerHTML = back; svg.querySelector('.mv-front').innerHTML = front + red; svg.querySelector('.mv-hl').innerHTML = halo;
   }
   function mvRun(host, m) {             // animates while the drawing is on the page; still pose when motion is reduced
     host.innerHTML = mvSVG(m);
@@ -2595,7 +2617,7 @@
           var mvK = it.m.cat === 'yoga' ? '\ud83e\uddd8 Yoga pose' : it.m.cat === 'stretch' ? '\ud83e\udd38 Stretch' : '\ud83c\udfcb\ufe0f Exercise';
           st.innerHTML = '<span class="hl-card hl-mv' + (it.m.cat ? ' calm' : '') + '"><span class="sp-k">' + mvK + ' \u00b7 ' + esc(it.m.works) + '</span><span class="mv-stage"></span><b class="mv-n">' + esc(it.m.name) + '</b></span>';
           mvRun(st.querySelector('.mv-stage'), it.m);
-          cap.innerHTML = '<b>' + esc(it.m.name) + ': how to do it</b><span>' + (it.m.cat ? 'Stretches: ' : 'Works: ') + esc(it.m.works) + ' \u00b7 glowing = ' + (it.m.cat ? 'muscles stretching' : 'muscles working') + '</span>';
+          cap.innerHTML = '<b>' + esc(it.m.name) + ': how to do it</b><span>' + (it.m.cat ? 'Stretches: ' : 'Works: ') + esc(it.m.works) + ' \u00b7 red = ' + (it.m.cat ? 'muscles stretching' : 'muscles working') + '</span>';
           st.setAttribute('aria-label', 'Open exercise: ' + it.m.name);
         } else if (it.t === 'year' || it.t === 'drug') {
           var yd = it.t === 'year' ? it.y.drugs[0] : it.d;
@@ -2662,7 +2684,7 @@
         if (it.t === 'move') {
           var mo = it.m;
           openDlg(mo.cat === 'yoga' ? '\ud83e\uddd8' : mo.cat === 'stretch' ? '\ud83e\udd38' : '\ud83c\udfcb\ufe0f', mo.name, (mo.cat ? 'Stretches: ' : 'Works: ') + mo.works,
-            '<div class="mv-big' + (mo.cat ? ' calm' : '') + '"></div><p class="mv-key"><span class="mv-dot"></span>' + (mo.cat ? 'Glowing = the muscles being stretched' : 'Glowing = the muscles doing the work') + '</p>' +
+            '<div class="mv-big' + (mo.cat ? ' calm' : '') + '"></div><p class="mv-key"><span class="mv-dot"></span>' + (mo.cat ? 'Red = the muscles being stretched' : 'Red = the muscles doing the work') + '</p>' +
             '<h4 class="sp-h">How to do it</h4><ol class="mv-how">' + mo.how.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
             '<p><b>Try:</b> ' + esc(mo.dose) + (mo.cat ? '. Breathe slowly and ease in; a stretch should feel like a gentle pull, never sharp pain.' : ', resting about a minute between sets. Move slowly and breathe out on the hard part.') + '</p>' +
             '<p class="pc-src">General fitness guidance, not medical advice. Stop if anything hurts, and check with your doctor before starting a new exercise routine if you have a health condition, an injury or are pregnant.</p>');
