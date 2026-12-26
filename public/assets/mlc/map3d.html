@@ -1633,6 +1633,23 @@ body.in-home #base { display: none !important; }
       refit();
     });
   }
+  // Dec 26: closures, live incidents and river gauges open the same round bubble as places
+  function showOv(ft) {
+    var p = ft.properties, ll = ft.geometry.coordinates.slice(), k = p.k || (/mi away/.test(p.s) ? 'gauge' : 'closure');
+    var KIND = { closure: ['🚧', 'Road closure', 'Caltrans'], live: ['🚨', 'Live traffic incident', 'TomTom'], gauge: ['🌊', 'River & creek gauge', 'NOAA · National Weather Service'] }[k] || ['📍', 'Alert', ''];
+    var parts = String(p.s || '').split(' · ').filter(Boolean), st = parts.shift() || '';
+    var bad = /now|closed|crash|flood|major|moderate|minor|full/i.test(st) && !/^normal/i.test(st), soon = /starts|forecast|near flood/i.test(st);
+    hov.key = pinKey(ft);
+    here.setLngLat(ll).setHTML(placeCard(KIND[0] + ' ' + (p.t || KIND[1]), KIND[1])).addTo(map); roundOn();
+    var card = here.getElement(), box = card.querySelector('.pd'), dist = pdDistance(ll);
+    box.innerHTML = (st ? '<div class="pd-st ' + (bad ? 'off' : soon ? '' : 'on') + '">' + esc(st) + '</div>' : '') +
+      (parts.length ? '<div class="pd-ch">' + parts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+      (dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '');
+    var fb = card.querySelector('.pd-foot'); if (fb && KIND[2]) fb.innerHTML = '<div class="pd-src">' + esc(KIND[2]) + '</div>';
+    addressInto(card.querySelector('.ad'), ll[0], ll[1], p.t || '');
+    if (k === 'gauge') pdCommons(card, ll, p.t, function () { try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ } });
+    try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ }
+  }
   // Dec 25: hovering a pin opens its card (after a short pause, so sweeping across the map doesn't flash cards)
   var HL = { hov: null, sel: null, hk: '', on: {} };
   function hlDraw() {
@@ -1640,6 +1657,7 @@ body.in-home #base { display: none !important; }
     src.setData({ type: 'FeatureCollection', features: [HL.sel, HL.hov].filter(Boolean) });
   }
   function hlColor(ft) {
+    if (ft.layer && ft.layer.id === 'ov-dot') return ft.properties.c || '#DC2626';
     var lid = ft.layer && ft.layer.id || '', k = lid === 'clp-all' ? ft.properties.ck : lid.replace(/^cat-/, ''), c = CATS.find(function (x) { return x.k === k; });
     return c ? c.color : lid === 'banks' ? '#16573F' : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? '#2563EB' : '#1E5BB8';
   }
@@ -1663,7 +1681,7 @@ body.in-home #base { display: none !important; }
       NEAR.raf = 0;
       if ((hk && hk.on) || base === 'map') return;
       var ids = CATS.filter(function (c) { return !c.line; }).map(function (c) { return 'cat-' + c.k; }).concat(['clp-all', 'clc-all', 'banks', 'poi_transit', 'poi_r1', 'poi_r7', 'poi_r20'])
-        .filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
+        .concat(['ov-dot']).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
       var p = e.point, r = 22, fs = ids.length ? map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], { layers: ids }) : [];
       var best = null, bd = r * r + 1;
       fs.forEach(function (f) {
@@ -1671,6 +1689,7 @@ body.in-home #base { display: none !important; }
         if (f.layer.id === 'poi_transit' && f.properties.class === 'airport') return;
         if (/^poi_r/.test(f.layer.id) && !/^(bus|railway|rail)$/.test(f.properties.class || '')) return;   // the base map's other places stay plain
         var q = map.project(f.geometry.coordinates), d = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y);
+        if (f.layer.id === 'ov-dot') d -= 120;              // alerts win over places right next to them
         if (d < bd) { bd = d; best = f; }
       });
       var cv = map.getCanvas();
@@ -1678,7 +1697,7 @@ body.in-home #base { display: none !important; }
       cv.style.cursor = PIN_CUR; clearTimeout(AUTO.t);
       var lid = best.layer.id;
       if (lid === 'clc-all') return;                      // a bubble: click to zoom in
-      var open = lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
+      var open = lid === 'ov-dot' ? showOv : lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
         var k = lid === 'clp-all' ? ft.properties.ck : lid.slice(4), c = CATS.find(function (x) { return x.k === k; });
         if (c) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }
       };
@@ -1693,6 +1712,10 @@ body.in-home #base { display: none !important; }
     if (base === 'map') return;                                   // the Data view has its own click
     var t = e.originalEvent && e.originalEvent.target;
     if (t && t.closest && t.closest('.maplibregl-marker, .maplibregl-popup')) return;   // a pin opens its own card
+    if (map.getLayer('ov-dot') && map.getLayoutProperty('ov-dot', 'visibility') !== 'none') {
+      var oq = map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], { layers: ['ov-dot'] })[0];
+      if (oq) { showOv(oq); return; }
+    }
     var clL = ['clc-all'].filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') === 'visible'; });
     var clHit = clL.length ? map.queryRenderedFeatures(e.point, { layers: clL })[0] : null;
     if (clHit) {
@@ -2203,12 +2226,11 @@ body.in-home #base { display: none !important; }
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
   function overlay(d) {
     var pts = (d.points || []).filter(function (p) { return isFinite(p.lng) && isFinite(p.lat); });
-    var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626' } }; }) };
+    var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626', k: String(p.k || '') } }; }) };
     if (!map.getSource('ov')) {
       map.addSource('ov', { type: 'geojson', data: fc });
       map.addLayer({ id: 'ov-halo', type: 'circle', source: 'ov', paint: { 'circle-radius': 13, 'circle-color': ['get', 'c'], 'circle-opacity': .22 } });
       map.addLayer({ id: 'ov-dot', type: 'circle', source: 'ov', paint: { 'circle-radius': 7, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
-      map.on('click', 'ov-dot', function (e) { var f = e.features[0]; ovPop.setLngLat(f.geometry.coordinates).setHTML('<b>' + esc(f.properties.t) + '</b><div class="meta">' + esc(f.properties.s) + '</div>').addTo(map); });
       map.on('mouseenter', 'ov-dot', function () { map.getCanvas().style.cursor = PIN_CUR; });
       map.on('mouseleave', 'ov-dot', function () { map.getCanvas().style.cursor = ''; });
     } else map.getSource('ov').setData(fc);

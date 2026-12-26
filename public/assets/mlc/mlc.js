@@ -1089,7 +1089,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
       var t = MAPDATA.traffic, f = MAPDATA.flood;
-      var pts = (t ? t.points : []).concat(LIVE.pts || [], f ? f.points : []);
+      var tag = function (arr, k) { return (arr || []).map(function (q) { return Object.assign({ k: k }, q); }); };
+      var pts = tag(t && t.points, 'closure').concat(tag(LIVE.pts, 'live'), tag(f && f.points, 'gauge'));
       if (!pts.length && !LIVE.on) return false;                      // nothing to place: show the list instead
       var title = [t ? t.title + (LIVE.on ? ' · ' + LIVE.total + ' live' : '') : LIVE.on ? '🚧 ' + LIVE.total + ' live incidents' : '', f ? f.title : ''].filter(Boolean).join('  ·  ');
       b.classList.add('on-map');
