@@ -1992,3 +1992,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .hl-mv.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }
 .pt-w.health .hl-mv.calm .sp-k { color: #0F766E; }
 .mv-big.calm { background: linear-gradient(160deg, #F0FDFA, #CCFBF1); }
+.mv-hl { opacity: .62; }   /* Dec 26: glow sits over the body as a soft orange */
