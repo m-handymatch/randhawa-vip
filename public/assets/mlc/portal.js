@@ -1665,7 +1665,7 @@
     explore: { name: 'Things to do', rows: 6, bare: true },
     homes: { name: 'Open houses', rows: 15, sub: '' },
     facts: { name: 'Town facts', rows: 8, sub: 'Census' },
-    health: { name: 'Health videos & charts', rows: 9, sub: '' },   // Dec 24: its own panel, left of Local video
+    health: { name: 'Health & Fitness', rows: 9, sub: '' },   // Dec 24: its own panel, left of Local video
     video: { name: 'Local video', rows: 9, sub: '' },
     wellness: { name: 'Today’s wellness', rows: 10, sub: '' },
     links: { name: 'My links', rows: 8, sub: '', one: true },
@@ -1936,7 +1936,22 @@
       lawsPanel(el, b, sub);
     }
     else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
-      sub.innerHTML = '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
+      // Dec 26: the heading is two tabs: Health (videos, charts, facts, warnings) or Fitness (exercises, yoga, workouts)
+      var hfMode = 'health'; try { hfMode = localStorage.getItem('mlc-hf') === 'fitness' ? 'fitness' : 'health'; } catch (e) { /* storage off */ }
+      var hfH = el.querySelector('.pt-w-h h2');
+      if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">&amp;</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button>';
+      var hfSet = function (md) {
+        el.setAttribute('data-hf', md);
+        el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === md ? 'true' : 'false'); });
+        sub.innerHTML = md === 'fitness' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
+      };
+      hfSet(hfMode);
+      el.querySelector('.pt-w-h').addEventListener('click', function (e) {
+        var t = e.target.closest('.hf-tab'); if (!t) return; e.stopPropagation();
+        var md = t.getAttribute('data-hf'); if (md === el.getAttribute('data-hf')) return;
+        hfSet(md); try { localStorage.setItem('mlc-hf', md); } catch (er) { /* storage off */ }
+        b.dispatchEvent(new CustomEvent('mlc-hf', { detail: md }));
+      });
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
       setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
     }
@@ -2618,8 +2633,17 @@
       if (hl && hl.places && hl.places.measures && hl.places.measures.length) list.splice(Math.min(1, list.length), 0, { t: 'zip', h: hl });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
       while (pd.length) list.push({ t: 'pd', p: pd.shift() });
+      // Dec 26: split into Health and Fitness; Fitness gets every exercise, pose and 3D clip, with the workout and yoga videos between them
+      var isFit = function (it) { return it.t === 'move' || it.t === 'vital' || (it.v && (it.v.kind === 'workout' || it.v.kind === 'yoga')); };
+      var shuf = function (a) { return a.slice().sort(function () { return Math.random() - 0.5; }); };
+      var HLIST = list.filter(function (it) { return !isFit(it); }), FVID = shuf(list.filter(function (it) { return it.v && isFit(it); }));
+      var FCARD = shuf(MOVES.concat(YOGA).map(function (mo) { return { t: 'move', m: mo }; }).concat(VITAL.map(function (vx) { return { t: 'vital', x: vx }; })));
+      var FLIST = []; FCARD.forEach(function (c, k) { FLIST.push(c); if (k % 2 === 1 && FVID.length) FLIST.push(FVID.shift()); }); FLIST = FLIST.concat(FVID);
+      var hfNow = function () { var w = root.closest('.pt-w'); return w && w.getAttribute('data-hf') === 'fitness' ? 'fitness' : 'health'; };
+      list = hfNow() === 'fitness' ? FLIST : HLIST;
       if (!list.length) return;
       var at = 0, paused = false;
+      root.addEventListener('mlc-hf', function (e) { list = e.detail === 'fitness' ? FLIST : HLIST; at = 0; if (list.length) paint(); });
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
         if (it.t === 'vital') {

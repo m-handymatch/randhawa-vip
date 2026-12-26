@@ -2008,3 +2008,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-big { position: relative; }
 .pt-w.health .hl-mv, .mv-big { background: radial-gradient(circle at 50% 42%, #FFFFFF, #E9E9EB 78%); }
 .pt-w.health .hl-mv.calm, .mv-big.calm { background: radial-gradient(circle at 50% 42%, #FFFFFF, #DFF1EE 80%); }
+/* Dec 26: Health & Fitness tabs in the panel heading */
+.pt-w.health .pt-w-h h2 { display: flex; align-items: baseline; gap: 6px; }
+.pt-w.health .hf-tab { all: unset; cursor: pointer; font: inherit; color: inherit; opacity: .55; border-bottom: 2px solid transparent; padding-bottom: 1px; transition: opacity .15s, border-color .15s; }
+.pt-w.health .hf-tab:hover { opacity: .85; }
+.pt-w.health .hf-tab[aria-pressed="true"] { opacity: 1; border-bottom-color: currentColor; }
+.pt-w.health .hf-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 3px; }
+.pt-w.health .hf-amp { opacity: .55; }
+.pt-w.health[data-hf="fitness"] .hp-cdc { display: none; }
