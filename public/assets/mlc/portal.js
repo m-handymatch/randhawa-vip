@@ -2382,6 +2382,102 @@
       paint();
     });
   }
+  // ---------- Dec 26: exercise animations, one per muscle group (drawn here: a side-view figure, the worked muscles glow) ----------
+  // Each pose places the hip, the torso angle and the hand/foot targets; arms and legs are solved with 2-bone IK so limbs keep their length.
+  var MV_L = { torso: 52, neck: 6, head: 10, uarm: 27, farm: 25, thigh: 36, shin: 36, foot: 12 };
+  var MOVES = [
+    { id: 'squat', knee: 'fwd', elbow: 'down', name: 'Squat', works: 'Thighs (quads) and glutes', hl: ['thigh', 'glute'], tempo: 2.6,
+      a: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [104, 106], hand2: [98, 106], fa: 0 },
+      b: { hip: [76, 140], torso: -56, foot: [102, 178], foot2: [96, 178], hand: [152, 92], hand2: [148, 96], fa: 0 },
+      how: ['Stand with feet shoulder-width apart, toes slightly out.', 'Push your hips back and bend your knees as if sitting in a chair; keep your chest up and heels down.', 'Go as low as is comfortable, then press through your heels to stand.'], dose: '2–3 sets of 10–15' },
+    { id: 'pushup', knee: 'down', elbow: 'up', name: 'Push-up', works: 'Chest, shoulders and triceps', hl: ['torso', 'uarm'], tempo: 2.4,
+      a: { hip: [105, 148], torso: -25, foot: [40, 178], hand: [152, 178], fa: 60 },
+      b: { hip: [111, 168], torso: -8, foot: [40, 178], hand: [152, 178], fa: 60 },
+      how: ['Start in a high plank: hands under your shoulders, body in a straight line.', 'Bend your elbows to lower your chest toward the floor.', 'Push back up. Too hard? Do them with your knees down or hands on a counter.'], dose: '2–3 sets of 6–12' },
+    { id: 'crunch', knee: 'up', elbow: 'up', name: 'Crunch', works: 'Abs (stomach muscles)', hl: ['torso'], tempo: 2.2, lying: true,
+      a: { hip: [96, 172], torso: 180, foot: [150, 176], hand: [40, 160], fa: 0 },
+      b: { hip: [96, 172], torso: 206, foot: [150, 176], hand: [46, 138], fa: 0 },
+      how: ['Lie on your back, knees bent, feet flat, fingertips lightly behind your head.', 'Breathe out and curl your shoulders off the floor using your stomach, not your neck.', 'Lower slowly.'], dose: '2–3 sets of 12–15' },
+    { id: 'bridge', knee: 'up', elbow: 'up', name: 'Glute bridge', works: 'Glutes and hamstrings', hl: ['glute', 'thigh'], tempo: 2.6, lying: true,
+      a: { hip: [98, 172], torso: 180, foot: [142, 176], hand: [72, 176], fa: 0 },
+      b: { hip: [100, 138], torso: 149, foot: [142, 176], hand: [76, 176], fa: 0 },
+      how: ['Lie on your back, knees bent, feet flat and hip-width apart, arms by your sides.', 'Squeeze your glutes and lift your hips until your body is straight from shoulders to knees.', 'Hold a second, then lower.'], dose: '2–3 sets of 12–15' },
+    { id: 'lunge', knee: 'fwd', knee2: 'down', elbow: 'back', name: 'Lunge', works: 'Thighs, glutes and balance', hl: ['thigh', 'glute'], tempo: 2.8,
+      a: { hip: [100, 108], torso: -90, foot: [108, 178], foot2: [92, 178], hand: [108, 110], hand2: [104, 112], fa: 0 },
+      b: { hip: [96, 142], torso: -90, foot: [142, 178], foot2: [44, 176], hand: [106, 144], hand2: [102, 146], fa: 0, fa2: 35 },
+      how: ['Stand tall, then take a big step forward.', 'Bend both knees until the front thigh is about level and the back knee nears the floor.', 'Push off the front foot to come back. Switch legs.'], dose: '2–3 sets of 8–10 each leg' },
+    { id: 'curl', knee: 'fwd', elbow: 'down', name: 'Biceps curl', works: 'Biceps (front of the upper arm)', hl: ['uarm'], tempo: 2.4, weight: true,
+      a: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [106, 106], fa: 0 },
+      b: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [116, 62], fa: 0 },
+      how: ['Stand with a weight (or a water bottle) in each hand, palms forward.', 'Keep your elbows at your sides and curl the weights up toward your shoulders.', 'Lower slowly.'], dose: '2–3 sets of 10–12' },
+    { id: 'press', knee: 'fwd', elbow: 'down', name: 'Overhead press', works: 'Shoulders and triceps', hl: ['shoulder', 'uarm'], tempo: 2.6, weight: true,
+      a: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [110, 52], fa: 0 },
+      b: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [103, 8], fa: 0 },
+      how: ['Hold weights at shoulder height, elbows bent, palms forward.', 'Press straight up until your arms are almost straight; don\u2019t arch your back.', 'Lower back to your shoulders.'], dose: '2–3 sets of 8–12' },
+    { id: 'row', knee: 'fwd', elbow: 'up', name: 'Bent-over row', works: 'Upper back (lats and rhomboids)', hl: ['torso', 'uarm'], tempo: 2.4, weight: true,
+      a: { hip: [88, 114], torso: -32, foot: [100, 178], foot2: [94, 178], hand: [138, 140], fa: 0 },
+      b: { hip: [88, 114], torso: -32, foot: [100, 178], foot2: [94, 178], hand: [116, 112], fa: 0 },
+      how: ['Hold weights, bend your knees a little and hinge forward with a flat back.', 'Pull the weights toward your belly, squeezing your shoulder blades together.', 'Lower with control.'], dose: '2–3 sets of 10–12' },
+    { id: 'calf', knee: 'fwd', elbow: 'back', name: 'Calf raise', works: 'Calves', hl: ['shin'], tempo: 1.8,
+      a: { hip: [100, 108], torso: -90, foot: [102, 178], foot2: [96, 178], hand: [108, 110], hand2: [104, 112], fa: 0 },
+      b: { hip: [100, 96], torso: -90, foot: [102, 166], foot2: [96, 166], hand: [108, 98], hand2: [104, 100], fa: 52 },
+      how: ['Stand tall, holding a wall or chair for balance if you like.', 'Rise up onto the balls of your feet as high as you can.', 'Lower your heels slowly.'], dose: '2–3 sets of 15–20' },
+    { id: 'superman', knee: 'down', elbow: 'up', name: 'Superman', works: 'Lower back and glutes', hl: ['torso', 'glute'], tempo: 2.6, lying: true,
+      a: { hip: [118, 172], torso: 180, foot: [186, 174], hand: [14, 170], fa: -10 },
+      b: { hip: [118, 172], torso: 193, foot: [184, 158], hand: [18, 146], fa: -10 },
+      how: ['Lie face down with arms stretched out in front.', 'Gently lift your arms, chest and legs a few inches off the floor; look down to keep your neck long.', 'Hold 2 seconds, then lower.'], dose: '2–3 sets of 8–10' }
+  ];
+  function mvDir(d) { var r = d * Math.PI / 180; return [Math.cos(r), Math.sin(r)]; }
+  function mvAdd(p, d, l) { return [p[0] + d[0] * l, p[1] + d[1] * l]; }
+  function mvIK(root, target, a, b, pref) {     // pref: which way the middle joint bends: 'fwd' (right), 'back', 'up' or 'down'
+    var dx = target[0] - root[0], dy = target[1] - root[1], d = Math.hypot(dx, dy);
+    d = Math.max(Math.abs(a - b) + 0.5, Math.min(a + b - 0.3, d));
+    var base = Math.atan2(dy, dx), c = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), off = Math.acos(c);
+    var j1 = [root[0] + a * Math.cos(base + off), root[1] + a * Math.sin(base + off)], j2 = [root[0] + a * Math.cos(base - off), root[1] + a * Math.sin(base - off)];
+    var score = function (j) { return pref === 'back' ? -j[0] : pref === 'up' ? -j[1] : pref === 'down' ? j[1] : j[0]; };
+    return [score(j1) >= score(j2) ? j1 : j2, [root[0] + Math.cos(base) * d, root[1] + Math.sin(base) * d]];
+  }
+  function mvPose(m, t) {
+    var A = m.a, B = m.b, L = function (x, y) { return x + (y - x) * t; }, P = function (k, k2) { var a = A[k] || A[k2], b = B[k] || B[k2]; return [L(a[0], b[0]), L(a[1], b[1])]; };
+    var hip = P('hip'), td = mvDir(L(A.torso, B.torso)), sh = mvAdd(hip, td, MV_L.torso), head = mvAdd(sh, td, MV_L.neck + MV_L.head);
+    var kn = m.knee || 'fwd', kn2 = m.knee2 || kn, el = m.elbow || 'down';
+    var leg = function (f, fa, pr) { var r = mvIK(hip, f, MV_L.thigh, MV_L.shin, pr); return { knee: r[0], ankle: r[1], toe: mvAdd(r[1], mvDir(fa), MV_L.foot) }; };
+    var arm = function (h) { var r = mvIK(sh, h, MV_L.uarm, MV_L.farm, el); return { elbow: r[0], wrist: r[1] }; };
+    var fa = L(A.fa || 0, B.fa || 0), fa2 = L(A.fa2 != null ? A.fa2 : (A.fa || 0), B.fa2 != null ? B.fa2 : (B.fa || 0));
+    return { hip: hip, sh: sh, head: head, l1: leg(P('foot'), fa, kn), l2: leg(P('foot2', 'foot'), fa2, kn2), a1: arm(P('hand')), a2: arm(P('hand2', 'hand')) };
+  }
+  function mvSVG(m) {
+    return '<svg class="mv-svg" viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="mvglow-' + m.id + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>' +
+      '<line x1="6" y1="181" x2="194" y2="181" class="mv-floor"/><g class="mv-back"></g><g class="mv-hl" filter="url(#mvglow-' + m.id + ')"></g><g class="mv-front"></g></svg>';
+  }
+  function mvDraw(svg, m, p) {
+    var ln = function (a, b, cls) { return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" class="' + cls + '"/>'; };
+    var back = ln(p.hip, p.l2.knee, 'mv-l') + ln(p.l2.knee, p.l2.ankle, 'mv-l') + ln(p.l2.ankle, p.l2.toe, 'mv-f') + ln(p.sh, p.a2.elbow, 'mv-l') + ln(p.a2.elbow, p.a2.wrist, 'mv-l');
+    var front = ln(p.hip, p.sh, 'mv-t') + ln(p.hip, p.l1.knee, 'mv-l') + ln(p.l1.knee, p.l1.ankle, 'mv-l') + ln(p.l1.ankle, p.l1.toe, 'mv-f') +
+      ln(p.sh, p.a1.elbow, 'mv-l') + ln(p.a1.elbow, p.a1.wrist, 'mv-l') + '<circle cx="' + p.head[0].toFixed(1) + '" cy="' + p.head[1].toFixed(1) + '" r="' + MV_L.head + '" class="mv-h"/>';
+    if (m.weight) [p.a1.wrist, p.a2.wrist].forEach(function (w) { front += '<rect x="' + (w[0] - 7).toFixed(1) + '" y="' + (w[1] - 3).toFixed(1) + '" width="14" height="6" rx="2" class="mv-w"/>'; });
+    var hl = '', mid = function (a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+    m.hl.forEach(function (k) {
+      if (k === 'thigh') hl += ln(p.hip, p.l1.knee, 'mv-g') + ln(p.hip, p.l2.knee, 'mv-g');
+      if (k === 'shin') hl += ln(mid(p.l1.knee, p.l1.ankle, .15), mid(p.l1.knee, p.l1.ankle, .75), 'mv-g') + ln(mid(p.l2.knee, p.l2.ankle, .15), mid(p.l2.knee, p.l2.ankle, .75), 'mv-g');
+      if (k === 'torso') hl += ln(mid(p.hip, p.sh, .2), mid(p.hip, p.sh, .9), 'mv-g mv-gt');
+      if (k === 'uarm') hl += ln(p.sh, p.a1.elbow, 'mv-g') + ln(p.sh, p.a2.elbow, 'mv-g');
+      if (k === 'glute') hl += '<circle cx="' + p.hip[0].toFixed(1) + '" cy="' + p.hip[1].toFixed(1) + '" r="9" class="mv-gc"/>';
+      if (k === 'shoulder') hl += '<circle cx="' + p.sh[0].toFixed(1) + '" cy="' + p.sh[1].toFixed(1) + '" r="8" class="mv-gc"/>';
+    });
+    svg.querySelector('.mv-back').innerHTML = back; svg.querySelector('.mv-front').innerHTML = front; svg.querySelector('.mv-hl').innerHTML = hl;
+  }
+  function mvRun(host, m) {             // animates while the drawing is on the page; still pose when motion is reduced
+    host.innerHTML = mvSVG(m);
+    var svg = host.querySelector('svg'), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
+    if (still) { mvDraw(svg, m, mvPose(m, 0.6)); return; }
+    (function tick(now) {
+      if (!svg.isConnected) return;
+      var ph = ((now - t0) / 1000 / m.tempo) % 1, t = 0.5 - 0.5 * Math.cos(ph * 2 * Math.PI);   // down and back up, eased
+      mvDraw(svg, m, mvPose(m, t));
+      requestAnimationFrame(tick);
+    })(t0);
+  }
   function wdMediaCard() {
     return '<div class="wd2-card wd2-media" role="region" aria-label="Health videos and charts" aria-roledescription="carousel">' +
       '<button type="button" class="wdm-stage" data-wdm="open"><span class="wdm-kind">Loading…</span></button>' +
@@ -2416,6 +2512,8 @@
         list.splice(Math.min(7, list.length), 0, { t: 'year', y: hy });
       }
       if (hl && hl.tip) list.splice(Math.min(5, list.length), 0, { t: 'tip', h: hl });
+      // Dec 26: 4 exercise animations (one muscle group each) spread through the deck, a different 4 each visit
+      MOVES.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 4).forEach(function (mo, k) { list.splice(Math.min(2 + k * 6, list.length), 0, { t: 'move', m: mo }); });
       if (hl && hl.wastewater) list.splice(Math.min(3, list.length), 0, { t: 'ww', h: hl });
       if (hl && hl.places && hl.places.measures && hl.places.measures.length) list.splice(Math.min(1, list.length), 0, { t: 'zip', h: hl });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
@@ -2424,7 +2522,12 @@
       var at = 0, paused = false;
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
-        if (it.t === 'year' || it.t === 'drug') {
+        if (it.t === 'move') {
+          st.innerHTML = '<span class="hl-card hl-mv"><span class="sp-k">\ud83c\udfcb\ufe0f Exercise \u00b7 ' + esc(it.m.works) + '</span><span class="mv-stage"></span><b class="mv-n">' + esc(it.m.name) + '</b></span>';
+          mvRun(st.querySelector('.mv-stage'), it.m);
+          cap.innerHTML = '<b>' + esc(it.m.name) + ': how to do it</b><span>Works: ' + esc(it.m.works) + ' \u00b7 glowing = muscles working</span>';
+          st.setAttribute('aria-label', 'Open exercise: ' + it.m.name);
+        } else if (it.t === 'year' || it.t === 'drug') {
           var yd = it.t === 'year' ? it.y.drugs[0] : it.d;
           st.innerHTML = '<span class="hl-card hl-yr"><span class="sp-k">\ud83c\udfc6 ' + it.y.year + ' health breakthroughs</span>' +
             (it.t === 'year' ? '<b class="yr-n">' + it.y.drugs.length + '</b><span class="yr-l">new medicines approved by the FDA this year</span><span class="yr-new">Newest: <b>' + esc(yd.name) + '</b> \u00b7 ' + esc(yd.date) + '</span>'
@@ -2486,7 +2589,15 @@
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
-        if (it.t === 'year' || it.t === 'drug') {
+        if (it.t === 'move') {
+          var mo = it.m;
+          openDlg('\ud83c\udfcb\ufe0f', mo.name, 'Works: ' + mo.works,
+            '<div class="mv-big"></div><p class="mv-key"><span class="mv-dot"></span>Glowing = the muscles doing the work</p>' +
+            '<h4 class="sp-h">How to do it</h4><ol class="mv-how">' + mo.how.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>' +
+            '<p><b>Try:</b> ' + esc(mo.dose) + ', resting about a minute between sets. Move slowly and breathe out on the hard part.</p>' +
+            '<p class="pc-src">General fitness guidance, not medical advice. Stop if anything hurts, and check with your doctor before starting a new exercise routine if you have a health condition, an injury or are pregnant.</p>');
+          setTimeout(function () { var bg = document.querySelector('#pt-dlg .mv-big'); if (bg) mvRun(bg, mo); }, 0);
+        } else if (it.t === 'year' || it.t === 'drug') {
           var yy = it.y;
           openDlg('\ud83c\udfc6', yy.year + ' health breakthroughs', yy.drugs.length + ' new medicines approved by the FDA this year',
             '<p>Each of these is a <b>new medicine</b>: an active ingredient never approved in the U.S. before. Newest first.</p>' +
