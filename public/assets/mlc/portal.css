@@ -1845,3 +1845,22 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-spot-dlg { font-size: 14.5px; line-height: 1.5; }
 .pt-spot-dlg .bd-src { margin-top: 12px; }
 .pt-spot-dlg.pk-dlg h3 { font-size: 11.5px; }
+
+/* Dec 25: Politics pop-up, easier to read */
+.pt-spot-dlg { display: grid; gap: 10px; font: 400 15px/1.55 var(--body); color: #26324A; }
+.pt-spot-dlg .dl-title { margin: 0 0 2px; font: 600 16px/1.45 var(--display, Georgia), serif; color: #10203A; }
+.pt-spot-dlg .dl-title a { font: 600 12.5px var(--body); color: #1E5BB8; white-space: nowrap; }
+.pt-spot-dlg .dl-card { padding: 12px 14px; border: 1px solid #E6ECF5; border-radius: 12px; background: #FBFCFE; }
+.pt-spot-dlg .dl-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font: 700 14px/1.3 var(--body); letter-spacing: 0; text-transform: none; color: #10203A; }
+.pt-spot-dlg .dl-card h3 small { font-weight: 500; color: #6B7A93; }
+.pt-spot-dlg .dl-ic { font-size: 16px; }
+.pt-spot-dlg .pk-none, .pt-spot-dlg p { margin: 0; font-size: 15px; color: #26324A; }
+.pt-spot-dlg .pk-none small, .pt-spot-dlg small { font-size: 12.5px; color: #6B7A93; }
+.pt-spot-dlg .pk-chips { gap: 6px; }
+.pt-spot-dlg .pk-chip { font-size: 13px; padding: 2px 10px; }
+.pt-spot-dlg .pk-news { gap: 8px; }
+.pt-spot-dlg .pk-news a { font-size: 14.5px; }
+.pt-spot-dlg .pk-news small { font-size: 12px; }
+.pt-spot-dlg .bd-pty { font-size: 13px; }
+.pt-spot-dlg .dl-src { margin: 2px 0 0; font-size: 12px; color: #8A97AD; }
+.pt-spot-dlg .dl-src a { color: #6B7A93; }

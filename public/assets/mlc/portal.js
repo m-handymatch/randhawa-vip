@@ -1435,9 +1435,27 @@
     var bb = e.target.closest && e.target.closest('.pt-spot .bd-b'); if (!bb || e.target.closest('a, button, input, [data-lwid]')) return;
     var b = S.billData && S.billData.bill; if (!b) return;
     var pocket = !!bb.querySelector('.pk-in');
-    var d = openDlg(pocket ? '💵' : '🏛️', (b.number ? b.number + ' · ' : '') + (pocket ? 'How it hits your pocket' : 'Know your Congress'), String(b.title || '').slice(0, 140),
-      '<div class="pt-spot-dlg' + (pocket ? ' pk-dlg' : '') + '">' + bb.innerHTML + '</div>');
-    var lbl = d && d.querySelector('.pk-lbl'); if (lbl) lbl.remove();
+    var d = openDlg(pocket ? '💵' : '🏛️', (b.number ? b.number + ' · ' : '') + (pocket ? 'How it hits your pocket' : 'Know your Congress'), '',
+      '<div class="pt-spot-dlg">' + bb.innerHTML + '</div>');
+    // Dec 25: a cleaner layout for the pop-up: the full title once, then each part as its own card with an icon; sources at the end
+    var w = d && d.querySelector('.pt-spot-dlg'); if (!w) return;
+    [].forEach.call(w.querySelectorAll('.pk-lbl, .pk-t, .bd-t'), function (x) { x.remove(); });
+    var srcs = [].slice.call(w.querySelectorAll('.bd-src')).map(function (x) { x.remove(); return x.innerHTML; });
+    var src = w.querySelector('.pk-in') || w, kids = [].slice.call(src.children), cards = [], cur = null;
+    var ICON = [[/what it does|summary/i, '📝'], [/touches/i, '🏷️'], [/where it stands/i, '📍'], [/cost/i, '💲'], [/already spent/i, '🏦'], [/news/i, '📰'], [/backed/i, '🤝'], [/vote/i, '🗳️']];
+    kids.forEach(function (k) {
+      if (k.tagName === 'H3') { cur = document.createElement('section'); cur.className = 'dl-card'; var t = k.textContent, ic = (ICON.filter(function (p) { return p[0].test(t); })[0] || [0, '•'])[1];
+        k.insertAdjacentHTML('afterbegin', '<span class="dl-ic" aria-hidden="true">' + ic + '</span>'); cur.appendChild(k); cards.push(cur); }
+      else if (k.classList && k.classList.contains('pk-x')) { [].slice.call(k.children).forEach(function (kk) {
+        if (kk.tagName === 'H3') { cur = document.createElement('section'); cur.className = 'dl-card'; var t2 = kk.textContent, ic2 = (ICON.filter(function (p) { return p[0].test(t2); })[0] || [0, '•'])[1];
+          kk.insertAdjacentHTML('afterbegin', '<span class="dl-ic" aria-hidden="true">' + ic2 + '</span>'); cur.appendChild(kk); cards.push(cur); }
+        else if (kk.classList && kk.classList.contains('bd-src')) srcs.push(kk.innerHTML);
+        else if (cur) cur.appendChild(kk); }); }
+      else if (cur) cur.appendChild(k);
+    });
+    w.innerHTML = '<p class="dl-title">' + esc(b.title || '') + (safeUrl(b.url) ? ' <a href="' + esc(safeUrl(b.url)) + '" target="_blank" rel="noopener">Read the bill ↗</a>' : '') + '</p>';
+    cards.forEach(function (c) { w.appendChild(c); });
+    if (srcs.length) w.insertAdjacentHTML('beforeend', '<p class="dl-src">' + srcs.filter(function (x, i) { return srcs.indexOf(x) === i; }).join(' · ') + '</p>');
   });
   // Dec 25: extra context under the pocket view: federal money already spent in your state on the bill's area, and news coverage for bigger bills
   function pocketExtras(bb, b) {
