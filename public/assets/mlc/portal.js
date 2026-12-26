@@ -1338,7 +1338,7 @@
     });
   }
   function cookShell() {
-    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><h2 class="ck-t">Cooking <em>&amp; recipes</em></h2><button type="button" class="ck-find" data-ckfind aria-label="Find a recipe by cuisine"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>Find a recipe</button></div>' +
+    return '<div class="bd-h ck-h"><span class="bd-ico ck-ico" aria-hidden="true">🍳</span><h2 class="ck-t">Cooking <em>&amp; recipes</em></h2><button type="button" class="ck-find" data-ckfind aria-label="Find a recipe by cuisine"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span class="ck-fw">Find a recipe</span></button></div>' +
       '<div class="ck-b"><button type="button" class="ck-stage" data-ck="open"><span class="ck-kind">Loading…</span></button>' +
       '<div class="ck-cap"><b></b><span></span></div>' +
       '<div class="ck-ctl"><button type="button" data-ck="-1" aria-label="Previous video">‹</button><button type="button" data-ck="1" aria-label="Next video">›</button></div></div>';
@@ -1426,6 +1426,10 @@
     }
     return h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
   }
+  // Dec 25: a heading cut short shows in full on mouse-over (and as a tooltip)
+  document.addEventListener('mouseover', function (e) {
+    var h2 = e.target.closest && e.target.closest('.pt-w-h h2, .bd-h h2'); if (h2 && h2.scrollWidth > h2.clientWidth + 1 && !h2.title) h2.title = h2.textContent.trim();
+  });
   // Dec 25: extra context under the pocket view: federal money already spent in your state on the bill's area, and news coverage for bigger bills
   function pocketExtras(bb, b) {
     if (!b) return;
