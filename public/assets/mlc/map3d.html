@@ -742,7 +742,9 @@ body.in-home #base { display: none !important; }
     var f = selZip && zipFeats.get(selZip);
     if (!f) { src.setData({ type: 'FeatureCollection', features: [] }); return; }
     var rings = [[[-179.9, -85], [179.9, -85], [179.9, 85], [-179.9, 85], [-179.9, -85]]];
-    f.geometry.coordinates.forEach(function (poly) { rings.push(poly[0]); });
+    var area = function (r) { var a = 0; for (var i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] - r[i][0]) * (r[j][1] + r[i][1]); return a; };
+    var outer = area(rings[0]) > 0;
+    f.geometry.coordinates.forEach(function (poly) { var r = poly[0].slice(); if ((area(r) > 0) === outer) r.reverse(); rings.push(r); });   // holes must wind the other way
     src.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: rings } }] });
   }
   function selectArea(zip, cty) {
