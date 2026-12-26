@@ -2070,7 +2070,16 @@
       var bl = g.querySelector('.pt-tr');
       if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
       bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
-      [[mk, span + 1], [hm, +span + 1], [nw, +span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
+      var R2 = 9, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
+      [1, 2, 3].forEach(function (c) {
+        var b2 = g.querySelector('.pt-r2.c' + c);
+        if (!b2) { b2 = document.createElement('section'); b2.className = 'pt-blank pt-r2 c' + c; b2.setAttribute('aria-hidden', 'true'); bl.after(b2); }
+        b2.hidden = false; b2.style.gridColumn = String(c); b2.style.gridRow = (span + 1) + ' / span ' + R2;
+      });
+      if (dy) { dy.style.gridColumn = '4'; dy.style.gridRow = (span + 1) + ' / span ' + R2; }
+      S.top2 = top2;
+      [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
       if (he && vd) {
@@ -2084,6 +2093,8 @@
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
+      [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
+      var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
   }
@@ -2097,8 +2108,9 @@
     var span = +S.topSpan + 3, V = (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
     // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
     var wr = Math.max(4, hr - 4), end = V + hr;
-    wx.style.gridRow = (span + 1) + ' / span ' + wr;
-    hm.style.gridRow = (span + 1 + wr) + ' / span ' + Math.max(4, end - (span + 1 + wr));
+    var t2 = S.top2 || span + 1;
+    wx.style.gridRow = t2 + ' / span ' + wr;
+    hm.style.gridRow = (t2 + wr) + ' / span ' + Math.max(4, end - (t2 + wr));
   }
   function evenBottoms() {
     var g = $('#pt-grid'); if (!g) return;
