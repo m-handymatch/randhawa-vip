@@ -35,9 +35,10 @@ const SOURCES: Src[] = [
   { id: "UC68TLK0mAEzUyHx5x5k-S1Q", by: "Jeff Nippard", kind: "workout" },
   { id: "UCXIJ2-RSIGn53HA-x9RDevA", by: "HASfit", kind: "workout" },
 ];
+const ROUTINE = /(\d+\s*-?\s*(min|minute|day)\b|yoga|stretch|hiit|pilates|follow along|routine|workout (for|with|at home)|home workout|full body workout)/i;
 const WORKOUT = /\b(workout|exercise|yoga|stretch\w*|hiit|cardio|pilates|abs|core|strength|walk(ing)?|mobility|full body|arms?|legs?|glutes?|beginner|minute|min)\b/i;
 // Long meetings and staff features aren't a good fit for a small flipping box.
-const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end)\b/i;
+const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end|testimonial|fellowship|residency|recruit\w*|careers?|alumni|donor|gala|ribbon|groundbreaking|meet (dr|our|the team)|employee|staff spotlight|award|congratulat\w*|loves our|study with|promo|sponsored|giveaway|merch|subscribe)\b|,\s*(MD|DO|PhD|RN|NP|PA-C)\b|^(dr\.?|doctor)\s+[A-Z]\w+\s+[A-Z]\w+$/i;
 const HEALTH = /\b(health\w*|body|brain|heart|blood|sleep|disease|virus\w*|vaccin\w*|cancer|medicine|medical|immune|gut|diet|food|eat\w*|exercise|muscle\w*|bones?|lungs?|skin|eyes?|teeth|pain|stress|anxiety|depression|drugs?|antibiotic\w*|bacteria|cells?|genes?|dna|allerg\w*|aging|wake|breath\w*)\b/i;
 
 let memo: { at: number; body: unknown } | null = null;
@@ -101,7 +102,7 @@ async function readFeed(s: Src) {
     const all = await readDeep(s).catch(() => null);
     if (all) {
       const now = Date.now();
-      const ok = all.filter((v) => !SKIP.test(v.title) && !/#shorts/i.test(v.title) && (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || WORKOUT.test(v.title)) &&
+      const ok = all.filter((v) => !SKIP.test(v.title) && !/#shorts/i.test(v.title) && (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || (WORKOUT.test(v.title) && ROUTINE.test(v.title))) &&
         (s.kind !== "video" || (v.at && now - Date.parse(v.at) < 180 * 864e5)));
       return pick(ok, s.kind === "video" ? 4 : 5);
     }
