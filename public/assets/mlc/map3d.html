@@ -177,7 +177,8 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .pd-src { margin-top: 4px; font-size: 9.5px; line-height: 1.2; color: #A09C8C; }
 .pin-pop .pd-src a { font-weight: 500; font-size: 9.5px; color: #8A8676; }
 .pin-pop .pd-wk p { font-size: 12px; }
-/* Dec 25: the place card is a round bubble */
+/* Dec 25: the place card is a round bubble, drawn above the pin chips */
+.maplibregl-popup.pin-round { z-index: 6; }
 .pin-round .maplibregl-popup-tip { display: none; }
 .pin-round .maplibregl-popup-content { position: relative; width: 290px; height: 290px; box-sizing: border-box; padding: 34px 30px 26px !important; border-radius: 50%; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer;
@@ -1481,8 +1482,9 @@ body.in-home #base { display: none !important; }
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
   // Dec 25: places open as a round bubble: photo on top (when OSM or Wikipedia has one), the essentials in the middle,
   // and a click anywhere on it opens the place in Google Maps
+  function rowTuck(on) { try { parent.postMessage({ type: 'mlc-dd', open: !!on }, location.origin); } catch (e) { /* not in the home page */ } }   // the home page's button row steps aside under the bubble
   function roundOn() {
-    here.addClassName('pin-round'); here.setOffset(14);
+    here.addClassName('pin-round'); here.setOffset(14); rowTuck(true);
     var el = here.getElement(); if (!el || el.dataset.rc) return; el.dataset.rc = '1';
     el.addEventListener('click', function (ev) {
       if (!el.classList.contains('pin-round') || ev.target.closest('a, button, summary')) return;
@@ -1493,7 +1495,7 @@ body.in-home #base { display: none !important; }
       if (c && ad && ad.textContent && !/Finding/.test(ad.textContent)) c.title = ad.textContent + ' (click to open in Google Maps)';
     });
   }
-  function roundOff() { here.removeClassName('pin-round'); here.setOffset(0); }
+  function roundOff() { here.removeClassName('pin-round'); here.setOffset(0); rowTuck(false); }
   window.__mlcMap = map;   // for checking the map from the page (read-only use)
   var hov = { t: 0, key: '' };
   function pinKey(ft) { var c = ft.geometry.coordinates; return c[0].toFixed(5) + ',' + c[1].toFixed(5); }
@@ -1604,7 +1606,7 @@ body.in-home #base { display: none !important; }
     return c ? c.color : lid === 'banks' ? '#16573F' : lid === 'poi_transit' ? '#2563EB' : '#1E5BB8';
   }
   function hlPoint(ft, sel) { return { type: 'Feature', geometry: { type: 'Point', coordinates: ft.geometry.coordinates.slice() }, properties: { color: hlColor(ft), sel: !!sel } }; }
-  here.on('close', function () { HL.sel = null; hlDraw(); hov.key = ''; });
+  here.on('close', function () { HL.sel = null; hlDraw(); hov.key = ''; rowTuck(false); });
   function hoverPin(e, open) {
     if ((hk && hk.on) || base === 'map' || !e.features || !e.features.length) return;
     var ft = e.features[0], key = pinKey(ft);
