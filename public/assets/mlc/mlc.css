@@ -874,3 +874,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-tick-line b.k-gs { background: #F7EAF7; color: #8E2D86; }
 .mlc-road .mlc-trf.ev { background: linear-gradient(#F5F3FF, #F5F3FF) padding-box, linear-gradient(120deg, #6D28D9, #A855F7, #F0ABFC) border-box; box-shadow: 0 4px 14px rgba(109, 40, 217, .14); }
 .mlc-road .mlc-trf.ev .i { background: linear-gradient(135deg, #A855F7, #6D28D9); }
+
+/* Dec 25: "Factoids for geeks" wraps onto two smaller lines when the row is narrow, instead of cutting off */
+.mlc-ziprow .mlc-hb-facts .t b { white-space: normal !important; text-overflow: clip !important; overflow: hidden; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 1300px) { .mlc-ziprow .mlc-hb-facts .t b { font-size: 10.5px !important; line-height: 1.02 !important; } }
