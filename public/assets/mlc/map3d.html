@@ -173,7 +173,8 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .pd-ln a, .pin-pop .pd-src a { margin: 0; }
 .pin-pop .pd-ln a { font-size: 12.5px; text-decoration: none; }
 .pin-pop .pd-dist { margin-top: 6px; color: #3A392F; font-weight: 600; }
-.pin-pop .pd-src { margin-top: 5px; font-size: 10.5px; color: #8A8676; }
+.pin-pop .pd-foot { margin: 0 12px; }
+.pin-pop .pd-src { margin-top: 6px; font-size: 10.5px; color: #8A8676; }
 .pin-pop .pd-src a { font-weight: 600; font-size: 10.5px; }
 .pin-pop .pd-wk p { font-size: 12px; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
@@ -967,7 +968,7 @@ body.in-home #base { display: none !important; }
   }
   function placeCard(name, meta) {          // the card's HTML; placeMore() fills it in
     return '<div class="pd-img"></div><b>' + esc(name) + '</b><div class="meta">' + esc(meta) + '</div>' +
-      '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div>';
+      '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div><div class="pd-foot"></div>';
   }
   function placeMore(card, ll, rawName) {
     var box = card && card.querySelector('.pd'); if (!box) return;
@@ -987,9 +988,11 @@ body.in-home #base { display: none !important; }
       if (web) links.push('<a href="' + esc(web) + '" target="_blank" rel="noopener">🌐 ' + esc(web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/.*$/, '')) + '</a>');
       if (links.length) h += '<div class="pd-ln">' + links.join('') + '</div>';
       h += base;
-      if (v && v.osm) h += '<div class="pd-src">Details © <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">fix something</a></div>';
-      else if (v === null) h += '<div class="pd-src">Hours couldn\'t be looked up just now. Try again in a minute.</div>';
+      var ft = '';
+      if (v && v.osm) ft = '<div class="pd-src">Details © <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">fix something</a></div>';
+      else if (v === null) ft = '<div class="pd-src">Hours couldn\'t be looked up just now. Try again in a minute.</div>';
       box.innerHTML = h;
+      var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = ft;
       pdWikiTitle(t, ll, t.name || rawName).then(function (ti) { if (ti) pdWiki(ti, card); });
     });
   }
