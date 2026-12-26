@@ -509,7 +509,7 @@ body.in-home #base { display: none !important; }
       });
     }
     if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-color', glow ? '#06101F' : sat ? '#000000' : '#B8C3D6');
-    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-opacity', glow ? 0.45 : sat ? 0.35 : 0.32);
+    if (map.getLayer('zip-mask')) map.setPaintProperty('zip-mask', 'fill-opacity', glow ? 0.45 : sat ? 0.35 : ['interpolate', ['linear'], ['zoom'], 10, 0.34, 13, 0.3, 15, 0.16, 17, 0.08]);
     if (map.getLayer('building-3d')) {
       sp('building-3d', 'visibility', sat || FLAT ? 'none' : 'visible', true);                     // photo shows roofs; 2D shows footprints and house numbers
       sp('building-3d', 'fill-extrusion-color', glow ? ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 5], 0, '#4A2E0A', 8, '#7A4E12', 20, '#B97A1C', 45, '#EDA834', 90, '#FFD66B', 200, '#FFF0B0'] : city ? ['to-color',
@@ -725,7 +725,7 @@ body.in-home #base { display: none !important; }
     map.addLayer({ id: 'zip-selfill', type: 'fill', source: 'zips', filter: ['==', ['get', 'zip'], ''], paint: { 'fill-color': '#3B82F6', 'fill-opacity': 0.035 } }, below);
     // Dec 25: your ZIP stands out: everything outside it is gently faded, and its outline glows in the site's blue
     map.addSource('zipmask', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    map.addLayer({ id: 'zip-mask', type: 'fill', source: 'zipmask', minzoom: 10, paint: { 'fill-color': '#B8C3D6', 'fill-opacity': 0.32 } }, firstSymbol());
+    map.addLayer({ id: 'zip-mask', type: 'fill', source: 'zipmask', minzoom: 10, paint: { 'fill-color': '#B8C3D6', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 10, 0.34, 13, 0.3, 15, 0.16, 17, 0.08] } }, firstSymbol());
     map.addLayer({ id: 'cty-line', type: 'line', source: 'ctys', paint: { 'line-color': '#7E5DB8', 'line-width': 1.6, 'line-opacity': 0.65, 'line-dasharray': [4, 3] } }, below);
     map.addLayer({ id: 'zip-line', type: 'line', source: 'zips', minzoom: 9, paint: { 'line-color': '#5C7CB0', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.6, 14, 1.4], 'line-opacity': 0.6 } }, below);
     map.addLayer({ id: 'cty-sel', type: 'line', source: 'ctys', filter: ['==', ['get', 'geoid'], ''], paint: { 'line-color': '#7E5DB8', 'line-width': 3, 'line-opacity': 0.9 } }, below);
@@ -1446,6 +1446,7 @@ body.in-home #base { display: none !important; }
 
   // ---- Click anywhere: what is here (building height, and that ZIP's figures) ----
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
+  window.__mlcMap = map;   // for checking the map from the page (read-only use)
   var hov = { t: 0, key: '' };
   function pinKey(ft) { var c = ft.geometry.coordinates; return c[0].toFixed(5) + ',' + c[1].toFixed(5); }
   function showCat(ft, c) {
