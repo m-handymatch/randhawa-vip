@@ -898,3 +898,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-open { line-height: 1.5; }
 .ms-story .ms-e { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 4px 0 1px; vertical-align: -5px; border-radius: 7px; font-style: normal; font-size: 12px;
   background: linear-gradient(135deg, #EEF4FF, #F5EEFF); box-shadow: inset 0 0 0 1px #DCE6FA; }
+.ms-story .ms-open { line-height: 1.42; }
+.ms-story .ms-e { width: 18px; height: 18px; margin: 0 3px 0 0; vertical-align: -3px; border-radius: 5px; font-size: 10.5px; line-height: 1; }
