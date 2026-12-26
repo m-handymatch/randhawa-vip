@@ -2354,8 +2354,10 @@
   function cdcStart(root) {
     var box = root.querySelector('.hp-cdc'); if (!box || box.__on) return; box.__on = true;
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
-    S.hv.then(function (x) {
-      var L = (x.warnings || []).filter(function (w) { return w.title; }), at = 0, hold = false, t = box.querySelector('.hp-cdc-t'), n = box.querySelector('.hp-cdc-n');
+    if (!S.supp) S.supp = getJSON(SB + '/functions/v1/supplements').catch(function () { return { sheets: [], fda: [] }; });
+    Promise.all([S.hv, S.supp]).then(function (xr) {
+      var x = xr[0], fda = ((xr[1] && xr[1].fda) || []).map(function (f) { return { title: f.title, link: f.link, at: f.at, kind: 'FDA supplement alert' }; });
+      var L = (x.warnings || []).concat(fda).filter(function (w) { return w.title; }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }), at = 0, hold = false, t = box.querySelector('.hp-cdc-t'), n = box.querySelector('.hp-cdc-n');
       if (!L.length) { t.innerHTML = '<span>No new CDC food safety alerts or travel notices this month.</span>'; return; }
       function paint() {
         var w = L[at], u = safeUrl(w.link);
@@ -2378,7 +2380,9 @@
     var box = root.querySelector('.wd2-media'); if (!box || box.__on) return; box.__on = true;
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
     if (!S.pdv) S.pdv = wdPdList();
-    Promise.all([S.hv, S.pdv]).then(function (r) {
+    if (!S.supp) S.supp = getJSON(SB + '/functions/v1/supplements').catch(function () { return { sheets: [], fda: [] }; });   // Dec 26: NIH ODS fact sheets + FDA alerts
+    Promise.all([S.hv, S.pdv, S.supp]).then(function (r) {
+      var sp = ((r[2] && r[2].sheets) || []).slice();
       var x = r[0], pd = r[1].slice(), vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
       // Dec 26: clips this browser showed lately go to the back of the line
       var hvSeen = []; try { hvSeen = JSON.parse(localStorage.getItem('mlc-hv-seen') || '[]'); } catch (e) { hvSeen = []; }
@@ -2387,14 +2391,22 @@
         list.push({ t: v.kind === 'animation' ? 'ani' : 'vid', v: v });
         if (i % 2 === 1 && ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
         if (i % 3 === 2 && pd.length) list.push({ t: 'pd', p: pd.shift() });
+        if (i % 3 === 1 && sp.length) list.push({ t: 'supp', s: sp.shift() });
       });
+      while (sp.length) list.push({ t: 'supp', s: sp.shift() });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
       while (pd.length) list.push({ t: 'pd', p: pd.shift() });
       if (!list.length) return;
       var at = 0, paused = false;
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
-        if (it.t === 'pd') {
+        if (it.t === 'supp') {
+          var su = it.s, am = (su.amounts || [])[0];
+          st.innerHTML = '<span class="sp-card"><span class="sp-k">\ud83d\udc8a Supplement facts</span><b class="sp-t">' + esc(su.title) + '</b>' +
+            '<span class="sp-w">' + esc(su.what || '') + '</span>' + (am ? '<span class="sp-a"><i>Adults need</i> ' + esc(am[0]) + ': <b>' + esc(am[1]) + '</b></span>' : '') + '</span>';
+          cap.innerHTML = '<b>' + esc(su.title) + ': what it does, how much, is it safe</b><span>NIH Office of Dietary Supplements</span>';
+          st.setAttribute('aria-label', 'Open supplement facts: ' + su.title);
+        } else if (it.t === 'pd') {
           st.innerHTML = (it.p.poster ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(it.p.poster) + '">' : '') + '<span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">📼 Public domain</span>';
           cap.innerHTML = '<b>' + esc(it.p.title) + '</b><span>' + esc(it.p.by) + ' · Wikimedia Commons</span>';
           st.setAttribute('aria-label', 'Play: ' + it.p.title);
@@ -2422,7 +2434,16 @@
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
-        if (it.t === 'pd') {   // our own player: the browser's video element, no outside player or tracking
+        if (it.t === 'supp') {
+          var q = it.s, row = function (h, tx) { return tx ? '<h4 class="sp-h">' + h + '</h4><p>' + esc(tx) + '</p>' : ''; };
+          openDlg('\ud83d\udc8a', q.title, 'Supplement facts · NIH Office of Dietary Supplements',
+            '<div class="sp-dlg">' + row('What it is and what it does', q.what) +
+            ((q.amounts || []).length ? '<h4 class="sp-h">How much do adults need each day?</h4>' + (q.amountNote ? '<p>' + esc(q.amountNote) + '</p>' : '') +
+              '<table class="sp-tb">' + q.amounts.map(function (a) { return '<tr><td>' + esc(a[0]) + '</td><td><b>' + esc(a[1]) + '</b></td></tr>'; }).join('') + '</table>' : '') +
+            row('Where you get it', q.foods) + row('Kinds of supplements', q.kinds) + row('Can it be harmful?', q.harmful) + row('Does it interact with medicines?', q.interacts) +
+            '<p class="pc-src">From the <a href="' + esc(safeUrl(q.url) || 'https://ods.od.nih.gov/') + '" target="_blank" rel="noopener">NIH Office of Dietary Supplements fact sheet</a>' + (q.reviewed ? ' (reviewed ' + esc(q.reviewed) + ')' : '') +
+            '. For information only, not medical advice: talk with your doctor or pharmacist before starting a supplement, especially if you take medicines, are pregnant or have a health condition.</p></div>');
+        } else if (it.t === 'pd') {   // our own player: the browser's video element, no outside player or tracking
           var p = it.p;
           openDlg('📼', p.by, 'Public domain · Wikimedia Commons',
             '<div class="vd-player own"><video controls autoplay playsinline preload="metadata"' + (p.poster ? ' poster="' + esc(p.poster) + '"' : '') + '>' +

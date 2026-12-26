@@ -1927,3 +1927,15 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .wdm-ctl button { pointer-events: auto; width: 30px; height: 30px; border: 0; background: rgba(8, 18, 34, .45); opacity: 0; transition: opacity .15s; }
 .pt-w.health .wd2-media:hover .wdm-ctl button, .pt-w.health .wdm-ctl button:focus-visible { opacity: 1; }
 @media (hover: none) { .pt-w.health .wdm-ctl button { opacity: .85; } }
+/* Dec 26: supplement fact cards in Health videos & charts */
+.pt-w.health .sp-card { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; padding: 16px 16px 58px; text-align: left; color: #fff;
+  background: radial-gradient(120% 90% at 100% 0%, #34D399 0%, transparent 55%), linear-gradient(150deg, #065F46, #0F766E 55%, #134E4A); }
+.pt-w.health .sp-k { font: 800 10.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #A7F3D0; }
+.pt-w.health .sp-t { font: 800 22px/1.1 'Fraunces', Georgia, serif; }
+.pt-w.health .sp-w { font-size: 12.5px; line-height: 1.4; color: #ECFDF5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pt-w.health .sp-a { margin-top: auto; align-self: flex-start; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .16); font-size: 12px; }
+.pt-w.health .sp-a i { font-style: normal; color: #A7F3D0; margin-right: 2px; }
+.sp-dlg p { margin: 0 0 10px; line-height: 1.55; }
+.sp-dlg .sp-h { margin: 14px 0 4px; font: 700 15px/1.3 'Fraunces', Georgia, serif; color: #065F46; }
+.sp-dlg .sp-tb { border-collapse: collapse; margin: 4px 0 10px; }
+.sp-dlg .sp-tb td { padding: 4px 14px 4px 0; border-bottom: 1px solid #E5EDF5; font-size: 14px; }
