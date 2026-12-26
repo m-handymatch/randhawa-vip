@@ -163,7 +163,7 @@ export function run(host, opts) {
   // frame the camera on the real body through the whole move, seen from front-right and a little above
   const box = new THREE.Box3(), tb = new THREE.Box3();
   [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((t) => { place(pose(m, t)); body.updateMatrixWorld(true); tb.setFromObject(body); box.union(tb); });
-  box.expandByScalar(0.12); box.min.y = Math.min(box.min.y, 0);
+  box.expandByScalar(0.04); box.min.y = Math.min(box.min.y, 0);
   const ctr = box.getCenter(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 80), dir = new THREE.Vector3(0.42, 0.22, 1).normalize();
   const corners = []; [box.min.x, box.max.x].forEach((x) => [box.min.y, box.max.y].forEach((y) => [box.min.z, box.max.z].forEach((z) => corners.push(new THREE.Vector3(x, y, z)))));
@@ -171,7 +171,7 @@ export function run(host, opts) {
     let lo = 1, hi = 40;
     for (let k = 0; k < 24; k++) {
       const d = (lo + hi) / 2; cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); cam.updateMatrixWorld(true);
-      const ok = corners.every((c) => { const q = c.clone().project(cam); return Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.88; });
+      const ok = corners.every((c) => { const q = c.clone().project(cam); return Math.abs(q.x) < 0.94 && Math.abs(q.y) < 0.95; });
       if (ok) hi = d; else lo = d;
     }
     cam.position.copy(ctr).addScaledVector(dir, hi); cam.lookAt(ctr); cam.updateProjectionMatrix();
