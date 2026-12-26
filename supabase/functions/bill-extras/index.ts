@@ -1,10 +1,15 @@
 // mylocalcircle.us: extra context for "How Congress hits your pocket", for one bill and the visitor's state.
 // - local: federal money the related agency already spends in the state this fiscal year (USAspending.gov API, public, no key)
 // - coverage: news and opinion articles that mention the bill, for bigger bills (Google News search feed, public RSS)
-// - cbo: the dollar summary from CBO's cost estimate page. CBO's site currently turns automated readers away (a "please enable JS"
-//   check), so this usually comes back empty; it tries again at most once a day per estimate, and starts working by itself if CBO opens up.
+// - cbo: the dollar summary from CBO's cost estimate page, saved for good in private.cbo_estimates and served from there.
+//   CBO's site currently turns automated readers away (a "please enable JS" check), so nothing is saved yet; each estimate is
+//   tried at most once a day. ?bulk=1 (called every 10 minutes by pg_cron) refreshes CBO's list of estimates for the current Congress
+//   and, while CBO's pages can be read, saves up to 60 a batch; while they can't, it checks one page a day and does nothing else.
 // The bill's own facts (summary, cost estimate, votes) come from legis-bill. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const UA = { "User-Agent": "mylocalcircle.us bill context (https://mylocalcircle.us/privacy)" };
@@ -70,28 +75,68 @@ async function coverage(q: string) {
   memo[k] = { at: Date.now(), v: out }; return out;
 }
 
-async function cbo(u: string) {
-  const k = "b:" + u; if (memo[k] && Date.now() - memo[k].at < 24 * 3600e3) return memo[k].v;
-  let v: unknown = null;
+async function readCbo(u: string): Promise<{ ok: boolean; sentence: string | null; insignificant: boolean } | null> {
   const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) }).catch(() => null);
-  if (r && r.ok) {
-    const html = await r.text();
-    if (!/enable JS|disable any ad blocker/i.test(html)) {
-      const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
-      // the first sentence that gives a dollar amount, e.g. "CBO estimates that implementing the bill would cost $12 million over the 2026-2030 period"
-      const m = text.match(/[^.]{0,220}\$\s?[\d.,]+\s*(million|billion|trillion)[^.]{0,220}\./i);
-      const none = /(would not|no significant|insignificant|negligible) (effect|cost|budgetary)/i.test(text);
-      v = { ok: true, sentence: m ? m[0].trim().slice(0, 420) : null, insignificant: !m && none, checked: new Date().toISOString() };
-    } else console.error("bill-extras cbo blocked", u);
-  } else console.error("bill-extras cbo", u, r ? r.status : "no answer");
-  memo[k] = { at: Date.now(), v }; return v;
+  if (!r || !r.ok) return null;
+  const html = await r.text();
+  if (/enable JS|disable any ad blocker/i.test(html)) return null;
+  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+  // the first sentence that gives a dollar amount, e.g. "CBO estimates that implementing the bill would cost $12 million over the 2026-2030 period"
+  const m = text.match(/[^.]{0,220}\$\s?[\d.,]+\s*(million|billion|trillion)[^.]{0,220}\./i);
+  const none = /(would not|no significant|insignificant|negligible) (effect|cost|budgetary)/i.test(text);
+  return { ok: true, sentence: m ? m[0].trim().slice(0, 420) : null, insignificant: !m && none };
+}
+async function cbo(u: string) {
+  const [row] = await sql`select status, sentence, insignificant, fetched_at, tried_at > now() - interval '1 day' recent from private.cbo_estimates where url = ${u}`;
+  if (row?.status === "ok") return { ok: true, sentence: row.sentence, insignificant: row.insignificant, checked: row.fetched_at };
+  if (row?.recent) return null;
+  const v = await readCbo(u).catch(() => null);
+  if (v) await sql`insert into private.cbo_estimates (url, status, sentence, insignificant, tried_at, fetched_at) values (${u}, 'ok', ${v.sentence}, ${v.insignificant}, now(), now())
+    on conflict (url) do update set status = 'ok', sentence = excluded.sentence, insignificant = excluded.insignificant, tried_at = now(), fetched_at = now()`;
+  else await sql`insert into private.cbo_estimates (url, status, tried_at) values (${u}, 'blocked', now()) on conflict (url) do update set status = 'blocked', tried_at = now()`;
+  return v ? { ...v, checked: new Date().toISOString() } : null;
+}
+// one batch of the bulk load: CBO's list of cost estimates for the current Congress, then up to 25 not yet saved
+async function bulk() {
+  const [st] = await sql`select state, last_try > now() - interval '23 hours' recent from private.cbo_runs where id = 1`;
+  if (st?.state === "blocked" && st.recent) return { waiting: true, note: "CBO blocked automated reading at the last daily check" };
+  const [run] = await sql`update private.cbo_runs set last_bulk = now() where id = 1 and (last_bulk is null or last_bulk < now() - interval '5 minutes') returning last_bulk`;
+  if (!run) return { busy: true };
+  const cong = Math.floor((new Date().getUTCFullYear() - 1789) / 2) + 1;
+  const rss = await fetch("https://www.cbo.gov/rss/" + cong + "congress-cost-estimates.xml", { headers: UA, signal: AbortSignal.timeout(15000) }).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+  const items = rss.split("<item").slice(1).map((it) => ({
+    url: ((it.match(/<Link>\s*(https:\/\/www\.cbo\.gov\/publication\/\d+)\s*<\/Link>/i) || [])[1] || ""),
+    title: ((it.match(/<Title>([\s\S]*?)<\/Title>/i) || [])[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").trim().slice(0, 300),
+    bill: ((it.match(/<Bill_Number>([\s\S]*?)<\/Bill_Number>/i) || [])[1] || "").trim().slice(0, 40),
+    date: ((it.match(/<Date>([^<]+)<\/Date>/i) || [])[1] || ""),
+  })).filter((x) => x.url);
+  for (const x of items) {
+    const d = Date.parse(x.date);
+    await sql`insert into private.cbo_estimates (url, bill, title, published) values (${x.url}, ${x.bill || null}, ${x.title || null}, ${isFinite(d) ? new Date(d).toISOString().slice(0, 10) : null})
+      on conflict (url) do update set bill = coalesce(excluded.bill, private.cbo_estimates.bill), title = coalesce(excluded.title, private.cbo_estimates.title), published = coalesce(excluded.published, private.cbo_estimates.published)`;
+  }
+  const todo = await sql`select url from private.cbo_estimates where status <> 'ok' order by published desc nulls last limit 60`;
+  let saved = 0, blocked = 0;
+  const t0 = Date.now();
+  for (const t of todo) {
+    if (Date.now() - t0 > 110e3) break;
+    const v = await readCbo(t.url).catch(() => null);
+    if (v) { saved++; await sql`update private.cbo_estimates set status = 'ok', sentence = ${v.sentence}, insignificant = ${v.insignificant}, tried_at = now(), fetched_at = now() where url = ${t.url}`; }
+    else { blocked++; await sql`update private.cbo_estimates set status = 'blocked', tried_at = now() where url = ${t.url}`; if (!saved) break; }   // first page blocked: stop, try again tomorrow
+    await new Promise((r) => setTimeout(r, 1500));   // gentle on CBO's site
+  }
+  await sql`update private.cbo_runs set state = ${saved > 0 ? "open" : "blocked"}, last_try = now() where id = 1`;
+  const [left] = await sql`select count(*)::int n from private.cbo_estimates where status <> 'ok'`;
+  return { listed: items.length, saved, blocked, remaining: left.n, open: saved > 0 };
 }
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
-  const q = new URL(req.url).searchParams, area = (q.get("area") || "").slice(0, 80), st = (q.get("st") || "").toUpperCase().slice(0, 2);
+  const q = new URL(req.url).searchParams;
+  if (q.get("bulk") === "1") return new Response(JSON.stringify(await bulk().catch((e) => ({ error: String(e) }))), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  const area = (q.get("area") || "").slice(0, 80), st = (q.get("st") || "").toUpperCase().slice(0, 2);
   const title = (q.get("title") || "").replace(/["<>]/g, "").trim().slice(0, 120), num = (q.get("num") || "").replace(/[^\w. ]/g, "").slice(0, 20), big = q.get("big") === "1";
   // a short bill name ("ROTOR Act") is searchable; "To amend title II of…" is not, so long generic titles only search the bill number
   const name = /^(to |a bill |a resolution |providing |expressing )/i.test(title) || title.length > 70 ? "" : title;
