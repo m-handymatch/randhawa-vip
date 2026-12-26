@@ -900,3 +900,9 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
   background: linear-gradient(135deg, #EEF4FF, #F5EEFF); box-shadow: inset 0 0 0 1px #DCE6FA; }
 .ms-story .ms-open { line-height: 1.42; }
 .ms-story .ms-e { width: 18px; height: 18px; margin: 0 3px 0 0; vertical-align: -3px; border-radius: 5px; font-size: 10.5px; line-height: 1; }
+/* Dec 25: headline and intro condensed a little */
+.mlc-left .hl-h1 { font-size: clamp(22px, 1.85vw, 27px) !important; line-height: 1.1 !important; letter-spacing: -.01em; }
+.mlc-left .hl-lead.ms-story { gap: 4px; margin-top: 8px !important; }
+.ms-story .ms-open { font-size: 14px; line-height: 1.38; }
+.ms-story .ms-e { width: 16px; height: 16px; font-size: 9.5px; vertical-align: -2px; border-radius: 4px; }
+.ms-story .ms-share { font-size: 14.5px; margin-top: 0; }
