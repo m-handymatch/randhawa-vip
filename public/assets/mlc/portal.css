@@ -1873,3 +1873,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .bd-line:hover, .bd-line:focus-visible { background: #E9F0FC; border-color: #A9C1EA; outline: none; }
 .pk-tt { margin: 0 0 2px; font: 600 13px/1.35 var(--display, Georgia), serif; color: #10203A; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pt-spot-dlg .pk-tt { display: none; }
+
+/* Dec 25: Politics counter ("3 of 60") hidden at the user's request; the side arrows still step through the bills */
+.pt-spot .bd-n { display: none !important; }
