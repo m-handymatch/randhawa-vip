@@ -1360,7 +1360,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var ed = hb.querySelector('.mlc-hb-edit'), di = hb.querySelector('.mlc-hb-disc');
     if (ed && !hb.querySelector('.mlc-hb-facts')) {
       var fb = document.createElement('button'); fb.type = 'button'; fb.className = 'mlc-hb-b mlc-hb-facts'; fb.setAttribute('aria-pressed', 'false');
-      fb.innerHTML = '<span class="i" aria-hidden="true">📊</span><span class="t"><b>Facts</b></span>';
+      fb.innerHTML = '<span class="i" aria-hidden="true">📊</span><span class="t"><b>Factoids for geeks</b></span>';
       fb.title = 'Facts about this area beside the map: people, homes, jobs, schools and more';
       ed.parentNode.insertBefore(fb, ed);
       // Dec 23: Facts opens in a pop-up of its own (like Homes for sale), not beside the map
