@@ -1274,6 +1274,7 @@ body.in-home #base { display: none !important; }
     { k: 'errand', label: 'Post offices', what: 'Post office', color: '#B45309', emo: '📮', f: ['any', ['==', ['get', 'subclass'], 'post_office'], ['==', ['get', 'class'], 'post']] },
     { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
     { k: 'atm', label: 'ATMs', what: 'ATM', color: '#0F766E', emo: '🏧', f: ['any', ['==', ['get', 'class'], 'atm'], ['==', ['get', 'subclass'], 'atm']] },   // Dec 21: replaces Murals & art
+    { k: 'civic', label: 'Police & city hall', what: 'Civic', color: '#1E3A8A', emo: '🏛️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['police', 'townhall', 'town_hall', 'courthouse']]], ['in', ['get', 'class'], ['literal', ['police', 'town_hall']]]] },   // Dec 26
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
   ];
   function catIcon(c) {                     // Dec 25: rounded marker with a soft shadow and a white ring
@@ -1369,7 +1370,7 @@ body.in-home #base { display: none !important; }
     // Dec 20 (later): the row shows only Food & coffee, Transit and Parking, all on. Everything else waits behind
     // "More options": one tap shows every option, the next tap tucks them away again.
     var first = bar.firstChild;
-    ['food', 'atm'].forEach(function (k) {      // Dec 21: ATMs take Transit's place in the three; Dec 25: Parking starts off (it cluttered the map)
+    ['food', 'atm', 'civic'].forEach(function (k) {      // Dec 21: ATMs take Transit's place in the three; Dec 25: Parking starts off; Dec 26: Police & city hall on
       var b = bar.querySelector('[data-c="' + k + '"]'); if (!b) return;
       b.classList.remove('xtra'); b.setAttribute('aria-pressed', 'true');
       if (map.getLayer('cat-' + k)) map.setLayoutProperty('cat-' + k, 'visibility', 'visible');
@@ -1539,6 +1540,7 @@ body.in-home #base { display: none !important; }
   function showCat(ft, c) {
     var cp = ft.properties, cname = cp['name:en'] || cp.name || c.what, cl = ft.geometry.coordinates.slice();
     var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
+    kind = { townhall: 'City hall', 'town hall': 'City hall', police: 'Police station', courthouse: 'Courthouse' }[kind] || kind;
     hov.key = pinKey(ft);
     here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
