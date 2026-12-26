@@ -2016,3 +2016,22 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .hf-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 3px; }
 .pt-w.health .hf-amp { opacity: .55; }
 .pt-w.health[data-hf="fitness"] .hp-cdc { display: none; }
+/* Dec 26: Politics panel: New in 2027 */
+.bd-tog .bd-y27 { color: #B45309; }
+.bd-tog .bd-y27[aria-selected="true"] { background: #FEF3C7; color: #92400E; }
+.pt-spot.y27 .bd-nav { visibility: hidden; }
+.y27-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 2px 0 6px; }
+.y27-tabs button { all: unset; cursor: pointer; font: 700 11.5px/1 var(--body); padding: 5px 9px; border-radius: 999px; background: #EEF2F7; color: #334155; }
+.y27-tabs button[aria-selected="true"] { background: #1E3F78; color: #fff; }
+.y27-tabs button:focus-visible { outline: 2px solid #1E5BB8; outline-offset: 2px; }
+.y27-note { margin: 0 0 6px; font-size: 11.5px; color: #6B7A93; line-height: 1.4; }
+.y27-q { width: 100%; box-sizing: border-box; font: 12.5px var(--body); padding: 6px 9px; border: 1px solid #D6DEEA; border-radius: 8px; margin-bottom: 6px; }
+.y27-list, .y27-links { list-style: none; margin: 0; padding: 0; }
+.y27-list li { padding: 6px 0; border-bottom: 1px solid #EEF2F7; }
+.y27-list a, .y27-links a { color: #1E293B; text-decoration: none; }
+.y27-list a:hover b, .y27-links a:hover { color: #1E5BB8; text-decoration: underline; }
+.y27-list b { color: #1E3F78; }
+.y27-list small, .y27-links small { display: block; color: #8A97AD; font-size: 11px; margin-top: 2px; }
+.y27-new { display: inline-block; font: 800 9.5px/1 var(--body); background: #FEF3C7; color: #92400E; padding: 2px 5px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; }
+.y27-more { all: unset; cursor: pointer; display: block; margin: 8px 0; font: 700 12px var(--body); color: #1E5BB8; }
+.y27-links li { padding: 8px 0; border-bottom: 1px solid #EEF2F7; font-weight: 700; }

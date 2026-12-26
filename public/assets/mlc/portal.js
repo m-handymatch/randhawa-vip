@@ -1441,7 +1441,7 @@
   });
   // Dec 25: clicking the Politics content opens it large in the pop-up (bill view or pocket view, whichever is showing); hovering hints at it
   document.addEventListener('click', function (e) {
-    var bb = e.target.closest && e.target.closest('.pt-spot .bd-b'); if (!bb || e.target.closest('a, button, input, [data-lwid]')) return;
+    var bb = e.target.closest && e.target.closest('.pt-spot .bd-b'); if (!bb || e.target.closest('a, button, input, [data-lwid]') || bb.closest('.y27')) return;
     var b = S.billData && S.billData.bill; if (!b) return;
     var more = !!e.target.closest('[data-bdmore]'), pocket = !more && !!bb.querySelector('.pk-in');
     var body = more ? (S.billHTML || '') : bb.innerHTML.replace(/<div class="bd-line"[\s\S]*?<\/div>/, '');
@@ -1516,6 +1516,7 @@
       S.spotT = setTimeout(function () {
         var sp = document.querySelector('.pt-spot'); if (!sp || sp.hidden || !sp.offsetParent) return;
         if (sp.matches(':hover') || sp.contains(document.activeElement) || document.hidden || ($('#pt-dlg') && $('#pt-dlg').open)) return tick(4000);
+        if (sp.classList.contains('y27')) return tick(30000);   // Dec 26: the 2027 list stays put
         if ((S.billList || []).length > 1) billStep(1); else tick(30000);
       }, ms);
     };
@@ -1543,17 +1544,89 @@
       S.data.facts.catch(function () { return null; }).then(function (f) {
         var tab = S.billTab || (function () { try { return localStorage.getItem('mlc-laws-tab'); } catch (e) { return null; } })() || 'fed';
         var st = (f && f.state) || (x.state && x.state.state) || '';
-        t.innerHTML = '<button type="button" role="tab" data-bdtab="fed" aria-selected="' + (tab !== 'st') + '">Federal</button>' +
-          (x.state ? '<button type="button" role="tab" data-bdtab="st" aria-selected="' + (tab === 'st') + '">' + esc(st || 'State') + '</button>' : '');
+        t.innerHTML = '<button type="button" role="tab" data-bdtab="fed" aria-selected="' + (tab === 'fed' || (tab !== 'st' && tab !== 'y27')) + '">Federal</button>' +
+          (x.state ? '<button type="button" role="tab" data-bdtab="st" aria-selected="' + (tab === 'st') + '">' + esc(st || 'State') + '</button>' : '') +
+          '<button type="button" role="tab" data-bdtab="y27" class="bd-y27" aria-selected="' + (tab === 'y27') + '">New in 2027</button>';   // Dec 26
       });
     });
   }
   function billTab(tab) {
+    var spx = document.querySelector('.pt-spot');
+    if (tab === 'y27') { S.billTab = 'y27'; billTabs(); law27Show(); return; }   // Dec 26: not saved, so the page still opens on bills
+    if (spx) spx.classList.remove('y27');
     S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (e) { /* storage blocked */ }
     var lt = document.querySelector('.laws [data-lw="' + tab + '"]');
     if (lt) lt.click();   // New laws repaints and shows the first bill of that tab
     else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
     billTabs();
+  }
+  // Dec 26: New in 2027: laws taking effect in 2027 (signed since Jan 2026) and laws signed during 2027, for the county, state and nation
+  function law27Data() {
+    if (!S.law27) S.law27 = S.data.facts.catch(function () { return null; }).then(function (f) {
+      return getJSON(SB + '/functions/v1/legis-new?laws=1&st=' + encodeURIComponent((f && f.state) || '') + '&zip=' + encodeURIComponent(S.zip || ''));
+    }).catch(function () { return null; });
+    return S.law27;
+  }
+  function law27Show() {
+    var sp = document.querySelector('.pt-spot'); if (!sp) return;
+    sp.classList.add('y27');
+    var el = sp.querySelector('.bd-b'), cnt = sp.querySelector('.bd-n');
+    el.innerHTML = '<p class="pt-small">Loading new laws…</p>'; if (cnt) cnt.textContent = '';
+    law27Data().then(function (x) {
+      if (!sp.classList.contains('y27')) return;
+      if (!x || !x.configured) { el.innerHTML = '<p class="pt-small">New laws aren’t available right now.</p>'; return; }
+      var st = (x.state && x.state.st) || '', nm = { CA: 'California' }[st] || st || 'State';
+      var lv = S.law27Lv || (x.state && x.state.items.length ? 'st' : 'fed'), q = '', shown = 40;
+      var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+      function list() {
+        var g = lv === 'fed' ? x.congress : x.state, all = (g && g.items) || [], ql = q.toLowerCase();
+        var hit = ql ? all.filter(function (it) { return (it.number + ' ' + it.title + ' ' + (it.law || '')).toLowerCase().indexOf(ql) >= 0; }) : all;
+        var n27 = all.filter(function (it) { return it.date >= '2027-01-01'; }).length;
+        if (cnt) cnt.textContent = all.length + ' laws';
+        var note = lv === 'fed' ? 'Signed into law since January 2026. Federal laws usually take effect when signed unless they say otherwise. Laws the new Congress passes in 2027 are added as they’re signed.'
+          : st === 'CA' ? 'Signed in 2026. California laws normally take effect on January 1, 2027 unless the bill says otherwise (urgency laws start right away). Laws signed in 2027 are added as they pass.'
+          : 'Signed since January 2026. Start dates vary by bill (many begin January 1 or July 1), so check each one. Laws signed in 2027 are added as they pass.';
+        return '<p class="y27-note">' + esc(note) + (n27 ? ' <b>' + n27 + ' signed in 2027 so far.</b>' : '') + '</p>' +
+          '<input class="y27-q" type="search" placeholder="Search ' + all.length + ' laws (e.g. rent, schools, guns)" value="' + esc(q) + '" aria-label="Search new laws">' +
+          (hit.length ? '<ul class="y27-list">' + hit.slice(0, shown).map(function (it) {
+            var u = safeUrl(it.url);
+            return '<li>' + (it.date >= '2027-01-01' ? '<span class="y27-new">2027</span>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' : '<span>') +
+              '<b>' + esc(it.number) + '</b> ' + esc(it.title) + (u ? '</a>' : '</span>') + '<small>' + (it.law ? esc(it.law) + ' · ' : '') + 'Signed ' + esc(d(it.date)) + '</small></li>';
+          }).join('') + '</ul>' + (hit.length > shown ? '<button type="button" class="y27-more">Show more (' + (hit.length - shown) + ' left)</button>' : '')
+            : '<p class="pt-small">' + (q ? 'No laws match “' + esc(q) + '”.' : 'No new laws found yet.') + '</p>') +
+          '<p class="bd-src">Data: ' + (lv === 'fed' ? 'Congress.gov' : 'LegiScan (CC BY 4.0)') + '. Check the official bill page for exact start dates.</p>';
+      }
+      function county() {
+        var c = x.county; if (cnt) cnt.textContent = '';
+        if (!c || !c.name) return '<p class="pt-small">Add your ZIP to see your county.</p>';
+        var host = ''; try { host = c.site ? new URL(c.site).hostname.replace(/^www\./, '') : ''; } catch (e) { host = ''; }
+        var g = function (qq) { return 'https://www.google.com/search?q=' + encodeURIComponent(qq); };
+        return '<p class="y27-note">' + esc(c.name) + ' doesn’t publish its new ordinances in a feed we can read, so here are the places to look for what changes in 2027:</p>' +
+          '<ul class="y27-links">' + (c.site ? '<li><a href="' + esc(c.site) + '" target="_blank" rel="noopener">🏛️ Official ' + esc(c.name) + ' website<small>' + esc(host) + '</small></a></li>' : '') +
+          '<li><a href="' + esc(g('board of supervisors agenda ordinance ' + (host ? 'site:' + host : c.name + ' ' + st))) + '" target="_blank" rel="noopener">📋 Board of Supervisors agendas and ordinances<small>Search' + (host ? ' on ' + esc(host) : '') + '</small></a></li>' +
+          '<li><a href="' + esc(g('"' + c.name + '" ' + st + ' code of ordinances')) + '" target="_blank" rel="noopener">📚 ' + esc(c.name) + ' code of ordinances<small>Search for the official county code</small></a></li></ul>' +
+          '<p class="bd-src">County website: Wikidata. Search links open Google.</p>';
+      }
+      function paint() {
+        var tabs = '<div class="y27-tabs" role="tablist" aria-label="Which government">' +
+          [['co', (x.county && x.county.name) ? x.county.name.replace(/ County$/, '') + ' County' : 'County'], ['st', nm], ['fed', 'Federal']].map(function (t) {
+            return '<button type="button" role="tab" data-y27="' + t[0] + '" aria-selected="' + (lv === t[0]) + '">' + esc(t[1]) + '</button>';
+          }).join('') + '</div>';
+        el.innerHTML = tabs + (lv === 'co' ? county() : list());
+      }
+      paint();
+      if (el.__y27) { el.removeEventListener('click', el.__y27); el.removeEventListener('input', el.__y27i); }
+      el.addEventListener('click', el.__y27 = function (e) {
+        if (!sp.classList.contains('y27')) return;
+        var t = e.target.closest('[data-y27]'); if (t) { lv = S.law27Lv = t.getAttribute('data-y27'); q = ''; shown = 40; paint(); return; }
+        if (e.target.closest('.y27-more')) { shown += 60; var y = el.scrollTop; paint(); el.scrollTop = y; }
+      });
+      el.addEventListener('input', el.__y27i = function (e) {
+        if (!e.target.classList.contains('y27-q')) return;
+        q = e.target.value; shown = 40; var pos = e.target.selectionStart; paint();
+        var qi = el.querySelector('.y27-q'); if (qi) { qi.focus(); try { qi.setSelectionRange(pos, pos); } catch (er) { /* fine */ } }
+      });
+    });
   }
   function billFirstOf(tab, x) {
     var g = tab === 'st' ? x.state : x.congress, first = g && g.items && g.items[0];
@@ -1576,7 +1649,7 @@
   }
   document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('.pt-spot [data-bdnav]'); if (t) billStep(+t.getAttribute('data-bdnav')); });
   document.addEventListener('keydown', function (e) {
-    if (!e.target.closest || !e.target.closest('.pt-spot') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (!e.target.closest || !e.target.closest('.pt-spot') || e.target.closest('input') || document.querySelector('.pt-spot.y27') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault(); billStep(e.key === 'ArrowRight' ? 1 : -1);
   });
   function billHTML(x) {
@@ -1605,6 +1678,7 @@
   function showBill(id, chosen) {
     var sp = document.querySelector('.pt-spot'), inSpot = sp && !sp.hidden && sp.offsetParent;
     if (!inSpot && !chosen) return;
+    if (inSpot && sp.classList.contains('y27')) { if (!chosen) return; sp.classList.remove('y27'); S.billTab = String(id).indexOf('cg:') === 0 ? 'fed' : 'st'; billTabs(); }   // Dec 26: picking a bill leaves the 2027 list
     if (!S.bills) S.bills = {};
     if (!S.bills[id]) S.bills[id] = getJSON(SB + '/functions/v1/legis-bill?id=' + encodeURIComponent(id)).catch(function () { return null; });
     if (inSpot) { S.billCur = String(id); billCount(); sp.querySelector('.bd-b').innerHTML = '<p class="pt-small">Loading…</p>'; }
