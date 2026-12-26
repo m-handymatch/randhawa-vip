@@ -1403,6 +1403,10 @@
     if (!b) return '<p class="pt-small">Pick a bill to see what it touches and what it costs.</p>';
     var d = function (x) { return x ? new Date(String(x).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
     var h = '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
+    // Dec 25: what it does, in plain words: the opening of the official CRS summary
+    var sm = b.congress && b.congress.summary && b.congress.summary.text, does = '';
+    if (sm) { var ms = String(sm).replace(/^[^.]{0,120}?(Act|Resolution)(\s+of\s+\d{4})?\s+(?=This )/, '').match(/(This (bill|resolution|joint resolution)[^.]*\.(\s+[A-Z][^.]*\.)?)/); does = ms ? ms[1] : ''; }
+    if (does) h += '<h3>What it does</h3><p class="pk-none">' + esc(does.length > 320 ? does.slice(0, 320) + '…' : does) + ' <small>From the Congressional Research Service summary</small></p>';
     var subj = (b.subjects || []).slice(0, 6);
     if (b.policy_area || subj.length) h += '<h3>Touches</h3><div class="pk-chips">' + (b.policy_area ? '<span class="pk-chip main">' + esc(b.policy_area) + '</span>' : '') + subj.map(function (x) { return '<span class="pk-chip">' + esc(x) + '</span>'; }).join('') + '</div>';
     if (b.latest && b.latest.text) h += '<h3>Where it stands</h3><p class="pk-none">' + esc(b.latest.text) + (b.latest.date ? ' <small>' + esc(d(b.latest.date)) + '</small>' : '') + '</p>';
@@ -1422,7 +1426,32 @@
     }
     return h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
   }
-  // Dec 25: Politics shows a bill (20 s), then how it hits your pocket (12 s), then the next bill; it waits while you point at it
+  // Dec 25: extra context under the pocket view: federal money already spent in your state on the bill's area, and news coverage for bigger bills
+  function pocketExtras(bb, b) {
+    if (!b) return;
+    var big = ((b.congress && b.congress.cbo) || []).length > 0 || (b.votes || []).length > 0 || (b.sponsor_count || 0) >= 20;
+    S.data.facts.catch(function () { return null; }).then(function (f) {
+      var st = (f && f.state) || '', qs = 'area=' + encodeURIComponent(b.policy_area || '') + '&st=' + encodeURIComponent(st) + '&title=' + encodeURIComponent(b.title || '') + '&num=' + encodeURIComponent(b.number || '') + (big ? '&big=1' : '');
+      if (!b.policy_area && !big) return;
+      if (!S.billX) S.billX = {};
+      if (!S.billX[qs]) S.billX[qs] = getJSON(SB + '/functions/v1/bill-extras?' + qs).catch(function () { return null; });
+      S.billX[qs].then(function (x) {
+        if (!x || !bb.isConnected || !bb.querySelector('.pk-in')) return;
+        var h = '', L = x.local;
+        if (L && L.amount > 0) {
+          var amt = L.amount >= 1e9 ? '$' + (L.amount / 1e9).toFixed(1) + ' billion' : '$' + Math.round(L.amount / 1e6).toLocaleString('en-US') + ' million';
+          h += '<h3>Already spent in ' + esc(L.state_name) + '</h3><p class="pk-none"><b>' + esc(amt) + '</b> from the ' + esc(L.agency) + ' in fiscal year ' + esc(L.fiscal_year) +
+            (L.per_person ? ' (about $' + esc(L.per_person.toLocaleString('en-US')) + ' per resident)' : '') + ', the agency that spends most in this bill’s area. <small>Source: <a href="' + esc(safeUrl(L.url)) + '" target="_blank" rel="noopener">USAspending.gov</a>. This is existing spending, not what the bill costs.</small></p>';
+        }
+        var C = x.coverage || [];
+        if (C.length) h += '<h3>In the news &amp; opinion</h3><ul class="pk-news">' + C.slice(0, 6).map(function (c) {
+          return '<li><a href="' + esc(safeUrl(c.url)) + '" target="_blank" rel="noopener nofollow">' + esc(c.title) + '</a><small>' + esc(c.source) + (c.opinion ? ' · opinion' : '') + (c.date ? ' · ' + esc(c.date) : '') + '</small></li>';
+        }).join('') + '</ul><p class="bd-src">Links to news, opinion and official statements from a range of sources, found by searching for the bill. mylocalcircle doesn’t write or endorse them.</p>';
+        if (h) bb.querySelector('.pk-in').insertAdjacentHTML('beforeend', '<div class="pk-x">' + h + '</div>');
+      });
+    });
+  }
+  // Dec 25: Politics shows a bill (20 s), then how it hits your pocket (20 s), then the next bill; it waits while you point at it
   function spotCycle() {
     clearTimeout(S.spotT); S.spotPhase = 'bill';
     var tick = function (ms) {
@@ -1432,8 +1461,8 @@
         if (S.spotPhase === 'bill' && S.billData && S.billData.bill) {
           S.spotPhase = 'pocket';
           var bb = sp.querySelector('.bd-b'); bb.classList.add('out');
-          setTimeout(function () { bb.innerHTML = '<p class="pk-lbl">💵 How Congress hits your pocket</p><div class="pk-b pk-in">' + pocketHTML(S.billData.bill) + '</div>'; bb.scrollTop = 0; bb.classList.remove('out'); }, 200);
-          return tick(12000);
+          setTimeout(function () { bb.innerHTML = '<p class="pk-lbl">💵 How Congress hits your pocket</p><div class="pk-b pk-in">' + pocketHTML(S.billData.bill) + '</div>'; bb.scrollTop = 0; bb.classList.remove('out'); pocketExtras(bb, S.billData.bill); }, 200);
+          return tick(20000);
         }
         if ((S.billList || []).length > 1) billStep(1); else { S.spotPhase = 'bill'; var b2 = sp.querySelector('.bd-b'); if (b2 && S.billHTML) b2.innerHTML = S.billHTML; tick(20000); }
       }, ms);

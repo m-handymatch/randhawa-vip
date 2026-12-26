@@ -1820,3 +1820,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
   font: 700 11.5px/1.2 var(--body); cursor: pointer; white-space: nowrap; box-shadow: 0 1px 3px rgba(234, 88, 12, .35); transition: background .15s, transform .15s; }
 .ck-find:hover { background: #C2410C; color: #fff; transform: translateY(-1px); }
 .ck-find:focus-visible { outline: 2px solid #1E5BB8; outline-offset: 2px; }
+
+/* Dec 25: pocket view extras */
+.pk-none small { display: block; margin-top: 2px; color: #8A97AD; font-size: 10.5px; }
+.pk-none small a { color: #6B7A93; }
+.pk-news { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.pk-news a { color: #1E5BB8; font-weight: 600; font-size: 12px; line-height: 1.3; }
+.pk-news small { display: block; color: #8A97AD; font-size: 10.5px; }
