@@ -156,6 +156,26 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .ad .addr { margin: 0 12px; font-size: 12.5px; line-height: 1.35; color: #2F2E28; font-weight: 600; }
 .pin-pop .ad .gm { display: inline-flex; align-items: center; gap: 5px; margin: 6px 12px 0; padding: 5px 10px; border-radius: 6px; background: #1A73E8; color: #FFFFFF !important; font-weight: 700; font-size: 12px; text-decoration: none; }
 .pin-pop .ad .gm:hover, .pin-pop .ad .gm:focus-visible { background: #1557B0; outline: none; }
+/* Dec 25: place details (hours, amenities, phone, website, distance, Wikipedia) */
+.pin-pop .pd-img img { height: 120px; }
+.pin-pop .pd { margin: 6px 12px 0; font-size: 12.5px; }
+.pin-pop .pd:empty { display: none; }
+.pin-pop .pd-ld { color: #8A8676; font-size: 11.5px; }
+.pin-pop .pd-oh summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
+.pin-pop .pd-oh summary::-webkit-details-marker { display: none; }
+.pin-pop .pd-st { font-weight: 700; color: #2F2E28; }
+.pin-pop .pd-st.on { color: #15803D; } .pin-pop .pd-st.off { color: #B91C1C; }
+.pin-pop .pd-ohm { color: #6A6658; font-size: 11px; }
+.pin-pop .pd-oh ul { margin: 4px 0 2px; padding-left: 16px; color: #3A392F; font-size: 12px; }
+.pin-pop .pd-ch { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pin-pop .pd-ch span { padding: 2px 7px; border-radius: 99px; background: #F2EFE6; color: #3A392F; font-size: 11px; font-weight: 600; }
+.pin-pop .pd-ln { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.pin-pop .pd-ln a, .pin-pop .pd-src a { margin: 0; }
+.pin-pop .pd-ln a { font-size: 12.5px; text-decoration: none; }
+.pin-pop .pd-dist { margin-top: 6px; color: #3A392F; font-weight: 600; }
+.pin-pop .pd-src { margin-top: 5px; font-size: 10.5px; color: #8A8676; }
+.pin-pop .pd-src a { font-weight: 600; font-size: 10.5px; }
+.pin-pop .pd-wk p { font-size: 12px; }
 #base { position: absolute; left: 10px; top: 48px; z-index: 2; display: flex; border: 1px solid #5A4C27; border-radius: 7px; overflow: hidden; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
 #base button { appearance: none; border: 0; padding: 8px 13px; background: rgba(14, 22, 30, .92); color: #D8D2B8; font: 700 12px/1 Inter, sans-serif; cursor: pointer; }
 #base button + button { border-left: 1px solid #5A4C27; }
@@ -553,7 +573,7 @@ body.in-home #base { display: none !important; }
           }
         }
         map.jumpTo({ center: to, zoom: 15.2, pitch: 0, bearing: 0 });
-        window.__mlcHome = { center: to, zoom: 15.2 };
+        window.__mlcHome = { center: to, zoom: 15.2, name: z0[9] };
         map.once('idle', function () { show(); window.__mlcOpened = true; });
       }
       map.once('idle', land);
@@ -797,6 +817,182 @@ body.in-home #base { display: none !important; }
 
   // ---- Colleges, National Historic Landmarks and national parks from the site's own data ----
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/', SBK = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
+  // ---- Dec 25: more on each place card: hours (open now?), phone, website, cuisine and amenities from OpenStreetMap,
+  // distance from downtown, and a photo and description from Wikipedia when the place has an article.
+  // Asked from the visitor's browser when a pin is clicked (Overpass servers turn away shared cloud servers); kept in this browser for 30 days.
+  var PD_DAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], PD_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  function ohParse(s) {                     // common OSM opening_hours forms → 7 days of [start, end] minutes; null if unsure
+    s = String(s || '').trim();
+    if (!s) return null;
+    var wk = [[], [], [], [], [], [], []];
+    if (/^24\/7$/.test(s)) { wk.forEach(function (d) { d.push([0, 1440]); }); return wk; }
+    var rules = s.split(';'), ok = true;
+    rules.forEach(function (r) {
+      r = r.trim(); if (!r || !ok) return;
+      if (/^(PH|SH)\b/.test(r)) return;                  // holidays: we only say what a normal week looks like
+      var m = r.match(/^((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:\s*,\s*(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)?(?:\s*,\s*PH)?\s*(.*)$/);
+      if (!m) { ok = false; return; }
+      var days = [];
+      if (m[1]) m[1].split(',').forEach(function (p) {
+        var a = p.split('-').map(function (x) { return PD_DAYS.indexOf(x.trim()); });
+        if (a.length === 1) days.push(a[0]); else for (var i = a[0], n = 0; n < 7; i = (i + 1) % 7, n++) { days.push(i); if (i === a[1]) break; }
+      });
+      else days = [0, 1, 2, 3, 4, 5, 6];
+      var t = m[2].trim();
+      if (/^(off|closed)$/i.test(t)) { days.forEach(function (d) { wk[d] = []; }); return; }
+      var rs = [];
+      t.split(',').forEach(function (p) {
+        var x = p.trim().match(/^(\d{1,2}):(\d\d)\s*-\s*(\d{1,2}):(\d\d)$/);
+        if (!x) { ok = false; return; }
+        var a = +x[1] * 60 + +x[2], b = +x[3] * 60 + +x[4];
+        if (b <= a) b += 1440;                           // past midnight
+        rs.push([a, b]);
+      });
+      if (ok) days.forEach(function (d) { wk[d] = rs.slice(); });
+    });
+    return ok ? wk : null;
+  }
+  function ohClock(min) {
+    min = ((min % 1440) + 1440) % 1440;
+    var h = Math.floor(min / 60), mm = min % 60;
+    if (min === 0) return 'midnight';
+    if (min === 720) return 'noon';
+    return (h % 12 || 12) + (mm ? ':' + (mm < 10 ? '0' : '') + mm : '') + (h < 12 ? ' am' : ' pm');
+  }
+  function ohStatus(s) {                    // { open: bool, text } for right now, in this browser's time
+    var wk = ohParse(s); if (!wk) return null;
+    if (wk.every(function (d) { return d.length === 1 && d[0][0] === 0 && d[0][1] >= 1440; })) return { open: true, text: 'Open 24 hours' };
+    var now = new Date(), d = (now.getDay() + 6) % 7, m = now.getHours() * 60 + now.getMinutes(), i, r;
+    var y = (d + 6) % 7;
+    for (i = 0; i < wk[y].length; i++) { r = wk[y][i]; if (r[1] > 1440 && m < r[1] - 1440) return { open: true, text: 'Open now · closes ' + ohClock(r[1]) }; }
+    for (i = 0; i < wk[d].length; i++) { r = wk[d][i]; if (m >= r[0] && m < r[1]) return { open: true, text: 'Open now · closes ' + (r[1] - r[0] >= 1440 ? 'tomorrow' : ohClock(r[1])) }; }
+    for (i = 0; i < wk[d].length; i++) { r = wk[d][i]; if (r[0] > m) return { open: false, text: 'Closed · opens ' + ohClock(r[0]) }; }
+    for (var n = 1; n <= 7; n++) {
+      var dd = (d + n) % 7;
+      if (wk[dd].length) return { open: false, text: 'Closed · opens ' + (n === 1 ? 'tomorrow ' : PD_NAMES[dd] + ' ') + ohClock(wk[dd][0][0]) };
+    }
+    return { open: false, text: 'Closed' };
+  }
+  function ohPretty(s) {                    // "Mo-Fr 08:00-18:00; Sa 09:00-14:00" → readable lines
+    return String(s).split(';').map(function (r) {
+      return r.trim().replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su)\b/g, function (x) { return PD_NAMES[PD_DAYS.indexOf(x)]; })
+        .replace(/\bPH\b/, 'Holidays').replace(/\boff\b/i, 'closed').replace(/(\d{1,2}):(\d\d)/g, function (z, h, mm) { return ohClock(+h * 60 + +mm); }).replace(/-/g, '–');
+    }).filter(Boolean);
+  }
+  function pdRef() {                        // where distances are measured from: downtown of the visitor's town, else their ZIP
+    var hm = window.__mlcHome;
+    if (hm && hm.center) return { ll: hm.center, label: hm.name ? 'downtown ' + hm.name : 'the town centre' };
+    var z = /^\d{5}$/.test(startZip) && Z.find(function (r) { return r[0] === startZip; });
+    return z ? { ll: [z[2], z[1]], label: 'ZIP ' + z[0] } : null;
+  }
+  function pdDistance(ll) {
+    var ref = pdRef(); if (!ref) return '';
+    var R = 3958.8, toR = Math.PI / 180, dLa = (ll[1] - ref.ll[1]) * toR, dLo = (ll[0] - ref.ll[0]) * toR;
+    var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(ref.ll[1] * toR) * Math.cos(ll[1] * toR) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    var mi = 2 * R * Math.asin(Math.sqrt(a));
+    if (mi < 0.05) return 'Right in ' + ref.label;
+    var how = mi <= 1.5 ? 'about ' + Math.max(1, Math.round(mi * 1.25 / 3 * 60)) + ' min walk' : 'about ' + Math.max(2, Math.round(mi * 1.3 / 25 * 60 + 2)) + ' min drive';
+    return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi from ' + ref.label + ' · ' + how;
+  }
+  var PD_YES = [['takeaway', 'Takeout'], ['delivery', 'Delivery'], ['outdoor_seating', 'Outdoor seating'], ['drive_through', 'Drive-through'],
+    ['diet:vegetarian', 'Vegetarian options'], ['diet:vegan', 'Vegan options'], ['atm', 'ATM'], ['cash_in', 'Takes deposits']];
+  function pdChips(t) {
+    var c = [];
+    if (t.cuisine) t.cuisine.split(';').slice(0, 3).forEach(function (x) { x = x.trim().replace(/_/g, ' '); if (x) c.push(x.charAt(0).toUpperCase() + x.slice(1)); });
+    PD_YES.forEach(function (p) { if (/^(yes|only|limited)$/.test(t[p[0]] || '')) c.push(p[1] + (t[p[0]] === 'only' ? ' only' : '')); });
+    if (/^(wlan|yes|wifi)$/.test(t.internet_access || '')) c.push('Wi-Fi');
+    if (t.wheelchair === 'yes') c.push('♿ Wheelchair accessible'); else if (t.wheelchair === 'limited') c.push('♿ Limited access');
+    if (t.dispensing === 'yes') c.push('Fills prescriptions');
+    if (t.fee === 'no') c.push('No fee');
+    return c;
+  }
+  function pdCache(k, v) {
+    try {
+      if (v === undefined) { var s = JSON.parse(localStorage.getItem('mlc-pd:' + k) || 'null'); return s && Date.now() - s.at < 30 * 864e5 ? s.v : undefined; }
+      localStorage.setItem('mlc-pd:' + k, JSON.stringify({ at: Date.now(), v: v }));
+    } catch (e) { /* storage off: look it up again next time */ }
+  }
+  function pdOverpass(q) {
+    var hosts = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+    var go = function (i) {
+      if (i >= hosts.length) return Promise.resolve(null);
+      return fetch(hosts[i], { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+        .then(function (r) { return r.ok ? r.json() : go(i + 1); }).catch(function () { return go(i + 1); });
+    };
+    return go(0);
+  }
+  function pdLookup(ll, name) {             // → { tags, osm } or { } when OSM has nothing more
+    var k = ll[1].toFixed(4) + ',' + ll[0].toFixed(4) + '|' + String(name || '').toLowerCase(), c = pdCache(k);
+    if (c !== undefined) return Promise.resolve(c);
+    var nm = String(name || '').replace(/[\\"]/g, '\\$&');
+    var q = '[out:json][timeout:8];nwr(around:' + (name ? 60 : 20) + ',' + ll[1] + ',' + ll[0] + ')' + (name ? '["name"="' + nm + '"]' : '[~"^(amenity|shop|healthcare|tourism|leisure)$"~"."]') + ';out tags center 5;';
+    return pdOverpass(q).then(function (d) {
+      if (!d) return null;                               // servers busy: don't remember, try again next click
+      var best = null, bd = Infinity, kx = Math.cos(ll[1] * Math.PI / 180);
+      (d.elements || []).forEach(function (e) {
+        var la = e.lat != null ? e.lat : e.center && e.center.lat, lo = e.lon != null ? e.lon : e.center && e.center.lon;
+        if (la == null) return;
+        var dd = (la - ll[1]) * (la - ll[1]) + (lo - ll[0]) * (lo - ll[0]) * kx * kx;
+        if (dd < bd) { bd = dd; best = e; }
+      });
+      var v = best ? { tags: best.tags || {}, osm: best.type + '/' + best.id } : {};
+      pdCache(k, v);
+      return v;
+    });
+  }
+  function pdWikiTitle(t, ll, name) {       // the article OSM links to; else a nearby article with the same name
+    if (/^en:/.test(t.wikipedia || '')) return Promise.resolve(t.wikipedia.slice(3));
+    if (/^Q\d+$/.test(t.wikidata || '')) {
+      return fetch('https://www.wikidata.org/w/api.php?action=wbgetentities&props=sitelinks&sitefilter=enwiki&format=json&origin=*&ids=' + t.wikidata)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { var s = d && d.entities && d.entities[t.wikidata] && d.entities[t.wikidata].sitelinks; return s && s.enwiki ? s.enwiki.title : null; })
+        .catch(function () { return null; });
+    }
+    if (!name || name.length < 4) return Promise.resolve(null);
+    return fetch('https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gsradius=200&gslimit=10&format=json&origin=*&gscoord=' + ll[1] + '|' + ll[0])
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var n = name.toLowerCase(), hit = (d && d.query && d.query.geosearch || []).find(function (g) { var tt = g.title.toLowerCase().replace(/ \(.*\)$/, ''); return tt === n || tt.indexOf(n) === 0; });
+        return hit ? hit.title : null;
+      }).catch(function () { return null; });
+  }
+  function pdWiki(title, card) {
+    fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')))
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        if (!d || d.type === 'disambiguation' || !card.isConnected) return;
+        var im = card.querySelector('.pd-img'), tx = card.querySelector('.pd-wk');
+        if (im && d.thumbnail && d.thumbnail.source) im.innerHTML = '<img alt="" src="' + esc(d.thumbnail.source) + '">';
+        if (tx && d.extract) tx.innerHTML = '<p>' + esc(d.extract.length > 220 ? d.extract.slice(0, 217) + '…' : d.extract) + '</p>' +
+          (d.content_urls && d.content_urls.desktop ? '<a href="' + esc(d.content_urls.desktop.page) + '" target="_blank" rel="noopener">Read more on Wikipedia</a>' : '');
+      }).catch(function () { /* the card stays as it is */ });
+  }
+  function placeCard(name, meta) {          // the card's HTML; placeMore() fills it in
+    return '<div class="pd-img"></div><b>' + esc(name) + '</b><div class="meta">' + esc(meta) + '</div>' +
+      '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div>';
+  }
+  function placeMore(card, ll, rawName) {
+    var box = card && card.querySelector('.pd'); if (!box) return;
+    var dist = pdDistance(ll), base = dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '';
+    pdLookup(ll, rawName).then(function (v) {
+      if (!box.isConnected) return;
+      var t = v && v.tags || {}, h = '';
+      if (t.opening_hours) {
+        var st = ohStatus(t.opening_hours), lines = ohPretty(t.opening_hours);
+        h += '<details class="pd-oh"><summary>' + (st ? '<span class="pd-st ' + (st.open ? 'on' : 'off') + '">' + esc(st.text) + '</span>' : '<span class="pd-st">Hours</span>') +
+          ' <span class="pd-ohm">hours ▾</span></summary><ul>' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul></details>';
+      }
+      var ch = pdChips(t);
+      if (ch.length) h += '<div class="pd-ch">' + ch.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
+      var ph = t.phone || t['contact:phone'], web = safeUrl(t.website || t['contact:website'] || t.url), links = [];
+      if (ph) { ph = ph.split(';')[0].trim(); links.push('<a href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '">📞 ' + esc(ph) + '</a>'); }
+      if (web) links.push('<a href="' + esc(web) + '" target="_blank" rel="noopener">🌐 ' + esc(web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/.*$/, '')) + '</a>');
+      if (links.length) h += '<div class="pd-ln">' + links.join('') + '</div>';
+      h += base;
+      if (v && v.osm) h += '<div class="pd-src">Details © <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> contributors · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">fix something</a></div>';
+      else if (v === null) h += '<div class="pd-src">Hours couldn\'t be looked up just now. Try again in a minute.</div>';
+      box.innerHTML = h;
+      pdWikiTitle(t, ll, t.name || rawName).then(function (ti) { if (ti) pdWiki(ti, card); });
+    });
+  }
   var ICON = {
     college: '<svg viewBox="0 0 24 24"><path d="M12 3 1 9l11 6 9-4.9V17h2V9L12 3zm-6 9.2V16l6 3.3 6-3.3v-3.8L12 15.5 6 12.2z"/></svg>',
     landmark: '<svg viewBox="0 0 24 24"><path d="M12 2 3 7v2h18V7l-9-5zM5 11v7h2v-7H5zm4 0v7h2v-7H9zm4 0v7h2v-7h-2zm4 0v7h2v-7h-2zM3 20v2h18v-2H3z"/></svg>',
@@ -1096,8 +1292,9 @@ body.in-home #base { display: none !important; }
     if (cn) {
       var cp = cn.ft.properties, cname = cp['name:en'] || cp.name || cn.c.what, cl = cn.ft.geometry.coordinates;
       var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
-      here.setLngLat(cl).setHTML('<b>' + esc(cname) + '</b><div class="meta">' + esc(cn.c.what + (kind && kind.toLowerCase() !== cn.c.what.toLowerCase() ? ' · ' + kind : '')) + '</div><div class="ad"></div>').addTo(map);
+      here.setLngLat(cl).setHTML(placeCard(cname, cn.c.what + (kind && kind.toLowerCase() !== cn.c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map);
       addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
+      placeMore(here.getElement(), cl, cp.name || cname);
       return;
     }
     if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
@@ -1113,8 +1310,9 @@ body.in-home #base { display: none !important; }
       });
       if (near) {
         var bp = near.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = near.geometry.coordinates;
-        here.setLngLat(ll).setHTML('<b>' + esc(bname) + '</b><div class="meta">Bank</div><div class="ad"></div>').addTo(map);
+        here.setLngLat(ll).setHTML(placeCard(bname, (bp.class === 'atm' || bp.subclass === 'atm') ? 'ATM' : 'Bank')).addTo(map);
         addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
+        placeMore(here.getElement(), ll, bp.name || bname);
         return;
       }
     }
