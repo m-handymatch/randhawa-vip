@@ -25,8 +25,13 @@ let fdaMemo: { at: number; v: unknown[] } | null = null;
 type Sheet = { name: string; title: string; url: string; reviewed: string | null; what: string; amounts: string[][]; amountNote: string;
   foods: string; harmful: string; interacts: string; kinds: string };
 
+const ENT: Record<string, string> = { lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", rsquo: "\u2019", lsquo: "\u2018", rdquo: "\u201d", ldquo: "\u201c",
+  ndash: "\u2013", mdash: "\u2014", micro: "\u00b5", mu: "\u00b5", deg: "\u00b0", frac12: "\u00bd", frac14: "\u00bc", hellip: "\u2026", reg: "\u00ae", trade: "\u2122",
+  eacute: "\u00e9", times: "\u00d7", le: "\u2264", ge: "\u2265", middot: "\u00b7", bull: "\u2022", shy: "" };
 function unesc(s: string) {
-  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+  for (let i = 0; i < 2; i++) s = s.replace(/&amp;/g, "&");          // the API's content is escaped twice
+  return s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+\d*);/gi, (m, n) => ENT[n.toLowerCase()] ?? m);
 }
 function text(html: string) {
   return unesc(html.replace(/<sup[\s\S]*?<\/sup>/gi, "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/\[\d+(?:[-,]\d+)*\]/g, "").replace(/\s+/g, " ").trim();
@@ -92,6 +97,12 @@ Deno.serve(async (req) => {
   const h = { ...cors(req.headers.get("origin")), "Content-Type": "application/json" };
   if (req.method === "OPTIONS") return new Response(null, { headers: h });
   const u = new URL(req.url);
+  if (u.searchParams.has("fdacheck")) {
+    const r = await fetch("https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml", { headers: UA, signal: AbortSignal.timeout(10000) }).catch((e) => ({ ok: false, status: String(e) } as unknown as Response));
+    const t = r.ok ? await r.text() : "";
+    const titles = t.split("<item>").slice(1, 40).map((e) => text(((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "")));
+    return new Response(JSON.stringify({ status: r.status, items: titles.length, supp: titles.filter((x) => /supplement/i.test(x)), sample: titles.slice(0, 5) }), { headers: h });
+  }
   if (u.searchParams.has("probe")) {
     const r = await Promise.all(NAMES.map(async (n) => { const s = await sheet(n).catch(() => null); return { n, ok: !!s, title: s?.title || null, amounts: s?.amounts.length || 0, harmful: !!s?.harmful, interacts: !!s?.interacts }; }));
     return new Response(JSON.stringify(r), { headers: { ...h, "Cache-Control": "no-store" } });
