@@ -1435,13 +1435,19 @@
     if (!b) return;
     var big = ((b.congress && b.congress.cbo) || []).length > 0 || (b.votes || []).length > 0 || (b.sponsor_count || 0) >= 20;
     S.data.facts.catch(function () { return null; }).then(function (f) {
-      var st = (f && f.state) || '', qs = 'area=' + encodeURIComponent(b.policy_area || '') + '&st=' + encodeURIComponent(st) + '&title=' + encodeURIComponent(b.title || '') + '&num=' + encodeURIComponent(b.number || '') + (big ? '&big=1' : '');
-      if (!b.policy_area && !big) return;
+      var cu = (((b.congress && b.congress.cbo) || [])[0] || {}).url || '';
+      var st = (f && f.state) || '', qs = 'area=' + encodeURIComponent(b.policy_area || '') + '&st=' + encodeURIComponent(st) + '&title=' + encodeURIComponent(b.title || '') + '&num=' + encodeURIComponent(b.number || '') + (big ? '&big=1' : '') + (cu ? '&cbo=' + encodeURIComponent(cu) : '');
+      if (!b.policy_area && !big && !cu) return;
       if (!S.billX) S.billX = {};
       if (!S.billX[qs]) S.billX[qs] = getJSON(SB + '/functions/v1/bill-extras?' + qs).catch(function () { return null; });
       S.billX[qs].then(function (x) {
         if (!x || !bb.isConnected || !bb.querySelector('.pk-in')) return;
-        var h = '', L = x.local;
+        var h = '', L = x.local, CB = x.cbo;
+        // Dec 25: CBO's dollar figure, once CBO's site lets the reader in (it doesn't yet, so this is usually empty)
+        if (CB && CB.sentence) {
+          var am = cboAmount(CB.sentence);
+          h += '<h3>Cost, per CBO</h3><p class="pk-none">' + esc(CB.sentence) + (am ? '<br><b>≈ ' + esc(pkMoney(am.v / US_HOUSEHOLDS)) + ' per U.S. household</b>' + (am.years ? ' over ' + esc(am.years) : '') : '') + ' <small>From the Congressional Budget Office cost estimate; the per-household figure is a simple split across 131 million households.</small></p>';
+        } else if (CB && CB.insignificant) h += '<h3>Cost, per CBO</h3><p class="pk-none">CBO expects no significant effect on the federal budget. <small>From the Congressional Budget Office cost estimate.</small></p>';
         if (L && L.amount > 0) {
           var amt = L.amount >= 1e9 ? '$' + (L.amount / 1e9).toFixed(1) + ' billion' : '$' + Math.round(L.amount / 1e6).toLocaleString('en-US') + ' million';
           h += '<h3>Already spent in ' + esc(L.state_name) + '</h3><p class="pk-none"><b>' + esc(amt) + '</b> from the ' + esc(L.agency) + ' in fiscal year ' + esc(L.fiscal_year) +

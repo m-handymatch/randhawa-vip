@@ -1,6 +1,8 @@
 // mylocalcircle.us: extra context for "How Congress hits your pocket", for one bill and the visitor's state.
 // - local: federal money the related agency already spends in the state this fiscal year (USAspending.gov API, public, no key)
 // - coverage: news and opinion articles that mention the bill, for bigger bills (Google News search feed, public RSS)
+// - cbo: the dollar summary from CBO's cost estimate page. CBO's site currently turns automated readers away (a "please enable JS"
+//   check), so this usually comes back empty; it tries again at most once a day per estimate, and starts working by itself if CBO opens up.
 // The bill's own facts (summary, cost estimate, votes) come from legis-bill. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -68,6 +70,23 @@ async function coverage(q: string) {
   memo[k] = { at: Date.now(), v: out }; return out;
 }
 
+async function cbo(u: string) {
+  const k = "b:" + u; if (memo[k] && Date.now() - memo[k].at < 24 * 3600e3) return memo[k].v;
+  let v: unknown = null;
+  const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) }).catch(() => null);
+  if (r && r.ok) {
+    const html = await r.text();
+    if (!/enable JS|disable any ad blocker/i.test(html)) {
+      const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+      // the first sentence that gives a dollar amount, e.g. "CBO estimates that implementing the bill would cost $12 million over the 2026-2030 period"
+      const m = text.match(/[^.]{0,220}\$\s?[\d.,]+\s*(million|billion|trillion)[^.]{0,220}\./i);
+      const none = /(would not|no significant|insignificant|negligible) (effect|cost|budgetary)/i.test(text);
+      v = { ok: true, sentence: m ? m[0].trim().slice(0, 420) : null, insignificant: !m && none, checked: new Date().toISOString() };
+    } else console.error("bill-extras cbo blocked", u);
+  } else console.error("bill-extras cbo", u, r ? r.status : "no answer");
+  memo[k] = { at: Date.now(), v }; return v;
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
@@ -77,7 +96,8 @@ Deno.serve(async (req) => {
   // a short bill name ("ROTOR Act") is searchable; "To amend title II of…" is not, so long generic titles only search the bill number
   const name = /^(to |a bill |a resolution |providing |expressing )/i.test(title) || title.length > 70 ? "" : title;
   const query = name ? '"' + name + '"' : num ? '"' + num + '"' : "";
-  const [loc, cov] = await Promise.all([area && st ? local(area, st).catch(() => null) : null, big && query ? coverage(query).catch(() => []) : []]);
-  return new Response(JSON.stringify({ local: loc, coverage: cov, searched: big ? query : null }),
+  const cu = q.get("cbo") || "", cboOk = /^https:\/\/www\.cbo\.gov\/publication\/\d{4,7}$/.test(cu);
+  const [loc, cov, cb] = await Promise.all([area && st ? local(area, st).catch(() => null) : null, big && query ? coverage(query).catch(() => []) : [], cboOk ? cbo(cu).catch(() => null) : null]);
+  return new Response(JSON.stringify({ local: loc, coverage: cov, searched: big ? query : null, cbo: cb }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
 });
