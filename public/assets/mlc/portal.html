@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Local Circle</title>
-  <meta name="robots" content="noindex, nofollow">
+  <!-- Dec 26: ZIP pages can be found by search engines; members' claimed pages (/@name, name.mylocalcircle.us) stay out -->
+  <script>if (/^\/@/.test(location.pathname) || (/\.mylocalcircle\.us$/.test(location.hostname) && !/^(www\.)?mylocalcircle\.us$/.test(location.hostname))) document.write('<meta name="robots" content="noindex, nofollow">');</script>
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="/assets/mlc/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/mlc/apple-touch-icon.png">
