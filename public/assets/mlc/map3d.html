@@ -1324,7 +1324,7 @@ body.in-home #base { display: none !important; }
       }
       if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
       map.addLayer({ id: 'cat-' + c.k, type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: c.f,
-        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.62, 17, 0.75, 19, 0.85], 'icon-allow-overlap': false, 'icon-padding': 1, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'icon-pitch-alignment': 'viewport',
+        layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99],   // Dec 26: every place shows, at every zoom 'icon-pitch-alignment': 'viewport',
           'text-field': ['step', ['zoom'], '', 16, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': font, 'text-size': 11, 'text-offset': [0, 1.35], 'text-anchor': 'top', 'text-optional': true },
         paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 } });
       map.setLayerZoomRange('cat-' + c.k, 15.2, 24);
