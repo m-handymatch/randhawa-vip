@@ -684,7 +684,7 @@ function rebrand(html) {
 // HTML pages on the copy: new name and look, no sign-in, noindex.
 async function markMirror(res, member) {
   const out = new Response(res.body, res);
-  out.headers.set('x-robots-tag', 'noindex, nofollow');
+    out.headers.set('x-robots-tag', MIRROR_IS_PUBLIC && !member ? 'all' : 'noindex, nofollow');
   if (!(out.headers.get('content-type') || '').includes('text/html')) return out;
   let html = rebrand(await out.text());
   // Scripts first (before anything else on the page runs), styles last (after the site's own sheets).
@@ -693,7 +693,7 @@ async function markMirror(res, member) {
   // /mypage and members' pages (name.mylocalcircle.us): signing in is allowed there.
   const memberFlag = member ? '<script>window.MLC_MEMBER=' + JSON.stringify(member) + ';document.documentElement.classList.add("mlc-member","mlc-member-' + member + '");</script>' : '';
   const first = MIRROR_FETCH_SHIM + matcherCfg + memberFlag + '<script src="/assets/mlc/mlc.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/alertbar.js?v=' + MLC_VER + '"></script><script src="/assets/mlc/fresh.js?v=' + MLC_VER + '"></script>';
-  const last = '<meta name="robots" content="noindex, nofollow">' +
+      const last = (MIRROR_IS_PUBLIC && !member ? '' : '<meta name="robots" content="noindex, nofollow">') +
     '<link rel="stylesheet" href="/assets/mlc/blue.css?v=' + MLC_VER + '">' +
     '<link rel="stylesheet" href="/assets/mlc/mlc.css?v=' + MLC_VER + '">';
   html = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + first) : first + html;
