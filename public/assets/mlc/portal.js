@@ -2072,7 +2072,7 @@
       bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
       // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
       var R2 = 9, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
-      [1, 2, 3].forEach(function (c) {
+      [1, 2].forEach(function (c) {   // Dec 25: Weather takes the third spot of this row
         var b2 = g.querySelector('.pt-r2.c' + c);
         if (!b2) { b2 = document.createElement('section'); b2.className = 'pt-blank pt-r2 c' + c; b2.setAttribute('aria-hidden', 'true'); bl.after(b2); }
         b2.hidden = false; b2.style.gridColumn = String(c); b2.style.gridRow = (span + 1) + ' / span ' + R2;
@@ -2109,6 +2109,11 @@
     // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
     var wr = Math.max(4, hr - 4), end = V + hr;
     var t2 = S.top2 || span + 1;
+    if (S.top2) {                   // Dec 25: Weather sits in the second row, second from the right; Open houses takes its old spot
+      wx.style.gridColumn = '3'; wx.style.gridRow = (span + 1) + ' / span ' + (t2 - span - 1);
+      hm.style.gridRow = t2 + ' / span ' + Math.max(4, end - t2);
+      return;
+    }
     wx.style.gridRow = t2 + ' / span ' + wr;
     hm.style.gridRow = (t2 + wr) + ' / span ' + Math.max(4, end - (t2 + wr));
   }
