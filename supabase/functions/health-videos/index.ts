@@ -109,6 +109,6 @@ Deno.serve(async (req) => {
     if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 48), warnings } };
   }
   return new Response(JSON.stringify(memo.body), {
-    headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=900" },
+    headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
   });
 });

@@ -2401,7 +2401,7 @@
           st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
         } else {
           st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(it.v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
-          cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + esc(it.v.by) + '</span>';
+          cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + (it.v.kind === 'workout' ? '\ud83d\udcaa Workout \u00b7 ' : '') + esc(it.v.by) + '</span>';
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
         box.querySelector('.wdm-ctl small').textContent = (at + 1) + ' / ' + list.length;
