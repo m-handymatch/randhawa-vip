@@ -79,7 +79,33 @@ function decode(s: string): string {
     .replace(/\s+/g, " ").trim();
 }
 
+// Dec 26: with the YouTube key, each channel's last 50 uploads (1 unit per channel, kept 6 hours) instead of the feed's 15,
+// and a random handful from each on every refresh, so the box doesn't show the same clips all week
+const KEY = Deno.env.get("YOUTUBE_KEY") || "";
+const deep: Record<string, { at: number; list: { id: string; title: string; at: string | null; by: string; kind: string }[] }> = {};
+async function readDeep(s: Src) {
+  const hit = deep[s.id]; if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.list;
+  const u = "https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=UU" + s.id.slice(2) + "&key=" + encodeURIComponent(KEY);
+  const r = await fetch(u, { signal: AbortSignal.timeout(9000) });
+  if (!r.ok) throw new Error("playlist " + r.status);
+  const d = await r.json();
+  (s as Src & { chan?: string }).chan = d.items?.[0]?.snippet?.channelTitle || s.by;
+  const list = (d.items || []).map((it: any) => ({ id: it.snippet?.resourceId?.videoId, title: decode(it.snippet?.title || ""), at: it.snippet?.publishedAt || null, by: s.by, kind: s.kind }))
+    .filter((v: any) => v.id && v.title && !/^(private|deleted) video$/i.test(v.title));
+  deep[s.id] = { at: Date.now(), list };
+  return list;
+}
+const pick = <T,>(a: T[], n: number) => a.slice().sort(() => Math.random() - 0.5).slice(0, n);
 async function readFeed(s: Src) {
+  if (KEY) {
+    const all = await readDeep(s).catch(() => null);
+    if (all) {
+      const now = Date.now();
+      const ok = all.filter((v) => !SKIP.test(v.title) && !/#shorts/i.test(v.title) && (!s.healthOnly || HEALTH.test(v.title)) && (s.kind !== "workout" || WORKOUT.test(v.title)) &&
+        (s.kind !== "video" || (v.at && now - Date.parse(v.at) < 180 * 864e5)));
+      return pick(ok, s.kind === "video" ? 4 : 5);
+    }
+  }
   const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + s.id, { signal: AbortSignal.timeout(8000) });
   if (!r.ok) return [];
   const x = await r.text(), now = Date.now();
@@ -107,8 +133,8 @@ Deno.serve(async (req) => {
   if (!memo || Date.now() - memo.at > 30 * 60e3) {
     const [lists, warnings] = await Promise.all([Promise.all(SOURCES.map((s) => readFeed(s).catch(() => []))), readWarnings().catch(() => [])]);
     // newest first within each kind, then alternate video / animation so the box mixes them
-    const vids = lists.flat().filter((v) => v.kind === "video").sort((a, b) => Date.parse(b.at!) - Date.parse(a.at!));
-    const anis = lists.flat().filter((v) => v.kind === "animation").sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0"));
+    const vids = pick(lists.flat().filter((v) => v.kind === "video"), 999);
+    const anis = pick(lists.flat().filter((v) => v.kind === "animation"), 999);
     const wos = lists.flat().filter((v) => v.kind === "workout").sort(() => Math.random() - 0.5);
     const items = [];
     for (let i = 0; i < Math.max(vids.length, anis.length, wos.length); i++) { if (vids[i]) items.push(vids[i]); if (wos[i]) items.push(wos[i]); if (anis[i]) items.push(anis[i]); }

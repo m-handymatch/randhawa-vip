@@ -2380,6 +2380,9 @@
     if (!S.pdv) S.pdv = wdPdList();
     Promise.all([S.hv, S.pdv]).then(function (r) {
       var x = r[0], pd = r[1].slice(), vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
+      // Dec 26: clips this browser showed lately go to the back of the line
+      var hvSeen = []; try { hvSeen = JSON.parse(localStorage.getItem('mlc-hv-seen') || '[]'); } catch (e) { hvSeen = []; }
+      vids = vids.filter(function (v) { return hvSeen.indexOf(v.id) < 0; }).concat(vids.filter(function (v) { return hvSeen.indexOf(v.id) >= 0; }));
       vids.forEach(function (v, i) {
         list.push({ t: v.kind === 'animation' ? 'ani' : 'vid', v: v });
         if (i % 2 === 1 && ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
@@ -2400,6 +2403,7 @@
           cap.innerHTML = '<b>' + esc(it.c[1]) + '</b><span>Our World in Data</span>';
           st.setAttribute('aria-label', 'Open chart: ' + it.c[1]);
         } else {
+          try { hvSeen = hvSeen.filter(function (k) { return k !== it.v.id; }).concat(it.v.id).slice(-300); localStorage.setItem('mlc-hv-seen', JSON.stringify(hvSeen)); } catch (e) { /* storage blocked */ }
           st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(it.v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="wdm-kind">' + (it.t === 'ani' ? '🎞 Animation' : '▶ Video') + '</span>';
           cap.innerHTML = '<b>' + esc(it.v.title) + '</b><span>' + (it.v.kind === 'workout' ? '\ud83d\udcaa Workout \u00b7 ' : '') + esc(it.v.by) + '</span>';
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
