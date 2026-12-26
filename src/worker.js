@@ -20,6 +20,7 @@ const SITE_IS_PUBLIC = true;
 // www.mylocalcircle.us redirects to it. On the live Worker this host never arrives, so none of
 // this changes localconnect.site.
 const MIRROR_DOMAIN = 'mylocalcircle.us';
+const MIRROR_IS_PUBLIC = true;   // Dec 26, 2026: mylocalcircle.us is open to everyone; set to false to make it private again
 const SUPABASE_URL_FOR_MIRROR = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 
 
@@ -1132,14 +1133,14 @@ export default {
     // mylocalcircle.us: only Mandeep's addresses, never indexed.
     const visitorIp = request.headers.get('CF-Connecting-IP');
     const lock = String(env.ADMIN_IPS || env.LOCK_TO_IPS || '').trim();
-    if (lock === '*' || !isAllowed(visitorIp, lock)) {
+        if (!MIRROR_IS_PUBLIC && (lock === '*' || !isAllowed(visitorIp, lock))) {
       return new Response(privatePage(visitorIp), {
         status: 403,
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow' },
       });
     }
     if (new URL(request.url).pathname === '/robots.txt') {
-      return new Response('User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+            return new Response(MIRROR_IS_PUBLIC ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
     const mUrl = new URL(request.url);
     if (mUrl.pathname.startsWith('/__fn/') && /^\/__fn\/[a-z0-9-]+(\/.*)?$/.test(mUrl.pathname)) return relayFunction(request, mUrl);
