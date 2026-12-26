@@ -288,7 +288,7 @@ async function portalPage(request, env) {
   if (res.status >= 300 && res.status < 400 && res.headers.get('location')) res = await env.ASSETS.fetch(new Request(new URL(res.headers.get('location'), url), request));
   const html = (await res.text()).replace(/__MLC_VER__/g, MLC_VER);
   return new Response(html, { status: res.ok ? 200 : res.status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
-    'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' } });
+    'x-robots-tag': MIRROR_IS_PUBLIC ? 'all' : 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-frame-options': 'SAMEORIGIN' } });
 }
 
 // San Jose police calls for service (city open data, block-level addresses). Latest published day, cached 1 hour.
