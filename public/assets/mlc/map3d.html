@@ -181,6 +181,7 @@ body.more-open #show .xtra { display: inline-block; }
 .pin-pop .tr-h { font-size: 11px; font-weight: 700; color: #44546C; text-transform: uppercase; letter-spacing: .03em; }
 .pin-pop .tr-ls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .pin-pop .tr-l { min-width: 22px; padding: 2px 6px; border-radius: 5px; font: 700 11.5px/1.3 Inter, sans-serif; text-align: center; cursor: default; }
+.pin-pop .tr-none { font-size: 11.5px; color: #6A6658; font-style: italic; }
 .pin-pop .tr-more { font-size: 11px; color: #6A6658; align-self: center; }
 .pin-pop .tr-to { margin: 5px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: #3A392F; }
 .pin-pop .tr-to b { display: inline-block; min-width: 24px; }
@@ -1427,7 +1428,7 @@ body.in-home #base { display: none !important; }
         }).join('') + (lines.length > 16 ? '<span class="tr-more">+' + (lines.length - 16) + '</span>' : '') + '</div>';
         var where = lines.filter(function (l) { return l.dirs.length; }).slice(0, 4).map(function (l) { return '<li><b>' + esc(String(l.ref).slice(0, 14)) + '</b> to ' + esc(l.dirs.slice(0, 2).join(' / ')) + '</li>'; });
         if (where.length) h += '<ul class="tr-to">' + where.join('') + '</ul>';
-      } else h += '<div class="tr-h">No route list in OpenStreetMap for this stop yet</div>';
+      } else h += '<div class="tr-none">Routes aren\'t listed for this stop yet; see schedules below.</div>';
       var opn = Object.keys(ops);
       if (!opn.length && (t.operator || t.network)) opn = [t.operator || t.network];
       if (opn.length) h += '<div class="tr-op">Run by ' + opn.slice(0, 3).map(function (o) { return ops[o] ? '<a href="' + esc(ops[o]) + '" target="_blank" rel="noopener">' + esc(o) + '</a>' : esc(o); }).join(', ') + '</div>';
