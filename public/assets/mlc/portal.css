@@ -1876,3 +1876,17 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 
 /* Dec 25: Politics counter ("3 of 60") hidden at the user's request; the side arrows still step through the bills */
 .pt-spot .bd-n { display: none !important; }
+
+/* Dec 25: more weather details under the forecast */
+.pt-w.weather .wx-more { margin-top: 8px; padding-top: 7px; border-top: 1px solid #EEF2F8; }
+.pt-w.weather .wx-det { margin: 0 0 7px; font-size: 11.5px; line-height: 1.4; color: #3B4A63; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pt-w.weather .wx-det b { color: #10203A; }
+.pt-w.weather .wx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 5px; }
+.pt-w.weather .wx-grid > div { padding: 4px 7px; border-radius: 8px; background: #F4F7FC; min-width: 0; }
+.pt-w.weather .wx-grid span { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #6B7A93; }
+.pt-w.weather .wx-grid b { display: block; font-size: 12.5px; color: #10203A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-w.weather .wx-grid i { font-style: normal; font-weight: 500; font-size: 10.5px; color: #6B7A93; }
+.pt-w.weather .wx-grid .aq { display: inline-block; min-width: 22px; padding: 0 4px; border-radius: 5px; text-align: center; color: #fff; }
+.pt-w.weather .aq1 { background: #16A34A; } .pt-w.weather .aq2 { background: #CA8A04; } .pt-w.weather .aq3 { background: #EA580C; } .pt-w.weather .aq4 { background: #B91C1C; }
+.pt-w.weather .wx-src { margin: 6px 0 0; font-size: 9.5px; color: #98A3B6; }
+.pt-w.weather .wx-src a { color: inherit; }

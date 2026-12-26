@@ -1727,6 +1727,38 @@
   // Dec 24: after 30 s the Weather card turns into weather videos in the same spot; "Back to weather" (or the header) returns
   var WXV_RE = /\b(weather|forecasts?|storms?|stormy|rain|rainy|rainfall|showers?|snow\w*|winds?|windy|flood\w*|heat ?waves?|cold snap|freez\w*|frost\w*|fog|foggy|thunder\w*|tornado\w*|hurricanes?|atmospheric rivers?|drought|air quality|king tides?|high surf|blizzard\w*)\b/i;   // whole words only
   function isWxVid(v) { return WXV_RE.test(v.title || '') || /weather/i.test(v.by || ''); }
+  // Dec 25: more weather details under the forecast: the Weather Service's own words for the next period, and from Open-Meteo
+  // (free, no key) feels-like, humidity, gusts, UV, air quality, sunrise and sunset for the ZIP's centre
+  function wxMore(b, x) {
+    if (!b || !b.isConnected || b.querySelector('.wx-more')) return;
+    var box = document.createElement('div'); box.className = 'wx-more'; b.appendChild(box);
+    var p0 = (x.days || [])[0], det = p0 && p0.detail ? String(p0.detail) : '';
+    var txt = det ? '<p class="wx-det" title="' + esc(det) + '"><b>' + esc(p0.name) + ':</b> ' + esc(det) + '</p>' : '';
+    var cell = function (k, v, t) { return v == null || v === '' ? '' : '<div' + (t ? ' title="' + esc(t) + '"' : '') + '><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
+    box.innerHTML = txt + '<div class="wx-grid"></div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
+    if (x.lat == null) return;
+    var ll = 'latitude=' + (+x.lat).toFixed(3) + '&longitude=' + (+x.lon).toFixed(3);
+    var f1 = getJSON('https://api.open-meteo.com/v1/forecast?' + ll + '&current=apparent_temperature,relative_humidity_2m,wind_gusts_10m,dew_point_2m,pressure_msl,visibility&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch').catch(function () { return null; });
+    var f2 = getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?' + ll + '&current=us_aqi,pm2_5&timezone=auto').catch(function () { return null; });
+    Promise.all([f1, f2]).then(function (r) {
+      var g = box.querySelector('.wx-grid'); if (!g || !g.isConnected) return;
+      var c = r[0] && r[0].current || {}, dd = r[0] && r[0].daily || {}, aq = r[1] && r[1].current || {}, h = '';
+      var clock = function (iso) { var m = String(iso || '').match(/T(\d\d):(\d\d)/); if (!m) return null; var hh = +m[1]; return (hh % 12 || 12) + ':' + m[2] + (hh < 12 ? ' am' : ' pm'); };
+      if (c.apparent_temperature != null) h += cell('Feels like', Math.round(c.apparent_temperature) + '°');
+      if (c.relative_humidity_2m != null) h += cell('Humidity', Math.round(c.relative_humidity_2m) + '%');
+      if (c.wind_gusts_10m != null) h += cell('Gusts', Math.round(c.wind_gusts_10m) + ' mph');
+      if (dd.precipitation_sum && dd.precipitation_sum[0] != null) h += cell('Rain today', (+dd.precipitation_sum[0]).toFixed(2).replace(/^0/, '') + '″');
+      if (dd.uv_index_max && dd.uv_index_max[0] != null) { var uv = Math.round(dd.uv_index_max[0]); h += cell('UV max', uv + ' <i>' + (uv < 3 ? 'low' : uv < 6 ? 'moderate' : uv < 8 ? 'high' : uv < 11 ? 'very high' : 'extreme') + '</i>'); }
+      if (aq.us_aqi != null) { var a = Math.round(aq.us_aqi), lab = a <= 50 ? 'good' : a <= 100 ? 'moderate' : a <= 150 ? 'unhealthy for some' : a <= 200 ? 'unhealthy' : a <= 300 ? 'very unhealthy' : 'hazardous';
+        h += cell('Air quality', '<span class="aq aq' + (a <= 50 ? 1 : a <= 100 ? 2 : a <= 150 ? 3 : 4) + '">' + a + '</span> <i>' + lab + '</i>', 'US AQI' + (aq.pm2_5 != null ? ' · PM2.5 ' + Math.round(aq.pm2_5) + ' µg/m³' : '')); }
+      if (dd.sunrise && dd.sunrise[0]) h += cell('Sunrise', clock(dd.sunrise[0]));
+      if (dd.sunset && dd.sunset[0]) h += cell('Sunset', clock(dd.sunset[0]));
+      if (c.dew_point_2m != null) h += cell('Dew point', Math.round(c.dew_point_2m) + '°');
+      if (c.pressure_msl != null) h += cell('Pressure', (c.pressure_msl * 0.02953).toFixed(2) + ' in');
+      if (c.visibility != null) h += cell('Visibility', Math.min(10, Math.round(c.visibility / 1609)) + (c.visibility / 1609 >= 10 ? '+' : '') + ' mi');
+      g.innerHTML = h;
+    });
+  }
   function wxVidList() {
     if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
     return S.data.video.then(function (x) {
@@ -1795,6 +1827,7 @@
         hl.innerHTML = (p0.lo != null ? '<span class="lo" title="Low">↓ ' + esc(p0.lo) + '°</span>' : '') + (p0.hi != null ? '<span class="hi" title="High">↑ ' + esc(p0.hi) + '°</span>' : '');
         hl.setAttribute('aria-label', (p0.name || 'Today') + (p0.lo != null ? ', low ' + p0.lo + '°' : '') + (p0.hi != null ? ', high ' + p0.hi + '°' : ''));
       }
+      setTimeout(function () { wxMore(b, x); }, 0);   // Dec 25: more details fill the space under the forecast
       return (now ? '<div class="wx-now">' + wxIcon(now.short, now.day) + '<div class="wx-temp">' + esc(now.temp) + '°</div><p>' + esc(now.short) + (now.wind ? '<span class="wx-wind"> · Wind ' + esc(now.wind) + '</span>' : '') + '</p></div>' : '') +
         '<div class="wx-hours" role="list" aria-label="Next hours">' + h.slice(1, 9).map(function (p) {
           var t = new Date(p.t).toLocaleTimeString('en-US', { hour: 'numeric', timeZone: x.tz || undefined }).replace(':00', '').replace(' ', '');
@@ -3510,3 +3543,4 @@
   P.addEventListener('scroll', placeAll, { passive: true });
   P.addEventListener('resize', placeAll);
 })();
+
