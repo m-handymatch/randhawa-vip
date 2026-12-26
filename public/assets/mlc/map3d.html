@@ -1274,7 +1274,7 @@ body.in-home #base { display: none !important; }
     { k: 'errand', label: 'Post offices', what: 'Post office', color: '#B45309', emo: '📮', f: ['any', ['==', ['get', 'subclass'], 'post_office'], ['==', ['get', 'class'], 'post']] },
     { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
     { k: 'atm', label: 'ATMs', what: 'ATM', color: '#0F766E', emo: '🏧', f: ['any', ['==', ['get', 'class'], 'atm'], ['==', ['get', 'subclass'], 'atm']] },   // Dec 21: replaces Murals & art
-    { k: 'civic', label: 'Police & city hall', what: 'Civic', color: '#1E3A8A', emo: '🏛️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['police', 'townhall', 'town_hall', 'courthouse']]], ['in', ['get', 'class'], ['literal', ['police', 'town_hall']]]] },   // Dec 26
+    { k: 'civic', label: 'Police & city hall', what: 'Civic', color: '#1E3A8A', emo: '🏛️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['police', 'townhall']]], ['==', ['get', 'class'], 'police']] },   // Dec 26: police stations and city halls only
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
   ];
   function catIcon(c) {                     // Dec 25: rounded marker with a soft shadow and a white ring
