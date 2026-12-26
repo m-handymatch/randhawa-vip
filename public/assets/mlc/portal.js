@@ -1399,10 +1399,10 @@
     });
   }
   function pocketBill() { /* Dec 25: the pocket view now shows inside Politics (spotCycle); the top-left panel is blank */ }
-  function pocketHTML(b) {
+  function pocketHTML(b, noTitle) {
     if (!b) return '<p class="pt-small">Pick a bill to see what it touches and what it costs.</p>';
     var d = function (x) { return x ? new Date(String(x).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
-    var h = '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
+    var h = noTitle ? '' : '<p class="pk-t"><b>' + esc(b.number) + '</b> ' + esc(String(b.title || '').length > 90 ? String(b.title).slice(0, 90) + '…' : b.title) + '</p>';
     // Dec 25: what it does, in plain words: the opening of the official CRS summary
     var sm = b.congress && b.congress.summary && b.congress.summary.text, does = '';
     if (sm) { var ms = String(sm).match(/This (?:bill|resolution|joint resolution)[\s\S]*?(?<!\b[A-Z])\.(?=\s+[A-Z(]|\s*$)/); does = ms ? ms[0] : ''; }
@@ -1410,22 +1410,23 @@
     var subj = (b.subjects || []).slice(0, 6);
     if (b.policy_area || subj.length) h += '<h3>Touches</h3><div class="pk-chips">' + (b.policy_area ? '<span class="pk-chip main">' + esc(b.policy_area) + '</span>' : '') + subj.map(function (x) { return '<span class="pk-chip">' + esc(x) + '</span>'; }).join('') + '</div>';
     if (b.latest && b.latest.text) h += '<h3>Where it stands</h3><p class="pk-none">' + esc(b.latest.text) + (b.latest.date ? ' <small>' + esc(d(b.latest.date)) + '</small>' : '') + '</p>';
-    h += '<h3>Cost</h3>';
-    if (b.state !== 'US') h += '<p class="pk-none">No federal cost estimate for state bills. Look for a fiscal note on ' + esc(b.state) + '’s bill page.</p>';
+    h += '<h3>What it costs you</h3>';
+    if (b.state !== 'US') h += '<p class="pk-none">No federal cost estimate for state bills. State lawmakers often attach a “fiscal note” that estimates the cost to the state budget; look for one on ' + esc(b.state) + '’s bill page.</p>';
     else {
       var cbo = (b.congress && b.congress.cbo) || [];
-      if (!cbo.length) h += '<p class="pk-none">No official cost estimate. Most smaller bills never get one.</p>';
+      if (!cbo.length) h += '<p class="pk-none"><b>No cost associated.</b> The Congressional Budget Office hasn’t published a cost estimate for this bill. That usually means it’s expected to have little or no effect on the federal budget, so it shouldn’t change what you pay in taxes or receive in federal benefits. Bills like naming a post office, honoring a person or transferring a small piece of land often fall in this group. If the bill is changed in committee, CBO may still score it later.</p>';
       else {
         var c = cbo[0], amt = cboAmount(c.note), cu = safeUrl(c.url);
         h += (amt
           ? '<div class="pk-big"><b>' + esc(pkMoney(amt.v)) + '</b><span>' + (amt.save ? 'saved' : 'cost') + (amt.years ? ' over ' + esc(amt.years) : '') + ', per CBO</span></div>' +
             '<p class="pk-per">≈ <b>' + esc(pkMoney(amt.v / US_HOUSEHOLDS)) + '</b> per U.S. household <small>(simple split across 131 million households)</small></p>'
-          : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + '.</p>') +
+          : '<p class="pk-none">The Congressional Budget Office scored this bill' + (c.note ? ' (' + esc(String(c.note).replace(/^As (ordered )?reported by the /, '').replace(/ on (\w+ \d+, \d{4})$/, ', $1')) + ')' : '') + ', which means it’s large enough to change federal spending or revenue. CBO’s estimate says how much and over how many years; we’ll show the dollar figure and the cost per household here as soon as CBO lets us read it automatically.</p>') +
           (cu ? '<a class="pk-link" href="' + esc(cu) + '" target="_blank" rel="noopener">Read CBO’s estimate ↗</a>' : '');
       }
     }
     return h + '<p class="bd-src">Data: ' + (b.source === 'congress.gov' ? 'Congress.gov · CBO' : 'LegiScan (CC BY 4.0)') + '</p>';
   }
+  document.addEventListener('keydown', function (e) { var t = e.target.closest && e.target.closest('[data-bdmore]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); } });
   // Dec 25: a heading cut short shows in full on mouse-over (and as a tooltip)
   document.addEventListener('mouseover', function (e) {
     var h2 = e.target.closest && e.target.closest('.pt-w-h h2, .bd-h h2'); if (h2 && h2.scrollWidth > h2.clientWidth + 1 && !h2.title) h2.title = h2.textContent.trim();
@@ -1434,9 +1435,11 @@
   document.addEventListener('click', function (e) {
     var bb = e.target.closest && e.target.closest('.pt-spot .bd-b'); if (!bb || e.target.closest('a, button, input, [data-lwid]')) return;
     var b = S.billData && S.billData.bill; if (!b) return;
-    var pocket = !!bb.querySelector('.pk-in');
-    var d = openDlg(pocket ? '💵' : '🏛️', (b.number ? b.number + ' · ' : '') + (pocket ? 'How it hits your pocket' : 'Know your Congress'), '',
-      '<div class="pt-spot-dlg">' + bb.innerHTML + '</div>');
+    var more = !!e.target.closest('[data-bdmore]'), pocket = !more && !!bb.querySelector('.pk-in');
+    var body = more ? (S.billHTML || '') : bb.innerHTML.replace(/<div class="bd-line"[\s\S]*?<\/div>/, '');
+    var d = openDlg(pocket ? '💵' : '🏛️', (b.number ? b.number + ' · ' : '') + (pocket ? 'How Congress hits your wallet' : 'Know your Congress'), '',
+      '<div class="pt-spot-dlg">' + body + '</div>');
+    [].forEach.call((d && d.querySelectorAll('.pk-tt')) || [], function (x) { x.remove(); });
     // Dec 25: a cleaner layout for the pop-up: the full title once, then each part as its own card with an icon; sources at the end
     var w = d && d.querySelector('.pt-spot-dlg'); if (!w) return;
     [].forEach.call(w.querySelectorAll('.pk-lbl, .pk-t, .bd-t'), function (x) { x.remove(); });
@@ -1488,23 +1491,27 @@
       });
     });
   }
-  // Dec 25: Politics shows a bill (20 s), then how it hits your pocket (20 s), then the next bill; it waits while you point at it
+  // Dec 25: the Politics panel: one line about the bill (number, sponsors, vote) that opens the details, then how it hits your wallet
+  function spotView(b) {
+    if (!b) return '';
+    var p = b.parties || {}, pty = Object.keys(p).map(function (k) { return p[k] + ' ' + k; }).join(' · ');
+    var v = (b.votes || [])[0], vote = v ? (v.chamber || 'Vote') + ' ' + (v.yea != null ? v.yea + '–' + (v.nay || 0) : (v.passed ? 'passed' : 'vote')) : 'no roll-call vote';
+    var lead = (b.sponsors || [])[0];
+    var line = '<div class="bd-line" role="button" tabindex="0" data-bdmore title="Who backed it and how the vote went"><b>' + esc(b.number || '') + '</b><span>' +
+      esc([lead ? String(lead.name).replace(/^([^,]+),\s*(.+)$/, '$2 $1') + (lead.party ? ' (' + lead.party + ')' : '') + (b.sponsor_count > 1 ? ' +' + (b.sponsor_count - 1) : '') : '', pty, vote].filter(Boolean).join(' · ')) + '</span><i aria-hidden="true">›</i></div>';
+    return line + '<p class="pk-lbl">💵 How Congress hits your wallet</p><div class="pk-b pk-in"><p class="pk-tt">' + esc(String(b.title || '')) + '</p>' + pocketHTML(b, true) + '</div>';
+  }
+  // Dec 25: the next bill comes up after 30 seconds; it waits while you point at it or a pop-up is open
   function spotCycle() {
-    clearTimeout(S.spotT); S.spotPhase = 'bill';
+    clearTimeout(S.spotT);
     var tick = function (ms) {
       S.spotT = setTimeout(function () {
         var sp = document.querySelector('.pt-spot'); if (!sp || sp.hidden || !sp.offsetParent) return;
         if (sp.matches(':hover') || sp.contains(document.activeElement) || document.hidden || ($('#pt-dlg') && $('#pt-dlg').open)) return tick(4000);
-        if (S.spotPhase === 'bill' && S.billData && S.billData.bill) {
-          S.spotPhase = 'pocket';
-          var bb = sp.querySelector('.bd-b'); bb.classList.add('out');
-          setTimeout(function () { bb.innerHTML = '<p class="pk-lbl">💵 How Congress hits your pocket</p><div class="pk-b pk-in">' + pocketHTML(S.billData.bill) + '</div>'; bb.scrollTop = 0; bb.classList.remove('out'); pocketExtras(bb, S.billData.bill); }, 200);
-          return tick(20000);
-        }
-        if ((S.billList || []).length > 1) billStep(1); else { S.spotPhase = 'bill'; var b2 = sp.querySelector('.bd-b'); if (b2 && S.billHTML) b2.innerHTML = S.billHTML; tick(20000); }
+        if ((S.billList || []).length > 1) billStep(1); else tick(30000);
       }, ms);
     };
-    tick(20000);
+    tick(30000);
   }
   function pocketFill() { pocketBill(); }
   // Dec 25: Bill details: sponsors with party, recorded votes, and (for Congress) the CRS summary and CBO cost estimates
@@ -1596,7 +1603,7 @@
     else openDlg('🧾', 'Bill details', 'Who backed it · how the vote went', '<p class="pt-small">Loading…</p>');
     S.bills[id].then(function (x) {
       var h = billHTML(x);
-      if (inSpot) { S.billHTML = h; S.billData = x; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) s2.innerHTML = h; spotCycle(); }
+      if (inSpot) { S.billHTML = h; S.billData = x; var s2 = document.querySelector('.pt-spot .bd-b'); if (s2) { s2.innerHTML = x && x.bill ? spotView(x.bill) : h; s2.scrollTop = 0; if (x && x.bill) pocketExtras(s2, x.bill); } spotCycle(); }
       else { var body = $('#pt-dlg-body'); if (body) body.innerHTML = '<div class="bd-b">' + h + '</div>'; }
     });
   }
