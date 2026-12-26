@@ -23,7 +23,7 @@ function mats() {
 }
 
 // a tapered limb between two points: unit cylinder scaled to length, plus a sphere cap at each end
-function limb(scene, mat, r1, r2) {
+function limb(scene, mat, r1, r2) {   // scene here is the body group
   const g = new THREE.CylinderGeometry(r2, r1, 1, 28, 1, true);
   const cyl = new THREE.Mesh(g, mat), c1 = new THREE.Mesh(new THREE.SphereGeometry(r1, 24, 16), mat), c2 = new THREE.Mesh(new THREE.SphereGeometry(r2, 24, 16), mat);
   [cyl, c1, c2].forEach((x) => { x.castShadow = true; x.receiveShadow = true; scene.add(x); });
@@ -36,7 +36,7 @@ function limb(scene, mat, r1, r2) {
   };
 }
 // an ellipsoid with its own axes: y along `axis`, x along `side`, z across the body
-function blob(scene, mat, rx, ry, rz, shadow) {
+function blob(scene, mat, rx, ry, rz, shadow) {   // scene here is the body group
   const e = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mat);
   e.castShadow = shadow !== false; e.receiveShadow = true; scene.add(e);
   const M = new THREE.Matrix4(), x = new THREE.Vector3(), z = new THREE.Vector3(0, 0, 1);
@@ -60,7 +60,7 @@ export function run(host, opts) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const cv = renderer.domElement; cv.className = 'mv3d'; cv.setAttribute('aria-hidden', 'true');
 
-  const scene = new THREE.Scene(), M = mats();
+  let scene = new THREE.Scene(), M = mats();
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcac4, 1.25));
   const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(2.5, 6, 4.5); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -0.0004;
@@ -75,8 +75,9 @@ export function run(host, opts) {
     mat.position.y = 0.0125; mat.receiveShadow = true; scene.add(mat);
   }
 
-  // body: legs and arms on the near side (z > 0) and far side (z < 0)
-  const HZ = 0.2, SZ = 0.4;
+  // body: legs and arms on the near side (z > 0) and far side (z < 0); all body meshes live in one group so the camera can frame it
+  const HZ = 0.2, SZ = 0.4, world = scene;
+  { const g = new THREE.Group(); world.add(g); scene = g; }
   const parts = {
     th: [limb(scene, M.skin, 0.24, 0.165), limb(scene, M.skinB, 0.24, 0.165)],
     sh: [limb(scene, M.skin, 0.165, 0.105), limb(scene, M.skinB, 0.165, 0.105)],
@@ -95,17 +96,18 @@ export function run(host, opts) {
   };
   // muscles: always drawn for definition (skin tone); the target muscles are red
   const mm = (k, far) => on(k) ? M.red : (far ? M.skinB : M.skin);
+  const mb = (k, far, rx, ry, rz) => blob(scene, mm(k, far), on(k) ? rx * 1.3 : rx, on(k) ? ry * 1.06 : ry, on(k) ? rz * 1.12 : rz, false);   // red muscles sit a little prouder
   const R = {
-    quad: [blob(scene, mm('quad'), 0.12, 0.33, 0.15, false), blob(scene, mm('quad', 1), 0.12, 0.33, 0.15, false)],
-    ham: [blob(scene, mm('ham'), 0.12, 0.31, 0.14, false), blob(scene, mm('ham', 1), 0.12, 0.31, 0.14, false)],
-    calf: [blob(scene, mm('calf'), 0.095, 0.2, 0.1, false), blob(scene, mm('calf', 1), 0.095, 0.2, 0.1, false)],
-    bi: [blob(scene, mm('bi'), 0.075, 0.19, 0.085, false), blob(scene, mm('bi', 1), 0.075, 0.19, 0.085, false)],
-    tri: [blob(scene, mm('tri'), 0.075, 0.21, 0.085, false), blob(scene, mm('tri', 1), 0.075, 0.21, 0.085, false)],
-    delt: [blob(scene, mm('delt'), 0.155, 0.175, 0.155, false), blob(scene, mm('delt', 1), 0.155, 0.175, 0.155, false)],
-    chest: [blob(scene, mm('chest'), 0.11, 0.15, 0.17, false), blob(scene, mm('chest'), 0.11, 0.15, 0.17, false)],
-    abs: blob(scene, mm('abs'), 0.09, 0.27, 0.17, false),
-    back: [blob(scene, mm('back'), 0.11, 0.26, 0.16, false), blob(scene, mm('back'), 0.11, 0.26, 0.16, false)],
-    lowback: blob(scene, mm('lowback'), 0.09, 0.22, 0.22, false),
+    quad: [mb('quad', 0, 0.12, 0.33, 0.15), mb('quad', 1, 0.12, 0.33, 0.15)],
+    ham: [mb('ham', 0, 0.12, 0.31, 0.14), mb('ham', 1, 0.12, 0.31, 0.14)],
+    calf: [mb('calf', 0, 0.095, 0.2, 0.1), mb('calf', 1, 0.095, 0.2, 0.1)],
+    bi: [mb('bi', 0, 0.075, 0.19, 0.085), mb('bi', 1, 0.075, 0.19, 0.085)],
+    tri: [mb('tri', 0, 0.075, 0.21, 0.085), mb('tri', 1, 0.075, 0.21, 0.085)],
+    delt: [mb('delt', 0, 0.155, 0.175, 0.155), mb('delt', 1, 0.155, 0.175, 0.155)],
+    chest: [mb('chest', 0, 0.11, 0.15, 0.17), mb('chest', 0, 0.11, 0.15, 0.17)],
+    abs: mb('abs', 0, 0.09, 0.27, 0.17),
+    back: [mb('back', 0, 0.11, 0.26, 0.16), mb('back', 0, 0.11, 0.26, 0.16)],
+    lowback: mb('lowback', 0, 0.09, 0.22, 0.22),
     glute: on('glute') ? [blob(scene, M.red, 0.13, 0.18, 0.17, false), blob(scene, M.red, 0.13, 0.18, 0.17, false)] : null,
   };
   let bells = null;
@@ -115,6 +117,7 @@ export function run(host, opts) {
     [-0.15, 0.15].forEach((z) => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 24), M.iron); d.rotation.x = Math.PI / 2; d.position.z = z; d.castShadow = true; g.add(d); });
     scene.add(g); return g;
   });
+  const body = scene; scene = world;
 
   const tmp = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   const lerp = (a, b, t) => new THREE.Vector3().lerpVectors(a, b, t);
@@ -157,15 +160,23 @@ export function run(host, opts) {
     R.lowback(waistC.clone().addScaledVector(face, -0.115), spine, face);
   }
 
-  // frame the camera on both end poses, seen from front-right and a little above
-  const box = new THREE.Box3();
-  [0, 0.5, 1].forEach((t) => { const p = pose(m, t); [p.hip, p.sh, p.head, p.l1.knee, p.l1.ankle, p.l1.toe, p.l2.toe, p.a1.wrist, p.a2.wrist, p.a1.elbow].forEach((q) => box.expandByPoint(V(q))); });
-  box.expandByScalar(0.35); box.min.y = Math.min(box.min.y, 0);
-  const ctr = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-  const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 60);
-  const fit = () => { const a = cam.aspect, half = Math.max(size.y / 2, size.x / 2 / a) * 1.08; const dist = half / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) + 1.2;
-    cam.position.copy(ctr).add(new THREE.Vector3(0.42, 0.22, 1).normalize().multiplyScalar(dist)); cam.lookAt(ctr); };
-  fit(); key.target.position.copy(ctr);
+  // frame the camera on the real body through the whole move, seen from front-right and a little above
+  const box = new THREE.Box3(), tb = new THREE.Box3();
+  [0, 0.2, 0.4, 0.6, 0.8, 1].forEach((t) => { place(pose(m, t)); body.updateMatrixWorld(true); tb.setFromObject(body); box.union(tb); });
+  box.expandByScalar(0.12); box.min.y = Math.min(box.min.y, 0);
+  const ctr = box.getCenter(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 80), dir = new THREE.Vector3(0.42, 0.22, 1).normalize();
+  const corners = []; [box.min.x, box.max.x].forEach((x) => [box.min.y, box.max.y].forEach((y) => [box.min.z, box.max.z].forEach((z) => corners.push(new THREE.Vector3(x, y, z)))));
+  const fit = () => {
+    let lo = 1, hi = 40;
+    for (let k = 0; k < 24; k++) {
+      const d = (lo + hi) / 2; cam.position.copy(ctr).addScaledVector(dir, d); cam.lookAt(ctr); cam.updateMatrixWorld(true);
+      const ok = corners.every((c) => { const q = c.clone().project(cam); return Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.88; });
+      if (ok) hi = d; else lo = d;
+    }
+    cam.position.copy(ctr).addScaledVector(dir, hi); cam.lookAt(ctr); cam.updateProjectionMatrix();
+  };
+  cam.updateProjectionMatrix(); fit(); key.target.position.copy(ctr);
 
   host.appendChild(cv);
   const ro = window.ResizeObserver ? new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (w > 20 && h > 20) { renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); fit(); } }) : null;
