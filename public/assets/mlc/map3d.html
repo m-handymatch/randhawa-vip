@@ -956,7 +956,7 @@ body.in-home #base { display: none !important; }
         return hit ? hit.title : null;
       }).catch(function () { return null; });
   }
-  function pdWiki(title, card) {
+  function pdWiki(title, card, refit) {
     fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')))
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         if (!d || d.type === 'disambiguation' || !card.isConnected) return;
@@ -964,13 +964,15 @@ body.in-home #base { display: none !important; }
         if (im && d.thumbnail && d.thumbnail.source) im.innerHTML = '<img alt="" src="' + esc(d.thumbnail.source) + '">';
         if (tx && d.extract) tx.innerHTML = '<p>' + esc(d.extract.length > 220 ? d.extract.slice(0, 217) + '…' : d.extract) + '</p>' +
           (d.content_urls && d.content_urls.desktop ? '<a href="' + esc(d.content_urls.desktop.page) + '" target="_blank" rel="noopener">Read more on Wikipedia</a>' : '');
+        if (refit) { var ig = im && im.querySelector('img'); refit(); if (ig) ig.onload = refit; }
       }).catch(function () { /* the card stays as it is */ });
   }
   function placeCard(name, meta) {          // the card's HTML; placeMore() fills it in
     return '<div class="pd-img"></div><b>' + esc(name) + '</b><div class="meta">' + esc(meta) + '</div>' +
       '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div><div class="pd-foot"></div>';
   }
-  function placeMore(card, ll, rawName) {
+  function placeMore(card, ll, rawName, pop) {
+    var refit = function () { try { if (pop && pop.isOpen()) pop.setLngLat(pop.getLngLat()); } catch (e) { /* closed */ } };
     var box = card && card.querySelector('.pd'); if (!box) return;
     var dist = pdDistance(ll), base = dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '';
     pdLookup(ll, rawName).then(function (v) {
@@ -993,7 +995,8 @@ body.in-home #base { display: none !important; }
       else if (v === null) ft = '<div class="pd-src">Hours couldn\'t be looked up just now. Try again in a minute.</div>';
       box.innerHTML = h;
       var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = ft;
-      pdWikiTitle(t, ll, t.name || rawName).then(function (ti) { if (ti) pdWiki(ti, card); });
+      refit();
+      pdWikiTitle(t, ll, t.name || rawName).then(function (ti) { if (ti) pdWiki(ti, card, refit); });
     });
   }
   var ICON = {
@@ -1297,7 +1300,7 @@ body.in-home #base { display: none !important; }
       var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
       here.setLngLat(cl).setHTML(placeCard(cname, cn.c.what + (kind && kind.toLowerCase() !== cn.c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map);
       addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
-      placeMore(here.getElement(), cl, cp.name || cname);
+      placeMore(here.getElement(), cl, cp.name || cname, here);
       return;
     }
     if (map.getLayer('cat-trail') && map.getLayoutProperty('cat-trail', 'visibility') === 'visible') {
@@ -1315,7 +1318,7 @@ body.in-home #base { display: none !important; }
         var bp = near.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = near.geometry.coordinates;
         here.setLngLat(ll).setHTML(placeCard(bname, (bp.class === 'atm' || bp.subclass === 'atm') ? 'ATM' : 'Bank')).addTo(map);
         addressInto(here.getElement().querySelector('.ad'), ll[0], ll[1], bname);
-        placeMore(here.getElement(), ll, bp.name || bname);
+        placeMore(here.getElement(), ll, bp.name || bname, here);
         return;
       }
     }
