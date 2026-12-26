@@ -2043,3 +2043,22 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-y27p .y27-ico { background: linear-gradient(135deg, #F59E0B, #B45309); font-size: 16px; box-shadow: 0 2px 6px rgba(180, 83, 9, .25); }
 .pt-y27p .bd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .pt-y27p .bd-n { background: #FEF3C7; color: #92400E; }
+/* Dec 26: Health videos panel */
+.pt-hvid[hidden] { display: none; }
+.pt-hvid { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px solid #E1E8F4; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 32, 58, .06); overflow: hidden; }
+.pt-hvid .bd-h { background: linear-gradient(135deg, #FDECEF 0%, #FFFFFF 70%); }
+.pt-hvid .hv-ico { background: linear-gradient(135deg, #F43F5E, #BE123C); font-size: 15px; box-shadow: 0 2px 6px rgba(190, 18, 60, .25); }
+.pt-hvid .bd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pt-hvid .bd-n { background: #FFE4E6; color: #9F1239; }
+.hv-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
+.hv-stage { all: unset; cursor: pointer; position: relative; flex: 1; min-height: 120px; border-radius: 12px; overflow: hidden; background: #0F172A; }
+.hv-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hv-stage .vd-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.hv-stage:focus-visible { outline: 3px solid #1E5BB8; outline-offset: 2px; }
+.hv-kind { position: absolute; left: 10px; top: 10px; font: 800 11px/1 var(--body); color: #fff; background: rgba(15, 23, 42, .7); padding: 4px 8px; border-radius: 999px; }
+.hv-cap { display: flex; align-items: center; gap: 6px; }
+.hv-cap p { flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+.hv-cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 700 13px/1.3 var(--body); color: #10203A; }
+.hv-cap span { display: block; font-size: 11.5px; color: #6B7A93; margin-top: 2px; }
+.hv-nav { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #EEF2F7; color: #334155; font-size: 16px; flex: none; }
+.hv-nav:hover { background: #E2E8F0; }

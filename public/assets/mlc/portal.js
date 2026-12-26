@@ -1565,6 +1565,43 @@
     }).catch(function () { return null; });
     return S.law27;
   }
+  // Dec 26: Health videos get their own panel (top-right spot): health news clips and animations, flipping every 8 seconds
+  function hvidShell() {
+    return '<div class="bd-h"><span class="bd-ico hv-ico" aria-hidden="true">\ud83c\udfac</span><div class="bd-ht"><h2>Health videos</h2><span class="bd-row"><span class="bd-sub">CDC · NIH · Mayo · WHO · explainers</span><span class="bd-n hv-n" aria-live="polite"></span></span></div></div>' +
+      '<div class="hv-wrap"><button type="button" class="hv-stage" aria-label="Loading health videos"><span class="hv-kind">Loading…</span></button>' +
+      '<div class="hv-cap"><button type="button" class="hv-nav" data-hv="-1" aria-label="Previous video">‹</button><p><b></b><span></span></p><button type="button" class="hv-nav" data-hv="1" aria-label="Next video">›</button></div></div>';
+  }
+  function hvidStart(box) {
+    if (box.__on) return; box.__on = true;
+    if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
+    S.hv.then(function (x) {
+      var seen = []; try { seen = JSON.parse(localStorage.getItem('mlc-hv-seen') || '[]'); } catch (e) { seen = []; }
+      var L = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && (v.kind === 'video' || v.kind === 'animation'); });
+      L = L.filter(function (v) { return seen.indexOf(v.id) < 0; }).concat(L.filter(function (v) { return seen.indexOf(v.id) >= 0; }));
+      var st = box.querySelector('.hv-stage'), cap = box.querySelector('.hv-cap p'), n = box.querySelector('.hv-n'), at = 0, hold = false;
+      if (!L.length) { st.innerHTML = '<span class="hv-kind">No health videos right now</span>'; return; }
+      function paint() {
+        var v = L[at];
+        st.innerHTML = '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span><span class="hv-kind">' + (v.kind === 'animation' ? '🎞 Animation' : '▶ Video') + '</span>';
+        st.setAttribute('aria-label', 'Play: ' + v.title);
+        cap.innerHTML = '<b>' + esc(v.title) + '</b><span>' + esc(v.by) + (v.at ? ' · ' + esc(new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) : '') + '</span>';
+        n.textContent = (at + 1) + ' of ' + L.length;
+      }
+      box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
+      box.addEventListener('click', function (e) {
+        var nv = e.target.closest('[data-hv]'); if (nv) { at = (at + (+nv.getAttribute('data-hv')) + L.length) % L.length; paint(); return; }
+        if (!e.target.closest('.hv-stage, .hv-cap p')) return;
+        var v = L[at];
+        try { seen = seen.filter(function (k) { return k !== v.id; }).concat(v.id).slice(-300); localStorage.setItem('mlc-hv-seen', JSON.stringify(seen)); } catch (er) { /* storage off */ }
+        setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
+        openDlg('▶', v.by, v.at ? new Date(v.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '',
+          '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+          '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>. For information only, not medical advice.</p>');
+      });
+      setInterval(function () { if (!hold && !document.hidden && box.isConnected && !box.hidden && !($('#pt-dlg') && $('#pt-dlg').open)) { at = (at + 1) % L.length; paint(); } }, 8000);
+      paint();
+    });
+  }
   // Dec 26: its own panel (top row, third spot)
   function law27Shell() {
     return '<div class="bd-h"><span class="bd-ico y27-ico" aria-hidden="true">\ud83d\udcdc</span><div class="bd-ht"><h2>New laws in 2027</h2><span class="bd-row"><span class="bd-sub">Taking effect in 2027 and signed this year</span><span class="bd-n y27-cnt" aria-live="polite"></span></span></div></div><div class="bd-b y27-body"></div>';
@@ -2222,7 +2259,10 @@
       if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
       var bl = g.querySelector('.pt-tr');
       if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
-      bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;
+      bl.hidden = true;   // Dec 26: Health videos take the top-right spot
+      var hvp = g.querySelector('.pt-hvid');
+      if (!hvp) { hvp = document.createElement('section'); hvp.className = 'pt-hvid'; hvp.setAttribute('aria-label', 'Health videos'); hvp.innerHTML = hvidShell(); bl.after(hvp); hvidStart(hvp); }
+      hvp.hidden = false; hvp.style.gridColumn = '4'; hvp.style.gridRow = '1 / span ' + span;
       // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
       // Dec 26: Politics spans the first three top spots; the second row is Cooking · Health & Fitness · Weather · Did you know (same height as before)
       var R2 = span, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
@@ -2249,6 +2289,7 @@
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
+      var hv2 = g.querySelector('.pt-hvid'); if (hv2) hv2.hidden = true;
       var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
@@ -2718,7 +2759,8 @@
       // Dec 26: split into Health and Fitness; Fitness gets every exercise, pose and 3D clip, with the workout and yoga videos between them
       var isFit = function (it) { return it.t === 'move' || it.t === 'vital' || (it.v && (it.v.kind === 'workout' || it.v.kind === 'yoga')); };
       var shuf = function (a) { return a.slice().sort(function () { return Math.random() - 0.5; }); };
-      var HLIST = list.filter(function (it) { return !isFit(it); }), FVID = shuf(list.filter(function (it) { return it.v && isFit(it); }));
+      var hvOwn = !!document.querySelector('.pt-hvid:not([hidden])');   // Dec 26: health videos live in their own panel on wide screens
+      var HLIST = list.filter(function (it) { return !isFit(it) && !(hvOwn && it.v && (it.v.kind === 'video' || it.v.kind === 'animation')); }), FVID = shuf(list.filter(function (it) { return it.v && isFit(it); }));
       var FCARD = shuf(MOVES.concat(YOGA).map(function (mo) { return { t: 'move', m: mo }; }).concat(VITAL.map(function (vx) { return { t: 'vital', x: vx }; })));
       var FLIST = []; FCARD.forEach(function (c, k) { FLIST.push(c); if (k % 2 === 1 && FVID.length) FLIST.push(FVID.shift()); }); FLIST = FLIST.concat(FVID);
       var MLIST = []; for (var mi = 0; mi < Math.max(HLIST.length, FLIST.length); mi++) { if (HLIST[mi]) MLIST.push(HLIST[mi]); if (FLIST[mi]) MLIST.push(FLIST[mi]); }   // Dec 26: alternate
