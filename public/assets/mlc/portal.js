@@ -2013,19 +2013,21 @@
     }
     else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
       // Dec 26: the heading is two tabs: Health (videos, charts, facts, warnings) or Fitness (exercises, yoga, workouts)
-      var hfMode = 'health'; try { hfMode = localStorage.getItem('mlc-hf') === 'fitness' ? 'fitness' : 'health'; } catch (e) { /* storage off */ }
+      // Dec 26: by default it alternates Health and Fitness cards and the underline follows; clicking a tab keeps just that one, clicking it again goes back to alternating
+      var hfMode = 'mix'; try { var hv = localStorage.getItem('mlc-hf2'); if (hv === 'health' || hv === 'fitness') hfMode = hv; } catch (e) { /* storage off */ }
       var hfH = el.querySelector('.pt-w-h h2');
       if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">&amp;</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button>';
-      var hfSet = function (md) {
-        el.setAttribute('data-hf', md);
-        el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === md ? 'true' : 'false'); });
-        sub.innerHTML = md === 'fitness' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
+      var hfLine = function (kind) {   // underline the kind that's showing
+        el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === kind ? 'true' : 'false'); });
+        sub.innerHTML = kind === 'fitness' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
       };
-      hfSet(hfMode);
+      var hfSet = function (md) { el.setAttribute('data-hf', md); el.classList.toggle('hf-pin', md !== 'mix'); if (md !== 'mix') hfLine(md); };
+      hfSet(hfMode); if (hfMode === 'mix') hfLine('health');
+      b.addEventListener('mlc-hf-show', function (e) { if (el.getAttribute('data-hf') === 'mix') hfLine(e.detail); });
       el.querySelector('.pt-w-h').addEventListener('click', function (e) {
         var t = e.target.closest('.hf-tab'); if (!t) return; e.stopPropagation();
-        var md = t.getAttribute('data-hf'); if (md === el.getAttribute('data-hf')) return;
-        hfSet(md); try { localStorage.setItem('mlc-hf', md); } catch (er) { /* storage off */ }
+        var md = t.getAttribute('data-hf'); if (md === el.getAttribute('data-hf')) md = 'mix';   // click the kept tab again to alternate
+        hfSet(md); try { localStorage.setItem('mlc-hf2', md); } catch (er) { /* storage off */ }
         b.dispatchEvent(new CustomEvent('mlc-hf', { detail: md }));
       });
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
@@ -2715,11 +2717,13 @@
       var HLIST = list.filter(function (it) { return !isFit(it); }), FVID = shuf(list.filter(function (it) { return it.v && isFit(it); }));
       var FCARD = shuf(MOVES.concat(YOGA).map(function (mo) { return { t: 'move', m: mo }; }).concat(VITAL.map(function (vx) { return { t: 'vital', x: vx }; })));
       var FLIST = []; FCARD.forEach(function (c, k) { FLIST.push(c); if (k % 2 === 1 && FVID.length) FLIST.push(FVID.shift()); }); FLIST = FLIST.concat(FVID);
-      var hfNow = function () { var w = root.closest('.pt-w'); return w && w.getAttribute('data-hf') === 'fitness' ? 'fitness' : 'health'; };
-      list = hfNow() === 'fitness' ? FLIST : HLIST;
+      var MLIST = []; for (var mi = 0; mi < Math.max(HLIST.length, FLIST.length); mi++) { if (HLIST[mi]) MLIST.push(HLIST[mi]); if (FLIST[mi]) MLIST.push(FLIST[mi]); }   // Dec 26: alternate
+      var pick = function (md) { return md === 'fitness' ? FLIST : md === 'health' ? HLIST : MLIST; };
+      var hfNow = function () { var w = root.closest('.pt-w'); return (w && w.getAttribute('data-hf')) || 'mix'; };
+      list = pick(hfNow());
       if (!list.length) return;
       var at = 0, paused = false;
-      root.addEventListener('mlc-hf', function (e) { list = e.detail === 'fitness' ? FLIST : HLIST; at = 0; if (list.length) paint(); });
+      root.addEventListener('mlc-hf', function (e) { list = pick(e.detail); at = 0; if (list.length) paint(); });
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
         if (it.t === 'vital') {
@@ -2782,6 +2786,7 @@
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
         box.querySelector('.wdm-ctl small').textContent = (at + 1) + ' / ' + list.length;
+        root.dispatchEvent(new CustomEvent('mlc-hf-show', { detail: isFit(it) ? 'fitness' : 'health' }));   // Dec 26: move the underline
       }
       box.addEventListener('mouseenter', function () { paused = true; });
       box.addEventListener('mouseleave', function () { paused = false; });
