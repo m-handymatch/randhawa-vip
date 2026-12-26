@@ -2394,8 +2394,9 @@
     if (!S.pdv) S.pdv = wdPdList();
     if (!S.supp) S.supp = getJSON(SB + '/functions/v1/supplements').catch(function () { return { sheets: [], fda: [] }; });   // Dec 26: NIH ODS fact sheets + FDA alerts
     if (!S.hloc) S.hloc = /^\d{5}$/.test(S.zip || '') ? getJSON(SB + '/functions/v1/health-local?zip=' + S.zip).catch(function () { return null; }) : Promise.resolve(null);   // Dec 26: CDC PLACES, wastewater, daily tip
-    Promise.all([S.hv, S.pdv, S.supp, S.hloc]).then(function (r) {
-      var sp = ((r[2] && r[2].sheets) || []).slice(), hl = r[3];
+    if (!S.hyear) S.hyear = getJSON(SB + '/functions/v1/health-year').catch(function () { return null; });   // Dec 26: this year's new medicines (FDA)
+    Promise.all([S.hv, S.pdv, S.supp, S.hloc, S.hyear]).then(function (r) {
+      var sp = ((r[2] && r[2].sheets) || []).slice(), hl = r[3], hy = r[4];
       var x = r[0], pd = r[1].slice(), vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
       // Dec 26: clips this browser showed lately go to the back of the line
       var hvSeen = []; try { hvSeen = JSON.parse(localStorage.getItem('mlc-hv-seen') || '[]'); } catch (e) { hvSeen = []; }
@@ -2408,6 +2409,12 @@
       });
       while (sp.length) list.push({ t: 'supp', s: sp.shift() });
       // Dec 26: local cards near the front: your ZIP's health, germs in the wastewater, today's health tip
+      // Dec 26: this year's breakthroughs: a summary card, plus a few of the year's new medicines spread through the deck
+      if (hy && hy.drugs && hy.drugs.length) {
+        var dr = hy.drugs.slice(1).sort(function () { return Math.random() - 0.5; }).slice(0, 4);
+        dr.forEach(function (d, k) { list.splice(Math.min(10 + k * 9, list.length), 0, { t: 'drug', d: d, y: hy }); });
+        list.splice(Math.min(7, list.length), 0, { t: 'year', y: hy });
+      }
       if (hl && hl.tip) list.splice(Math.min(5, list.length), 0, { t: 'tip', h: hl });
       if (hl && hl.wastewater) list.splice(Math.min(3, list.length), 0, { t: 'ww', h: hl });
       if (hl && hl.places && hl.places.measures && hl.places.measures.length) list.splice(Math.min(1, list.length), 0, { t: 'zip', h: hl });
@@ -2417,7 +2424,14 @@
       var at = 0, paused = false;
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
-        if (it.t === 'zip') {
+        if (it.t === 'year' || it.t === 'drug') {
+          var yd = it.t === 'year' ? it.y.drugs[0] : it.d;
+          st.innerHTML = '<span class="hl-card hl-yr"><span class="sp-k">\ud83c\udfc6 ' + it.y.year + ' health breakthroughs</span>' +
+            (it.t === 'year' ? '<b class="yr-n">' + it.y.drugs.length + '</b><span class="yr-l">new medicines approved by the FDA this year</span><span class="yr-new">Newest: <b>' + esc(yd.name) + '</b> \u00b7 ' + esc(yd.date) + '</span>'
+              : '<b class="sp-t">' + esc(yd.name) + '</b><span class="yr-ing">' + esc(yd.ingredient) + ' \u00b7 approved ' + esc(yd.date) + '</span><span class="sp-w">' + esc(yd.use) + '</span>') + '</span>';
+          cap.innerHTML = it.t === 'year' ? '<b>New medicines of ' + it.y.year + ': see all ' + it.y.drugs.length + '</b><span>U.S. Food and Drug Administration</span>' : '<b>New in ' + it.y.year + ': ' + esc(yd.name) + '</b><span>FDA novel drug approval</span>';
+          st.setAttribute('aria-label', 'Open this year\u2019s new medicines');
+        } else if (it.t === 'zip') {
           var ms = it.h.places.measures.slice(0, 4);
           st.innerHTML = '<span class="hl-card hl-zip"><span class="sp-k">\ud83d\udccd Your ZIP\u2019s health \u00b7 ' + esc(it.h.zip) + '</span>' + ms.map(function (m) {
             var good = m.us == null ? null : (m.better === 'H' ? m.zip >= m.us : m.zip <= m.us);
@@ -2472,7 +2486,19 @@
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
-        if (it.t === 'zip') {
+        if (it.t === 'year' || it.t === 'drug') {
+          var yy = it.y;
+          openDlg('\ud83c\udfc6', yy.year + ' health breakthroughs', yy.drugs.length + ' new medicines approved by the FDA this year',
+            '<p>Each of these is a <b>new medicine</b>: an active ingredient never approved in the U.S. before. Newest first.</p>' +
+            '<input class="yr-q" type="search" placeholder="Search by name or condition, e.g. migraine" aria-label="Search this year\u2019s new medicines">' +
+            '<ol class="yr-list">' + yy.drugs.map(function (d) { return '<li data-s="' + esc((d.name + ' ' + d.ingredient + ' ' + d.use).toLowerCase()) + '"><b>' + esc(d.name) + '</b> <small>' + esc(d.ingredient) + ' \u00b7 ' + esc(d.date) + '</small><span>' + esc(d.use) + '</span></li>'; }).join('') + '</ol>' +
+            '<p class="pc-src">From the FDA\u2019s <a href="' + esc(safeUrl(yy.fdaUrl) || 'https://www.fda.gov/') + '" target="_blank" rel="noopener">Novel Drug Approvals for ' + yy.year + '</a>. The use shown is the one approved on that date. For information only, not medical advice: ask your doctor whether any of these is right for you.</p>');
+          setTimeout(function () {
+            var q = document.querySelector('#pt-dlg .yr-q'); if (!q) return;
+            q.addEventListener('input', function () { var v = q.value.trim().toLowerCase(); [].forEach.call(document.querySelectorAll('#pt-dlg .yr-list li'), function (li) { li.hidden = !!v && li.dataset.s.indexOf(v) < 0; }); });
+            if (it.t === 'drug') { var hit = [].find.call(document.querySelectorAll('#pt-dlg .yr-list li'), function (li) { return li.querySelector('b').textContent === it.d.name; }); if (hit) { hit.classList.add('on'); hit.scrollIntoView({ block: 'center' }); } }
+          }, 50);
+        } else if (it.t === 'zip') {
           var hp = it.h.places;
           openDlg('\ud83d\udccd', 'Your ZIP\u2019s health \u00b7 ' + it.h.zip, (it.h.place || '') + (it.h.state ? ', ' + it.h.state : '') + ' compared with the whole US',
             '<table class="sp-tb hl-tb"><tr><th></th><th>' + esc(it.h.zip) + '</th><th>US</th></tr>' + hp.measures.map(function (m) {
