@@ -2145,7 +2145,14 @@
         var by = {}; (dg.sections || []).forEach(function (sec) { if (sec.topic) by[sec.topic] = sec; });
         sub.textContent = x.day ? new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '';
         S.wdState = { refs: refs, by: by, day: x.day };
+        var wdOne = function (t, i) {   // Dec 26: one half of the combined Weight & prevention card
+          var sec = by[t.id] || {}, st = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
+          return '<button type="button" class="wd2-half" data-wd="' + i + '"><b><span aria-hidden="true">' + t.icon + '</span> ' + esc(t.heading) + '</b><span class="wd2-snip' + (sec.text ? '' : ' none') + '">' + esc(sec.text || 'No news on this topic today.') + '</span>' +
+            '<span class="wd2-cta">' + (st.length ? st.length + (st.length === 1 ? ' story' : ' stories') + ' · ' : '') + 'Read more →</span></button>';
+        };
         return (dg.intro ? '<p class="wd2-lead">' + esc(dg.intro) + '</p>' : '') + '<div class="wd2-row">' + WD_TOPICS.map(function (t, i) {
+          if (t.id === 'prevent') return '';   // Dec 26: shares a card with Weight loss & medications
+          if (t.id === 'weight') { var ip = WD_TOPICS.findIndex(function (x) { return x.id === 'prevent'; }); return '<div class="wd2-card wd2-duo wd2-c' + i + '" role="group" aria-label="Weight loss, medications, prevention and wellness">' + wdOne(t, i) + (ip >= 0 ? wdOne(WD_TOPICS[ip], ip) : '') + '</div>'; }
           var sec = by[t.id] || {}, st = (sec.refs || []).map(function (n) { return refs[n]; }).filter(Boolean);
           var pic = st.filter(function (r) { return /^https:\/\//.test(r.image || ''); })[0];
           return '<button type="button" class="wd2-card wd2-c' + i + '" data-wd="' + i + '">' +
