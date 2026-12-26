@@ -1545,14 +1545,12 @@
         var tab = S.billTab || (function () { try { return localStorage.getItem('mlc-laws-tab'); } catch (e) { return null; } })() || 'fed';
         var st = (f && f.state) || (x.state && x.state.state) || '';
         t.innerHTML = '<button type="button" role="tab" data-bdtab="fed" aria-selected="' + (tab === 'fed' || (tab !== 'st' && tab !== 'y27')) + '">Federal</button>' +
-          (x.state ? '<button type="button" role="tab" data-bdtab="st" aria-selected="' + (tab === 'st') + '">' + esc(st || 'State') + '</button>' : '') +
-          '<button type="button" role="tab" data-bdtab="y27" class="bd-y27" aria-selected="' + (tab === 'y27') + '">New in 2027</button>';   // Dec 26
+          (x.state ? '<button type="button" role="tab" data-bdtab="st" aria-selected="' + (tab === 'st') + '">' + esc(st || 'State') + '</button>' : '');
       });
     });
   }
   function billTab(tab) {
     var spx = document.querySelector('.pt-spot');
-    if (tab === 'y27') { S.billTab = 'y27'; billTabs(); law27Show(); return; }   // Dec 26: not saved, so the page still opens on bills
     if (spx) spx.classList.remove('y27');
     S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (e) { /* storage blocked */ }
     var lt = document.querySelector('.laws [data-lw="' + tab + '"]');
@@ -1567,10 +1565,14 @@
     }).catch(function () { return null; });
     return S.law27;
   }
-  function law27Show() {
-    var sp = document.querySelector('.pt-spot'); if (!sp) return;
+  // Dec 26: its own panel (top row, third spot)
+  function law27Shell() {
+    return '<div class="bd-h"><span class="bd-ico y27-ico" aria-hidden="true">\ud83d\udcdc</span><div class="bd-ht"><h2>New laws in 2027</h2><span class="bd-row"><span class="bd-sub">Taking effect in 2027 and signed this year</span><span class="bd-n y27-cnt" aria-live="polite"></span></span></div></div><div class="bd-b y27-body"></div>';
+  }
+  function law27Show(sp) {
+    if (!sp) return;
     sp.classList.add('y27');
-    var el = sp.querySelector('.bd-b'), cnt = sp.querySelector('.bd-n');
+    var el = sp.querySelector('.y27-body'), cnt = sp.querySelector('.y27-cnt');
     el.innerHTML = '<p class="pt-small">Loading new laws…</p>'; if (cnt) cnt.textContent = '';
     law27Data().then(function (x) {
       if (!sp.classList.contains('y27')) return;
@@ -2226,6 +2228,9 @@
       var R2 = span, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; });
       pk.style.gridRow = (span + 1) + ' / span ' + R2;
+      var yp = g.querySelector('.pt-y27p');   // Dec 26: New laws in 2027 gets the third top spot
+      if (!yp) { yp = document.createElement('section'); yp.className = 'pt-y27p'; yp.setAttribute('aria-label', 'New laws in 2027'); yp.innerHTML = law27Shell(); sp.after(yp); law27Show(yp); }
+      yp.hidden = false; yp.style.gridColumn = '3'; yp.style.gridRow = '1 / span ' + span;
       if (dy) { dy.style.gridColumn = '4'; dy.style.gridRow = (span + 1) + ' / span ' + R2; }
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
@@ -2238,11 +2243,12 @@
         [].forEach.call(g.children, function (c, i) { c.style.order = String(i * 2); });
         wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
       } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
-      pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 3'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+      pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
+      var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
       var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }

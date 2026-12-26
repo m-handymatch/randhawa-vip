@@ -2036,3 +2036,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .y27-new { display: inline-block; font: 800 9.5px/1 var(--body); background: #FEF3C7; color: #92400E; padding: 2px 5px; border-radius: 4px; margin-right: 5px; vertical-align: 1px; }
 .y27-more { all: unset; cursor: pointer; display: block; margin: 8px 0; font: 700 12px var(--body); color: #1E5BB8; }
 .y27-links li { padding: 8px 0; border-bottom: 1px solid #EEF2F7; font-weight: 700; }
+/* Dec 26: New laws in 2027 panel */
+.pt-y27p[hidden] { display: none; }
+.pt-y27p { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px solid #E1E8F4; border-radius: 16px; box-shadow: 0 1px 3px rgba(16, 32, 58, .06); overflow: hidden; }
+.pt-y27p .bd-h { background: linear-gradient(135deg, #FFF7E6 0%, #FFFFFF 70%); }
+.pt-y27p .y27-ico { background: linear-gradient(135deg, #F59E0B, #B45309); font-size: 16px; box-shadow: 0 2px 6px rgba(180, 83, 9, .25); }
+.pt-y27p .bd-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pt-y27p .bd-n { background: #FEF3C7; color: #92400E; }
