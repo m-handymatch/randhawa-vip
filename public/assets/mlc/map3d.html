@@ -1507,10 +1507,22 @@ body.in-home #base { display: none !important; }
   var here = new maplibregl.Popup({ maxWidth: '280px', className: 'pin-pop' });
   // Dec 25: places open as a round bubble: photo on top (when OSM or Wikipedia has one), the essentials in the middle,
   // and a click anywhere on it opens the place in Google Maps
+  // Dec 25: moving the mouse away from a place (and not onto its bubble) closes the bubble, back to the plain map
+  var AUTO = { t: 0, inPop: false };
+  function autoClose() {
+    clearTimeout(AUTO.t);
+    AUTO.t = setTimeout(function () {
+      var el = here.getElement();
+      if (!AUTO.inPop && here.isOpen() && el && el.classList.contains('pin-round')) { AUTO.inPop = false; here.remove(); }
+    }, 350);
+  }
+  map.getContainer().addEventListener('mouseleave', function () { AUTO.inPop = false; autoClose(); });
   function rowTuck(on) { try { parent.postMessage({ type: 'mlc-dd', open: !!on }, location.origin); } catch (e) { /* not in the home page */ } }   // the home page's button row steps aside under the bubble
   function roundOn() {
     here.addClassName('pin-round'); here.setOffset(14); rowTuck(true);
     var el = here.getElement(); if (!el || el.dataset.rc) return; el.dataset.rc = '1';
+    el.addEventListener('mouseenter', function () { AUTO.inPop = true; clearTimeout(AUTO.t); });
+    el.addEventListener('mouseleave', function () { AUTO.inPop = false; autoClose(); });
     el.addEventListener('click', function (ev) {
       if (!el.classList.contains('pin-round') || ev.target.closest('a, button, summary')) return;
       var g = el.querySelector('.ad .gm'); if (g) window.open(g.href, '_blank', 'noopener');
@@ -1662,8 +1674,8 @@ body.in-home #base { display: none !important; }
         if (d < bd) { bd = d; best = f; }
       });
       var cv = map.getCanvas();
-      if (!best) { if (cv.style.cursor === PIN_CUR) cv.style.cursor = ''; if (HL.hov) { HL.hov = null; HL.hk = ''; hlDraw(); } clearTimeout(hov.t); return; }
-      cv.style.cursor = PIN_CUR;
+      if (!best) { if (cv.style.cursor === PIN_CUR) cv.style.cursor = ''; if (HL.hov) { HL.hov = null; HL.hk = ''; hlDraw(); } clearTimeout(hov.t); autoClose(); return; }
+      cv.style.cursor = PIN_CUR; clearTimeout(AUTO.t);
       var lid = best.layer.id;
       if (lid === 'clc-all') return;                      // a bubble: click to zoom in
       var open = lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
