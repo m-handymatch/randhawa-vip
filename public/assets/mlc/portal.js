@@ -2325,13 +2325,25 @@
   // ---------- Dec 24: Health videos, animations and charts flip through in a box at the end of Today's wellness ----------
   // Videos/animations: health organizations' public YouTube feeds (health-videos function); they play in YouTube's own player.
   // Charts: Our World in Data (CC BY 4.0), shown as their published chart images for the U.S.
-  var WDM_CHARTS = [
-    ['life-expectancy', 'Life expectancy at birth'], ['share-of-adults-defined-as-obese', 'Share of adults with obesity'],
-    ['diabetes-prevalence', 'Diabetes among adults'], ['reported-cases-of-measles', 'Reported measles cases'],
-    ['share-of-adults-who-smoke', 'Share of adults who smoke'], ['share-of-deaths-from-major-causes', 'Leading causes of death'],
-    ['total-alcohol-consumption-per-capita-litres-of-pure-alcohol', 'Alcohol use per person'], ['cancer-death-rates-by-age', 'Cancer death rates by age'],
-    ['drug-overdose-death-rates', 'Drug overdose death rates'], ['child-mortality', 'Child mortality']
+  // Dec 26: about 45 Our World in Data charts (US figures, CC BY); 10 different ones are picked at random each visit
+  var WDM_CHARTS_ALL = [
+    ['life-expectancy', 'Life expectancy at birth'], ['share-of-adults-defined-as-obese', 'Share of adults with obesity'], ['share-of-adults-who-are-overweight', 'Share of adults who are overweight'],
+    ['diabetes-prevalence', 'Diabetes among adults'], ['reported-cases-of-measles', 'Reported measles cases'], ['measles-cases-and-death', 'Measles cases and deaths'],
+    ['share-of-adults-who-smoke', 'Share of adults who smoke'], ['share-of-deaths-from-major-causes', 'Leading causes of death'], ['share-of-deaths-by-cause', 'What people die from'],
+    ['annual-number-of-deaths-by-cause', 'Deaths by cause each year'], ['total-alcohol-consumption-per-capita-litres-of-pure-alcohol', 'Alcohol use per person'],
+    ['rate-of-premature-deaths-due-to-alcohol', 'Early deaths due to alcohol'], ['cancer-death-rates-by-age', 'Cancer death rates by age'], ['cancer-death-rates', 'Cancer death rates'],
+    ['drug-overdose-death-rates', 'Drug overdose death rates'], ['child-mortality', 'Child mortality'], ['infant-mortality', 'Infant mortality'], ['maternal-mortality', 'Maternal mortality'],
+    ['share-with-anxiety-disorders', 'Share of people with anxiety disorders'], ['suicide-death-rates', 'Suicide death rates'], ['hiv-death-rates', 'HIV/AIDS death rates'],
+    ['death-rates-from-air-pollution', 'Deaths from air pollution'], ['death-rate-from-air-pollution-per-100000', 'Air pollution death rate'], ['dementia-death-rates', 'Dementia death rates'],
+    ['stroke-death-rates', 'Stroke death rates'], ['death-rates-road-incidents', 'Road accident death rates'], ['tuberculosis-death-rates', 'Tuberculosis death rates'],
+    ['physicians-per-1000-people', 'Doctors per 1,000 people'], ['nurses-and-midwives-per-1000-people', 'Nurses and midwives per 1,000 people'], ['hospital-beds-per-1000-people', 'Hospital beds per 1,000 people'],
+    ['total-healthcare-expenditure-gdp', 'Health spending as a share of the economy'], ['annual-healthcare-expenditure-per-capita', 'Health spending per person'],
+    ['life-expectancy-vs-healthcare-expenditure', 'Life expectancy vs. health spending'], ['healthy-life-expectancy-and-years-lived-with-disability', 'Healthy years vs. years with illness'],
+    ['daily-per-capita-caloric-supply', 'Calories available per person'], ['daily-caloric-supply-derived-from-carbohydrates-protein-and-fat', 'Where our calories come from'],
+    ['meat-supply-per-person', 'Meat eaten per person'], ['fruit-consumption-per-capita', 'Fruit eaten per person'], ['vegetable-consumption-per-capita', 'Vegetables eaten per person'],
+    ['obesity-in-men-vs-obesity-in-women', 'Obesity in men vs. women'], ['median-age', 'Median age of the population']
   ];
+  var WDM_CHARTS = WDM_CHARTS_ALL.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 10);
   // Public-domain health videos (CDC, NIH) hosted by Wikimedia Commons, played in the site's own video player (no YouTube)
   var WDM_PD = ['Clean Hands Help Prevent the Flu.webm', 'Cover Your Coughs and Sneezes - Penguin.webm', 'Warning Signs- Seasonal Flu.webm', 'Happy Handwashing Song.webm',
     'Is the Flu Vaccine safe.webm', 'What You Need To Know About Handwashing.webm', 'Don\'t Get, Don\'t Spread- Seasonal Flu.webm', '1918 Flu Pandemic.webm', 'Why Teens are Attracted to Vaping.webm'];
@@ -2381,8 +2393,9 @@
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
     if (!S.pdv) S.pdv = wdPdList();
     if (!S.supp) S.supp = getJSON(SB + '/functions/v1/supplements').catch(function () { return { sheets: [], fda: [] }; });   // Dec 26: NIH ODS fact sheets + FDA alerts
-    Promise.all([S.hv, S.pdv, S.supp]).then(function (r) {
-      var sp = ((r[2] && r[2].sheets) || []).slice();
+    if (!S.hloc) S.hloc = /^\d{5}$/.test(S.zip || '') ? getJSON(SB + '/functions/v1/health-local?zip=' + S.zip).catch(function () { return null; }) : Promise.resolve(null);   // Dec 26: CDC PLACES, wastewater, daily tip
+    Promise.all([S.hv, S.pdv, S.supp, S.hloc]).then(function (r) {
+      var sp = ((r[2] && r[2].sheets) || []).slice(), hl = r[3];
       var x = r[0], pd = r[1].slice(), vids = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), list = [], ci = 0;
       // Dec 26: clips this browser showed lately go to the back of the line
       var hvSeen = []; try { hvSeen = JSON.parse(localStorage.getItem('mlc-hv-seen') || '[]'); } catch (e) { hvSeen = []; }
@@ -2394,13 +2407,38 @@
         if (i % 3 === 1 && sp.length) list.push({ t: 'supp', s: sp.shift() });
       });
       while (sp.length) list.push({ t: 'supp', s: sp.shift() });
+      // Dec 26: local cards near the front: your ZIP's health, germs in the wastewater, today's health tip
+      if (hl && hl.tip) list.splice(Math.min(5, list.length), 0, { t: 'tip', h: hl });
+      if (hl && hl.wastewater) list.splice(Math.min(3, list.length), 0, { t: 'ww', h: hl });
+      if (hl && hl.places && hl.places.measures && hl.places.measures.length) list.splice(Math.min(1, list.length), 0, { t: 'zip', h: hl });
       while (ci < WDM_CHARTS.length) list.push({ t: 'chart', c: WDM_CHARTS[ci++] });
       while (pd.length) list.push({ t: 'pd', p: pd.shift() });
       if (!list.length) return;
       var at = 0, paused = false;
       function paint() {
         var it = list[at], st = box.querySelector('.wdm-stage'), cap = box.querySelector('.wdm-cap');
-        if (it.t === 'supp') {
+        if (it.t === 'zip') {
+          var ms = it.h.places.measures.slice(0, 4);
+          st.innerHTML = '<span class="hl-card hl-zip"><span class="sp-k">\ud83d\udccd Your ZIP\u2019s health \u00b7 ' + esc(it.h.zip) + '</span>' + ms.map(function (m) {
+            var good = m.us == null ? null : (m.better === 'H' ? m.zip >= m.us : m.zip <= m.us);
+            return '<span class="hl-row"><span class="hl-l">' + esc(m.label) + '</span><span class="hl-v ' + (good == null ? '' : good ? 'g' : 'b') + '">' + m.zip + '%</span><span class="hl-us">US ' + (m.us == null ? '\u2013' : m.us + '%') + '</span></span>';
+          }).join('') + '</span>';
+          cap.innerHTML = '<b>' + esc((it.h.place || 'Your area') + ' compared with the US') + '</b><span>CDC PLACES estimates</span>';
+          st.setAttribute('aria-label', 'Open your ZIP\u2019s health figures');
+        } else if (it.t === 'ww') {
+          var wv = it.h.wastewater, LV = { 'Very Low': 1, Low: 1, Moderate: 2, High: 3, 'Very High': 4 };
+          st.innerHTML = '<span class="hl-card hl-ww"><span class="sp-k">\ud83e\udda0 Germs in the wastewater \u00b7 ' + esc(it.h.county || '') + '</span>' + wv.viruses.map(function (v) {
+            return '<span class="hl-row"><span class="hl-l">' + esc(v.virus) + '</span><span class="hl-pill lv' + (LV[v.level] || 1) + '">' + esc(v.level) + '</span><span class="hl-us">' + (v.trend === 'up' ? '\u2197 rising' : v.trend === 'down' ? '\u2198 falling' : v.trend === 'same' ? '\u2192 steady' : '') + '</span></span>';
+          }).join('') + '<span class="hl-wk">Week ending ' + esc(wv.week) + '</span></span>';
+          cap.innerHTML = '<b>COVID-19, flu and RSV levels near you</b><span>CDC wastewater surveillance</span>';
+          st.setAttribute('aria-label', 'Open wastewater levels for ' + (it.h.county || 'your county'));
+        } else if (it.t === 'tip') {
+          var tp = it.h.tip;
+          st.innerHTML = '<span class="hl-card hl-tip">' + (tp.image ? '<img alt="" loading="lazy" referrerpolicy="no-referrer" src="' + esc(tp.image) + '">' : '') +
+            '<span class="hl-tipt"><span class="sp-k">\ud83d\udca1 Health tip of the day</span><b>' + esc(tp.title) + '</b></span></span>';
+          cap.innerHTML = '<b>' + esc(tp.title) + '</b><span>MyHealthfinder \u00b7 U.S. Dept. of Health and Human Services</span>';
+          st.setAttribute('aria-label', 'Open health tip: ' + tp.title);
+        } else if (it.t === 'supp') {
           var su = it.s, am = (su.amounts || [])[0];
           st.innerHTML = '<span class="sp-card"><span class="sp-k">\ud83d\udc8a Supplement facts</span><b class="sp-t">' + esc(su.title) + '</b>' +
             '<span class="sp-w">' + esc(su.what || '') + '</span>' + (am ? '<span class="sp-a"><i>Adults need</i> ' + esc(am[0]) + ': <b>' + esc(am[1]) + '</b></span>' : '') + '</span>';
@@ -2434,7 +2472,27 @@
         var k = c.getAttribute('data-wdm');
         if (k !== 'open') { at = (at + (+k) + list.length) % list.length; paint(); return; }
         var it = list[at];
-        if (it.t === 'supp') {
+        if (it.t === 'zip') {
+          var hp = it.h.places;
+          openDlg('\ud83d\udccd', 'Your ZIP\u2019s health \u00b7 ' + it.h.zip, (it.h.place || '') + (it.h.state ? ', ' + it.h.state : '') + ' compared with the whole US',
+            '<table class="sp-tb hl-tb"><tr><th></th><th>' + esc(it.h.zip) + '</th><th>US</th></tr>' + hp.measures.map(function (m) {
+              var good = m.us == null ? null : (m.better === 'H' ? m.zip >= m.us : m.zip <= m.us);
+              return '<tr><td>' + esc(m.label) + '</td><td class="' + (good == null ? '' : good ? 'g' : 'b') + '"><b>' + m.zip + '%</b></td><td>' + (m.us == null ? '\u2013' : m.us + '%') + '</td></tr>';
+            }).join('') + '</table>' +
+            '<p class="pc-src">Share of adults, from the CDC\u2019s <a href="https://www.cdc.gov/places/" target="_blank" rel="noopener">PLACES</a> project (2025 release). These are model-based estimates built from national surveys and Census data, not counts of actual patients. Green means better than the US average, red means worse.</p>');
+        } else if (it.t === 'ww') {
+          var w2 = it.h.wastewater;
+          openDlg('\ud83e\udda0', 'Germs in the wastewater \u00b7 ' + (it.h.county || ''), 'Week ending ' + w2.week + ' \u00b7 ' + w2.sites + ' treatment plant' + (w2.sites === 1 ? '' : 's'),
+            '<table class="sp-tb">' + w2.viruses.map(function (v) { return '<tr><td>' + esc(v.virus) + '</td><td><b>' + esc(v.level) + '</b></td><td>' + (v.trend === 'up' ? 'rising since the week before' : v.trend === 'down' ? 'falling since the week before' : v.trend === 'same' ? 'about the same as the week before' : '') + '</td></tr>'; }).join('') + '</table>' +
+            '<p>Treatment plants test sewage for the viruses that cause COVID-19, flu and RSV. Levels often go up a week or two before more people get sick, so a <b>High</b> level is a good time to wash hands often, stay home when sick and keep up with vaccines.</p>' +
+            '<p class="pc-src">From the CDC\u2019s <a href="https://www.cdc.gov/nwss/" target="_blank" rel="noopener">National Wastewater Surveillance System</a>. Where a county has several plants, the highest level is shown.</p>');
+        } else if (it.t === 'tip') {
+          var t2 = it.h.tip;
+          openDlg('\ud83d\udca1', t2.title, 'Health tip of the day \u00b7 MyHealthfinder',
+            (t2.image ? '<img class="wdm-big" alt="" referrerpolicy="no-referrer" src="' + esc(t2.image) + '">' : '') + '<p>' + esc(t2.summary || '') + '</p>' +
+            (t2.actions || []).map(function (a) { return '<h4 class="sp-h">' + esc(a.title) + '</h4><p>' + esc(a.text) + '</p>'; }).join('') +
+            '<p class="pc-src">From <a href="' + esc(safeUrl(t2.url) || 'https://odphp.health.gov/myhealthfinder') + '" target="_blank" rel="noopener">MyHealthfinder</a>, U.S. Department of Health and Human Services. For information only, not medical advice.</p>');
+        } else if (it.t === 'supp') {
           var q = it.s, row = function (h, tx) { return tx ? '<h4 class="sp-h">' + h + '</h4><p>' + esc(tx) + '</p>' : ''; };
           openDlg('\ud83d\udc8a', q.title, 'Supplement facts · NIH Office of Dietary Supplements',
             '<div class="sp-dlg">' + row('What it is and what it does', q.what) +
