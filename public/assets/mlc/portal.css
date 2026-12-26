@@ -2098,3 +2098,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wd2-half b { font: 700 14px/1.2 var(--display, Georgia), serif; color: #10203A; }
 .wd2-half .wd2-snip { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.4; color: #475569; }
 .wd2-half .wd2-cta { margin-top: auto; font-size: 12px; font-weight: 700; }
+/* Dec 26: Your money (placeholder for the next idea) */
+.pt-money[hidden] { display: none; }
+.pt-money { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px dashed #D5DEEB; border-radius: 16px; overflow: hidden; }
+.pt-money .bd-h { background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 70%); }
+.pt-money .mo-ico { background: linear-gradient(135deg, #10B981, #047857); font-size: 15px; box-shadow: 0 2px 6px rgba(4, 120, 87, .25); }
+.pt-money .mo-b { flex: 1; }

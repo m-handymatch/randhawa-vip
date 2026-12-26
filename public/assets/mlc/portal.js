@@ -39,7 +39,7 @@
   function pageAddr(n) { return pageUrl(n).replace(/^https:\/\//, ''); }
   var LS_LAYOUT = 'mlc-portal-v1', LS_ZIP = 'mlc-portal-zip';
   // Alerts and links sit in the top area; the cards fill four columns: weather/facts · news · markets & things to do · open houses
-  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'dyk' }, { t: 'games' }, { t: 'quiz' }, { t: 'laws' }, { t: 'cams' }];   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
+  var DEFAULT = [{ t: 'alerts' }, { t: 'health' }, { t: 'video' }, { t: 'homes' }, { t: 'weather' }, { t: 'news' }, { t: 'markets' }, { t: 'links' }, { t: 'wellness' }, { t: 'games' }, { t: 'dyk' }, { t: 'laws' }, { t: 'cams' }];   // Dec 26: Quiz removed; Did you know takes its spot   // Dec 23: Local video on top; comics, games, quiz last   // Dec 21: Open houses first; Weather sits on top of News
 
   // ---------- small helpers ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -2332,7 +2332,11 @@
       var yp = g.querySelector('.pt-y27p');   // Dec 26: New laws in 2027 gets the third top spot
       if (!yp) { yp = document.createElement('section'); yp.className = 'pt-y27p'; yp.setAttribute('aria-label', 'New laws in 2027'); yp.innerHTML = law27Shell(); sp.after(yp); law27Show(yp); }
       yp.hidden = false; yp.style.gridColumn = '3'; yp.style.gridRow = '1 / span ' + span;
-      if (dy) { dy.style.gridColumn = '4'; dy.style.gridRow = (span + 1) + ' / span ' + R2; }
+      // Dec 26: Did you know moved to the bottom row (Quiz's old spot); a "Your money" panel holds this spot for the next idea
+      if (dy) { dy.style.gridColumn = ''; dy.style.gridRow = 'span 9'; }
+      var mo = g.querySelector('.pt-money');
+      if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div></div><div class="mo-b"></div>'; pk.after(mo); }
+      mo.hidden = false; mo.style.gridColumn = '4'; mo.style.gridRow = (span + 1) + ' / span ' + R2;
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
@@ -2350,6 +2354,7 @@
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
+      var mo2 = g.querySelector('.pt-money'); if (mo2) mo2.hidden = true;
       var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
@@ -4036,6 +4041,16 @@
       S.widgets.splice(lj >= 0 ? lj + 1 : S.widgets.length, 0, { t: 'cams' }); store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
     }
     store('mlc-cams-added', 1);
+    // Dec 26: Quiz leaves the page (it can be added back under Customize) and Did you know takes its spot, right after Games
+    if (saved && !load('mlc-quiz-dyk')) {
+      var hadQ = S.widgets.some(function (w) { return w.t === 'quiz'; }), qAt = -1;
+      S.widgets.forEach(function (w, i) { if (w.t === 'quiz' && qAt < 0) qAt = i; });
+      var dkw = null; S.widgets = S.widgets.filter(function (w) { if (w.t === 'dyk') { dkw = w; return false; } return true; });
+      S.widgets = S.widgets.filter(function (w) { return w.t !== 'quiz'; });
+      if (dkw) { var gAt = -1; S.widgets.forEach(function (w, i) { if (w.t === 'games') gAt = i; }); S.widgets.splice(gAt >= 0 ? gAt + 1 : S.widgets.length, 0, dkw); }
+      if (hadQ || dkw) store(LS_LAYOUT, { widgets: S.widgets, links: saved.links || [] });
+    }
+    store('mlc-quiz-dyk', 1);
     // Dec 23: Comics, Games and Quiz are new: add them once, after Today's wellness
     if (saved && !load('mlc-fun-added')) {
       ['dyk', 'games', 'quiz'].forEach(function (t) { if (!S.widgets.some(function (w) { return w.t === t; }) && S.widgets.length < 16) S.widgets.push({ t: t }); });
