@@ -894,3 +894,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-share em::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #7C3AED, #DB2777); opacity: .7; }
 @keyframes msShine { to { background-position: 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .ms-story .ms-share b { animation: none; } }
+/* Dec 25: the intro reads as one sentence, with the emojis inline */
+.ms-story .ms-open { line-height: 1.5; }
+.ms-story .ms-e { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 4px 0 1px; vertical-align: -5px; border-radius: 7px; font-style: normal; font-size: 12px;
+  background: linear-gradient(135deg, #EEF4FF, #F5EEFF); box-shadow: inset 0 0 0 1px #DCE6FA; }
