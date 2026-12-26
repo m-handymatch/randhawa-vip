@@ -19,6 +19,12 @@ const SOURCES: Src[] = [
   { id: "UCNI0qOojpkhsUtaQ4_2NUhQ", by: "Osmosis", kind: "animation" },
   { id: "UC85VW73bQLEjs_taFKP7TwQ", by: "Nucleus Medical Media", kind: "animation" },
   { id: "UCsooa4yRKGN_zEE8iknghZA", by: "TED-Ed", kind: "animation", healthOnly: true },
+  // Dec 26: more animated explainers (general-science channels: health topics only)
+  { id: "UCsXVk37bltHxD1rDPwtNM8Q", by: "Kurzgesagt", kind: "animation", healthOnly: true },
+  { id: "UCZYTClx2T1of7BRZ86-8fow", by: "SciShow", kind: "animation", healthOnly: true },
+  { id: "UCC552Sd-3nyi_tk2BudLUzA", by: "AsapSCIENCE", kind: "animation", healthOnly: true },
+  { id: "UCiTGKA9W0G0TL8Hm7Uf_u9A", by: "Alila Medical Media", kind: "animation" },
+  { id: "UCesNt4_Z-Pm41RzpAClfVcg", by: "Armando Hasudungan", kind: "animation" },
   // Dec 26: follow-along workouts (their public upload feeds)
   { id: "UCFKE7WVJfvaHW5q283SxchA", by: "Yoga With Adriene", kind: "workout" },
   { id: "UCiP6wD_tYlYLYh3agzbByWQ", by: "Fitness Blender", kind: "workout" },
