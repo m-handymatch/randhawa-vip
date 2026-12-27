@@ -205,5 +205,5 @@ Deno.serve(async (req) => {
   }
   const [state, us] = await Promise.all([STATES.has(st) && st !== "US" ? get(st) : Promise.resolve(null), get("US")]);
   return new Response(JSON.stringify({ configured: true, state, congress: us, federal_source: CKEY ? "Congress.gov" : "LegiScan", credit: "LegiScan (CC BY 4.0)" }),
-    { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
+    { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } });
 });

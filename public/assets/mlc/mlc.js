@@ -1509,7 +1509,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 (function () {
   if (window.MLC_MEMBER) return;
   function fit() {
-    var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement;
+    var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement, why = document.querySelector('.mlc-left .mlc-why');
+    if (why) why.style.minHeight = '';
     if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
     root.style.setProperty('--mlc-fit', '1');
     for (var i = 0; i < 6; i++) {
@@ -1518,8 +1519,14 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = +(root.style.getPropertyValue('--mlc-fit') || 1) - .03; if (f < .84) break;
       root.style.setProperty('--mlc-fit', f.toFixed(2));
     }
+    // then the FREE box stretches so its bottom edge sits exactly on the map's bottom edge
+    if (why) {
+      var gap = M.getBoundingClientRect().bottom - why.getBoundingClientRect().bottom;
+      if (Math.abs(gap) > .5) why.style.minHeight = Math.max(0, why.getBoundingClientRect().height + gap) + 'px';
+    }
   }
   var t = 0, again = function () { clearTimeout(t); t = setTimeout(fit, 150); };
+  if (window.ResizeObserver) setTimeout(function () { var M = document.querySelector('.mlc-civ'); if (M) new ResizeObserver(again).observe(M); }, 500);
   addEventListener('load', function () { fit(); setTimeout(fit, 1200); }); addEventListener('resize', again);
   if (document.readyState !== 'loading') setTimeout(fit, 300); else document.addEventListener('DOMContentLoaded', function () { setTimeout(fit, 300); });
 })();

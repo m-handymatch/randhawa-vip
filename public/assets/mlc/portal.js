@@ -1534,7 +1534,7 @@
 
   // Dec 24: New laws: bills that passed a chamber or became law in the last two weeks (LegiScan, CC BY 4.0)
   function lawsData() {
-    if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '')); }).catch(function () { return { configured: false }; });
+    if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '') + '&v=1227'); }).catch(function () { return { configured: false }; });
     return S.laws;
   }
   // Dec 24: federal bills link to the official Congress.gov page (state bills keep LegiScan's page, which links to the legislature)
