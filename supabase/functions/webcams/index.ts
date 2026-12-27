@@ -16,20 +16,23 @@ function cors(origin: string | null): Record<string, string> {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Vary": "Origin" };
 }
 const good = (u: unknown) => (typeof u === "string" && /^https:\/\/[^\s<>"]{8,500}$/.test(u) ? u : null);
+// NPS data sometimes doubles the host ("https://www.nps.govhttps://www.nps.gov/..."); keep the last full URL
+const fixUrl = (u: unknown) => good(typeof u === "string" ? u.replace(/^(https?:\/\/[^/]+)(?=https?:\/\/)/i, "") : u);
 const clip = (s: unknown, n: number) => String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 
 // deno-lint-ignore no-explicit-any
 async function npsCams(): Promise<any[]> {
   const [row] = await sql`select items, fetched_at > now() - interval '24 hours' fresh from private.legis_cache where state = 'WEBCAM:NPS'`;
-  if (row && row.fresh && Array.isArray(row.items) && row.items.length) return row.items;
+  // deno-lint-ignore no-explicit-any
+  if (row && row.fresh && Array.isArray(row.items) && row.items.length) return (row.items as any[]).map((c) => ({ ...c, img: fixUrl(c.img), link: fixUrl(c.link) }));
   const r = await fetch("https://developer.nps.gov/api/v1/webcams?limit=600", { headers: { "X-Api-Key": NPS }, signal: AbortSignal.timeout(25000) }).catch(() => null);
   const j = r && r.ok ? await r.json().catch(() => null) : null;
   if (!j?.data) return row?.items || [];
   // deno-lint-ignore no-explicit-any
   const items = (j.data as any[]).filter((c) => String(c.status || "Active") === "Active" && good(c.url)).map((c) => {
-    const park = (c.relatedParks || [])[0] || {}, img = (c.images || []).map((i: { url?: string }) => good(i.url)).filter(Boolean)[0] || null;
+    const park = (c.relatedParks || [])[0] || {}, img = (c.images || []).map((i: { url?: string }) => fixUrl(i.url)).filter(Boolean)[0] || null;
     return { id: "nps-" + c.id, src: "nps", title: clip(c.title, 120), place: clip(park.fullName, 100), state: clip(park.states, 20), about: clip(c.description, 400),
-      img, link: good(c.url), live: !!c.isStreaming, lat: Number(c.latitude) || null, lon: Number(c.longitude) || null };
+      img, link: fixUrl(c.url), live: !!c.isStreaming, lat: Number(c.latitude) || null, lon: Number(c.longitude) || null };
   }).filter((c) => c.img || c.live);
   if (items.length) await sql`insert into private.legis_cache (state, fetched_at, session, items) values ('WEBCAM:NPS', now(), 'NPS webcams', ${sql.json(items)})
     on conflict (state) do update set fetched_at = now(), items = excluded.items`;
@@ -57,9 +60,11 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
-  const zip = new URL(req.url).searchParams.get("zip") || "";
-  let lat = NaN, lon = NaN;
-  if (/^\d{5}$/.test(zip)) { const [a] = await sql`select lat, lon from public.map_areas where geoid = ${"Z" + zip} limit 1`; if (a) { lat = Number(a.lat); lon = Number(a.lon); } }
+  const qs = new URL(req.url).searchParams, zip = qs.get("zip") || "";
+  // Dec 26: a spot can be given directly (the hike planner asks for cameras near a trailhead)
+  let lat = Number(qs.get("lat")), lon = Number(qs.get("lon"));
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && qs.get("lat") && qs.get("lon"))) { lat = NaN; lon = NaN; }
+  if (isNaN(lat) && /^\d{5}$/.test(zip)) { const [a] = await sql`select lat, lon from public.map_areas where geoid = ${"Z" + zip} limit 1`; if (a) { lat = Number(a.lat); lon = Number(a.lon); } }
   const [nps, windy] = await Promise.all([npsCams().catch(() => []), windyCams(lat, lon).catch(() => [])]);
   return new Response(JSON.stringify({ nps, windy, windyOn: !!WINDY, npsKey: NPS !== "DEMO_KEY", credit: "National Park Service · Windy.com" }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
