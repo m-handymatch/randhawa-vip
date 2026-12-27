@@ -2590,6 +2590,15 @@
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 26: Around town is now just Quirky culture, so it sits above Open houses (column 1); the line it used to set is kept in data-vend
       if (mk) { mk.dataset.vend = String(top2 + (+mk.dataset.rows || 8)); mk.dataset.rows = '3'; rowSpan(mk, 3); }   // Dec 26: just tall enough for its one button
+      // Dec 26 (later): Around town is hidden (code kept); Games takes its spot above Open houses and a blank panel holds Games' old bottom-row spot
+      var gm = g.querySelector('.pt-w.games'), gb = g.querySelector('.pt-gblank');
+      if (gm) {
+        if (!gm.dataset.grows) gm.dataset.grows = (gm.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
+        if (!gb) { gb = document.createElement('section'); gb.className = 'pt-blank pt-gblank'; gb.setAttribute('aria-hidden', 'true'); gm.after(gb); }
+        gb.hidden = false; gb.style.gridColumn = ''; gb.style.gridRow = 'span ' + gm.dataset.grows;
+        gm.style.gridColumn = '1'; gm.style.gridRow = top2 + ' / span ' + gm.dataset.grows;
+      }
+      if (mk) mk.dataset.up = gm ? gm.dataset.grows : '0';
       var b3 = g.querySelector('.pt-r3');
       if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-blank pt-r3'; b3.setAttribute('aria-hidden', 'true'); bl.after(b3); }
       b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
@@ -2606,6 +2615,8 @@
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; delete mk3.dataset.vend; }
       var b4 = g.querySelector('.pt-r3'); if (b4) b4.hidden = true;
+      var gb2 = g.querySelector('.pt-gblank'); if (gb2) gb2.hidden = true;
+      var gm2 = g.querySelector('.pt-w.games'); if (gm2 && gm2.dataset.grows) { gm2.style.gridColumn = ''; gm2.style.gridRow = 'span ' + gm2.dataset.grows; }
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
@@ -2622,7 +2633,7 @@
     var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
     if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
     var span = +S.topSpan + 3, V = mk.dataset.vend ? +mk.dataset.vend : (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
-    var mkUp = mk.dataset.vend ? (+mk.dataset.rows || 3) : 0;   // Dec 26: rows Around town takes above Open houses
+    var mkUp = mk.dataset.vend ? (mk.dataset.up != null ? +mk.dataset.up : (+mk.dataset.rows || 3)) : 0;   // Dec 26: rows Around town takes above Open houses
     // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
     var wr = Math.max(4, hr - 4), end = V + hr;
     var t2 = S.top2 || span + 1;

@@ -2189,3 +2189,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.games .pt-gt b { font-size: 11.5px; }
 .pt-w.games .pt-gt small { font-size: 9.5px; }
 @media (max-width: 420px) { .pt-w.games .pt-gtiles { grid-template-columns: repeat(3, 1fr); } }
+/* Dec 26 (later): Around town hidden (code kept); Games sits in its spot */
+#pt-grid > .pt-w.markets { display: none !important; }
