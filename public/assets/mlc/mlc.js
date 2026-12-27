@@ -1512,7 +1512,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement, why = document.querySelector('.mlc-left .mlc-why');
     if (why) why.style.minHeight = '';
     var MP = M && M.querySelector('.civ-pane-map'), MF = MP && MP.querySelector('iframe');
-    [M, MP, MF].forEach(function (e) { if (e && e.dataset.fitOrig != null) { e.style.removeProperty('height'); if (e.dataset.fitOrig) e.style.height = e.dataset.fitOrig; delete e.dataset.fitOrig; } });   // put back only what this step changed
+    if (M) M.classList.remove('mlc-fit-tall');
+    [M, MP].forEach(function (e) { if (e && e.dataset.fitOrig != null) { e.style.removeProperty('height'); if (e.dataset.fitOrig) e.style.height = e.dataset.fitOrig; delete e.dataset.fitOrig; } });   // put back only what this step changed
     if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
     root.style.setProperty('--mlc-fit', '1');
     for (var i = 0; i < 18; i++) {
@@ -1524,7 +1525,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     // narrow screens: if the column is still longer, the map grows to meet it
     var still = (why || L).getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
     if (still > .5) {
-      [M, MP, MF].forEach(function (e) {
+      M.classList.add('mlc-fit-tall');
+      [M, MP].forEach(function (e) {
         if (!e) return;
         var h = e.getBoundingClientRect().height + still;
         e.dataset.fitOrig = e.style.height || ''; e.style.setProperty('height', h + 'px', 'important');

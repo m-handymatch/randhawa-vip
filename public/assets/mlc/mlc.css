@@ -1057,3 +1057,4 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* Dec 27: smaller rotating messages */
 .ms-story .ms-share .ms-two b { font-size: 13px !important; line-height: 1.2 !important; }
 .ms-two small { font-size: 11px !important; line-height: 1.25 !important; }
+.mlc-civ.mlc-fit-tall .civ-pane-map iframe { height: 100% !important; }
