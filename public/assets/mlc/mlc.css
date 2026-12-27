@@ -1066,3 +1066,19 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why.spot-on:hover li { opacity: 1; transform: none; }
 .mlc-why.spot-on:hover li.spot { transform: scale(1.02); }
 @media (prefers-reduced-motion: reduce) { .mlc-why.spot-on li, .mlc-why.spot-on li.spot { transform: none !important; transition: opacity .3s, background-color .3s; } }
+/* Dec 27: one feature at a time fills the whole area */
+.mlc-why.spot-stack ul { display: block !important; position: relative; overflow: hidden; }
+.mlc-why.spot-stack li { position: absolute; inset: 0; margin: 0 !important; padding: 10px 16px !important; display: flex !important; flex-direction: column; justify-content: center; gap: 4px !important;
+  border-radius: 12px; background: linear-gradient(135deg, #FFFFFF, #F1F6FE); box-shadow: inset 0 0 0 1px #D6E2F5; opacity: 0; transform: translateX(28px) !important; pointer-events: none;
+  transition: opacity .5s ease, transform .55s cubic-bezier(.2, .8, .2, 1) !important; }
+.mlc-why.spot-stack li.spot { opacity: 1 !important; transform: none !important; pointer-events: auto; }
+.mlc-why.spot-stack li.out { transform: translateX(-28px) !important; }
+.mlc-why.spot-stack:hover li { opacity: 0; } .mlc-why.spot-stack:hover li.spot { opacity: 1 !important; transform: none !important; }
+.mlc-why.spot-stack li b { font: 700 16px/1.25 'Fraunces', Georgia, serif !important; color: #1E3F78 !important; }
+.mlc-why.spot-stack li span { font-size: 13px !important; line-height: 1.4 !important; color: #3B4C66 !important; }
+.mlc-why.spot-stack li a { font-size: 13px; }
+.spot-dots { display: flex; justify-content: center; gap: 6px; margin: 5px 0 0; }
+.spot-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 99px; background: #C9D8F0; cursor: pointer; transition: width .3s, background .3s; }
+.spot-dots button[aria-selected="true"] { width: 20px; background: #2F6FDB; }
+.spot-dots button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mlc-why.spot-stack li, .mlc-why.spot-stack li.out { transform: none !important; } }

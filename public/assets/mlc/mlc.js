@@ -1545,21 +1545,32 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (document.readyState !== 'loading') setTimeout(fit, 300); else document.addEventListener('DOMContentLoaded', function () { setTimeout(fit, 300); });
 })();
 
-// Dec 27: the four "FREE" features take turns in the spotlight (pauses while the pointer is over the box)
+// Dec 27: the four "FREE" features take turns filling the whole area, one at a time (dots to pick one; pauses on hover)
 (function () {
   if (window.MLC_MEMBER) return;
   var at = -1, hold = false, timer = 0;
-  function step() {
-    var L = document.querySelectorAll('.mlc-why ul li'); if (!L.length) return;
-    var box = document.querySelector('.mlc-why');
-    if (box && !box.dataset.spot) { box.dataset.spot = '1'; box.classList.add('spot-on');
-      box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; }); }
-    if (hold || document.hidden) return;
-    at = (at + 1) % L.length;
-    [].forEach.call(L, function (li, i) { li.classList.toggle('spot', i === at); });
+  function setup() {
+    var box = document.querySelector('.mlc-why'), ul = box && box.querySelector('ul'); if (!ul || box.dataset.spot) return !!ul;
+    box.dataset.spot = '1';
+    var h = ul.getBoundingClientRect().height;   // keep the area's height so nothing around it moves
+    ul.style.height = Math.max(96, Math.round(h)) + 'px'; box.classList.add('spot-stack');
+    var dots = document.createElement('div'); dots.className = 'spot-dots'; dots.setAttribute('role', 'tablist');
+    dots.innerHTML = [].map.call(ul.children, function (li, i) { return '<button type="button" data-spot="' + i + '" aria-label="' + (li.querySelector('b') ? li.querySelector('b').textContent.replace(/"/g, '') : 'Feature ' + (i + 1)) + '"></button>'; }).join('');
+    ul.after(dots);
+    dots.addEventListener('click', function (e) { var d = e.target.closest('[data-spot]'); if (d) { show(+d.dataset.spot); restart(); } });
+    box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
+    return true;
   }
-  function go() { clearInterval(timer); step(); timer = setInterval(step, 3200); }
-  if (document.readyState === 'complete') setTimeout(go, 1500); else addEventListener('load', function () { setTimeout(go, 1500); });
+  function show(i) {
+    var L = document.querySelectorAll('.mlc-why ul li'); if (!L.length) return;
+    var prev = at; at = (i + L.length) % L.length;
+    [].forEach.call(L, function (li, k) { li.classList.toggle('spot', k === at); li.classList.toggle('out', k === prev && k !== at); });
+    [].forEach.call(document.querySelectorAll('.spot-dots [data-spot]'), function (d, k) { d.setAttribute('aria-selected', String(k === at)); });
+  }
+  function step() { if (!setup()) return; if (hold || document.hidden) return; show(at + 1); }
+  function restart() { clearInterval(timer); timer = setInterval(step, 4000); }
+  function go() { step(); restart(); }
+  if (document.readyState === 'complete') setTimeout(go, 1200); else addEventListener('load', function () { setTimeout(go, 1200); });
 })();
 
 // ---- /mypage: sign up, sign in, then the My Page editor (Dec 20) ----
