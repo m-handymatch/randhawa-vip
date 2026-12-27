@@ -1358,7 +1358,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     // Dec 21: the FREE line is plain words now, heading a short "why sign up" note in the open space under the buttons
     if (!document.querySelector('.mlc-why')) {
       var why = document.createElement('section'); why.className = 'mlc-why'; why.setAttribute('aria-labelledby', 'mlc-why-h');
-      why.innerHTML = '<h2 id="mlc-why-h"><span class="free">FREE</span> Your own private portal for your corner of town</h2>' +
+      why.innerHTML = '<h2 id="mlc-why-h" title="Free: your own private portal for your corner of town"><span class="free">FREE</span> Your own private portal for your corner of town</h2>' +
         '<ul>' +
           '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, to say hello to neighbors.</span></li>' +
           '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news and weather for your street, your way.</span></li>' +

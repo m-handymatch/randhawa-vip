@@ -958,3 +958,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-why .mlc-hb-claim .t b { font-size: 14px !important; }
 .mlc-why-go .mem { font-size: 13.5px !important; }
 .mlc-why-go .mem a { font-size: 14px !important; }
+/* Dec 26: the FREE line shows in full (wraps on narrow screens) */
+.mlc-why h2 { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.3; }
