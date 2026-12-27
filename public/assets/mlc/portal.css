@@ -2204,3 +2204,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .gh-vids a { padding: 6px 10px; border-radius: 999px; background: #FDECEC; color: #B91C1C; font-size: 13px; font-weight: 600; text-decoration: none; }
 .gh-vids a:hover { background: #FBD5D5; }
 .gh-play { margin-top: 12px; padding: 9px 16px; border: 0; border-radius: 10px; background: #1E5BB8; color: #fff; font-weight: 700; cursor: pointer; }
+.gh-inline { display: inline-block; margin-top: 4px; padding: 3px 10px; border: 1px solid #C9D8F0; border-radius: 999px; background: #EEF4FF; color: #1E5BB8; font: 600 12.5px/1.4 var(--body); cursor: pointer; }
+.gh-inline:hover { background: #DCE8FF; }

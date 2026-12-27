@@ -166,6 +166,7 @@
   function dlgClick(b, key, fn) { if (DLG_H[key]) b.removeEventListener('click', DLG_H[key]); DLG_H[key] = fn; b.addEventListener('click', fn); }
   function openDlg(ico, title, sub, html) {
     var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
+    var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
@@ -683,6 +684,11 @@
       ['Click on a difference in either picture to mark it.', 'Compare one small area at a time, side by side.', 'A new puzzle every day.'],
       ['spot the difference tips', 'how to find differences faster']]
   };
+  function gHelpBtn(k) {   // Dec 26: "How to play" inside each game's window, under its title
+    if (!gHelpKey(k) || $('#pt-dlg .gh-inline') || !$('#pt-dlg').open) return;
+    var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'gh-inline'; bt.setAttribute('data-ghelp', k); bt.textContent = '❓ How to play · rules & videos';
+    $('#pt-dlg-sub').after(bt);
+  }
   function gHelpKey(k) { return /^(easy|medium|hard)$/.test(k) ? 'sudoku' : (GHELP[k] ? k : ''); }
   function openGameHelp(k) {
     var h = GHELP[gHelpKey(k)]; if (!h) return;
@@ -999,6 +1005,7 @@
   });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-game]'); if (!g) return;
+    setTimeout(function () { gHelpBtn(g.dataset.game); }, 0);
     if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else if (g.dataset.game === 'more') openMoreGames(); else if (G3[g.dataset.game]) openG3(g.dataset.game); else openSudoku(g.dataset.game);
   });
   var ADDR = { map: null, n: 0 };
