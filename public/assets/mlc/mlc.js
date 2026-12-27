@@ -1359,6 +1359,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!document.querySelector('.mlc-why')) {
       var why = document.createElement('section'); why.className = 'mlc-why'; why.setAttribute('aria-labelledby', 'mlc-why-h');
       why.innerHTML = '<h2 id="mlc-why-h" title="Free: your own private portal for your corner of town"><span class="free">FREE</span> Your own private local portal</h2>' +
+        '<p class="mlc-why-note">I didn\u2019t want to hold any data about you, but sign-in is the only way to customize and add custom widgets.</p>' +
         '<ul>' +
           '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, to say hello to neighbors.</span></li>' +
           '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news and weather for your street, your way.</span></li>' +

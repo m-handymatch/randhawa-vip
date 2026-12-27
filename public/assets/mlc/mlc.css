@@ -963,3 +963,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* Dec 26: the presenter drawing in front of "NOW I share this with you…" */
 .ms-story .ms-share { display: flex; align-items: center; gap: 6px; }
 .ms-story .ms-who { flex: none; width: 68px; height: 64px; margin: -6px 0 -8px -4px; }
+/* Dec 26: Mandeep's note under the FREE heading */
+.mlc-why-note { margin: -2px 0 8px; font: italic 400 12.5px/1.35 'Fraunces', Georgia, serif; color: #44546C; }
