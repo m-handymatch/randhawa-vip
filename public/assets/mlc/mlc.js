@@ -1513,10 +1513,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (why) why.style.minHeight = '';
     if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
     root.style.setProperty('--mlc-fit', '1');
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < 18; i++) {
       var over = L.getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
-      if (over <= 1) break;
-      var f = +(root.style.getPropertyValue('--mlc-fit') || 1) - .03; if (f < .84) break;
+      if (over <= .5) break;
+      var f = +(root.style.getPropertyValue('--mlc-fit') || 1) - .01; if (f < .84) break;
       root.style.setProperty('--mlc-fit', f.toFixed(2));
     }
     // then the FREE box stretches so its bottom edge sits exactly on the map's bottom edge
