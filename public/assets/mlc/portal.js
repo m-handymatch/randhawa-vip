@@ -641,6 +641,59 @@
       '<ul class="mg-list">' + L.map(function (g) { return '<li><a href="' + g[1] + '" target="_blank" rel="noopener"><b>' + g[0] + ' ↗</b><span>' + g[2] + '</span><small>' + g[3] + '</small></a></li>'; }).join('') + '</ul>' +
       '<p class="pc-src">These open on each game’s own website. They’re separate programs, not part of this page.</p>');
   }
+  // Dec 26: how to play each game, with links to tutorial videos (YouTube searches, so the links never go stale)
+  var GHELP = {
+    sudoku: ['🔢', 'Sudoku', 'Fill the 9×9 grid so every row, every column and every 3×3 box has the numbers 1 to 9 exactly once.',
+      ['Some numbers are given. Click an empty square, then pick a number.', 'Look for a row, column or box that is missing only one or two numbers.', 'Pencil marks help: note the numbers that could still fit in a square.', 'Easy has many given numbers; Hard has few and needs more careful logic.'],
+      ['how to play sudoku for beginners', 'sudoku solving techniques']],
+    chess: ['♟️', 'Chess', 'Two armies of 16 pieces. Win by checkmating the other king: it is under attack and has no safe move.',
+      ['Each piece moves its own way: rooks in straight lines, bishops on diagonals, the queen both, knights in an L, the king one square.', 'Pawns move forward one square (two on their first move) and capture diagonally. A pawn reaching the far side becomes another piece.', 'Click a piece to see where it can go, then click the square.', 'Easy makes mistakes on purpose; Hard thinks three moves ahead. “Take back” undoes your last move.'],
+      ['how to play chess for beginners', 'chess opening principles for beginners']],
+    sol: ['🃏', 'Solitaire (Klondike)', 'Move all 52 cards onto the four piles at the top, one pile per suit, from Ace up to King.',
+      ['In the seven columns, stack cards in descending order with alternating colors (red 6 on black 7).', 'Only a King can go into an empty column.', 'Click the deck to turn over new cards when you run out of moves.', 'Turn over hidden cards in the columns as early as you can.'],
+      ['how to play klondike solitaire', 'solitaire strategy tips']],
+    swap: ['🍬', 'Sweet Swap', 'Swap two side-by-side candies to line up three or more of the same kind. Matches clear and score points.',
+      ['Lines of 4 or 5 score more than lines of 3.', 'New candies fall in from the top and can make chain reactions for bonus points.', 'You have a set number of moves; try to get the highest score before they run out.', 'Look near the bottom first: matches there shake up more of the board.'],
+      ['match 3 game strategy tips', 'how to play match three puzzle games']],
+    hearts: ['♥️', 'Hearts', 'Four players, no partners. Avoid taking hearts (1 point each) and the Queen of Spades (13 points). Lowest score wins.',
+      ['Before each hand you pass three cards (left, right, across, then no pass).', 'The player with the 2♣ leads first. You must follow the suit that was led if you can.', 'Hearts can’t be led until one has been played on another suit (“broken”).', 'Take every heart and the Queen of Spades and you “shoot the moon”: everyone else gets 26 points instead.', 'The game ends when someone reaches 100.'],
+      ['how to play hearts card game', 'hearts card game strategy']],
+    spades: ['♠️', 'Spades', 'You and your partner (North) play against West and East. Bid how many tricks you’ll take, then try to make it.',
+      ['Each player bids 0 to 13 tricks; partners’ bids are added together.', 'Follow the suit that was led if you can. Spades always beat other suits.', 'Make your bid: 10 points per trick bid, plus 1 for each extra trick (“bag”). Every 10 bags costs 100.', 'Miss your bid and you lose 10 points per trick bid. A Nil bid (no tricks) is worth 100 if you make it.', 'First team to 500 wins.'],
+      ['how to play spades card game', 'spades bidding strategy']],
+    g2048: ['🟧', '2048', 'Slide the tiles on a 4×4 board. Two tiles with the same number merge into one. Try to make a 2048 tile.',
+      ['Use the arrow keys, or swipe on a phone. Every tile slides as far as it can.', 'After each move a new 2 (or sometimes 4) appears.', 'Keep your biggest tile in a corner and build toward it.', 'The game ends when the board is full and nothing can merge.'],
+      ['how to play 2048', '2048 strategy corner method']],
+    mahjong: ['🀄', 'Mahjong (solitaire)', 'Clear the pyramid of tiles by matching pairs. This is the one-player tile-matching game, not the four-player Mahjong.',
+      ['Click two identical tiles to remove them.', 'A tile can only be picked if nothing is on top of it and its left or right side is open.', 'Any two Season tiles match each other, and so do any two Flower tiles.', 'Stuck? Use Hint, Undo or Shuffle. Every deal here can be cleared.'],
+      ['how to play mahjong solitaire', 'mahjong solitaire tips']],
+    go: ['⚫', 'Go (9×9)', 'Take turns placing stones on the corners where lines cross. Surround more of the board than the computer.',
+      ['You play black and go first; the computer plays white.', 'A group of stones with no empty points next to it is captured and removed.', 'You can’t make a move that instantly repeats the board (the “ko” rule).', 'When both players pass, the game is scored: your stones plus the empty points you surround. White gets 6.5 extra points for going second.'],
+      ['how to play go board game beginners', 'go game basic strategy']],
+    poker: ['🃏', 'Poker (Texas Hold’em)', 'Make the best five-card hand from your two cards and five shared cards, or make everyone else fold.',
+      ['Each player gets two private cards. Five shared cards come out in stages: three (the flop), one (the turn), one (the river).', 'There is a round of betting before the flop and after each stage: fold, check, call or raise.', 'Hands from best to worst: royal flush, straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, one pair, high card.', 'You start with $1,000 of play money; blinds are $10 and $20. No real money is involved.'],
+      ['how to play texas holdem for beginners', 'texas holdem poker hand rankings']],
+    bridge: ['🌉', 'Bridge (Mini Bridge)', 'A simpler way to learn bridge with no bidding. You and North are partners against East and West.',
+      ['Everyone counts points: Ace 4, King 3, Queen 2, Jack 1. The side with more points chooses trumps (or no trumps) and how many tricks to try for.', 'One partner’s cards are laid face up (the “dummy”) and played by the other partner.', 'Follow the suit that was led if you can; trumps beat other suits.', 'Make your contract to score points; fall short and the other side scores.'],
+      ['mini bridge how to play', 'learn bridge card game for beginners']],
+    ws: ['🔍', 'Word search', 'Find every word in the list hidden in the grid of letters. A new theme every day.',
+      ['Words can run across, down or diagonally, and sometimes backwards.', 'Click the first letter and then the last letter of a word to mark it.', 'Scan for an unusual letter in the word (like Q, Z or X) to find it faster.'],
+      ['word search tips and tricks', 'how to solve word search puzzles fast']],
+    spot: ['🔎', 'Spot it', 'Two pictures look the same, but a few things are different. Find all the differences.',
+      ['Click on a difference in either picture to mark it.', 'Compare one small area at a time, side by side.', 'A new puzzle every day.'],
+      ['spot the difference tips', 'how to find differences faster']]
+  };
+  function gHelpKey(k) { return /^(easy|medium|hard)$/.test(k) ? 'sudoku' : (GHELP[k] ? k : ''); }
+  function openGameHelp(k) {
+    var h = GHELP[gHelpKey(k)]; if (!h) return;
+    var yt = function (q) { return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); };
+    openDlg(h[0], 'How to play ' + h[1], 'Rules, tips and tutorial videos',
+      '<p class="gh-lead">' + esc(h[2]) + '</p><ul class="gh-list">' + h[3].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+      '<h3 class="gh-h">▶ Watch tutorial videos</h3><div class="gh-vids">' + h[4].map(function (q) { return '<a href="' + yt(q) + '" target="_blank" rel="noopener">' + esc(q.charAt(0).toUpperCase() + q.slice(1)) + ' ↗</a>'; }).join('') + '</div>' +
+      '<p class="pc-src">Video links open a YouTube search in a new tab.</p>' +
+      '<button type="button" class="gh-play" data-game="' + esc(k) + '">Play ' + esc(h[1].replace(/ \(.*\)$/, '')) + ' →</button>');
+  }
+  document.addEventListener('click', function (e) { var q = e.target.closest && e.target.closest('[data-ghelp]'); if (q) { e.preventDefault(); openGameHelp(q.dataset.ghelp); } });
   // ---- Word search ----
   var WS_THEMES = [
     ['Around town', ['PARK', 'LIBRARY', 'MARKET', 'BAKERY', 'TRAIL', 'SCHOOL', 'PLAZA', 'CAFE', 'GARDEN', 'BRIDGE', 'STATION', 'MUSEUM']],
@@ -2309,7 +2362,7 @@
         ['mahjong', 'g-mj', '🀄', 'Mahjong', 'Tile matching'], ['go', 'g-go', '⚫', 'Go', '9×9 vs computer'],
         ['poker', 'g-pk', '🃏', 'Poker', 'Texas Hold’em'], ['bridge', 'g-br', '🌉', 'Bridge', 'Mini Bridge'],
         ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()], ['more', 'g-more', '🕹️', 'More games', 'Free downloads']];
-      b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { return '<button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>'; }).join('') + '</div>';
+      b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { var hk = gHelpKey(t[0]); return '<div class="pt-gw"><button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>' + (hk ? '<button type="button" class="pt-gq" data-ghelp="' + t[0] + '" aria-label="How to play ' + esc(t[3]) + '" title="How to play">?</button>' : '') + '</div>'; }).join('') + '</div>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
     else if (w.t === 'markets') {

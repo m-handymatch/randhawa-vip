@@ -2191,3 +2191,16 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 @media (max-width: 420px) { .pt-w.games .pt-gtiles { grid-template-columns: repeat(3, 1fr); } }
 /* Dec 26 (later): Around town hidden (code kept); Games sits in its spot */
 #pt-grid > .pt-w.markets { display: none !important; }
+/* Dec 26: "?" how-to-play button on each game tile */
+.pt-gw { position: relative; display: flex; min-width: 0; }
+.pt-gw > .pt-gt { flex: 1; min-width: 0; }
+.pt-gq { position: absolute; top: 3px; right: 3px; width: 17px; height: 17px; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.88); color: #1E3A66; font: 800 11px/17px var(--body); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.pt-gq:hover { background: #fff; transform: scale(1.12); }
+.pt-gq:focus-visible { outline: 2px solid #1E5BB8; outline-offset: 1px; }
+.gh-lead { font-size: 15px; margin: 0 0 8px; }
+.gh-list { margin: 0 0 12px; padding-left: 20px; font-size: 13.5px; color: #334155; } .gh-list li + li { margin-top: 4px; }
+.gh-h { font-size: 14px; margin: 10px 0 6px; }
+.gh-vids { display: flex; flex-wrap: wrap; gap: 6px; }
+.gh-vids a { padding: 6px 10px; border-radius: 999px; background: #FDECEC; color: #B91C1C; font-size: 13px; font-weight: 600; text-decoration: none; }
+.gh-vids a:hover { background: #FBD5D5; }
+.gh-play { margin-top: 12px; padding: 9px 16px; border: 0; border-radius: 10px; background: #1E5BB8; color: #fff; font-weight: 700; cursor: pointer; }
