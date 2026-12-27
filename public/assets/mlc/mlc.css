@@ -950,3 +950,5 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .hl-zip input { width: 96px !important; }
 .mlc-ziprow .hl-zip .hl-btn { padding: 0 11px !important; }
 .mlc-ziprow .mlc-hb-b .t b { white-space: normal !important; line-height: 1.05 !important; }
+.mlc-ziprow .hl-zip input { width: 106px !important; padding: 0 9px !important; }
+@media (max-width: 1100px) { .mlc-ziprow .hl-zip input { width: 96px !important; font-size: 13px !important; } }
