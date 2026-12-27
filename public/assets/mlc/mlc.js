@@ -1505,6 +1505,25 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
 })();
 
 
+// Dec 27: on computers the left column ends level with the map: if it still runs longer, the intro text steps down a little
+(function () {
+  if (window.MLC_MEMBER) return;
+  function fit() {
+    var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement;
+    if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
+    root.style.setProperty('--mlc-fit', '1');
+    for (var i = 0; i < 6; i++) {
+      var over = L.getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
+      if (over <= 1) break;
+      var f = +(root.style.getPropertyValue('--mlc-fit') || 1) - .03; if (f < .84) break;
+      root.style.setProperty('--mlc-fit', f.toFixed(2));
+    }
+  }
+  var t = 0, again = function () { clearTimeout(t); t = setTimeout(fit, 150); };
+  addEventListener('load', function () { fit(); setTimeout(fit, 1200); }); addEventListener('resize', again);
+  if (document.readyState !== 'loading') setTimeout(fit, 300); else document.addEventListener('DOMContentLoaded', function () { setTimeout(fit, 300); });
+})();
+
 // ---- /mypage: sign up, sign in, then the My Page editor (Dec 20) ----
 (function () {
   if (window.MLC_MEMBER !== 'edit') return;
