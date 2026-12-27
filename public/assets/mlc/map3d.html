@@ -1715,6 +1715,67 @@ body.in-home #base { display: none !important; }
     if (on) camLoad();
   }
   map.on('moveend', function () { if (CAM.on) camLoad(); });
+  // Dec 26: power outages (utility alerts) ride along with Closures & flooding: Cal OES statewide feed, built from the utilities' own outage maps every 15 min (California)
+  var PW = { on: false, t: 0, url: 'https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/Power_Outages_(View)/FeatureServer' };
+  function pwUtil(u) { return { PGE: 'PG&E', SCE: 'Southern California Edison', SDGE: 'SDG&E', SMUD: 'SMUD', LADWP: 'LADWP' }[String(u || '').toUpperCase()] || String(u || 'Utility'); }
+  function pwIcon() {
+    if (map.hasImage('pw-ic')) return;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 64; var x = cv.getContext('2d');
+    x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 6; x.shadowOffsetY = 2;
+    x.beginPath(); x.arc(32, 31, 22, 0, Math.PI * 2); x.fillStyle = '#F59E0B'; x.fill();
+    x.shadowColor = 'transparent'; x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke();
+    x.beginPath(); x.moveTo(35, 15); x.lineTo(22, 34); x.lineTo(31, 34); x.lineTo(28, 48); x.lineTo(42, 28); x.lineTo(33, 28); x.closePath(); x.fillStyle = '#fff'; x.fill();
+    map.addImage('pw-ic', x.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
+  }
+  function pwLayer() {
+    if (map.getSource('pw-pts')) return;
+    pwIcon();
+    var empty = { type: 'FeatureCollection', features: [] };
+    map.addSource('pw-areas', { type: 'geojson', data: empty });
+    map.addSource('pw-pts', { type: 'geojson', data: empty });
+    map.addLayer({ id: 'pw-fill', type: 'fill', source: 'pw-areas', minzoom: 9, paint: { 'fill-color': '#F59E0B', 'fill-opacity': .22 }, layout: { visibility: 'none' } });
+    map.addLayer({ id: 'pw-line', type: 'line', source: 'pw-areas', minzoom: 9, paint: { 'line-color': '#D97706', 'line-width': 1.4, 'line-opacity': .8 }, layout: { visibility: 'none' } });
+    map.addLayer({ id: 'pw-dot', type: 'symbol', source: 'pw-pts', minzoom: 7,
+      layout: { 'icon-image': 'pw-ic', 'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 12, 0.8, 16, 1], 'icon-allow-overlap': false, 'icon-padding': 1, visibility: 'none',
+        'symbol-sort-key': ['-', 0, ['get', 'n']] } });
+  }
+  function pwLoad() {
+    if (!PW.on || map.getZoom() < 7) return;
+    var b = map.getBounds(), env = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(function (v) { return v.toFixed(4); }).join(',');
+    var q = '/query?where=OutageStatus%3D%27Active%27&geometry=' + env + '&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=UtilityCompany,StartDate,EstimatedRestoreDate,Cause,ImpactedCustomers,County,OutageType&resultRecordCount=1500&f=geojson';
+    var my = ++PW.t;
+    fetch(PW.url + '/0' + q).then(function (r) { return r.json(); }).then(function (x) {
+      if (my !== PW.t || !map.getSource('pw-pts')) return;
+      (x.features || []).forEach(function (f) { f.properties.n = +f.properties.ImpactedCustomers || 0; });
+      map.getSource('pw-pts').setData({ type: 'FeatureCollection', features: x.features || [] });
+    }).catch(function () {});
+    if (map.getZoom() >= 9) fetch(PW.url + '/1' + q + '&geometryPrecision=5').then(function (r) { return r.json(); }).then(function (x) {
+      if (my !== PW.t || !map.getSource('pw-areas')) return;
+      map.getSource('pw-areas').setData({ type: 'FeatureCollection', features: x.features || [] });
+    }).catch(function () {});
+  }
+  function pwShow(on) {
+    PW.on = !!on; pwLayer();
+    ['pw-fill', 'pw-line', 'pw-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'); });
+    if (on) pwLoad();
+  }
+  map.on('moveend', function () { if (PW.on) { clearTimeout(pwLoad.d); pwLoad.d = setTimeout(pwLoad, 300); } });
+  setInterval(function () { if (PW.on && !document.hidden) pwLoad(); }, 5 * 60000);   // the feed updates every 15 minutes
+  function showPw(ft) {
+    var p = ft.properties, ll = ft.geometry.coordinates.slice(), n = +p.ImpactedCustomers || 0, planned = /^planned/i.test(p.OutageType || '');
+    hov.key = pinKey(ft);
+    here.setLngLat(ll).setHTML(placeCard('⚡ ' + (planned ? 'Planned power shutoff' : 'Power outage'), pwUtil(p.UtilityCompany) + ' · ' + n.toLocaleString() + ' customer' + (n === 1 ? '' : 's') + ' out')).addTo(map); roundOn();
+    var card = here.getElement(), when = function (ms) { return ms ? new Date(+ms).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+    var cause = String(p.Cause || '').toLowerCase().replace(/\bemerg\b/, 'emergency').replace(/^./, function (m) { return m.toUpperCase(); });
+    var ch = [cause ? 'Cause: ' + cause : '', p.StartDate ? 'Started ' + when(p.StartDate) : '', p.County ? String(p.County).replace(/\b\w+/g, function (w) { return w.charAt(0) + w.slice(1).toLowerCase(); }) + ' County' : ''].filter(Boolean);
+    var dist = pdDistance(ll);
+    card.querySelector('.pd').innerHTML = '<div class="pd-st off">' + (p.EstimatedRestoreDate ? 'Estimated back on ' + esc(when(p.EstimatedRestoreDate)) : 'No restore estimate yet') + '</div>' +
+      (ch.length ? '<div class="pd-ch">' + ch.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') + (dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '') +
+      (String(p.UtilityCompany).toUpperCase() === 'PGE' ? '<div class="pd-ln"><a href="https://pgealerts.alerts.pge.com/outagecenter/" target="_blank" rel="noopener">PG&amp;E outage center ↗</a></div>' : '');
+    var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = '<div class="pd-src">Cal OES statewide outage feed, from ' + esc(pwUtil(p.UtilityCompany)) + '’s outage map · updates every 15 min</div>';
+    var ad = card.querySelector('.ad'); if (ad) addressInto(ad, ll[0], ll[1], '');
+    try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ }
+  }
   function camImg(u) { return esc(u) + '?t=' + Math.floor(Date.now() / 60000); }   // a fresh snapshot each minute
   function showCam(ft) {
     var p = ft.properties, ll = ft.geometry.coordinates.slice();
@@ -1774,6 +1835,7 @@ body.in-home #base { display: none !important; }
   function hlColor(ft) {
     if (ft.layer && ft.layer.id === 'ov-dot') return ft.properties.c || '#DC2626';
     if (ft.layer && ft.layer.id === 'cam-dot') return '#0F172A';
+    if (ft.layer && ft.layer.id === 'pw-dot') return '#F59E0B';
     var lid = ft.layer && ft.layer.id || '', k = lid === 'clp-all' ? ft.properties.ck : lid.replace(/^cat-/, ''), c = CATS.find(function (x) { return x.k === k; });
     return c ? c.color : lid === 'banks' ? '#16573F' : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? '#2563EB' : '#1E5BB8';
   }
@@ -1797,7 +1859,7 @@ body.in-home #base { display: none !important; }
       NEAR.raf = 0;
       if ((hk && hk.on) || base === 'map') return;
       var ids = CATS.filter(function (c) { return !c.line; }).map(function (c) { return 'cat-' + c.k; }).concat(['clp-all', 'clc-all', 'banks', 'poi_transit', 'poi_r1', 'poi_r7', 'poi_r20'])
-        .concat(['ov-dot', 'cam-dot']).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
+        .concat(['ov-dot', 'cam-dot', 'pw-dot']).filter(function (id) { return map.getLayer(id) && map.getLayoutProperty(id, 'visibility') !== 'none'; });
       var p = e.point, r = 22, fs = ids.length ? map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], { layers: ids }) : [];
       var best = null, bd = r * r + 1;
       fs.forEach(function (f) {
@@ -1813,7 +1875,7 @@ body.in-home #base { display: none !important; }
       cv.style.cursor = PIN_CUR; clearTimeout(AUTO.t);
       var lid = best.layer.id;
       if (lid === 'clc-all') return;                      // a bubble: click to zoom in
-      var open = lid === 'cam-dot' ? showCam : lid === 'ov-dot' ? showOv : lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
+      var open = lid === 'cam-dot' ? showCam : lid === 'pw-dot' ? showPw : lid === 'ov-dot' ? showOv : lid === 'banks' ? showBank : (lid === 'poi_transit' || /^poi_r/.test(lid)) ? showTransit : function (ft) {
         var k = lid === 'clp-all' ? ft.properties.ck : lid.slice(4), c = CATS.find(function (x) { return x.k === k; });
         if (c) { if (c.k === 'transit') showTransit(ft); else showCat(ft, c); }
       };
@@ -1831,6 +1893,10 @@ body.in-home #base { display: none !important; }
     if (CAM.on && map.getLayer('cam-dot')) {   // Dec 26
       var cq = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: ['cam-dot'] })[0];
       if (cq) { CAM.cur = cq.properties; camBig(cq.properties); return; }
+    }
+    if (PW.on && map.getLayer('pw-dot')) {   // Dec 26
+      var pq = map.queryRenderedFeatures([[e.point.x - 14, e.point.y - 14], [e.point.x + 14, e.point.y + 14]], { layers: ['pw-dot'] })[0];
+      if (pq) { showPw(pq); return; }
     }
     if (map.getLayer('ov-dot') && map.getLayoutProperty('ov-dot', 'visibility') !== 'none') {
       var oq = map.queryRenderedFeatures([[e.point.x - 16, e.point.y - 16], [e.point.x + 16, e.point.y + 16]], { layers: ['ov-dot'] })[0];
@@ -2356,6 +2422,7 @@ body.in-home #base { display: none !important; }
     } else map.getSource('ov').setData(fc);
     ['ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
     camShow(!d.clear && (d.kind === 'traffic' || !!d.cams));   // Dec 26: highway cameras ride along with Closures & flooding
+    pwShow(!d.clear);   // Dec 26: power outages with both Road closures and Flooding
     ovPop.remove();
     // Dec 23: live traffic colors (TomTom, through our server) under the dots while Roads is shown
     if (d.flow && !map.getSource('tt-flow')) {

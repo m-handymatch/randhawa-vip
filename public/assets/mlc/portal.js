@@ -1417,10 +1417,24 @@
     });
   }
 
+  function pwUrl() { return 'https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/Power_Outages_(View)/FeatureServer'; }
+  function pwUtil(u) { return { PGE: 'PG&E', SCE: 'SCE', SDGE: 'SDG&E', SMUD: 'SMUD', LADWP: 'LADWP' }[String(u || '').toUpperCase()] || String(u || 'Utility'); }
+  function pwCause(c) { c = String(c || '').toLowerCase(); return c ? c.replace(/\bemerg\b/, 'emergency').replace(/^./, function (m) { return m.toUpperCase(); }) : ''; }
+  function pwTime(ms) { return ms ? new Date(ms).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; }
   function alertsInto(b, sub) {
     var d = S.data;
-    fill(b, Promise.all([d.alerts, d.county.catch(function () { return null; })]), function (r) {
-      var x = r[0], cty = r[1] || {}, A = x.alerts || {}, all = [];
+    fill(b, Promise.all([d.alerts, d.county.catch(function () { return null; }), (d.power || Promise.resolve([])).catch(function () { return []; })]), function (r) {
+      var x = r[0], cty = r[1] || {}, A = x.alerts || {}, all = [], pw = r[2] || [];
+      // Dec 26: power outages (utility alerts): the biggest few, with customers, cause and estimated restore time
+      if (pw.length) {
+        var tot = pw.reduce(function (t, o) { return t + o.n; }, 0);
+        pw.slice(0, 3).forEach(function (o) {
+          var sev = o.n >= 500 ? 'red' : 'amber';
+          var meta = [pwUtil(o.u), o.d.toFixed(1) + ' mi away', pwCause(o.cause), o.eta ? 'est. back ' + pwTime(o.eta) : ''].filter(Boolean).join(' · ');
+          all.push({ rank: sev === 'red' ? 0 : 1, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span><b>⚡ ' + (o.planned ? 'Planned power shutoff' : 'Power outage') + ' · ' + o.n.toLocaleString() + ' customer' + (o.n === 1 ? '' : 's') + '</b><span class="meta">Utility · ' + esc(meta) + '</span></span></li>' });
+        });
+        if (pw.length > 3) all.push({ rank: 1.5, html: '<li class="al amber"><i aria-hidden="true"></i><span><b>⚡ ' + pw.length + ' power outages within 8 miles</b><span class="meta">Utility · ' + tot.toLocaleString() + ' customers in all' + (pw[0].u === 'PGE' ? ' · <a href="https://pgealerts.alerts.pge.com/outagecenter/" target="_blank" rel="noopener">PG&amp;E outage map ↗</a>' : '') + '</span></span></li>' });
+      }
       [['weather', 'Weather'], ['fire', 'Fire'], ['crime', 'Safety'], ['county', 'County'], ['city', 'City'], ['advisories', 'Advisory']].forEach(function (s) {
         (A[s[0]] || []).forEach(function (a) {
           var sev = /Severe|Extreme/.test(a.severity || '') || /warning|emergency/i.test(a.title || '') ? 'red' : /watch|advisory|fire|flag/i.test(a.title || '') || s[0] === 'fire' ? 'amber' : '';
@@ -1433,7 +1447,7 @@
         all.push({ rank: sev === 'red' ? 0 : sev === 'amber' ? 1 : 2, html: '<li class="al ' + sev + '"><i aria-hidden="true"></i><span>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : '<b>' + t + '</b>') +
           '<span class="meta">Earthquake · ' + esc(q.mi) + ' mi away · ' + esc(q.place) + ' · ' + esc(ago(q.time)) + '</span></span></li>' });
       });
-      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires or earthquakes near you right now.</div>';
+      if (!all.length) return '<div class="al-ok">✓ No alerts, wildfires, earthquakes or power outages near you right now.</div>';
       all.sort(function (a, b2) { return a.rank - b2.rank; });
       sub.innerHTML = '<button type="button" class="pt-mini" data-open-alerts>See all</button>';
       return '<ul class="pt-list pt-al">' + all.slice(0, 8).map(function (o) { return o.html; }).join('') + '</ul>';
@@ -2169,6 +2183,14 @@
     });
     d.facts = getJSON(SB + '/rest/v1/map_areas?select=name,state,population,median_home_value,owner_pct,mean_commute_min,broadband_pct,land_sqmi,lat,lon&kind=eq.zcta&geoid=eq.Z' + zip, SBH)
       .then(function (r) { return r[0] || null; });
+    // Dec 26: power outages within about 8 miles (Cal OES statewide feed, from the utilities' own outage maps; California only)
+    d.power = d.facts.then(function (f) {
+      if (!f || f.state !== 'CA' || f.lat == null) return [];
+      var dy = 8 / 69, dx = dy / Math.cos(f.lat * Math.PI / 180);
+      return getJSON(pwUrl() + '/0/query?where=1%3D1&geometry=' + [f.lon - dx, f.lat - dy, f.lon + dx, f.lat + dy].map(function (v) { return v.toFixed(4); }).join(',') +
+        '&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=UtilityCompany,StartDate,EstimatedRestoreDate,Cause,ImpactedCustomers,OutageStatus,OutageType&returnGeometry=true&resultRecordCount=500&f=json')
+        .then(function (x) { return (x.features || []).map(function (ft) { var a = ft.attributes || {}, g = ft.geometry || {}; return { u: a.UtilityCompany, start: a.StartDate, eta: a.EstimatedRestoreDate, cause: a.Cause, n: +a.ImpactedCustomers || 0, planned: /^planned/i.test(a.OutageType || ''), d: g.y != null ? miles(f.lat, f.lon, g.y, g.x) : 99 }; }).filter(function (o) { return o.d <= 8; }).sort(function (a, b) { return b.n - a.n; }); });
+    }).catch(function () { return []; });
     d.stories = {};
     // Homes for sale: only listings a member's search already saved (visitors never start a paid search)
     d.homes = fetch('/__fn/home-listings', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, SBH), body: JSON.stringify({ zip: zip }) })
