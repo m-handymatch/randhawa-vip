@@ -1058,3 +1058,11 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-share .ms-two b { font-size: 13px !important; line-height: 1.2 !important; }
 .ms-two small { font-size: 11px !important; line-height: 1.25 !important; }
 .mlc-civ.mlc-fit-tall .civ-pane-map iframe { height: 100% !important; }
+/* Dec 27: one feature at a time in the foreground */
+.mlc-why.spot-on ul { position: relative; }
+.mlc-why.spot-on li { position: relative; border-radius: 10px; padding: 3px 6px; margin: -3px -6px; transition: opacity .45s, transform .45s cubic-bezier(.2, .8, .2, 1), background-color .45s, box-shadow .45s; opacity: .45; transform: scale(.97); }
+.mlc-why.spot-on li.spot { opacity: 1; transform: scale(1.04); z-index: 2; background: #fff; box-shadow: 0 6px 18px rgba(30, 63, 120, .16), 0 0 0 1px #D6E2F5; }
+.mlc-why.spot-on li.spot b { color: #1E3F78; }
+.mlc-why.spot-on:hover li { opacity: 1; transform: none; }
+.mlc-why.spot-on:hover li.spot { transform: scale(1.02); }
+@media (prefers-reduced-motion: reduce) { .mlc-why.spot-on li, .mlc-why.spot-on li.spot { transform: none !important; transition: opacity .3s, background-color .3s; } }

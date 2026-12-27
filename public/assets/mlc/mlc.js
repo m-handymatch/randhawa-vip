@@ -1545,6 +1545,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   if (document.readyState !== 'loading') setTimeout(fit, 300); else document.addEventListener('DOMContentLoaded', function () { setTimeout(fit, 300); });
 })();
 
+// Dec 27: the four "FREE" features take turns in the spotlight (pauses while the pointer is over the box)
+(function () {
+  if (window.MLC_MEMBER) return;
+  var at = -1, hold = false, timer = 0;
+  function step() {
+    var L = document.querySelectorAll('.mlc-why ul li'); if (!L.length) return;
+    var box = document.querySelector('.mlc-why');
+    if (box && !box.dataset.spot) { box.dataset.spot = '1'; box.classList.add('spot-on');
+      box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; }); }
+    if (hold || document.hidden) return;
+    at = (at + 1) % L.length;
+    [].forEach.call(L, function (li, i) { li.classList.toggle('spot', i === at); });
+  }
+  function go() { clearInterval(timer); step(); timer = setInterval(step, 3200); }
+  if (document.readyState === 'complete') setTimeout(go, 1500); else addEventListener('load', function () { setTimeout(go, 1500); });
+})();
+
 // ---- /mypage: sign up, sign in, then the My Page editor (Dec 20) ----
 (function () {
   if (window.MLC_MEMBER !== 'edit') return;
