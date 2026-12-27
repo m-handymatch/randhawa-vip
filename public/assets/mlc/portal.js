@@ -393,6 +393,219 @@
     });
   }
 
+  // ---- Solitaire (Klondike, draw one) ---- Dec 26: made here; click a card, then where it should go (double-click sends it up)
+  var SOL_S = [['♠', 0, 'spades'], ['♥', 1, 'hearts'], ['♦', 1, 'diamonds'], ['♣', 0, 'clubs']];
+  var SOL_R = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SOL_N = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
+  function openSolitaire() {
+    var b = openDlg('🃏', 'Solitaire', 'Klondike, draw one · build the four piles from Ace to King', '<div class="sol"></div>');
+    var root = b.querySelector('.sol'), st = null, sel = null, hist = [];
+    var red = function (c) { return SOL_S[c.s][1]; }, name = function (c) { return SOL_N[c.r] + ' of ' + SOL_S[c.s][2]; };
+    function deal() {
+      var d = []; for (var s = 0; s < 4; s++) for (var r = 1; r <= 13; r++) d.push({ s: s, r: r, up: false });
+      for (var i = d.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = d[i]; d[i] = d[j]; d[j] = t; }
+      st = { stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []], moves: 0, won: false };
+      for (var c = 0; c < 7; c++) for (var k = 0; k <= c; k++) { var x = d.pop(); x.up = k === c; st.tab[c].push(x); }
+      st.stock = d; hist = []; sel = null; draw();
+    }
+    function snap() { hist.push(JSON.stringify(st)); if (hist.length > 300) hist.shift(); }
+    function canTab(c, col) { var t = col[col.length - 1]; return t ? t.up && red(t) !== red(c) && t.r === c.r + 1 : c.r === 13; }
+    function canFound(c, f) { var t = f[f.length - 1]; return t ? t.s === c.s && t.r === c.r - 1 : c.r === 1; }
+    function cardsOf(p) { return p.w ? st.waste.slice(-1) : p.f != null ? st.found[p.f].slice(-1) : st.tab[p.t].slice(p.k); }
+    function take(p) { if (p.w) st.waste.pop(); else if (p.f != null) st.found[p.f].pop(); else { st.tab[p.t].splice(p.k); var col = st.tab[p.t]; if (col.length) col[col.length - 1].up = true; } }
+    function move(p, dest, di) {
+      var cs = cardsOf(p), c = cs[0]; if (!c) return false;
+      if (dest === 'f') { if (cs.length !== 1 || !canFound(c, st.found[di])) return false; }
+      else { if (p.t === di || !canTab(c, st.tab[di])) return false; }
+      snap(); take(p); (dest === 'f' ? st.found[di] : st.tab[di]).push.apply(dest === 'f' ? st.found[di] : st.tab[di], cs);
+      st.moves++; sel = null;
+      if (st.found.every(function (f) { return f.length === 13; })) st.won = true;
+      draw(); return true;
+    }
+    function toFound(p) { for (var i = 0; i < 4; i++) if (move(p, 'f', i)) return true; return false; }
+    function pos(el) {   // which pile a clicked element belongs to
+      if (el.hasAttribute('data-w')) return { w: 1 };
+      if (el.hasAttribute('data-f')) return { f: +el.getAttribute('data-f') };
+      if (el.hasAttribute('data-t')) { var a = el.getAttribute('data-t').split(':'); return { t: +a[0], k: +a[1] }; }
+      return null;
+    }
+    var same = function (a, b2) { return a && b2 && a.w === b2.w && a.f === b2.f && a.t === b2.t && a.k === b2.k; };
+    function card(c, attr, extra) {
+      if (!c.up) return '<button type="button" class="sc back" ' + attr + ' style="' + (extra || '') + '" aria-label="Face-down card"></button>';
+      return '<button type="button" class="sc' + (red(c) ? ' red' : '') + '" ' + attr + ' style="' + (extra || '') + '" aria-label="' + name(c) + '"><span class="r">' + SOL_R[c.r] + '</span><span class="s">' + SOL_S[c.s][0] + '</span><span class="big">' + SOL_S[c.s][0] + '</span></button>';
+    }
+    function draw() {
+      var W = root.clientWidth || 640, cw = Math.max(38, Math.min(84, Math.floor((W - 6 * 8) / 7))), ch = Math.round(cw * 1.4), dn = Math.round(cw * 0.16), upo = Math.round(cw * 0.32);
+      root.style.setProperty('--cw', cw + 'px'); root.style.setProperty('--ch', ch + 'px');
+      var w = st.waste[st.waste.length - 1], tall = 0;
+      var tab = st.tab.map(function (col, i) {
+        var y = 0, h = col.map(function (c, k) {
+          var p = { t: i, k: k }, s1 = sel && sel.t === i && k >= sel.k;
+          var html = card(c, 'data-t="' + i + ':' + k + '"' + (s1 ? ' data-sel' : ''), 'top:' + y + 'px');
+          y += c.up ? upo : dn; return html;
+        }).join('');
+        tall = Math.max(tall, y - (col.length ? (col[col.length - 1].up ? upo : dn) : 0) + ch);
+        return '<div class="sol-col" data-tslot="' + i + '">' + (col.length ? '' : '<span class="sol-slot">K</span>') + h + '</div>';
+      }).join('');
+      root.innerHTML = '<div class="sol-top"><button type="button" class="sol-stock' + (st.stock.length ? '' : ' empty') + '" data-stock aria-label="' + (st.stock.length ? 'Draw a card (' + st.stock.length + ' left)' : 'Turn the pile over') + '">' + (st.stock.length ? '' : '↻') + '</button>' +
+        '<div class="sol-waste">' + (w ? card(w, 'data-w' + (sel && sel.w ? ' data-sel' : '')) : '<span class="sol-slot"></span>') + '</div><span class="sol-gap"></span>' +
+        st.found.map(function (f, i) { var t = f[f.length - 1]; return '<div class="sol-found" data-fslot="' + i + '">' + (t ? card(t, 'data-f="' + i + '"' + (sel && sel.f === i ? ' data-sel' : '')) : '<span class="sol-slot">' + SOL_S[i][0] + '</span>') + '</div>'; }).join('') + '</div>' +
+        '<div class="sol-tab" style="height:' + Math.max(ch * 2, tall + 8) + 'px">' + tab + '</div>' +
+        '<div class="sol-bar"><span>' + st.moves + ' moves · ' + st.found.reduce(function (n, f) { return n + f.length; }, 0) + ' of 52 up</span>' +
+        '<button type="button" data-sol="undo"' + (hist.length ? '' : ' disabled') + '>↶ Undo</button><button type="button" data-sol="new">New game</button></div>' +
+        (st.won ? '<div class="sol-win" role="status">🎉 You won in ' + st.moves + ' moves! <button type="button" data-sol="new">Play again</button></div>' : '');
+    }
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-sol]');
+      if (a) { if (a.getAttribute('data-sol') === 'new') deal(); else if (hist.length) { st = JSON.parse(hist.pop()); sel = null; draw(); } return; }
+      if (e.target.closest('[data-stock]')) {
+        snap(); if (st.stock.length) { var c = st.stock.pop(); c.up = true; st.waste.push(c); }
+        else { if (!st.waste.length) { hist.pop(); return; } st.stock = st.waste.reverse().map(function (x) { x.up = false; return x; }); st.waste = []; }
+        st.moves++; sel = null; draw(); return;
+      }
+      var el = e.target.closest('.sc'), p = el ? pos(el) : null;
+      if (el && el.classList.contains('back')) {   // a face-down card on top of its column turns over
+        var col = st.tab[p.t]; if (p.k === col.length - 1) { snap(); col[p.k].up = true; sel = null; draw(); } return;
+      }
+      if (sel) {
+        var dest = p ? (p.f != null ? ['f', p.f] : p.t != null ? ['t', p.t] : null) : null;
+        if (!dest) { var fs = e.target.closest('[data-fslot]'), ts = e.target.closest('[data-tslot]'); dest = fs ? ['f', +fs.getAttribute('data-fslot')] : ts ? ['t', +ts.getAttribute('data-tslot')] : null; }
+        if (same(sel, p)) { if (!toFound(sel)) { sel = null; draw(); } return; }
+        if (dest && move(sel, dest[0], dest[1])) return;
+        sel = p && el ? p : null; draw(); return;
+      }
+      if (p) { sel = p; draw(); }
+    });
+    root.addEventListener('dblclick', function (e) { var el = e.target.closest('.sc:not(.back)'), p = el && pos(el); if (p && (p.w || p.f == null) && (p.w || p.k === st.tab[p.t].length - 1)) { sel = p; if (!toFound(p)) { sel = null; draw(); } } });
+    setTimeout(deal, 0);
+  }
+
+  // ---- Sweet Swap (match-3) ---- Dec 26: an original sweets game made here; line up 3 or more of the same sweet
+  var SW_N = 8, SW_K = 6, SW_MOVES = 25, SW_GOAL = 4000;
+  function openSwap() {
+    var b = openDlg('🍬', 'Sweet Swap', 'Swap two neighboring sweets to line up 3 or more · 4 in a row makes a striped sweet, 5 makes a sprinkle ball', '<div class="sw"></div>');
+    var root = b.querySelector('.sw'), cells = [], els = {}, nid = 1, score = 0, moves = SW_MOVES, busy = false, pick = -1, cs = 40, best = 0;
+    try { best = +localStorage.getItem('mlc-swap-best') || 0; } catch (e) { best = 0; }
+    var rnd = function () { return Math.floor(Math.random() * SW_K); }, wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var mk = function (t, sp) { return { t: t, sp: sp || '', id: nid++ }; };
+    function fresh() {
+      cells = []; for (var i = 0; i < SW_N * SW_N; i++) {
+        var t; do { t = rnd(); } while ((i % SW_N >= 2 && cells[i - 1].t === t && cells[i - 2].t === t) || (i >= 2 * SW_N && cells[i - SW_N].t === t && cells[i - 2 * SW_N].t === t));
+        cells.push(mk(t));
+      }
+      if (!hasMove()) return fresh();
+    }
+    function shell() {
+      var W = Math.min(root.clientWidth || 440, 440); cs = Math.floor(W / SW_N);
+      root.innerHTML = '<div class="sw-bar"><span><b class="sw-score">0</b> points</span><span class="sw-goal">Goal ' + SW_GOAL.toLocaleString() + '</span><span><b class="sw-moves">' + moves + '</b> moves left</span></div>' +
+        '<div class="sw-board" role="grid" aria-label="Sweet Swap board" style="width:' + cs * SW_N + 'px;height:' + cs * SW_N + 'px;--cs:' + cs + 'px"></div>' +
+        '<div class="sw-foot"><span class="sw-best">Best: ' + best.toLocaleString() + '</span><button type="button" data-sw="new">New game</button></div>';
+      els = {};
+    }
+    function place(el, i) { el.style.transform = 'translate(' + (i % SW_N) * cs + 'px,' + Math.floor(i / SW_N) * cs + 'px)'; }
+    function render(spawnFrom) {   // keeps each sweet's element so swaps and falls animate
+      var bd = root.querySelector('.sw-board'), seen = {};
+      cells.forEach(function (c, i) {
+        if (!c) return; seen[c.id] = 1;
+        var el = els[c.id];
+        if (!el) {
+          el = document.createElement('button'); el.type = 'button'; el.className = 'sw-c'; els[c.id] = el; bd.appendChild(el);
+          var from = spawnFrom && spawnFrom[c.id]; if (from != null) { el.style.transition = 'none'; el.style.transform = 'translate(' + (i % SW_N) * cs + 'px,' + (from * cs) + 'px)'; el.getBoundingClientRect(); el.style.transition = ''; }
+        }
+        el.className = 'sw-c t' + c.t + (c.sp ? ' sp-' + c.sp : '') + (pick === i ? ' picked' : '');
+        el.setAttribute('data-i', i); el.setAttribute('aria-label', (c.sp === 'b' ? 'Sprinkle ball' : ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'][c.t] + ' sweet' + (c.sp ? ', striped' : '')) + ', row ' + (Math.floor(i / SW_N) + 1) + ', column ' + (i % SW_N + 1));
+        el.innerHTML = '<i></i>'; place(el, i);
+      });
+      Object.keys(els).forEach(function (k) { if (!seen[k]) { var e2 = els[k]; delete els[k]; e2.classList.add('pop'); setTimeout(function () { e2.remove(); }, 220); } });
+      root.querySelector('.sw-score').textContent = score.toLocaleString(); root.querySelector('.sw-moves').textContent = moves;
+    }
+    function runs() {   // lines of 3+ (sprinkle balls don't match by color)
+      var out = [], n = SW_N, at = function (r, c) { var x = cells[r * n + c]; return x && x.sp !== 'b' ? x.t : -1; };
+      for (var r = 0; r < n; r++) for (var c = 0; c < n;) { var t = at(r, c), e = c; while (e + 1 < n && t >= 0 && at(r, e + 1) === t) e++; if (t >= 0 && e - c >= 2) { var L = []; for (var k = c; k <= e; k++) L.push(r * n + k); out.push({ d: 'h', L: L }); } c = e + 1; }
+      for (var c2 = 0; c2 < n; c2++) for (var r2 = 0; r2 < n;) { var t2 = at(r2, c2), e2 = r2; while (e2 + 1 < n && t2 >= 0 && at(e2 + 1, c2) === t2) e2++; if (t2 >= 0 && e2 - r2 >= 2) { var L2 = []; for (var k2 = r2; k2 <= e2; k2++) L2.push(k2 * n + c2); out.push({ d: 'v', L: L2 }); } r2 = e2 + 1; }
+      return out;
+    }
+    function hasMove() {
+      for (var i = 0; i < cells.length; i++) { if (cells[i].sp === 'b') return true;
+        var nb = [i % SW_N < SW_N - 1 ? i + 1 : -1, i + SW_N < cells.length ? i + SW_N : -1];
+        for (var j = 0; j < 2; j++) { var o = nb[j]; if (o < 0) continue; var t = cells[i]; cells[i] = cells[o]; cells[o] = t; var ok = runs().length > 0; cells[o] = cells[i]; cells[i] = t; if (ok) return true; } }
+      return false;
+    }
+    function blast(set, i) {   // striped sweets clear their whole row or column when they go
+      var c = cells[i]; if (!c || set[i]) return; set[i] = 1;
+      if (c.sp === 'h') for (var k = 0; k < SW_N; k++) blast(set, Math.floor(i / SW_N) * SW_N + k);
+      if (c.sp === 'v') for (var k2 = 0; k2 < SW_N; k2++) blast(set, k2 * SW_N + i % SW_N);
+    }
+    async function settle(swapped) {
+      var combo = 1;
+      for (;;) {
+        var R = runs(); if (!R.length) break;
+        var set = {}, keep = {};
+        R.forEach(function (run) {
+          var at = run.L.filter(function (x) { return swapped && swapped.indexOf(x) >= 0; })[0]; if (at == null) at = run.L[Math.floor(run.L.length / 2)];
+          if (run.L.length >= 5) keep[at] = mk(-1, 'b');
+          else if (run.L.length === 4 && !keep[at]) keep[at] = mk(cells[at].t, run.d === 'h' ? 'v' : 'h');
+          run.L.forEach(function (x) { blast(set, x); });
+        });
+        var n = Object.keys(set).length; score += n * 60 * combo;
+        Object.keys(set).forEach(function (k) { cells[k] = null; });
+        Object.keys(keep).forEach(function (k) { cells[k] = keep[k]; });
+        render(); await wait(200);
+        drop(); combo++; swapped = null; await wait(260);
+      }
+      if (!hasMove()) { await wait(200); fresh(); shell(); render(); }
+    }
+    function drop() {
+      var spawn = {};
+      for (var c = 0; c < SW_N; c++) {
+        var col = []; for (var r = SW_N - 1; r >= 0; r--) { var x = cells[r * SW_N + c]; if (x) col.push(x); }
+        var add = SW_N - col.length; for (var a = 0; a < add; a++) { var nx = mk(rnd()); spawn[nx.id] = -1 - a; col.push(nx); }
+        for (var r2 = SW_N - 1, k = 0; r2 >= 0; r2--, k++) cells[r2 * SW_N + c] = col[k];
+      }
+      render(spawn);
+    }
+    async function bomb(bi, oi) {   // a sprinkle ball clears every sweet of the color it's swapped with
+      var t = cells[oi].sp === 'b' ? -2 : cells[oi].t, set = {};
+      cells.forEach(function (c, i) { if (c && (t === -2 || c.t === t || i === bi)) blast(set, i); });
+      score += Object.keys(set).length * 80;
+      Object.keys(set).forEach(function (k) { cells[k] = null; }); render(); await wait(200); drop(); await wait(260); await settle(null);
+    }
+    async function trySwap(a, o) {
+      if (busy || moves <= 0) return; busy = true; pick = -1;
+      var t = cells[a]; cells[a] = cells[o]; cells[o] = t; render(); await wait(190);
+      if (cells[a].sp === 'b' || cells[o].sp === 'b') { moves--; await bomb(cells[a].sp === 'b' ? a : o, cells[a].sp === 'b' ? o : a); }
+      else if (runs().length) { moves--; await settle([a, o]); }
+      else { t = cells[a]; cells[a] = cells[o]; cells[o] = t; render(); await wait(190); }
+      busy = false; render();
+      if (moves <= 0) over();
+    }
+    function over() {
+      if (score > best) { best = score; try { localStorage.setItem('mlc-swap-best', String(best)); } catch (e) { /* storage off */ } }
+      var stars = score >= SW_GOAL * 2 ? 3 : score >= SW_GOAL * 1.4 ? 2 : score >= SW_GOAL ? 1 : 0;
+      var o = document.createElement('div'); o.className = 'sw-over'; o.setAttribute('role', 'status');
+      o.innerHTML = '<b>' + (stars ? '⭐'.repeat(stars) + ' Sweet!' : 'Out of moves') + '</b><span>' + score.toLocaleString() + ' points' + (stars ? '' : ' · goal ' + SW_GOAL.toLocaleString()) + '</span><button type="button" data-sw="new">Play again</button>';
+      root.querySelector('.sw-board').appendChild(o); root.querySelector('.sw-best').textContent = 'Best: ' + best.toLocaleString();
+    }
+    function start() { score = 0; moves = SW_MOVES; pick = -1; busy = false; fresh(); shell(); render(); }
+    var adj = function (a, o) { return (Math.abs(a - o) === 1 && Math.floor(a / SW_N) === Math.floor(o / SW_N)) || Math.abs(a - o) === SW_N; };
+    var down = null;
+    root.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sw="new"]')) return start();
+      var el = e.target.closest('.sw-c'); if (!el || busy) return;
+      var i = +el.getAttribute('data-i');
+      if (pick < 0) { pick = i; render(); return; }
+      if (pick === i) { pick = -1; render(); return; }
+      if (adj(pick, i)) trySwap(pick, i); else { pick = i; render(); }
+    });
+    root.addEventListener('pointerdown', function (e) { var el = e.target.closest('.sw-c'); if (el) down = { i: +el.getAttribute('data-i'), x: e.clientX, y: e.clientY }; });
+    root.addEventListener('pointermove', function (e) {
+      if (!down || busy) return; var dx = e.clientX - down.x, dy = e.clientY - down.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < cs * 0.4) return;
+      var i = down.i, o = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? (i % SW_N < SW_N - 1 ? i + 1 : -1) : (i % SW_N > 0 ? i - 1 : -1)) : (dy > 0 ? i + SW_N : i - SW_N);
+      down = null; if (o >= 0 && o < cells.length) { pick = -1; trySwap(i, o); }
+    });
+    root.addEventListener('pointerup', function () { down = null; });
+    setTimeout(start, 0);
+  }
+
   // ---- Word search ----
   var WS_THEMES = [
     ['Around town', ['PARK', 'LIBRARY', 'MARKET', 'BAKERY', 'TRAIL', 'SCHOOL', 'PLAZA', 'CAFE', 'GARDEN', 'BRIDGE', 'STATION', 'MUSEUM']],
@@ -698,7 +911,7 @@
   });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-game]'); if (!g) return;
-    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else openSudoku(g.dataset.game);
+    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else openSudoku(g.dataset.game);
   });
   var ADDR = { map: null, n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
@@ -2059,6 +2272,8 @@
         '<button type="button" class="pt-g g-sk2" data-game="medium"><span class="e" aria-hidden="true">🧩</span><span><b>Sudoku · Medium</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-sk3" data-game="hard"><span class="e" aria-hidden="true">🧠</span><span><b>Sudoku · Hard</b><small>Today’s puzzle</small></span></button>' +
         '<button type="button" class="pt-g g-ws" data-game="ws"><span class="e" aria-hidden="true">🔍</span><span><b>Word search</b><small>Today’s theme</small></span></button>' +
+        '<button type="button" class="pt-g g-sol" data-game="sol"><span class="e" aria-hidden="true">🃏</span><span><b>Solitaire</b><small>Klondike · new deal anytime</small></span></button>' +
+        '<button type="button" class="pt-g g-swp" data-game="swap"><span class="e" aria-hidden="true">🍬</span><span><b>Sweet Swap</b><small>Match 3 · 25 moves</small></span></button>' +
         '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot the differences</b><small>Easy · Hard · Expert · today’s is #' + spotToday() + '</small></span></button></div>' +
         '<p class="pt-small">A new puzzle every day, the same for all your neighbors.</p>';
     }
