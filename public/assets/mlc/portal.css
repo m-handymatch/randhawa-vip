@@ -2106,3 +2106,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-money .mo-b { flex: 1; }
 /* Dec 26: Around town keeps only Quirky culture (the other buttons and its Did you know stay in the code, hidden) */
 .pt-w.markets .x-see, .pt-w.markets .x-eat, .pt-w.markets .vd-dyk { display: none !important; }
+.pt-w.markets.pt-w .pt-w-b, .pt-w.markets [data-body] { padding-bottom: 8px; }   /* Dec 26: no spare space under Quirky culture */

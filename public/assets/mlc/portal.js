@@ -2340,7 +2340,7 @@
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 26: Around town is now just Quirky culture, so it sits above Open houses (column 1); the line it used to set is kept in data-vend
-      if (mk) { mk.dataset.vend = String(top2 + (+mk.dataset.rows || 8)); mk.dataset.rows = '4'; rowSpan(mk, 4); }
+      if (mk) { mk.dataset.vend = String(top2 + (+mk.dataset.rows || 8)); mk.dataset.rows = '3'; rowSpan(mk, 3); }   // Dec 26: just tall enough for its one button
       var b3 = g.querySelector('.pt-r3');
       if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-blank pt-r3'; b3.setAttribute('aria-hidden', 'true'); bl.after(b3); }
       b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
@@ -2373,7 +2373,7 @@
     var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
     if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
     var span = +S.topSpan + 3, V = mk.dataset.vend ? +mk.dataset.vend : (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
-    var mkUp = mk.dataset.vend ? (+mk.dataset.rows || 4) : 0;   // Dec 26: rows Around town takes above Open houses
+    var mkUp = mk.dataset.vend ? (+mk.dataset.rows || 3) : 0;   // Dec 26: rows Around town takes above Open houses
     // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
     var wr = Math.max(4, hr - 4), end = V + hr;
     var t2 = S.top2 || span + 1;
