@@ -61,10 +61,10 @@
   var B = {
     local: { short: 'Local alerts', label: 'Local alerts', ico: 'alert', title: 'Local alerts',
       sub: function (d) { return esc(d.place || '') + ', ' + esc(d.state || '') + ' · ZIP ' + esc(d.zip); },
-      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }).concat([localQuakes(), localPower()]); },
+      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }).concat([localQuakes(), localPower(), localWild().filter(function (o) { return o.k[2]; })]); },
       urgent: function (d) { var A = d.alerts || {}; return (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; }); },
-      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join('') + powerBlock() + sec('Earthquakes M2.5+ within 50 miles', localQuakes(), quakeItem) + policeBlock(); },
-      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. Power outages: Cal OES statewide feed, from the utilities’ own outage maps (California). County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Earthquakes: U.S. Geological Survey. Police activity: the city’s open data, where published (San José today).' },
+      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join('') + powerBlock() + wildBlock() + sec('Earthquakes M2.5+ within 50 miles', localQuakes(), quakeItem) + policeBlock(); },
+      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. Wildlife: iNaturalist sightings. Power outages: Cal OES statewide feed, from the utilities’ own outage maps (California). County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Earthquakes: U.S. Geological Survey. Police activity: the city’s open data, where published (San José today).' },
     county: { label: 'County', ico: 'hall', title: 'County',
       sub: function (d) { return esc(d.county || 'Your county') + ', ' + esc(d.st || '') + ' · last 3 days'; },
       lists: function (d) { return [d.warnings, d.advisories, d.emergency, d.fires, d.quakes]; },
@@ -117,7 +117,7 @@
   function ticker(k, d) {
     var out = [];
     function add(list, fn, pre) { (list || []).forEach(function (x) { out.push(fn(x, pre)); }); }
-    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); add(localQuakes().filter(function (q) { return q.mag >= 3.5; }), tQ); add(localPower().slice(0, 3), tP); }
+    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); add(localQuakes().filter(function (q) { return q.mag >= 3.5; }), tQ); add(localPower().slice(0, 3), tP); add(localWild().filter(function (o) { return o.k[2] && o.d <= 10 && Date.now() - new Date(o.day + 'T12:00:00') < 7 * 864e5; }).slice(0, 2), tW); }
     else if (k === 'county') { add(d.warnings, tA); add(d.emergency, tA, 'Local officials'); add(d.advisories, tA); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'state') { add(d.weather, tG); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'usa') { var U = d.us || {}, W2 = d.world || {}; add(U.weather, tG); add(U.disasters, tD); add(U.fires, tF); add(U.quakes, tQ); add(W2.disasters, tD); add(W2.quakes, tQ); }
@@ -138,7 +138,9 @@
     var K = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
     fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=lat,lon,state&kind=eq.zcta&geoid=eq.Z' + encodeURIComponent(zip), { headers: { apikey: K, Authorization: 'Bearer ' + K } })
       .then(function (r) { return r.json(); }).then(function (r) {
-        var f = r && r[0]; if (!f || f.state !== 'CA' || f.lat == null || zip !== zipNow) return;
+        var f = r && r[0]; if (!f || f.lat == null || zip !== zipNow) return;
+        loadWild(zip, f);
+        if (f.state !== 'CA') return;
         var dy = 8 / 69, dx = dy / Math.cos(f.lat * Math.PI / 180);
         return fetch('https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/Power_Outages_(View)/FeatureServer/0/query?where=OutageStatus%3D%27Active%27&geometry=' +
           [f.lon - dx, f.lat - dy, f.lon + dx, f.lat + dy].map(function (v) { return v.toFixed(4); }).join(',') +
@@ -153,6 +155,43 @@
           });
       }).catch(function () {});
   }
+  // Dec 26: wildlife sightings within 25 miles in the last 30 days (iNaturalist: free data; photos only when openly licensed)
+  var WILD = { 42007: ['🐆', 'Mountain lion', 1], 41638: ['🐻', 'Black bear', 1], 41976: ['🐈', 'Bobcat', 0], 42051: ['🐺', 'Coyote', 0], 30692: ['🐍', 'Rattlesnake', 0] };
+  function wildKind(o) {
+    var anc = (o.taxon && o.taxon.ancestor_ids) || [], id = o.taxon && o.taxon.id;
+    for (var k in WILD) if (+k === id || anc.indexOf(+k) >= 0) return WILD[k];
+    return ['🐾', (o.taxon && o.taxon.preferred_common_name) || 'Wild animal', 0];
+  }
+  function loadWild(zip, f) {
+    data.wild = null;
+    var d1 = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+    fetch('https://api.inaturalist.org/v1/observations?lat=' + (+f.lat).toFixed(4) + '&lng=' + (+f.lon).toFixed(4) + '&radius=40&taxon_id=' + Object.keys(WILD).join(',') +
+      '&d1=' + d1 + '&order_by=observed_on&per_page=60&geoprivacy=open,obscured')
+      .then(function (r) { return r.json(); }).then(function (x) {
+        if (zip !== zipNow || !x || !x.results) return;
+        var rad = Math.PI / 180, list = x.results.map(function (o) {
+          var c = o.geojson && o.geojson.coordinates, k = wildKind(o), ph = (o.photos || [])[0];
+          var dmi = c ? Math.sqrt(Math.pow((c[0] - f.lon) * rad * Math.cos(f.lat * rad), 2) + Math.pow((c[1] - f.lat) * rad, 2)) * 3958.8 : 99;
+          return { k: k, day: o.observed_on, place: o.place_guess || '', d: dmi, rough: !!o.obscured, url: 'https://www.inaturalist.org/observations/' + o.id,
+            img: ph && ph.license_code ? String(ph.url || '').replace('/square.', '/small.') : '', by: (o.user && o.user.login) || '', lic: ph && ph.license_code ? String(ph.license_code).toUpperCase() : '' };
+        }).filter(function (o) { return o.d <= 25; });
+        data.wild = { ok: true, list: list }; done('local');
+      }).catch(function () {});
+  }
+  function localWild() { var w = data.wild; return w && w.list ? w.list : []; }
+  function wildItem(o) {
+    return '<li class="ab-item ab-wild">' + (o.img ? '<img loading="lazy" alt="" src="' + esc(o.img) + '">' : '<span class="ab-wi" aria-hidden="true">' + o.k[0] + '</span>') +
+      '<div><div class="ab-it"><b>' + esc(o.k[0] + ' ' + o.k[1]) + '</b><time>' + esc(o.day ? new Date(o.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '</time></div>' +
+      '<p>' + esc((o.d < 1 ? 'Under a mile' : Math.round(o.d) + ' miles') + ' away' + (o.place ? ' · ' + o.place : '') + (o.rough ? ' · location approximate' : '')) + '</p>' +
+      '<p class="ab-meta"><a href="' + esc(o.url) + '" target="_blank" rel="noopener">See the sighting</a>' + (o.img ? ' · photo ' + esc(o.by) + ', ' + esc(o.lic) : '') + '</p></div></li>';
+  }
+  function wildBlock() {
+    var w = data.wild; if (!w || !w.ok) return '';
+    var L = w.list, big = L.filter(function (o) { return o.k[2]; });
+    return '<h3>Wildlife sightings within 25 miles <span>' + (L.length ? L.length + ' in 30 days' + (big.length ? ' · ' + big.length + ' mountain lion or bear' : '') : 'None in 30 days') + '</span></h3>' +
+      (L.length ? '<ul>' + big.concat(L.filter(function (o) { return !o.k[2]; })).slice(0, 8).map(wildItem).join('') + '</ul><p class="ab-meta">From iNaturalist, where people post the wildlife they see. Keep pets close and give wild animals space.</p>' : '');
+  }
+  function tW(o) { return { t: o.k[0] + ' ' + o.k[1] + ' seen ' + (o.d < 1 ? 'under a mile' : Math.round(o.d) + ' mi') + ' away', s: (o.place || 'iNaturalist') + ' · ' + o.day, sev: 'amber' }; }
   function policeBlock() {
     var p = data.police; if (!p || !p.supported || !p.total) return '';
     var t12 = function (hm) { var a = String(hm || '').split(':'), h = +a[0]; return a.length < 2 ? '' : (h % 12 || 12) + ':' + a[1] + (h < 12 ? ' AM' : ' PM'); };

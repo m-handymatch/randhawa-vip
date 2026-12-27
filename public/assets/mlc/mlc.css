@@ -966,3 +966,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 /* Dec 26: Mandeep's note under the FREE heading */
 .mlc-why-note { margin: -2px 0 8px; font: italic 400 12.5px/1.35 'Fraunces', Georgia, serif; color: #44546C; }
 .ms-story .ms-who { object-fit: contain; }
+/* Dec 26: wildlife sightings in Local alerts */
+#mlc-alertpanel .ab-wild { display: flex; gap: 10px; align-items: flex-start; }
+#mlc-alertpanel .ab-wild > div { flex: 1; min-width: 0; }
+#mlc-alertpanel .ab-wild img, #mlc-alertpanel .ab-wi { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex: none; background: #1A2B45; display: grid; place-items: center; font-size: 26px; }
