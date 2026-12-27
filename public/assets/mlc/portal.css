@@ -2215,3 +2215,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .wz-note { margin: 6px 0 4px; }
 .wz-h { margin-top: 12px; }
 #pt-dlg .wz-link + .tt-live-box .tt-list { max-height: 240px; overflow-y: auto; }
+/* Dec 26: Movies and Shows panel (empty for now) */
+.pt-movies[hidden] { display: none; }
+.pt-movies { display: flex; flex-direction: column; min-height: 0; background: #fff; border: 1px dashed #D5DEEB; border-radius: 16px; overflow: hidden; }
+.pt-movies .bd-h { background: linear-gradient(135deg, #F5F3FF 0%, #FFFFFF 70%); }
+.pt-movies .mv-ico { background: linear-gradient(135deg, #8B5CF6, #5B21B6); font-size: 15px; box-shadow: 0 2px 6px rgba(91, 33, 182, .25); }
+.pt-movies .mo-b { flex: 1; }

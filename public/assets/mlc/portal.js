@@ -2716,7 +2716,7 @@
       }
       if (mk) mk.dataset.up = gm ? gm.dataset.grows : '0';
       var b3 = g.querySelector('.pt-r3');
-      if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-blank pt-r3'; b3.setAttribute('aria-hidden', 'true'); bl.after(b3); }
+      if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-r3 pt-movies'; b3.setAttribute('aria-label', 'Movies and Shows'); b3.innerHTML = '<div class="bd-h"><span class="bd-ico mv-ico" aria-hidden="true">\ud83c\udfac</span><div class="bd-ht"><h2>Movies and Shows</h2></div></div><div class="mo-b"></div>'; bl.after(b3); }   // Dec 26: labelled for the next idea
       b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
