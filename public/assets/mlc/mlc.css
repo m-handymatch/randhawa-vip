@@ -947,3 +947,6 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-b { height: 34px !important; border-radius: 10px !important; padding: 0 10px 0 6px !important; }
 .mlc-ziprow .mlc-hb-b .i { width: 22px !important; height: 22px !important; font-size: 12px !important; border-radius: 6px !important; }
 .mlc-ziprow .mlc-hb-b .t b { font-size: 13px !important; }
+.mlc-ziprow .hl-zip input { width: 96px !important; }
+.mlc-ziprow .hl-zip .hl-btn { padding: 0 11px !important; }
+.mlc-ziprow .mlc-hb-b .t b { white-space: normal !important; line-height: 1.05 !important; }
