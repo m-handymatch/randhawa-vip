@@ -952,3 +952,9 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .mlc-hb-b .t b { white-space: normal !important; line-height: 1.05 !important; }
 .mlc-ziprow .hl-zip input { width: 106px !important; padding: 0 9px !important; }
 @media (max-width: 1100px) { .mlc-ziprow .hl-zip input { width: 96px !important; font-size: 13px !important; } }
+/* Dec 26: Sign up row the same bigger size as the ZIP row */
+.mlc-why .mlc-hb-claim { height: 34px !important; border-radius: 10px !important; padding: 0 12px 0 6px !important; gap: 8px !important; }
+.mlc-why .mlc-hb-claim .su { padding: 4px 10px; font-size: 13px; }
+.mlc-why .mlc-hb-claim .t b { font-size: 14px !important; }
+.mlc-why-go .mem { font-size: 13.5px !important; }
+.mlc-why-go .mem a { font-size: 14px !important; }
