@@ -1511,6 +1511,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function fit() {
     var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement, why = document.querySelector('.mlc-left .mlc-why');
     if (why) why.style.minHeight = '';
+    if (M) M.style.minHeight = '';
     if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
     root.style.setProperty('--mlc-fit', '1');
     for (var i = 0; i < 18; i++) {
@@ -1519,6 +1520,9 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var f = +(root.style.getPropertyValue('--mlc-fit') || 1) - .01; if (f < .84) break;
       root.style.setProperty('--mlc-fit', f.toFixed(2));
     }
+    // narrow screens: if the column is still longer, the map grows to meet it
+    var still = (why || L).getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
+    if (still > .5) { M.style.minHeight = (M.getBoundingClientRect().height + still) + 'px'; return; }
     // then the FREE box stretches so its bottom edge sits exactly on the map's bottom edge
     if (why) {
       var gap = M.getBoundingClientRect().bottom - why.getBoundingClientRect().bottom;
