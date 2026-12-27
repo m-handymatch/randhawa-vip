@@ -2487,7 +2487,7 @@
       var hfT = 0, hfOpened = false;
       var hfBack = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') === 'mix') return; hfSet('mix'); hfLine('health'); b.dispatchEvent(new CustomEvent('mlc-hf', { detail: 'mix' })); };
       var hfWait = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') !== 'mix') hfT = setTimeout(function () { if (hfOpened && $('#pt-dlg').open) return; hfBack(); }, 60000); };
-      b.addEventListener('click', function () { if (el.getAttribute('data-hf') !== 'mix') hfOpened = true; });
+      b.addEventListener('click', function () { if (el.getAttribute('data-hf') !== 'mix') hfOpened = true; }, true);
       $('#pt-dlg').addEventListener('close', function () { if (hfOpened) { hfOpened = false; setTimeout(function () { if (!$('#pt-dlg').open) hfBack(); }, 0); } });
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
       setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
