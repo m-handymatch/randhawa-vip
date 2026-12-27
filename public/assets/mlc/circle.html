@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>My circle · My Local Circle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #10203A; --mute: #5B6B82; --line: #E2E8F0; --blue: #1E5BB8; --blue2: #2F6FDB; --bg: #F3F6FB; --card: #fff; --ok: #047857; --bad: #B91C1C; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 400 15px/1.45 'Public Sans', system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  a { color: var(--blue); }
+  header { background: linear-gradient(120deg, #0B2346, #1E3A66 60%, #2F6FDB); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header h1 { margin: 0; font: 700 22px/1.2 'Fraunces', Georgia, serif; }
+  header .who { margin-left: auto; font-size: 13px; opacity: .9; }
+  header a { color: #fff; font-size: 13px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tabs button { border: 1px solid #C9D8F0; background: #fff; color: var(--blue); border-radius: 99px; padding: 8px 14px; font: 600 14px/1 inherit; cursor: pointer; position: relative; }
+  .tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .badge { display: inline-block; min-width: 18px; padding: 1px 5px; margin-left: 4px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 11px; text-align: center; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: 0 1px 2px rgba(20,40,75,.05), 0 8px 24px rgba(20,40,75,.06); }
+  h2 { margin: 0 0 4px; font: 700 18px/1.25 'Fraunces', Georgia, serif; }
+  .note { color: var(--mute); font-size: 13px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=text], input[type=url], textarea { font: inherit; border: 1px solid #C9D3E3; border-radius: 10px; padding: 9px 11px; width: 100%; background: #fff; color: var(--ink); }
+  textarea { resize: vertical; min-height: 44px; }
+  .btn { border: 0; background: var(--blue); color: #fff; border-radius: 10px; padding: 9px 14px; font: 600 14px/1 inherit; cursor: pointer; white-space: nowrap; }
+  .btn.ghost { background: #EEF4FF; color: var(--blue); }
+  .btn.red { background: #FEE2E2; color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .msg { font-size: 13px; margin: 8px 0 0; } .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+  ul.plain { list-style: none; margin: 0; padding: 0; }
+  .person { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #F1F5F9; }
+  .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #2F6FDB, #7C3AED); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .person .nm { flex: 1; min-width: 0; } .person .nm b { display: block; } .person .nm small { color: var(--mute); }
+  .chat { display: grid; grid-template-columns: 260px 1fr; gap: 0; min-height: 520px; padding: 0; overflow: hidden; }
+  .chat .side { border-right: 1px solid var(--line); overflow-y: auto; max-height: 640px; }
+  .chat .side button { all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #F1F5F9; }
+  .chat .side button[aria-current="true"] { background: #EEF4FF; }
+  .chat .main { display: flex; flex-direction: column; min-height: 0; max-height: 640px; }
+  .chat .head { padding: 12px 14px; border-bottom: 1px solid var(--line); font-weight: 700; }
+  .thread { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 6px; background: #FAFCFF; min-height: 300px; }
+  .bubble { max-width: 75%; padding: 8px 12px; border-radius: 16px; background: #fff; border: 1px solid var(--line); white-space: pre-wrap; word-wrap: break-word; position: relative; }
+  .bubble.me { align-self: flex-end; background: var(--blue2); color: #fff; border-color: var(--blue2); }
+  .bubble time { display: block; font-size: 10.5px; opacity: .7; margin-top: 2px; }
+  .bubble .del { position: absolute; top: -8px; left: -8px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: #fff; color: var(--bad); box-shadow: 0 1px 3px rgba(0,0,0,.25); cursor: pointer; display: none; font-size: 12px; }
+  .bubble.me:hover .del, .bubble.me:focus-within .del { display: block; }
+  .compose { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+  .tile .pic { aspect-ratio: 1; background: #0F172A; display: grid; place-items: center; cursor: zoom-in; }
+  .tile .pic img, .tile .pic video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .tile .meta { padding: 8px; display: grid; gap: 6px; font-size: 12.5px; }
+  .tile .meta .row { justify-content: space-between; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 99px; border: 0; font: 600 12px/1 inherit; cursor: pointer; }
+  .pill.priv { background: #F1F5F9; color: #334155; } .pill.shared { background: #DCFCE7; color: var(--ok); }
+  .drop { border: 2px dashed #C9D8F0; border-radius: 14px; padding: 18px; text-align: center; color: var(--mute); margin-bottom: 14px; background: #FAFCFF; }
+  .drop.over { background: #EEF4FF; border-color: var(--blue); }
+  .links li { padding: 10px 0; border-bottom: 1px solid #F1F5F9; display: flex; gap: 10px; align-items: flex-start; }
+  .links li .nm { flex: 1; min-width: 0; } .links li a { font-weight: 600; word-break: break-word; } .links li small { display: block; color: var(--mute); word-break: break-all; }
+  .empty { color: var(--mute); padding: 18px 0; text-align: center; }
+  .viewer { position: fixed; inset: 0; background: rgba(5,12,25,.88); display: grid; place-items: center; z-index: 50; padding: 20px; }
+  .viewer img, .viewer video { max-width: 100%; max-height: 88vh; border-radius: 10px; }
+  .viewer button { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; font-size: 18px; cursor: pointer; }
+  .sub { display: flex; gap: 6px; margin-bottom: 12px; }
+  @media (max-width: 720px) { .chat { grid-template-columns: 1fr; } .chat .side { max-height: 200px; border-right: 0; border-bottom: 1px solid var(--line); } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 My circle</h1>
+  <a href="/mypage">← My page</a> <a href="/">mylocalcircle.us</a>
+  <span class="who" id="who"></span>
+</header>
+<main>
+  <div id="gate" class="card" hidden></div>
+  <div id="app" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="chat" aria-selected="true">💬 Chat <span class="badge" id="b-chat" hidden></span></button>
+      <button type="button" role="tab" data-tab="friends" aria-selected="false">👥 Friends <span class="badge" id="b-friends" hidden></span></button>
+      <button type="button" role="tab" data-tab="media" aria-selected="false">📷 Photos &amp; videos</button>
+      <button type="button" role="tab" data-tab="links" aria-selected="false">🔗 Links</button>
+      <button type="button" role="tab" data-tab="cal" aria-selected="false">🗓️ Calendar</button>
+    </div>
+
+    <section data-pane="chat" class="card chat">
+      <div class="side" id="chat-side"></div>
+      <div class="main">
+        <div class="head" id="chat-head">Pick a friend to chat with</div>
+        <div class="thread" id="thread" aria-live="polite"><p class="empty">Your chats with friends show here. Only you and the friend you’re chatting with can read them.</p></div>
+        <form class="compose" id="compose" hidden>
+          <textarea id="msg" rows="1" maxlength="2000" placeholder="Write a message…" aria-label="Message"></textarea>
+          <button class="btn" type="submit">Send</button>
+        </form>
+      </div>
+    </section>
+
+    <section data-pane="friends" class="card" hidden>
+      <h2>Friends</h2>
+      <p class="note">Add a friend by their page name: the part before .mylocalcircle.us. They’ll see your request here and can accept it.</p>
+      <form class="row" id="add-friend">
+        <div style="flex:1;min-width:200px"><input type="text" id="friend-slug" placeholder="e.g. priya or priya.mylocalcircle.us" aria-label="Friend's page name" autocomplete="off"></div>
+        <button class="btn" type="submit">Send request</button>
+      </form>
+      <p class="msg" id="friend-msg"></p>
+      <ul class="plain" id="friend-list"></ul>
+    </section>
+
+    <section data-pane="media" class="card" hidden>
+      <h2>Photos &amp; videos</h2>
+      <p class="note">Everything you add is private until you switch it to <b>Shared with friends</b>. Up to 50 MB each (photos, or MP4, WebM and MOV videos).</p>
+      <div class="sub" role="tablist">
+        <button type="button" class="btn" data-msub="mine">My photos &amp; videos</button>
+        <button type="button" class="btn ghost" data-msub="friends">From friends</button>
+      </div>
+      <div id="m-mine">
+        <label class="drop" id="drop">📤 Drop photos or videos here, or <u>choose files</u>
+          <input type="file" id="files" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" multiple hidden>
+        </label>
+        <p class="msg" id="up-msg"></p>
+        <div class="grid" id="mine"></div>
+      </div>
+      <div id="m-friends" hidden><div class="grid" id="theirs"></div></div>
+    </section>
+
+    <section data-pane="links" class="card" hidden>
+      <h2>Saved links</h2>
+      <p class="note">Only you can see these.</p>
+      <form id="add-link" style="display:grid;gap:8px">
+        <input type="url" id="l-url" placeholder="https://…" aria-label="Link address" required>
+        <div class="row"><div style="flex:1;min-width:180px"><input type="text" id="l-title" placeholder="Title (optional)" maxlength="200" aria-label="Title"></div>
+          <div style="flex:2;min-width:200px"><input type="text" id="l-note" placeholder="Note (optional)" maxlength="500" aria-label="Note"></div>
+          <button class="btn" type="submit">Save link</button></div>
+      </form>
+      <p class="msg" id="link-msg"></p>
+      <ul class="plain links" id="links"></ul>
+    </section>
+
+    <section data-pane="cal" class="card" hidden>
+      <h2>Your calendar</h2>
+      <p class="note">Your private calendar lives in My page, next to your page’s other sections. Only you can see it.</p>
+      <a class="btn" href="/mypage" style="display:inline-block;text-decoration:none">🗓️ Open my calendar</a>
+    </section>
+  </div>
+</main>
+<div class="viewer" id="viewer" hidden><button type="button" aria-label="Close">✕</button><div id="viewer-in"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+(function () {
+  'use strict';
+  var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', { auth: { storageKey: 'mlc-auth', persistSession: true, autoRefreshToken: true } });
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function initial(t) { return esc((String(t || '?').trim()[0] || '?').toUpperCase()); }
+  function when(ts) { var d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+  var me = null, friends = [], current = null, sub = null;
+
+  // ---------- sign-in gate ----------
+  db.auth.getSession().then(function (r) {
+    var s = r.data.session;
+    if (!s) { gate('<h2>Sign in to use My circle</h2><p class="note">Chat with friends, share photos and videos, and save links. It’s free.</p><a class="btn" style="display:inline-block;text-decoration:none" href="/mypage?signin=1">Sign in</a> <a href="/mypage?join=1">or join</a>'); return; }
+    me = s.user; $('who').textContent = 'Signed in as ' + (me.email || '');
+    db.rpc('mlc_is_member', { u: me.id }).then(function (m) {
+      if (!m.data) { gate('<h2>Make your page first</h2><p class="note">My circle is for My Local Circle members with a page (yourname.mylocalcircle.us). Friends find you by that name.</p><a class="btn" style="display:inline-block;text-decoration:none" href="/mypage">Make my page</a>'); return; }
+      $('app').hidden = false; start();
+    });
+  });
+  function gate(html) { var g = $('gate'); g.innerHTML = html; g.hidden = false; }
+
+  // ---------- tabs ----------
+  document.querySelector('.tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    document.querySelectorAll('[data-tab]').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+    document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    if (b.dataset.tab === 'media') loadMine();
+    if (b.dataset.tab === 'links') loadLinks();
+    if (b.dataset.tab === 'friends') loadFriends();
+  });
+
+  function start() {
+    loadFriends();
+    // new messages arrive live (the database only sends each person their own messages)
+    sub = db.channel('mlc-chat-' + me.id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mlc_messages', filter: 'recipient=eq.' + me.id }, function (p) {
+      var m = p.new;
+      if (current && m.sender === current.other) { addBubble(m); db.rpc('mlc_mark_read', { p_other: current.other }); }
+      else loadFriends();
+    }).subscribe();
+    setInterval(function () { if (!document.hidden) loadFriends(true); }, 60000);
+  }
+
+  // ---------- friends ----------
+  function loadFriends(quiet) {
+    return db.rpc('mlc_friends_list').then(function (r) {
+      friends = r.data || [];
+      var incoming = friends.filter(function (f) { return f.incoming; }).length, unread = friends.reduce(function (t, f) { return t + (f.status === 'accepted' ? f.unread : 0); }, 0);
+      $('b-friends').hidden = !incoming; $('b-friends').textContent = incoming;
+      $('b-chat').hidden = !unread; $('b-chat').textContent = unread;
+      drawFriends(); drawChatSide();
+    });
+  }
+  function drawFriends() {
+    var L = $('friend-list');
+    if (!friends.length) { L.innerHTML = '<li class="empty">No friends yet. Send a request above.</li>'; return; }
+    var order = function (f) { return f.incoming ? 0 : f.status === 'accepted' ? 1 : 2; };
+    L.innerHTML = friends.slice().sort(function (a, b) { return order(a) - order(b); }).map(function (f) {
+      var nm = esc(f.title || f.slug || 'Member'), addr = f.slug ? esc(f.slug) + '.mylocalcircle.us' : '';
+      var acts = f.incoming ? '<button class="btn" data-acc="' + f.other + '">Accept</button><button class="btn ghost" data-dec="' + f.other + '">Decline</button>' :
+        f.status === 'accepted' ? '<button class="btn ghost" data-chat="' + f.other + '">💬 Chat</button><button class="btn red" data-rem="' + f.other + '" data-nm="' + nm + '">Remove</button>' :
+        '<span class="note" style="margin:0">Request sent</span><button class="btn ghost" data-rem="' + f.other + '" data-nm="' + nm + '">Cancel</button>';
+      return '<li class="person"><span class="av">' + initial(f.title || f.slug) + '</span><span class="nm"><b>' + nm + '</b><small>' + (f.incoming ? 'Wants to be friends · ' : '') + addr + '</small></span><span class="row">' + acts + '</span></li>';
+    }).join('');
+  }
+  $('add-friend').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = $('friend-slug').value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\.mylocalcircle\.us.*$/, '').replace(/\/.*$/, '');
+    var out = $('friend-msg'); if (!v) return;
+    db.rpc('mlc_friend_request', { p_slug: v }).then(function (r) {
+      var t = { sent: ['ok', 'Request sent to ' + v + '.'], accepted: ['ok', 'You’re now friends with ' + v + '!'], already: ['ok', 'You’re already friends.'], pending: ['ok', 'Your request is still waiting for them.'],
+        'not-found': ['bad', 'No My Local Circle page called “' + v + '”. Check the name.'], self: ['bad', 'That’s your own page.'], 'slow-down': ['bad', 'You’ve sent a lot of requests today. Try again tomorrow.'], 'not-member': ['bad', 'Make your page first.'] }[r.data] || ['bad', 'Something went wrong. Try again.'];
+      out.className = 'msg ' + t[0]; out.textContent = t[1]; if (t[0] === 'ok') $('friend-slug').value = ''; loadFriends();
+    });
+  });
+  $('friend-list').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.acc) db.rpc('mlc_friend_respond', { p_other: b.dataset.acc, p_accept: true }).then(loadFriends);
+    if (b.dataset.dec) db.rpc('mlc_friend_respond', { p_other: b.dataset.dec, p_accept: false }).then(loadFriends);
+    if (b.dataset.rem && confirmRemove(b)) db.rpc('mlc_friend_remove', { p_other: b.dataset.rem }).then(function () { if (current && current.other === b.dataset.rem) closeChat(); loadFriends(); });
+    if (b.dataset.chat) { document.querySelector('[data-tab="chat"]').click(); openChat(b.dataset.chat); }
+  });
+  function confirmRemove(b) {
+    if (b.dataset.armed) return true;
+    b.dataset.armed = '1'; var t = b.textContent; b.textContent = 'Tap again to confirm';
+    setTimeout(function () { if (b.isConnected) { delete b.dataset.armed; b.textContent = t; } }, 4000);
+    return false;
+  }
+
+  // ---------- chat ----------
+  function drawChatSide() {
+    var F = friends.filter(function (f) { return f.status === 'accepted'; }), s = $('chat-side');
+    if (!F.length) { s.innerHTML = '<p class="empty" style="padding:14px">Add a friend in <b>Friends</b> to start chatting.</p>'; return; }
+    s.innerHTML = F.map(function (f) {
+      return '<button type="button" data-open="' + f.other + '"' + (current && current.other === f.other ? ' aria-current="true"' : '') + '><span class="av">' + initial(f.title || f.slug) + '</span><span class="nm" style="flex:1;min-width:0"><b>' + esc(f.title || f.slug) + '</b></span>' +
+        (f.unread ? '<span class="badge">' + f.unread + '</span>' : '') + '</button>';
+    }).join('');
+  }
+  $('chat-side').addEventListener('click', function (e) { var b = e.target.closest('[data-open]'); if (b) openChat(b.dataset.open); });
+  function openChat(other) {
+    var f = friends.filter(function (x) { return x.other === other && x.status === 'accepted'; })[0]; if (!f) return;
+    current = f; $('chat-head').textContent = f.title || f.slug; $('compose').hidden = false; drawChatSide();
+    var t = $('thread'); t.innerHTML = '<p class="empty">Loading…</p>';
+    db.from('mlc_messages').select('id, sender, recipient, body, created_at')
+      .or('and(sender.eq.' + me.id + ',recipient.eq.' + other + '),and(sender.eq.' + other + ',recipient.eq.' + me.id + ')')
+      .order('created_at', { ascending: false }).limit(200).then(function (r) {
+        if (current !== f) return;
+        var rows = (r.data || []).reverse(); t.innerHTML = rows.length ? '' : '<p class="empty">Say hello! Only you and ' + esc(f.title || f.slug) + ' can read this chat.</p>';
+        rows.forEach(addBubble); db.rpc('mlc_mark_read', { p_other: other }).then(function () { loadFriends(true); });
+        $('msg').focus();
+      });
+  }
+  function closeChat() { current = null; $('chat-head').textContent = 'Pick a friend to chat with'; $('compose').hidden = true; $('thread').innerHTML = ''; }
+  function addBubble(m) {
+    var t = $('thread'), e0 = t.querySelector('.empty'); if (e0) e0.remove();
+    if (t.querySelector('[data-id="' + m.id + '"]')) return;
+    var mine = m.sender === me.id, d = document.createElement('div');
+    d.className = 'bubble' + (mine ? ' me' : ''); d.dataset.id = m.id;
+    d.innerHTML = (mine ? '<button class="del" type="button" aria-label="Delete this message" title="Delete">✕</button>' : '') + esc(m.body) + '<time>' + esc(when(m.created_at)) + '</time>';
+    t.appendChild(d); t.scrollTop = t.scrollHeight;
+  }
+  $('thread').addEventListener('click', function (e) {
+    var b = e.target.closest('.del'); if (!b) return; var bub = b.parentNode;
+    db.from('mlc_messages').delete().eq('id', bub.dataset.id).then(function (r) { if (!r.error) bub.remove(); });
+  });
+  $('compose').addEventListener('submit', function (e) {
+    e.preventDefault(); var v = $('msg').value.trim(); if (!v || !current) return;
+    var btn = $('compose').querySelector('button'); btn.disabled = true;
+    db.from('mlc_messages').insert({ recipient: current.other, body: v.slice(0, 2000) }).select('id, sender, recipient, body, created_at').single().then(function (r) {
+      btn.disabled = false;
+      if (r.error) { alertBox(/Too many/.test(r.error.message) ? 'Too many messages. Wait a minute.' : 'Couldn’t send. Are you still friends?'); return; }
+      $('msg').value = ''; addBubble(r.data);
+    });
+  });
+  $('msg').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('compose').requestSubmit(); } });
+  function alertBox(t) { var p = document.createElement('p'); p.className = 'msg bad'; p.style.padding = '0 14px'; p.textContent = t; $('thread').appendChild(p); setTimeout(function () { p.remove(); }, 5000); }
+
+  // ---------- photos & videos ----------
+  function signed(paths) {
+    if (!paths.length) return Promise.resolve({});
+    return db.storage.from('mlc-media').createSignedUrls(paths, 3600).then(function (r) { var o = {}; (r.data || []).forEach(function (x) { if (x.signedUrl) o[x.path] = x.signedUrl; }); return o; });
+  }
+  function tileMedia(m, url) {
+    if (!url) return '<span style="color:#fff">…</span>';
+    return m.kind === 'video' ? '<video src="' + esc(url) + '#t=0.1" preload="metadata" muted playsinline></video>' : '<img loading="lazy" alt="' + esc(m.caption || '') + '" src="' + esc(url) + '">';
+  }
+  function loadMine() {
+    db.from('mlc_media').select('id, path, kind, caption, shared, created_at').eq('owner', me.id).order('created_at', { ascending: false }).limit(300).then(function (r) {
+      var rows = r.data || [], g = $('mine');
+      if (!rows.length) { g.innerHTML = '<p class="empty" style="grid-column:1/-1">Nothing yet. Add your first photo or video above.</p>'; return; }
+      signed(rows.map(function (x) { return x.path; })).then(function (U) {
+        g.innerHTML = rows.map(function (m) {
+          return '<div class="tile" data-id="' + m.id + '" data-path="' + esc(m.path) + '"><div class="pic" data-view="' + esc(U[m.path] || '') + '" data-kind="' + m.kind + '">' + tileMedia(m, U[m.path]) + '</div><div class="meta">' +
+            '<input type="text" maxlength="300" placeholder="Add a caption" value="' + esc(m.caption || '') + '" data-cap aria-label="Caption">' +
+            '<div class="row"><button type="button" class="pill ' + (m.shared ? 'shared' : 'priv') + '" data-share="' + (m.shared ? 1 : 0) + '">' + (m.shared ? '👥 Shared with friends' : '🔒 Private') + '</button>' +
+            '<button type="button" class="pill priv" data-del title="Delete">🗑️</button></div></div></div>';
+        }).join('');
+      });
+    });
+  }
+  function loadTheirs() {
+    db.from('mlc_media').select('id, owner, path, kind, caption, created_at').neq('owner', me.id).order('created_at', { ascending: false }).limit(300).then(function (r) {
+      var rows = r.data || [], g = $('theirs'), by = {};
+      friends.forEach(function (f) { by[f.other] = f.title || f.slug; });
+      if (!rows.length) { g.innerHTML = '<p class="empty" style="grid-column:1/-1">When friends share photos or videos with you, they show here.</p>'; return; }
+      signed(rows.map(function (x) { return x.path; })).then(function (U) {
+        g.innerHTML = rows.map(function (m) {
+          return '<div class="tile"><div class="pic" data-view="' + esc(U[m.path] || '') + '" data-kind="' + m.kind + '">' + tileMedia(m, U[m.path]) + '</div><div class="meta"><b>' + esc(by[m.owner] || 'A friend') + '</b>' + (m.caption ? '<span>' + esc(m.caption) + '</span>' : '') + '<small style="color:#5B6B82">' + esc(when(m.created_at)) + '</small></div></div>';
+        }).join('');
+      });
+    });
+  }
+  document.querySelector('[data-pane="media"] .sub').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-msub]'); if (!b) return;
+    document.querySelectorAll('[data-msub]').forEach(function (x) { x.classList.toggle('ghost', x !== b); });
+    $('m-mine').hidden = b.dataset.msub !== 'mine'; $('m-friends').hidden = b.dataset.msub !== 'friends';
+    if (b.dataset.msub === 'friends') loadTheirs(); else loadMine();
+  });
+  $('files').addEventListener('change', function () { upload([].slice.call(this.files)); this.value = ''; });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { upload([].slice.call(e.dataTransfer.files || [])); });
+  var OK = /^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm|quicktime))$/;
+  function upload(files) {
+    var out = $('up-msg'), list = files.filter(function (f) { return OK.test(f.type) && f.size <= 52428800; }), skipped = files.length - list.length, done = 0;
+    if (!list.length) { out.className = 'msg bad'; out.textContent = files.length ? 'Those files can’t be added (photos or MP4/WebM/MOV videos, up to 50 MB each).' : ''; return; }
+    out.className = 'msg'; out.textContent = 'Uploading ' + list.length + '…';
+    var next = function () {
+      var f = list.shift();
+      if (!f) { out.className = 'msg ok'; out.textContent = done + ' added' + (skipped ? ' · ' + skipped + ' skipped (wrong type or over 50 MB)' : '') + '. They’re private until you share them.'; loadMine(); return; }
+      var ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin';
+      var path = me.id + '/' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)) + '.' + ext;
+      db.storage.from('mlc-media').upload(path, f, { contentType: f.type, upsert: false }).then(function (r) {
+        if (r.error) { skipped++; next(); return; }
+        db.from('mlc_media').insert({ path: path, kind: /^video/.test(f.type) ? 'video' : 'photo' }).then(function (r2) {
+          if (r2.error) { db.storage.from('mlc-media').remove([path]); skipped++; } else done++;
+          out.textContent = 'Uploading… ' + done + ' done'; next();
+        });
+      });
+    };
+    next();
+  }
+  $('mine').addEventListener('click', function (e) {
+    var t = e.target.closest('.tile'); if (!t) return;
+    var sh = e.target.closest('[data-share]');
+    if (sh) {
+      var on = sh.dataset.share !== '1';
+      db.from('mlc_media').update({ shared: on }).eq('id', t.dataset.id).then(function (r) {
+        if (r.error) return; sh.dataset.share = on ? 1 : 0; sh.className = 'pill ' + (on ? 'shared' : 'priv'); sh.textContent = on ? '👥 Shared with friends' : '🔒 Private';
+      });
+    }
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      if (!del.dataset.armed) { del.dataset.armed = 1; del.textContent = 'Delete?'; setTimeout(function () { if (del.isConnected) { delete del.dataset.armed; del.textContent = '🗑️'; } }, 4000); return; }
+      db.storage.from('mlc-media').remove([t.dataset.path]).then(function () { return db.from('mlc_media').delete().eq('id', t.dataset.id); }).then(function () { t.remove(); });
+    }
+  });
+  $('mine').addEventListener('change', function (e) {
+    var c = e.target.closest('[data-cap]'); if (!c) return; var t = c.closest('.tile');
+    db.from('mlc_media').update({ caption: c.value.trim().slice(0, 300) || null }).eq('id', t.dataset.id);
+  });
+  document.addEventListener('click', function (e) {
+    var p = e.target.closest('.pic[data-view]'); if (!p || !p.dataset.view) return;
+    $('viewer-in').innerHTML = p.dataset.kind === 'video' ? '<video src="' + esc(p.dataset.view) + '" controls autoplay playsinline></video>' : '<img alt="" src="' + esc(p.dataset.view) + '">';
+    $('viewer').hidden = false;
+  });
+  $('viewer').addEventListener('click', function (e) { if (e.target === this || e.target.closest('button')) { this.hidden = true; $('viewer-in').innerHTML = ''; } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('viewer').hidden) { $('viewer').hidden = true; $('viewer-in').innerHTML = ''; } });
+
+  // ---------- links ----------
+  function loadLinks() {
+    db.from('mlc_links').select('id, url, title, note, created_at').order('created_at', { ascending: false }).limit(500).then(function (r) {
+      var rows = r.data || [], L = $('links');
+      L.innerHTML = rows.length ? rows.map(function (l) {
+        var safe = /^https?:\/\//i.test(l.url) ? l.url : '#';
+        return '<li data-id="' + l.id + '"><span class="nm"><a href="' + esc(safe) + '" target="_blank" rel="noopener noreferrer">' + esc(l.title || l.url) + '</a>' + (l.title ? '<small>' + esc(l.url) + '</small>' : '') + (l.note ? '<small style="word-break:normal">' + esc(l.note) + '</small>' : '') + '</span>' +
+          '<button type="button" class="btn red" data-ldel>Delete</button></li>';
+      }).join('') : '<li class="empty">No saved links yet.</li>';
+    });
+  }
+  $('add-link').addEventListener('submit', function (e) {
+    e.preventDefault(); var u = $('l-url').value.trim(), out = $('link-msg');
+    if (!/^https?:\/\//i.test(u)) { out.className = 'msg bad'; out.textContent = 'Links must start with http:// or https://'; return; }
+    db.from('mlc_links').insert({ url: u, title: $('l-title').value.trim() || null, note: $('l-note').value.trim() || null }).then(function (r) {
+      if (r.error) { out.className = 'msg bad'; out.textContent = 'Couldn’t save that link.'; return; }
+      out.className = 'msg ok'; out.textContent = 'Saved.'; $('add-link').reset(); loadLinks();
+    });
+  });
+  $('links').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ldel]'); if (!b) return; var li = b.closest('li');
+    if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Delete?'; setTimeout(function () { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Delete'; } }, 4000); return; }
+    db.from('mlc_links').delete().eq('id', li.dataset.id).then(function () { li.remove(); });
+  });
+})();
+</script>
+</body>
+</html>

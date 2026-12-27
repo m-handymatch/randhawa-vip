@@ -1523,6 +1523,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       (slug ? '<p class="addr">Your address: <a href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">' + slug + '.mylocalcircle.us</a></p>' : '<p class="addr">Pick your address and publish your page in the editor.</p>') +
       '<div class="btns"><button type="button" class="b1" data-hub="edit">✏️ ' + (slug ? 'Edit my page' : 'Make my page') + '</button>' +
       (slug ? '<a class="b2" href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">👁 View my page</a>' : '') +
+      (slug ? '<a class="b1" href="/assets/mlc/circle.html">💬 My circle</a>' : '') +
       '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div></div>';
   }
   // "Back to the main page" leaves /mypage for the home page
