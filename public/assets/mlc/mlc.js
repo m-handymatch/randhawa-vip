@@ -1511,7 +1511,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   function fit() {
     var L = document.querySelector('.mlc-left'), M = document.querySelector('.mlc-civ'), root = document.documentElement, why = document.querySelector('.mlc-left .mlc-why');
     if (why) why.style.minHeight = '';
-    if (M) { M.style.removeProperty('height'); M.style.removeProperty('min-height'); }
+    var MP = M && M.querySelector('.civ-pane-map'), MF = MP && MP.querySelector('iframe');
+    [M, MP, MF].forEach(function (e) { if (e) { e.style.removeProperty('height'); e.style.removeProperty('min-height'); } });
     if (!L || !M || innerWidth < 900) { root.style.removeProperty('--mlc-fit'); return; }
     root.style.setProperty('--mlc-fit', '1');
     for (var i = 0; i < 18; i++) {
@@ -1522,7 +1523,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }
     // narrow screens: if the column is still longer, the map grows to meet it
     var still = (why || L).getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
-    if (still > .5) { M.style.setProperty('height', (M.getBoundingClientRect().height + still) + 'px', 'important'); return; }
+    if (still > .5) {
+      var nh = M.getBoundingClientRect().height + still;
+      M.style.setProperty('height', nh + 'px', 'important');
+      if (MP) MP.style.setProperty('height', (MP.getBoundingClientRect().height + still) + 'px', 'important');
+      if (MF) MF.style.setProperty('height', (MF.getBoundingClientRect().height + still) + 'px', 'important');
+      return;
+    }
     // then the FREE box stretches so its bottom edge sits exactly on the map's bottom edge
     if (why) {
       var gap = M.getBoundingClientRect().bottom - why.getBoundingClientRect().bottom;
