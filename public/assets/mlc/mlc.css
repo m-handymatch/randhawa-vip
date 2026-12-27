@@ -937,3 +937,13 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .civ-pane-map > .mlc-road.on-mapbar .mlc-tip .tt-name { display: block; margin: 0 0 4px; font: 800 13px/1.2 'Fraunces', Georgia, serif; color: #fff; }
 .civ-pane-map > .mlc-road.on-mapbar .mlc-tip .tt-stat { display: block; margin: -2px 0 6px; font-size: 11.5px; font-weight: 700; color: #FCD34D; }
 @media (max-width: 760px) { .civ-pane-map > .mlc-road.on-mapbar { width: 40px !important; max-width: 40px !important; } .civ-pane-map > .mlc-road.on-mapbar .mlc-trf { width: 40px !important; height: 40px !important; } }
+
+/* Dec 26: the ZIP line, ZIP box and buttons beside it a little bigger */
+.mlc-ziplab { font-size: 14px !important; margin: 12px 0 7px; }
+.mlc-ziplab small, .mlc-zipreset { font-size: 13.5px !important; }
+.mlc-ziprow { gap: 6px 9px; }
+.mlc-ziprow .hl-zip input { height: 34px !important; width: 112px !important; font-size: 14px !important; padding: 0 10px !important; border-radius: 10px !important; }
+.mlc-ziprow .hl-zip .hl-btn { height: 34px !important; padding: 0 14px !important; font-size: 13.5px !important; border-radius: 10px !important; }
+.mlc-ziprow .mlc-hb-b { height: 34px !important; border-radius: 10px !important; padding: 0 10px 0 6px !important; }
+.mlc-ziprow .mlc-hb-b .i { width: 22px !important; height: 22px !important; font-size: 12px !important; border-radius: 6px !important; }
+.mlc-ziprow .mlc-hb-b .t b { font-size: 13px !important; }
