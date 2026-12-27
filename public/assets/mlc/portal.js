@@ -2700,7 +2700,7 @@
       // Dec 26: Did you know moved to the bottom row (Quiz's old spot); a "Your money" panel holds this spot for the next idea
       if (dy) { dy.style.gridColumn = ''; dy.style.gridRow = 'span 9'; }
       var mo = g.querySelector('.pt-money');
-      if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div></div><div class="mo-b"></div>'; pk.after(mo); }
+      if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div></div><div class="mo-b"></div>'; pk.after(mo); moneyPanel(mo); }   // Dec 26: markets
       mo.hidden = false; mo.style.gridColumn = '4'; mo.style.gridRow = (span + 1) + ' / span ' + R2;
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
@@ -3616,6 +3616,62 @@
   }
   function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
   function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
+  // Dec 26: Your money: US stocks, world markets, bonds and Treasury yields, commodities, crypto
+  function moneyPanel(sec) {
+    var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
+    var TABS = [['us', 'Stocks'], ['world', 'Global'], ['bonds', 'Bonds'], ['commod', 'Commodities'], ['crypto', 'Crypto']], tab = 'us';
+    b.innerHTML = '<div class="mk-sum"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') +
+      '</div><div class="mk-body"><p class="mv-note">Loading markets…</p></div>';
+    var sum = b.querySelector('.mk-sum'), body = b.querySelector('.mk-body'), data = null;
+    var money = function (v) { return v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); };
+    var pc = function (p) { return '<span class="mk-p ' + (p > 0.004 ? 'up' : p < -0.004 ? 'dn' : '') + '">' + (p > 0 ? '▲' : p < 0 ? '▼' : '') + Math.abs(p).toFixed(2) + '%</span>'; };
+    var big = function (v) { return v >= 1e12 ? '$' + (v / 1e12).toFixed(2) + 'T' : v >= 1e9 ? '$' + (v / 1e9).toFixed(1) + 'B' : money(v); };
+    function usOpen() {
+      var n = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })), m = n.getHours() * 60 + n.getMinutes(), d = n.getDay();
+      return d > 0 && d < 6 && m >= 570 && m < 960;
+    }
+    function row(name, sub, val, chg) { return '<div class="mk-row"><span class="mk-n"><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span><span class="mk-v">' + val + chg + '</span></div>'; }
+    function fundRows(g) {
+      var L = (data.funds || []).filter(function (f) { return f.g === g; });
+      if (!data.finnhub) return '<p class="mv-note">Prices will show here once the site’s free Finnhub key is added.</p>';
+      if (!L.length) return '<p class="mv-note">Prices aren’t available right now.</p>';
+      return L.map(function (f) { return row(f.name, f.about + ' · ' + f.sym, money(f.price), pc(f.pct)); }).join('');
+    }
+    function draw() {
+      if (!data) return;
+      var F = data.funds || [], fs = function (sym) { return F.filter(function (f) { return f.sym === sym; })[0]; };
+      var spy = fs('SPY'), gld = fs('GLD'), t10 = data.treasury && data.treasury.list.filter(function (y) { return y.name === '10-year'; })[0], btc = data.crypto && data.crypto.list.filter(function (c) { return c.sym === 'BTC'; })[0];
+      sum.innerHTML = [
+        ['S&P 500', spy ? pc(spy.pct) : '<span class="mk-p">–</span>', spy ? money(spy.price) + ' SPY' : 'needs key'],
+        ['10-yr Treasury', t10 ? '<span class="mk-p">' + t10.yield.toFixed(2) + '%</span>' : '–', t10 && t10.bps != null ? (t10.bps > 0 ? '+' : '') + t10.bps + ' bps' : ''],
+        ['Gold', gld ? pc(gld.pct) : '<span class="mk-p">–</span>', gld ? money(gld.price) + ' GLD' : 'needs key'],
+        ['Bitcoin', btc ? pc(btc.pct) : '–', btc ? money(btc.price) : '']
+      ].map(function (t) { return '<div class="mk-tile"><small>' + t[0] + '</small>' + t[1] + '<em>' + esc(t[2]) + '</em></div>'; }).join('');
+      var h = '';
+      if (tab === 'us') h = '<p class="mk-st">' + (usOpen() ? '🟢 US markets open' : '⚪ US markets closed · last prices') + '</p>' + fundRows('us');
+      else if (tab === 'world') h = fundRows('world');
+      else if (tab === 'bonds') {
+        var T = data.treasury;
+        h = (T ? '<p class="mk-st">US Treasury yields · ' + esc(T.date) + '</p>' + T.list.map(function (y) { return row(y.name + ' Treasury', 'yield', y.yield.toFixed(2) + '%', y.bps != null ? '<span class="mk-p ' + (y.bps > 0 ? 'up' : y.bps < 0 ? 'dn' : '') + '">' + (y.bps > 0 ? '+' : '') + y.bps + ' bps</span>' : ''); }).join('') : '') +
+          '<p class="mk-st">Bond funds</p>' + fundRows('bonds');
+      } else if (tab === 'commod') h = fundRows('commod');
+      else {
+        var C = data.crypto;
+        h = !C ? '<p class="mv-note">Crypto prices aren’t available right now.</p>' :
+          (C.total ? '<p class="mk-st">All crypto: ' + big(C.total.cap) + ' ' + pc(C.total.pct) + (C.total.btcShare ? ' · Bitcoin ' + Math.round(C.total.btcShare) + '%' : '') + '</p>' : '') +
+          C.list.map(function (c) { return row(c.name, c.sym + (c.cap ? ' · ' + big(c.cap) + ' market value' : ''), money(c.price), pc(c.pct)); }).join('') + '<p class="mk-st">Change over 24 hours</p>';
+      }
+      body.innerHTML = h + '<p class="pc-src">' + (tab === 'crypto' ? 'CoinGecko' : tab === 'bonds' ? 'U.S. Treasury · Finnhub' : 'Finnhub · prices of funds that track each market') + ' · not investment advice</p>';
+    }
+    b.querySelector('.mk-tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-mkt]'); if (!t) return; tab = t.dataset.mkt;
+      b.querySelectorAll('[data-mkt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); body.scrollTop = 0; draw();
+    });
+    function load() {
+      getJSON(SB + '/functions/v1/markets').then(function (x) { if (x) { data = x; draw(); } }).catch(function () { if (!data) body.innerHTML = '<p class="mv-note">Markets couldn’t load right now.</p>'; });
+    }
+    load(); setInterval(function () { if (!document.hidden && sec.isConnected) load(); }, 5 * 60000);
+  }
   // Dec 26: Movies and Shows: showtimes at the nearest theaters, live shows within 50 miles, today's new streaming episodes
   function moviesPanel(sec) {
     var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
