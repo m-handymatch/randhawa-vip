@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 20 180 170" role="img" aria-label="An original superheroine dashing to the right">
+  <!-- Original character drawn for mylocalcircle.us (Dec 27, 2026) -->
+  <defs>
+    <g id="h">
+      <!-- cape -->
+      <path d="M106 66 C 80 70, 52 84, 30 104 C 46 106, 52 116, 46 132 C 66 120, 84 114, 100 110 Z" fill="#6D28D9"/>
+      <path d="M106 66 C 88 74, 66 88, 48 106 C 58 108, 62 114, 60 124 C 74 116, 88 112, 100 110 Z" fill="#8B5CF6"/>
+      <!-- ponytail (curly, streaming back) -->
+      <path d="M108 38 C 96 32, 82 36, 76 44 C 82 45, 84 50, 80 55 C 88 55, 92 58, 90 63 C 98 58, 104 54, 110 49 Z" fill="#3B2416"/>
+      <circle cx="80" cy="46" r="4.5" fill="#4A2E1C"/><circle cx="84" cy="56" r="4" fill="#4A2E1C"/>
+      <!-- back arm (swinging back) -->
+      <path d="M108 78 L 92 98 L 76 92" stroke="#0F766E" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="75" cy="92" r="5.5" fill="#E2E8F0"/>
+      <!-- back leg -->
+      <path d="M98 118 L 82 144 L 60 156" stroke="#0F766E" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M80 146 L 60 156" stroke="#CBD5E1" stroke-width="12" fill="none" stroke-linecap="round"/>
+      <path d="M52 154 l 12 -2 l 2 8 l -16 3 z" fill="#94A3B8"/>
+      <!-- torso, leaning forward -->
+      <path d="M104 64 C 116 62, 124 70, 122 82 L 110 120 C 104 126, 92 124, 90 116 L 96 76 C 97 70, 99 65, 104 64 Z" fill="#14B8A6"/>
+      <path d="M102 68 C 110 67, 116 72, 115 80 L 106 114 C 102 118, 96 117, 95 112 L 99 78 Z" fill="#0D9488" opacity=".55"/>
+      <!-- emblem: a small gold hexagon -->
+      <path d="M112 84 l 6 3.5 v 7 l -6 3.5 l -6 -3.5 v -7 z" fill="#FBBF24" stroke="#F59E0B" stroke-width="1"/>
+      <!-- belt -->
+      <path d="M92 112 L 112 116" stroke="#E2E8F0" stroke-width="5" stroke-linecap="round"/>
+      <!-- front leg -->
+      <path d="M102 118 L 128 138 L 124 174" stroke="#14B8A6" stroke-width="12.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M127 144 L 124 174" stroke="#E2E8F0" stroke-width="12.5" fill="none" stroke-linecap="round"/>
+      <path d="M116 172 l 18 0 c 4 0 6 4 4 7 l -22 0 z" fill="#CBD5E1"/>
+      <!-- front arm (reaching forward) -->
+      <path d="M116 74 L 144 80 L 168 70" stroke="#14B8A6" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M154 75 L 168 70" stroke="#E2E8F0" stroke-width="9.5" fill="none" stroke-linecap="round"/>
+      <path d="M168 64 q 10 -2 14 4 q -2 3 -7 3 q 6 1 6 5 q -4 3 -11 0 q -5 -3 -2 -12 z" fill="#E2E8F0"/>
+      <!-- neck and head -->
+      <path d="M110 58 L 116 66 L 108 70 Z" fill="#D9A07A"/>
+      <circle cx="120" cy="46" r="15" fill="#E8B48A"/>
+      <!-- hair on top, swept back -->
+      <path d="M106 46 C 104 34, 113 28, 123 29 C 130 30, 134 34, 134 37 C 126 35, 116 37, 110 46 Z" fill="#3B2416"/>
+      <!-- face (looking right) -->
+      <path d="M126 41 q 4 -2 7 0" stroke="#3B2416" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <ellipse cx="129" cy="45.5" rx="2" ry="2.6" fill="#1F1147"/>
+      <circle cx="129.6" cy="44.7" r=".7" fill="#fff"/>
+      <path d="M126 52 q 4 3.5 8 0.5" stroke="#9F1D35" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="124" cy="50" rx="3" ry="1.8" fill="#F49A9A" opacity=".5"/>
+      <!-- silver circlet: a simple band with a teal gem -->
+      <path d="M108 37 C 116 31, 128 31, 134 36" stroke="#CBD5E1" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="122" cy="32.5" r="2.4" fill="#2DD4BF"/>
+    </g>
+  </defs>
+  <!-- speed trail -->
+  <g opacity=".14"><use href="#h" transform="translate(-60 0)"/></g>
+  <g opacity=".3"><use href="#h" transform="translate(-32 0)"/></g>
+  <path d="M8 96 h 40 M14 124 h 34 M4 150 h 30" stroke="#67E8F9" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>
+  <use href="#h"/>
+</svg>
