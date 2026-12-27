@@ -2221,3 +2221,33 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-movies .bd-h { background: linear-gradient(135deg, #F5F3FF 0%, #FFFFFF 70%); }
 .pt-movies .mv-ico { background: linear-gradient(135deg, #8B5CF6, #5B21B6); font-size: 15px; box-shadow: 0 2px 6px rgba(91, 33, 182, .25); }
 .pt-movies .mo-b { flex: 1; }
+
+/* Dec 26: copies of the Did you know styles for This day in history */
+.pt-otdp .pt-w-h { position: relative; border-bottom: 0; border-radius: 16px 16px 0 0; padding: 12px 16px; color: #fff; gap: 12px; background: linear-gradient(100deg, #312E81 0%, #6D28D9 55%, #DB2777 100%); }
+.pt-otdp .pt-w-h h2 { color: #fff; font-size: 19px; }
+.pt-otdp .pt-w-ico { background: #fff !important; color: #D97706 !important; box-shadow: 0 0 0 3px rgba(255, 255, 255, .22); }
+.pt-otdp .pt-w-b { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; overflow: hidden; }
+.pt-otdp .pt-w-h { padding: 9px 14px; }
+.pt-otdp .pt-w-h h2 { font-size: 17px; }
+.pt-otdp .pt-w-b { padding-top: 10px; }
+.pt-otdp .pt-w-b { gap: 8px; }
+.pt-otdp .fx-card { flex: 1 1 0; padding: 9px 12px 20px; gap: 4px; }
+.pt-otdp .fx-t { font-size: 14px; line-height: 1.38; }
+.pt-otdp .fx-nav { position: absolute; right: 10px; top: 6px; gap: 4px; }
+.pt-otdp .fx-nav button { width: 22px; height: 22px; font-size: 13px; }
+.pt-otdp .fx-src { bottom: 6px; }
+.pt-otdp .fx-ic { display: none; }
+.pt-otdp .pt-w-h { padding: 5px 12px; gap: 8px; min-height: 0; }
+.pt-otdp .pt-w-h h2 { font-size: 15px; }
+.pt-otdp .pt-w-ico { width: 24px; height: 24px; border-radius: 7px; box-shadow: none; }
+.pt-otdp .pt-w-ico svg { width: 14px; height: 14px; }
+
+/* Dec 26: This day in history panel (styled like Did you know) */
+.pt-otdp { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(20, 40, 75, .05), 0 8px 24px rgba(20, 40, 75, .06); overflow: hidden; }
+.pt-otdp[hidden] { display: none; }
+.pt-otdp .pt-w-h { background: linear-gradient(100deg, #7C2D12 0%, #C2410C 55%, #F59E0B 100%) !important; }
+.pt-otdp .pt-w-ico { color: #C2410C !important; font-size: 14px; }
+.pt-otdp .pt-w-sub { margin-left: auto; color: #fff; opacity: .9; font-size: 12px; font-weight: 600; }
+.pt-otdp .fx-k { display: none; }
+.pt-otdp .fx-card { flex: 1 1 auto; }
+.pt-w.dyk.dyk-one .fx-card { flex: 1 1 auto; }

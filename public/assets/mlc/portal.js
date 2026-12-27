@@ -2710,10 +2710,12 @@
       var gm = g.querySelector('.pt-w.games'), gb = g.querySelector('.pt-gblank');
       if (gm) {
         if (!gm.dataset.grows) gm.dataset.grows = (gm.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
-        if (!gb) { gb = document.createElement('section'); gb.className = 'pt-blank pt-gblank'; gb.setAttribute('aria-hidden', 'true'); gm.after(gb); }
+        if (!gb) { gb = document.createElement('section'); gb.className = 'pt-gblank pt-otdp'; gb.setAttribute('aria-label', 'This day in history');   // Dec 26: This day in history moved here from Did you know (for now)
+          gb.innerHTML = '<div class="pt-w-h"><span class="pt-w-ico" aria-hidden="true">\ud83d\udcc5</span><h2>This day in history</h2><span class="pt-w-sub">' + esc(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + '</span></div><div class="pt-w-b"></div>'; gm.after(gb); }
         gb.hidden = false; gb.style.gridColumn = ''; gb.style.gridRow = 'span ' + gm.dataset.grows;
         gm.style.gridColumn = '1'; gm.style.gridRow = top2 + ' / span ' + gm.dataset.grows;
       }
+      otdMove();
       if (mk) mk.dataset.up = gm ? gm.dataset.grows : '0';
       var b3 = g.querySelector('.pt-r3');
       if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-r3 pt-movies'; b3.setAttribute('aria-label', 'Movies and Shows'); b3.innerHTML = '<div class="bd-h"><span class="bd-ico mv-ico" aria-hidden="true">\ud83c\udfac</span><div class="bd-ht"><h2>Movies and Shows</h2></div></div><div class="mo-b"></div>'; bl.after(b3); }   // Dec 26: labelled for the next idea
@@ -2732,6 +2734,7 @@
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; delete mk3.dataset.vend; }
       var b4 = g.querySelector('.pt-r3'); if (b4) b4.hidden = true;
       var gb2 = g.querySelector('.pt-gblank'); if (gb2) gb2.hidden = true;
+      otdMove();
       var gm2 = g.querySelector('.pt-w.games'); if (gm2 && gm2.dataset.grows) { gm2.style.gridColumn = ''; gm2.style.gridRow = 'span ' + gm2.dataset.grows; }
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
@@ -3613,6 +3616,13 @@
   }
   function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
   function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
+  // Dec 26: on wide screens This day in history gets its own panel (Games' old spot); otherwise it stays under Did you know
+  function otdMove() {
+    var c = document.querySelector('#pt-grid .fx-otd'); if (!c) return;
+    var p = document.querySelector('#pt-grid .pt-otdp:not([hidden]) .pt-w-b'), home = document.querySelector('#pt-grid .pt-w.dyk .pt-w-b');
+    var to = p || home; if (to && c.parentNode !== to) to.appendChild(c);
+    var dy = document.querySelector('#pt-grid .pt-w.dyk'); if (dy) dy.classList.toggle('dyk-one', !!p);
+  }
   // Dec 25: two cards: Did you know? (Wikipedia's DYK facts) above, This day in history below; each flips on its own
   function factsPanel(b, sub) {
     sub.innerHTML = '';
@@ -3622,6 +3632,7 @@
         '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
     };
     b.innerHTML = card('fx-dyk', '💡', 'Did you know?') + card('fx-otd', '📅', 'This day in history');
+    setTimeout(otdMove, 0);
     fxLoad().then(function (L) {
       if (!b.isConnected) return;
       var deck = function (el, A, fmt) {
@@ -3640,11 +3651,12 @@
       deck(b.querySelector('.fx-dyk'), L.filter(function (f) { return f.k.indexOf('today') < 0; }), function (f) { return f.t.replace(/^Did you know that /, '… that '); });
       // this day in history, oldest first
       var O = L.filter(function (f) { return f.k.indexOf('today') >= 0; }).sort(function (x, y) { return (+(x.t.match(/in (-?\d+):/) || [0, 0])[1]) - (+(y.t.match(/in (-?\d+):/) || [0, 0])[1]); });
-      deck(b.querySelector('.fx-otd'), O, function (f) {
+      var otdEl = b.querySelector('.fx-otd') || document.querySelector('#pt-grid .fx-otd');
+      deck(otdEl, O, function (f) {
         var m = f.t.match(/^On this day in (-?\d+): (.*)$/); if (!m) return f.t;
         var y = +m[1]; return 'Year ' + (y < 0 ? -y + ' BC' : y) + ' · ' + m[2];
       });
-      var kd = b.querySelector('.fx-otd .fx-k'); if (kd) kd.insertAdjacentHTML('beforeend', ' · ' + esc(new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+      var kd = otdEl && otdEl.querySelector('.fx-k'); if (kd) kd.insertAdjacentHTML('beforeend', ' · ' + esc(new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
     });
   }
   // "Did you know?": short facts about the town, picked from its Wikipedia article (CC BY-SA), one at a time
