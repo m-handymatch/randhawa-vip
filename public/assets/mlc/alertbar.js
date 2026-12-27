@@ -182,7 +182,7 @@
   function wildItem(o) {
     return '<li class="ab-item ab-wild">' + (o.img ? '<img loading="lazy" alt="" src="' + esc(o.img) + '">' : '<span class="ab-wi" aria-hidden="true">' + o.k[0] + '</span>') +
       '<div><div class="ab-it"><b>' + esc(o.k[0] + ' ' + o.k[1]) + '</b><time>' + esc(o.day ? new Date(o.day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '') + '</time></div>' +
-      '<p>' + esc((o.d < 1 ? 'Under a mile' : Math.round(o.d) + ' miles') + ' away' + (o.place ? ' · ' + o.place : '') + (o.rough ? ' · location approximate' : '')) + '</p>' +
+      '<p>' + esc((o.d < 1 ? 'Under a mile' : Math.round(o.d) + (Math.round(o.d) === 1 ? ' mile' : ' miles')) + ' away' + (o.place ? ' · ' + o.place : '') + (o.rough ? ' · location approximate' : '')) + '</p>' +
       '<p class="ab-meta"><a href="' + esc(o.url) + '" target="_blank" rel="noopener">See the sighting</a>' + (o.img ? ' · photo ' + esc(o.by) + ', ' + esc(o.lic) : '') + '</p></div></li>';
   }
   function wildBlock() {
