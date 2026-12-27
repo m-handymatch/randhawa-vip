@@ -2251,3 +2251,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-otdp .fx-k { display: none; }
 .pt-otdp .fx-card { flex: 1 1 auto; }
 .pt-w.dyk.dyk-one .fx-card { flex: 1 1 auto; }
+.pt-otdp .fx-t, .pt-w.dyk.dyk-one .fx-t { font-size: 16.5px !important; line-height: 1.45 !important; }
+.pt-otdp .fx-card { padding-top: 14px !important; }
