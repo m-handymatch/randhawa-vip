@@ -733,10 +733,11 @@
           var el = live.filter(function (p) { return p.contrib >= lv; }); if (!el.length) { prev = lv; return; }
           var top = el.reduce(function (b, p) { return !b || cmpH(p.val, b.val) > 0 ? p : b; }, null), win = el.filter(function (p) { return !cmpH(p.val, top.val); });
           win.forEach(function (p) { p.chips += Math.floor(part / win.length); }); win[0].chips += part % win.length;
-          lines.push(win.map(function (p) { return p === P[0] ? 'You' : p.n; }).join(' & ') + ' win' + (win.length === 1 && win[0] !== P[0] ? 's' : '') + ' $' + part + ' with ' + HNAME[top.val[0]].toLowerCase());
+          var who = win.map(function (p) { return p === P[0] ? 'You' : p.n; }).join(' & '), how = HNAME[top.val[0]].toLowerCase(), same = lines.filter(function (x) { return x.who === who && x.how === how; })[0];
+          if (same) same.amt += part; else lines.push({ who: who, how: how, amt: part, s: win.length === 1 && win[0] !== P[0] });   // one line per winner, side pots added up
           prev = lv;
         });
-        msg = lines.join(' · ');
+        msg = lines.map(function (x) { return x.who + ' win' + (x.s ? 's' : '') + ' $' + x.amt + ' with ' + x.how; }).join(' · ');
       }
       pot = 0; draw('<button type="button" class="g3-btn pri" data-pk="next">Next hand →</button>');
       await new Promise(function (ok) { waitUser = function (e) { if (e.target.closest('[data-pk="next"]')) { waitUser = null; ok(); } }; });

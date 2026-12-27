@@ -2178,3 +2178,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.games .pt-gtiles { max-height: 100%; overflow-y: auto; }
 .g-mj { background: linear-gradient(135deg, #0F766E, #134E4A); } .g-go { background: linear-gradient(135deg, #B45309, #78350F); }
 .g-pk { background: linear-gradient(135deg, #059669, #065F46); } .g-br { background: linear-gradient(135deg, #4F46E5, #312E81); }
+.g-more { background: linear-gradient(135deg, #64748B, #334155); }
+.mg-list { list-style: none; margin: 0; padding: 0; } .mg-list li + li { border-top: 1px solid #EEF2F7; }
+.mg-list a { display: block; padding: 10px 2px; color: inherit; text-decoration: none; } .mg-list a:hover b { color: #1E5BB8; text-decoration: underline; }
+.mg-list b { display: block; font-size: 15px; } .mg-list span { display: block; font-size: 13px; color: #475569; } .mg-list small { display: block; font-size: 11.5px; color: #8A97AD; margin-top: 2px; }

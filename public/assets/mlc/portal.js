@@ -628,6 +628,19 @@
       .catch(function () { g3Load = null; root.innerHTML = '<p class="pt-small">This game didn’t load. Please try again.</p>'; });
   }
   $('#pt-dlg').addEventListener('close', function () { this.classList.remove('g3-wide'); });
+  // Dec 26: well-known free, open-source games to download (they're full programs, so they can't run inside this page)
+  function openMoreGames() {
+    var L = [['Mindustry', 'https://mindustrygame.github.io/', 'Build factories and defend them in this tower-defense strategy game.', 'Windows · Mac · Linux · Android · iPhone'],
+      ['Shattered Pixel Dungeon', 'https://shatteredpixel.com/', 'A pixel-art dungeon crawler where every run is different.', 'Android · iPhone · Windows · Mac · Linux'],
+      ['The Battle for Wesnoth', 'https://www.wesnoth.org/', 'Turn-based fantasy strategy with long campaigns and online play.', 'Windows · Mac · Linux · iPhone'],
+      ['OpenTTD', 'https://www.openttd.org/', 'Build a transport empire of trains, buses, ships and planes.', 'Windows · Mac · Linux'],
+      ['SuperTuxKart', 'https://supertuxkart.net/', 'A 3D kart racer with lots of tracks and online races.', 'Windows · Mac · Linux · Android'],
+      ['Cataclysm: Dark Days Ahead', 'https://cataclysmdda.org/', 'A deep survival game set after the end of the world.', 'Windows · Mac · Linux · Android'],
+      ['NetHack', 'https://www.nethack.org/', 'One of the oldest dungeon adventures, still updated today.', 'Windows · Mac · Linux']];
+    openDlg('🕹️', 'More free games', 'Well-known open-source games, free to download from their official sites',
+      '<ul class="mg-list">' + L.map(function (g) { return '<li><a href="' + g[1] + '" target="_blank" rel="noopener"><b>' + g[0] + ' ↗</b><span>' + g[2] + '</span><small>' + g[3] + '</small></a></li>'; }).join('') + '</ul>' +
+      '<p class="pc-src">These open on each game’s own website. They’re separate programs, not part of this page.</p>');
+  }
   // ---- Word search ----
   var WS_THEMES = [
     ['Around town', ['PARK', 'LIBRARY', 'MARKET', 'BAKERY', 'TRAIL', 'SCHOOL', 'PLAZA', 'CAFE', 'GARDEN', 'BRIDGE', 'STATION', 'MUSEUM']],
@@ -933,7 +946,7 @@
   });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-game]'); if (!g) return;
-    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else if (G3[g.dataset.game]) openG3(g.dataset.game); else openSudoku(g.dataset.game);
+    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else if (g.dataset.game === 'more') openMoreGames(); else if (G3[g.dataset.game]) openG3(g.dataset.game); else openSudoku(g.dataset.game);
   });
   var ADDR = { map: null, n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
@@ -2295,7 +2308,7 @@
         ['hearts', 'g-hrt', '♥️', 'Hearts', 'Cards · 4 players'], ['spades', 'g-spd', '♠️', 'Spades', 'Cards · partners'], ['g2048', 'g-48', '🟧', '2048', 'Slide & merge'],
         ['mahjong', 'g-mj', '🀄', 'Mahjong', 'Tile matching'], ['go', 'g-go', '⚫', 'Go', '9×9 vs computer'],
         ['poker', 'g-pk', '🃏', 'Poker', 'Texas Hold’em'], ['bridge', 'g-br', '🌉', 'Bridge', 'Mini Bridge'],
-        ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()]];
+        ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()], ['more', 'g-more', '🕹️', 'More games', 'Free downloads']];
       b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { return '<button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>'; }).join('') + '</div>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
