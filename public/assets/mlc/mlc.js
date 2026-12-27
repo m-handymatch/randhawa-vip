@@ -1631,11 +1631,15 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   var HTML = '<span class="ms-open">I built this page for myself, to consolidate the things I\u2019m curious about: ' +
       '<i class="ms-e" aria-hidden="true">\ud83e\udd13</i>information for my geek self at my fingertips without the annoying advertisements and redirects. ' +
       '<i class="ms-e" aria-hidden="true">\ud83d\uddd3\ufe0f</i>Planning my day and knowing local happenings.</span>' +
-    '<span class="ms-share"><img class="ms-who" src="/assets/mlc/presenter3.png" alt="" width="83" height="64"><span><b>NOW</b> I share this with <em>you</em>\u2026</span></span>';   // Dec 26: an original drawing points to the line
+    '<span class="ms-share play" title="Replay"><img class="ms-who ms-run" src="/assets/mlc/presenter4.png" alt="" width="75" height="80"><i class="ms-swoosh" aria-hidden="true"></i><i class="ms-spk s1" aria-hidden="true">\u2726</i><i class="ms-spk s2" aria-hidden="true">\u2726</i><i class="ms-spk s3" aria-hidden="true">\u2727</i><span class="ms-sh-t"><b>NOW</b> I share this with <em>you</em>\u2026</span></span>';   // Dec 26: an original drawing points to the line
   function set() {
     var p = document.querySelector('.mlc-left .hl-lead') || document.querySelector('.hl-lead');
     if (!p) return false;
-    if (!p.classList.contains('ms-story')) { p.classList.add('ms-story'); p.innerHTML = HTML; }
+    if (!p.classList.contains('ms-story')) {
+      p.classList.add('ms-story'); p.innerHTML = HTML;
+      var sh = p.querySelector('.ms-share');   // Dec 27: tap the line to play the dash again
+      if (sh) sh.addEventListener('click', function () { sh.classList.remove('play'); void sh.offsetWidth; sh.classList.add('play'); });
+    }
     return true;
   }
   if (!set()) document.addEventListener('DOMContentLoaded', set);
