@@ -1541,7 +1541,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   }
   var t = 0, again = function () { clearTimeout(t); t = setTimeout(fit, 150); };
   if (window.ResizeObserver) setTimeout(function () { var M = document.querySelector('.mlc-civ'); if (M) new ResizeObserver(again).observe(M); }, 500);
-  addEventListener('load', function () { fit(); setTimeout(fit, 1200); }); addEventListener('resize', again);
+  addEventListener('load', function () { fit(); setTimeout(fit, 1200); setTimeout(fit, 2600); setTimeout(fit, 5000); }); addEventListener('resize', again);
   if (document.readyState !== 'loading') setTimeout(fit, 300); else document.addEventListener('DOMContentLoaded', function () { setTimeout(fit, 300); });
 })();
 
