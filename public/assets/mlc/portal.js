@@ -610,7 +610,9 @@
   var G3 = { chess: ['♟️', 'Chess', 'You against the computer · click a piece, then where it should go'],
     hearts: ['♥️', 'Hearts', 'You and 3 computer players · avoid hearts and the queen of spades · lowest score at 100 wins', 1],
     spades: ['♠️', 'Spades', 'You and your partner (North) against West and East · bid your tricks, spades are trump · first to 500', 1],
-    g2048: ['🔢', '2048', 'Slide the tiles with the arrow keys or a swipe'] };
+    g2048: ['🔢', '2048', 'Slide the tiles with the arrow keys or a swipe'],
+    mahjong: ['🀄', 'Mahjong', 'Tile matching · clear the pyramid two matching free tiles at a time', 1],
+    go: ['⚫', 'Go', '9×9 board · you play black against the computer'] };
   var g3Load = null;
   function openG3(name) {
     var m = G3[name]; if (!m) return;
@@ -2289,6 +2291,7 @@
       var GT = [['easy', 'g-sk1', '🔢', 'Sudoku', 'Easy'], ['medium', 'g-sk2', '🧩', 'Sudoku', 'Medium'], ['hard', 'g-sk3', '🧠', 'Sudoku', 'Hard'],
         ['chess', 'g-chs', '♟️', 'Chess', 'vs computer'], ['sol', 'g-sol', '🃏', 'Solitaire', 'Klondike'], ['swap', 'g-swp', '🍬', 'Sweet Swap', 'Match 3'],
         ['hearts', 'g-hrt', '♥️', 'Hearts', 'Cards · 4 players'], ['spades', 'g-spd', '♠️', 'Spades', 'Cards · partners'], ['g2048', 'g-48', '🟧', '2048', 'Slide & merge'],
+        ['mahjong', 'g-mj', '🀄', 'Mahjong', 'Tile matching'], ['go', 'g-go', '⚫', 'Go', '9×9 vs computer'],
         ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()]];
       b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { return '<button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>'; }).join('') + '</div>';
     }

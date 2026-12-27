@@ -465,4 +465,151 @@
     root.addEventListener('pointerup', function (e) { if (!sx) return; var dx = e.clientX - sx.x, dy = e.clientY - sx.y; sx = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return; go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 0) : (dy > 0 ? 3 : 1)); });
     start();
   };
+
+  /* ============================== MAHJONG (tile-matching solitaire) ============================== */
+  // A pyramid of 82 tiles. A tile is free when nothing sits on it and its left or right side is open. Deals are built in reverse,
+  // pair by pair from free spots, so every deal can be cleared.
+  var MJ_KINDS = (function () {
+    var k = [];
+    [['dot', '筒', '#1D4ED8'], ['bam', '條', '#15803D'], ['chr', '萬', '#B91C1C']].forEach(function (x) { for (var n = 1; n <= 9; n++) k.push({ id: x[0] + n, n: n, ch: x[1], col: x[2], name: n + ' of ' + { dot: 'dots', bam: 'bamboo', chr: 'characters' }[x[0]] }); });
+    [['東', 'East'], ['南', 'South'], ['西', 'West'], ['北', 'North']].forEach(function (x) { k.push({ id: 'w' + x[1], big: x[0], col: '#1F2937', name: x[1] + ' wind', sub: x[1].charAt(0) }); });
+    [['中', 'Red', '#C81E1E'], ['發', 'Green', '#15803D'], ['白', 'White', '#1D4ED8']].forEach(function (x) { k.push({ id: 'd' + x[1], big: x[0], col: x[2], name: x[1] + ' dragon', sub: x[1] }); });
+    return k;
+  })();
+  function mjLayout() {
+    var L = [], add = function (x0, x1, y0, y1, z) { for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) L.push({ x: x, y: y, z: z }); };
+    add(0, 7, 0, 5, 0); add(1, 6, 1, 4, 1); add(2, 5, 2, 3, 2); add(3, 4, 2, 3, 3);   // 48 + 24 + 8 + 4
+    return L.slice(0, 82);
+  }
+  function mjFree(t, live) {
+    if (live.some(function (o) { return o !== t && o.z === t.z + 1 && o.x === t.x && o.y === t.y; })) return false;
+    var l = live.some(function (o) { return o.z === t.z && o.y === t.y && o.x === t.x - 1; }), r = live.some(function (o) { return o.z === t.z && o.y === t.y && o.x === t.x + 1; });
+    return !l || !r;
+  }
+  function mjDeal(spots) {   // spots: tiles to fill (faces assigned so they can all be cleared)
+    for (var tries = 0; tries < 200; tries++) {
+      var live = spots.slice(), ok = true, kinds = shuffle(MJ_KINDS.slice()), ki = 0;
+      while (live.length) {
+        var fr = live.filter(function (t) { return mjFree(t, live); }); if (fr.length < 2) { ok = false; break; }
+        shuffle(fr); var a = fr[0], b = fr[1], k = kinds[ki++ % kinds.length];
+        a.k = k; b.k = k; live = live.filter(function (t) { return t !== a && t !== b; });
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+  G.mahjong = function (root) {
+    var tiles, sel = null, hist = [], hint = null;
+    function start() { tiles = mjLayout(); mjDeal(tiles); tiles.forEach(function (t, i) { t.i = i; t.gone = false; }); sel = null; hist = []; hint = null; draw(); }
+    var live = function () { return tiles.filter(function (t) { return !t.gone; }); };
+    function pairs() { var L = live(), fr = L.filter(function (t) { return mjFree(t, L); }), out = []; for (var a = 0; a < fr.length; a++) for (var b = a + 1; b < fr.length; b++) if (fr[a].k.id === fr[b].k.id) out.push([fr[a], fr[b]]); return out; }
+    function face(k) { return k.big ? '<b class="mj-big" style="color:' + k.col + '">' + k.big + '</b><small>' + k.sub + '</small>' : '<b class="mj-n" style="color:' + k.col + '">' + k.n + '</b><span class="mj-ch" style="color:' + k.col + '">' + k.ch + '</span>'; }
+    function draw() {
+      var W = Math.min(root.clientWidth || 600, 640), tw = Math.floor(Math.min(56, (W - 24) / 8.4)), th = Math.round(tw * 1.32), L = live(), pr = pairs();
+      var h = tiles.map(function (t) {
+        if (t.gone) return '';
+        var free = mjFree(t, L), cls = 'mj-t' + (free ? ' free' : '') + (sel === t ? ' sel' : '') + (hint && hint.indexOf(t) >= 0 ? ' hint' : '');
+        return '<button type="button" class="' + cls + '" data-mj="' + t.i + '" style="left:' + (t.x * tw + 10 - t.z * 5) + 'px;top:' + (t.y * th + 10 - t.z * 5) + 'px;width:' + tw + 'px;height:' + th + 'px;z-index:' + (t.z * 100 + t.y * 10 + t.x) + '" aria-label="' + t.k.name + (free ? '' : ', blocked') + '">' + face(t.k) + '</button>';
+      }).join('');
+      var left = L.length, msg = !left ? '🎉 Cleared! Every tile matched.' : !pr.length ? 'No matches left. Shuffle the tiles to keep going.' : left + ' tiles left · ' + pr.length + ' possible match' + (pr.length === 1 ? '' : 'es');
+      root.innerHTML = '<div class="g3-bar"><span class="g3-st' + (!left || !pr.length ? ' done' : '') + '">' + msg + '</span></div>' +
+        '<div class="mj-board" style="width:' + (8 * tw + 24) + 'px;height:' + (6 * th + 24) + 'px">' + h + '</div>' +
+        '<div class="g3-bar"><span>Match two free tiles that are the same. Free = nothing on top and an open left or right side.</span></div>' +
+        '<div class="g3-bar"><button type="button" data-mjb="undo"' + (hist.length ? '' : ' disabled') + '>↶ Undo</button><button type="button" data-mjb="hint"' + (pr.length ? '' : ' disabled') + '>💡 Hint</button><button type="button" data-mjb="shuffle"' + (left ? '' : ' disabled') + '>🔀 Shuffle</button><button type="button" data-mjb="new">New game</button></div>';
+    }
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mjb]');
+      if (b) {
+        var a = b.getAttribute('data-mjb');
+        if (a === 'new') return start();
+        if (a === 'undo' && hist.length) { hist.pop().forEach(function (t) { t.gone = false; }); sel = null; hint = null; return draw(); }
+        if (a === 'hint') { var p = pairs(); hint = p.length ? p[Math.floor(Math.random() * p.length)] : null; return draw(); }
+        if (a === 'shuffle') { var L = live(); L.forEach(function (t) { t.k = null; }); mjDeal(L); sel = null; hint = null; hist = []; return draw(); }
+        return;
+      }
+      var el = e.target.closest('[data-mj]'); if (!el) return;
+      var t = tiles[+el.getAttribute('data-mj')]; if (!mjFree(t, live())) return;
+      hint = null;
+      if (sel && sel !== t && sel.k.id === t.k.id) { sel.gone = t.gone = true; hist.push([sel, t]); sel = null; }
+      else sel = sel === t ? null : t;
+      draw();
+    });
+    start();
+  };
+
+  /* ============================== GO (9×9) ============================== */
+  G.go = function (root) {
+    var N = 9, b, turn, prev, passes, caps, over, last, moves, hist;
+    var nb = function (i) { var r = Math.floor(i / N), c = i % N, o = []; if (r) o.push(i - N); if (r < N - 1) o.push(i + N); if (c) o.push(i - 1); if (c < N - 1) o.push(i + 1); return o; };
+    function group(bd, i) { var col = bd[i], seen = {}, st = [i], g = [], libs = {}; seen[i] = 1;
+      while (st.length) { var x = st.pop(); g.push(x); nb(x).forEach(function (y) { if (!bd[y]) libs[y] = 1; else if (bd[y] === col && !seen[y]) { seen[y] = 1; st.push(y); } }); }
+      return { g: g, libs: Object.keys(libs).length }; }
+    function play(bd, i, col) {   // returns {b, cap} or null if illegal (occupied or suicide)
+      if (bd[i]) return null; var n = bd.slice(), op = col === 1 ? 2 : 1, cap = 0; n[i] = col;
+      nb(i).forEach(function (y) { if (n[y] === op) { var g = group(n, y); if (!g.libs) { g.g.forEach(function (z) { n[z] = 0; }); cap += g.g.length; } } });
+      if (!group(n, i).libs) return null;
+      return { b: n, cap: cap };
+    }
+    var key = function (bd) { return bd.join(''); };
+    function legalAt(i, col) { var r = play(b, i, col); if (!r) return null; if (prev && key(r.b) === prev) return null; return r; }   // simple ko
+    function score() {
+      var area = [0, 0, 0], seen = {};
+      for (var i = 0; i < N * N; i++) {
+        if (b[i]) { area[b[i]]++; continue; } if (seen[i]) continue;
+        var st = [i], reg = [], border = {}; seen[i] = 1;
+        while (st.length) { var x = st.pop(); reg.push(x); nb(x).forEach(function (y) { if (!b[y] && !seen[y]) { seen[y] = 1; st.push(y); } else if (b[y]) border[b[y]] = 1; }); }
+        var ks = Object.keys(border); if (ks.length === 1) area[+ks[0]] += reg.length;
+      }
+      return { black: area[1], white: area[2] + 6.5 };
+    }
+    function aiMove() {   // white: capture, rescue, attack, avoid self-atari and filling its own eyes
+      var best = -1e9, pick = -1;
+      for (var i = 0; i < N * N; i++) {
+        var r = legalAt(i, 2); if (!r) continue;
+        var v = Math.random(), ns = nb(i);
+        if (ns.every(function (y) { return b[y] === 2; })) v -= 50;   // own eye
+        v += r.cap * 12;
+        ns.forEach(function (y) { if (b[y] === 2 && group(b, y).libs === 1) v += 8 * group(b, y).g.length; if (b[y] === 1) { var og = group(r.b, y); if (r.b[y] === 1 && og.libs === 1) v += 3 + og.g.length; } });
+        var me = group(r.b, i); if (me.libs === 1 && !r.cap) v -= 6 * me.g.length; if (me.libs >= 3) v += 1;
+        if (ns.some(function (y) { return b[y]; })) v += 1.2;
+        var rr = Math.floor(i / N), cc = i % N, edge = Math.min(rr, cc, N - 1 - rr, N - 1 - cc); if (moves < 12) v += edge === 2 ? 1.5 : edge === 0 ? -1.5 : 0; else if (edge === 0) v -= .6;
+        if (v > best) { best = v; pick = i; }
+      }
+      return best < -2 ? -1 : pick;
+    }
+    function start() { b = Array(N * N).fill(0); turn = 1; prev = null; passes = 0; caps = [0, 0, 0]; over = ''; last = -1; moves = 0; hist = []; draw(); }
+    function finish() { var s = score(); over = 'Game over · Black (you) ' + s.black + ' · White ' + s.white + ' (with 6.5 komi) · ' + (s.black > s.white ? '🎉 You win!' : 'White wins.'); draw(); }
+    function step(i, col) {   // i = -1 means pass
+      hist.push({ b: b, prev: prev, caps: caps.slice(), last: last, passes: passes, moves: moves });
+      if (i < 0) { passes++; last = -1; } else { var r = legalAt(i, col); prev = key(b); b = r.b; caps[col] += r.cap; passes = 0; last = i; }
+      moves++; turn = col === 1 ? 2 : 1;
+      if (passes >= 2) return finish();
+      draw();
+    }
+    async function cpu() { await wait(350); if (over || turn !== 2 || !root.isConnected) return; step(aiMove(), 2); if (last < 0 && !over) { root.querySelector('.g3-st').textContent = 'White passes. Pass too to end the game and count.'; } }
+    function draw() {
+      var s = score(), h = '';
+      for (var i = 0; i < N * N; i++) {
+        var r = Math.floor(i / N), c = i % N, star = (r === 2 || r === 6 || r === 4) && (c === 2 || c === 6 || c === 4) && (r === 4) === (c === 4);
+        h += '<button type="button" class="go-p' + (r === 0 ? ' t' : '') + (r === N - 1 ? ' b' : '') + (c === 0 ? ' l' : '') + (c === N - 1 ? ' r' : '') + (star ? ' star' : '') + '" data-go="' + i + '" aria-label="' + 'ABCDEFGHJ'[c] + (N - r) + (b[i] ? (b[i] === 1 ? ', black stone' : ', white stone') : '') + '">' +
+          (b[i] ? '<i class="go-s ' + (b[i] === 1 ? 'k' : 'w') + (i === last ? ' last' : '') + '"></i>' : '') + '</button>';
+      }
+      root.innerHTML = '<div class="g3-bar"><span class="g3-st' + (over ? ' done' : '') + '">' + (over || (turn === 1 ? 'Your move (black)' : 'White is thinking…')) + '</span><span>Captured: you ' + caps[1] + ' · white ' + caps[2] + '</span></div>' +
+        '<div class="go-board">' + h + '</div>' +
+        '<div class="g3-bar"><span>Now: black ' + s.black + ' · white ' + s.white + '</span><button type="button" data-gob="undo"' + (hist.length && !over ? '' : ' disabled') + '>↶ Undo</button><button type="button" data-gob="pass"' + (over || turn !== 1 ? ' disabled' : '') + '>Pass</button><button type="button" data-gob="new">New game</button></div>' +
+        '<p class="go-help">Surround more of the board than the computer. A group with no empty points next to it is captured. Two passes in a row end the game: stones still on the board count as alive, so capture dead stones first.</p>';
+    }
+    root.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-gob]');
+      if (a) { var k = a.getAttribute('data-gob');
+        if (k === 'new') return start();
+        if (k === 'pass' && turn === 1 && !over) { step(-1, 1); if (!over) cpu(); return; }
+        if (k === 'undo' && hist.length) { var u; do { u = hist.pop(); } while (hist.length && u.moves % 2 === 1); b = u.b; prev = u.prev; caps = u.caps; last = u.last; passes = u.passes; moves = u.moves; turn = 1; over = ''; draw(); }
+        return; }
+      var p = e.target.closest('[data-go]'); if (!p || over || turn !== 1) return;
+      var i = +p.getAttribute('data-go'); if (!legalAt(i, 1)) return;
+      step(i, 1); if (!over) cpu();
+    });
+    start();
+  };
 })();
