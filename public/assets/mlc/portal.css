@@ -2182,3 +2182,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mg-list { list-style: none; margin: 0; padding: 0; } .mg-list li + li { border-top: 1px solid #EEF2F7; }
 .mg-list a { display: block; padding: 10px 2px; color: inherit; text-decoration: none; } .mg-list a:hover b { color: #1E5BB8; text-decoration: underline; }
 .mg-list b { display: block; font-size: 15px; } .mg-list span { display: block; font-size: 13px; color: #475569; } .mg-list small { display: block; font-size: 11.5px; color: #8A97AD; margin-top: 2px; }
+/* Dec 26: 16 games fit without scrolling: four across */
+.pt-w.games .pt-gtiles { grid-template-columns: repeat(4, 1fr); gap: 5px; overflow: visible; max-height: none; }
+.pt-w.games .pt-gt { min-height: 56px; padding: 5px 3px; }
+.pt-w.games .pt-gt .e { font-size: 17px; }
+.pt-w.games .pt-gt b { font-size: 11.5px; }
+.pt-w.games .pt-gt small { font-size: 9.5px; }
+@media (max-width: 420px) { .pt-w.games .pt-gtiles { grid-template-columns: repeat(3, 1fr); } }
