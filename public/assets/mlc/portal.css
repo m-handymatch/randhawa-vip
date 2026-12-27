@@ -2164,3 +2164,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .sw-c:focus-visible i { outline: 3px solid #1E5BB8; }
 .sw-over { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,.88); text-align: center; z-index: 3; }
 .sw-over b { font: 800 26px var(--display, Georgia), serif; color: #A21CAF; } .sw-over span { font-size: 15px; color: #334155; }
+/* Dec 26: Games as a grid of tiles; wide pop-up for the bigger games */
+.pt-gtiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.pt-gt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 58px; padding: 6px 4px; border: 0; border-radius: 12px; color: #fff; cursor: pointer; text-align: center; transition: transform .12s, box-shadow .12s; }
+.pt-gt:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(20, 40, 75, .2); }
+.pt-gt:focus-visible { outline: 3px solid #1E5BB8; outline-offset: 2px; }
+.pt-gt .e { font-size: 19px; line-height: 1.1; }
+.pt-gt b { font: 700 12.5px/1.15 var(--body); }
+.pt-gt small { font-size: 10px; opacity: .9; line-height: 1.1; }
+.g-chs { background: linear-gradient(135deg, #78350F, #44270A); }
+#pt-dlg.g3-wide { width: min(800px, calc(100vw - 24px)); }

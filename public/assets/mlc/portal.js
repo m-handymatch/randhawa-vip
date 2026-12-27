@@ -606,6 +606,21 @@
     setTimeout(start, 0);
   }
 
+  // ---- More games (Dec 26): written for this site, in games3.js, loaded the first time one is opened ----
+  var G3 = { chess: ['♟️', 'Chess', 'You against the computer · click a piece, then where it should go'] };
+  var g3Load = null;
+  function openG3(name) {
+    var m = G3[name]; if (!m) return;
+    var b = openDlg(m[0], m[1], m[2], '<div class="g3"><p class="pt-small">Loading…</p></div>'), root = b.querySelector('.g3');
+    $('#pt-dlg').classList.toggle('g3-wide', !!m[3]);
+    if (!g3Load) g3Load = new Promise(function (ok, no) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/assets/mlc/games3.css'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/games3.js'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
+    });
+    g3Load.then(function () { if (root.isConnected && window.MLCG && window.MLCG[name]) window.MLCG[name](root); })
+      .catch(function () { g3Load = null; root.innerHTML = '<p class="pt-small">This game didn’t load. Please try again.</p>'; });
+  }
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('g3-wide'); });
   // ---- Word search ----
   var WS_THEMES = [
     ['Around town', ['PARK', 'LIBRARY', 'MARKET', 'BAKERY', 'TRAIL', 'SCHOOL', 'PLAZA', 'CAFE', 'GARDEN', 'BRIDGE', 'STATION', 'MUSEUM']],
@@ -911,7 +926,7 @@
   });
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-game]'); if (!g) return;
-    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else openSudoku(g.dataset.game);
+    if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else if (G3[g.dataset.game]) openG3(g.dataset.game); else openSudoku(g.dataset.game);
   });
   var ADDR = { map: null, n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
@@ -2267,15 +2282,11 @@
     else if (w.t === 'comics') comicLoad(b, 0, FUN.src);
     else if (w.t === 'dyk') factsPanel(b, sub);
     else if (w.t === 'games') {
-      b.innerHTML = '<div class="pt-gbtns gm">' +
-        '<button type="button" class="pt-g g-sk1" data-game="easy"><span class="e" aria-hidden="true">🔢</span><span><b>Sudoku · Easy</b><small>Today’s puzzle</small></span></button>' +
-        '<button type="button" class="pt-g g-sk2" data-game="medium"><span class="e" aria-hidden="true">🧩</span><span><b>Sudoku · Medium</b><small>Today’s puzzle</small></span></button>' +
-        '<button type="button" class="pt-g g-sk3" data-game="hard"><span class="e" aria-hidden="true">🧠</span><span><b>Sudoku · Hard</b><small>Today’s puzzle</small></span></button>' +
-        '<button type="button" class="pt-g g-ws" data-game="ws"><span class="e" aria-hidden="true">🔍</span><span><b>Word search</b><small>Today’s theme</small></span></button>' +
-        '<button type="button" class="pt-g g-sol" data-game="sol"><span class="e" aria-hidden="true">🃏</span><span><b>Solitaire</b><small>Klondike · new deal anytime</small></span></button>' +
-        '<button type="button" class="pt-g g-swp" data-game="swap"><span class="e" aria-hidden="true">🍬</span><span><b>Sweet Swap</b><small>Match 3 · 25 moves</small></span></button>' +
-        '<button type="button" class="pt-g g-sp" data-game="spot"><span class="e" aria-hidden="true">🔎</span><span><b>Spot the differences</b><small>Easy · Hard · Expert · today’s is #' + spotToday() + '</small></span></button></div>' +
-        '<p class="pt-small">A new puzzle every day, the same for all your neighbors.</p>';
+      // Dec 26: a grid of game tiles (14 games fit)
+      var GT = [['easy', 'g-sk1', '🔢', 'Sudoku', 'Easy'], ['medium', 'g-sk2', '🧩', 'Sudoku', 'Medium'], ['hard', 'g-sk3', '🧠', 'Sudoku', 'Hard'],
+        ['chess', 'g-chs', '♟️', 'Chess', 'vs computer'], ['sol', 'g-sol', '🃏', 'Solitaire', 'Klondike'], ['swap', 'g-swp', '🍬', 'Sweet Swap', 'Match 3'],
+        ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()]];
+      b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { return '<button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>'; }).join('') + '</div>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
     else if (w.t === 'markets') {

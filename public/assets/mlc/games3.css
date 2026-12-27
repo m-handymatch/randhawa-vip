@@ -1,0 +1,27 @@
+/* mylocalcircle.us games (Dec 26): loaded with games3.js */
+.g3 { user-select: none; }
+.g3-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; font-size: 13px; color: #475569; }
+.g3-st { flex: 1; font-weight: 700; color: #10203A; min-width: 140px; }
+.g3-st.done { color: #B45309; }
+.g3-bar button, .g3-bar select, .g3 .g3-btn { border: 1px solid #C9D6EA; background: #fff; border-radius: 99px; padding: 6px 12px; font: 700 12.5px Inter, system-ui, sans-serif; cursor: pointer; color: #10203A; }
+.g3-bar button:disabled, .g3 .g3-btn:disabled { opacity: .4; cursor: default; }
+.g3 .g3-btn.pri { background: #1E3F78; color: #fff; border-color: #1E3F78; }
+/* chess */
+.ch-board { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); width: min(440px, 100%); aspect-ratio: 1; margin: 0 auto; border: 3px solid #4B3621; border-radius: 6px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.ch-sq { all: unset; position: relative; display: grid; place-items: center; background: #F0D9B5; cursor: pointer; }
+.ch-sq.dk { background: #B58863; }
+.ch-sq.last { background: #F6EB72; } .ch-sq.dk.last { background: #DAC34B; }
+.ch-sq.sel { background: #9FD17A !important; }
+.ch-sq.chk { background: radial-gradient(circle, #FF5A5A 0 35%, transparent 70%), #F0D9B5; } .ch-sq.dk.chk { background: radial-gradient(circle, #FF5A5A 0 35%, transparent 70%), #B58863; }
+.ch-sq.mv::after { content: ''; width: 28%; height: 28%; border-radius: 50%; background: rgba(20, 60, 20, .35); position: absolute; }
+.ch-sq.cap::after { content: ''; position: absolute; inset: 4%; border-radius: 50%; border: 4px solid rgba(20, 60, 20, .4); }
+.ch-sq:focus-visible { outline: 3px solid #1E5BB8; outline-offset: -3px; z-index: 1; }
+.ch-pc { font-size: min(44px, 9.2vw); line-height: 1; font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; }
+.ch-pc.w { color: #FFFFFF; text-shadow: 0 0 1px #000, 0 0 1px #000, 0 1px 2px rgba(0,0,0,.6), 1px 0 0 #222, -1px 0 0 #222, 0 1px 0 #222, 0 -1px 0 #222; }
+.ch-pc.b { color: #1B1B1B; text-shadow: 0 1px 1px rgba(255,255,255,.35); }
+.ch-rk, .ch-fl { position: absolute; font: 700 9.5px/1 Inter, sans-serif; color: rgba(0,0,0,.45); font-style: normal; }
+.ch-rk { left: 3px; top: 3px; } .ch-fl { right: 3px; bottom: 2px; }
+.ch-promo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(15, 23, 42, .6); flex-wrap: wrap; }
+.ch-promo b { width: 100%; text-align: center; color: #fff; font: 700 14px Inter, sans-serif; }
+.ch-promo button { all: unset; cursor: pointer; width: 20%; aspect-ratio: 1; display: grid; place-items: center; background: #F0D9B5; border-radius: 10px; }
+.ch-promo button:hover { background: #F6EB72; }
