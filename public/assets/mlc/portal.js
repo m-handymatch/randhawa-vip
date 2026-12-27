@@ -2467,7 +2467,7 @@
     else if (w.t === 'health') {   // Dec 24: Health videos & charts with CDC warnings flipping underneath
       // Dec 26: the heading is two tabs: Health (videos, charts, facts, warnings) or Fitness (exercises, yoga, workouts)
       // Dec 26: by default it alternates Health and Fitness cards and the underline follows; clicking a tab keeps just that one, clicking it again goes back to alternating
-      var hfMode = 'mix'; try { var hv = localStorage.getItem('mlc-hf2'); if (hv === 'health' || hv === 'fitness') hfMode = hv; } catch (e) { /* storage off */ }
+      var hfMode = 'mix';   // Dec 26 (later): a picked tab is only for now: it always starts alternating, Health first
       var hfH = el.querySelector('.pt-w-h h2');
       if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">&amp;</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button>';
       var hfLine = function (kind) {   // underline the kind that's showing
@@ -2480,9 +2480,15 @@
       el.querySelector('.pt-w-h').addEventListener('click', function (e) {
         var t = e.target.closest('.hf-tab'); if (!t) return; e.stopPropagation();
         var md = t.getAttribute('data-hf'); if (md === el.getAttribute('data-hf')) md = 'mix';   // click the kept tab again to alternate
-        hfSet(md); try { localStorage.setItem('mlc-hf2', md); } catch (er) { /* storage off */ }
-        b.dispatchEvent(new CustomEvent('mlc-hf', { detail: md }));
+        hfSet(md); b.dispatchEvent(new CustomEvent('mlc-hf', { detail: md }));
+        hfWait();
       });
+      // Dec 26 (later): after a minute with a tab picked, or after opening one of its cards and closing it, go back to alternating (Health, then Fitness)
+      var hfT = 0, hfOpened = false;
+      var hfBack = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') === 'mix') return; hfSet('mix'); hfLine('health'); b.dispatchEvent(new CustomEvent('mlc-hf', { detail: 'mix' })); };
+      var hfWait = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') !== 'mix') hfT = setTimeout(function () { if (hfOpened && $('#pt-dlg').open) return; hfBack(); }, 60000); };
+      b.addEventListener('click', function () { if (el.getAttribute('data-hf') !== 'mix') hfOpened = true; });
+      $('#pt-dlg').addEventListener('close', function () { if (hfOpened) { hfOpened = false; setTimeout(function () { if (!$('#pt-dlg').open) hfBack(); }, 0); } });
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
       setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
     }
