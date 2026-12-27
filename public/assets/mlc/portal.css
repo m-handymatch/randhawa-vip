@@ -2174,3 +2174,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-gt small { font-size: 10px; opacity: .9; line-height: 1.1; }
 .g-chs { background: linear-gradient(135deg, #78350F, #44270A); }
 #pt-dlg.g3-wide { width: min(800px, calc(100vw - 24px)); }
+.g-hrt { background: linear-gradient(135deg, #E11D48, #9F1239); } .g-spd { background: linear-gradient(135deg, #334155, #0F172A); } .g-48 { background: linear-gradient(135deg, #F59E0B, #C2410C); }
+.pt-w.games .pt-gtiles { max-height: 100%; overflow-y: auto; }
