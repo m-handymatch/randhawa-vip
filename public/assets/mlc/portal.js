@@ -2718,7 +2718,7 @@
       otdMove();
       if (mk) mk.dataset.up = gm ? gm.dataset.grows : '0';
       var b3 = g.querySelector('.pt-r3');
-      if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-r3 pt-movies'; b3.setAttribute('aria-label', 'Movies and Shows'); b3.innerHTML = '<div class="bd-h"><span class="bd-ico mv-ico" aria-hidden="true">\ud83c\udfac</span><div class="bd-ht"><h2>Movies and Shows</h2></div></div><div class="mo-b"></div>'; bl.after(b3); }   // Dec 26: labelled for the next idea
+      if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-r3 pt-movies'; b3.setAttribute('aria-label', 'Movies and Shows'); b3.innerHTML = '<div class="bd-h"><span class="bd-ico mv-ico" aria-hidden="true">\ud83c\udfac</span><div class="bd-ht"><h2>Movies and Shows</h2></div></div><div class="mo-b"></div>'; bl.after(b3); moviesPanel(b3); }   // Dec 26: movies, live shows and streaming
       b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
@@ -3616,6 +3616,66 @@
   }
   function fxSeen() { try { return JSON.parse(localStorage.getItem('mlc-fx-seen') || '[]'); } catch (e) { return []; } }
   function fxMark(t) { try { var a = fxSeen(), k = t.slice(18, 66); if (a.indexOf(k) < 0) { a.push(k); localStorage.setItem('mlc-fx-seen', JSON.stringify(a.slice(-1500))); } } catch (e) { /* storage blocked */ } }
+  // Dec 26: Movies and Shows: showtimes at the nearest theaters, live shows within 50 miles, today's new streaming episodes
+  function moviesPanel(sec) {
+    var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
+    b.innerHTML = '<div class="mv-tabs" role="tablist"><button type="button" data-mvt="m" aria-pressed="true">🎬 Movies</button><button type="button" data-mvt="l" aria-pressed="false">🎤 Live shows</button><button type="button" data-mvt="s" aria-pressed="false">📺 Streaming</button></div><div class="mv-body"><p class="mv-note">Loading…</p></div>';
+    var body = b.querySelector('.mv-body'), tab = 'm';
+    if (!S.movies) S.movies = getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '')).catch(function () { return null; });
+    var gq = function (q) { return 'https://www.google.com/search?q=' + encodeURIComponent(q); };
+    function drawM(x) {
+      var T = (x.movies && x.movies.theaters) || [];
+      if (x.movies && x.movies.configured === false) return '<p class="mv-note">Showtimes aren’t set up yet.</p>';
+      if (!T.length) return '<p class="mv-note">No theaters found nearby' + (x.movies && x.movies.budget ? ' (this month’s showtime lookups are used up)' : '') + '.</p>';
+      var by = {}, order = [], day = '';
+      T.forEach(function (t) {
+        if (!t.days || !t.days[0]) return; day = day || t.days[0].day;
+        t.days[0].movies.forEach(function (m) { if (!by[m.movie]) { by[m.movie] = []; order.push(m.movie); } by[m.movie].push({ t: t, shows: m.shows }); });
+      });
+      order.sort(function (a, c) { return by[c].length - by[a].length || a.localeCompare(c); });
+      var h = '<p class="mv-day">' + (day ? 'Showtimes · ' + esc(day) : 'Theaters near you') + '</p><div class="mv-list">';
+      h += order.map(function (n, i) {
+        return '<details class="mv-m"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(n) + '</b><small>' + by[n].length + (by[n].length === 1 ? ' theater' : ' theaters') + '</small></summary>' +
+          by[n].map(function (r) {
+            return '<div class="mv-th"><a href="' + gq(r.t.name + ' showtimes') + '" target="_blank" rel="noopener">' + esc(r.t.name) + '</a>' + (r.t.mi != null ? '<span class="mv-mi">' + r.t.mi + ' mi</span>' : '') +
+              r.shows.map(function (sh) { return '<div class="mv-times">' + (sh.kind && !/^standard$/i.test(sh.kind) ? '<em>' + esc(sh.kind) + '</em>' : '') + sh.times.map(function (tm) { return '<span>' + esc(tm) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>';
+          }).join('') + '</details>';
+      }).join('');
+      var more = T.filter(function (t) { return !t.days; });
+      if (more.length) h += '<p class="mv-sub">More theaters</p>' + more.map(function (t) { return '<a class="mv-more" href="' + gq(t.name + ' showtimes') + '" target="_blank" rel="noopener">' + esc(t.name) + (t.mi != null ? ' · ' + t.mi + ' mi' : '') + ' · times ↗</a>'; }).join('');
+      return h + '</div><p class="pc-src">Showtimes from Google (via SerpApi), checked once a day</p>';
+    }
+    function drawL(x) {
+      var L = x.live || {};
+      if (!L.configured) return '<p class="mv-note">🎤 Concerts, theater, comedy and games within 50 miles will show here once the site’s free Ticketmaster key is added.</p><a class="mv-more" href="https://www.ticketmaster.com/discover/concerts" target="_blank" rel="noopener">Browse Ticketmaster ↗</a>';
+      if (!(L.events || []).length) return '<p class="mv-note">No upcoming live shows found within 50 miles.</p>';
+      return '<div class="mv-list">' + L.events.map(function (e) {
+        var d = e.date ? new Date(e.date + 'T' + (e.time || '12:00:00')) : null;
+        var when = d ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + (e.time ? ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '') : '';
+        return '<a class="mv-ev" href="' + esc(e.url) + '" target="_blank" rel="noopener">' + (e.img ? '<img loading="lazy" alt="" src="' + esc(e.img) + '">' : '<span class="mv-ph">🎤</span>') +
+          '<span><b>' + esc(e.name) + '</b><small>' + esc([when, e.venue, e.city, e.mi != null ? Math.round(e.mi) + ' mi' : ''].filter(Boolean).join(' · ')) + '</small>' + (e.genre && e.genre !== 'Undefined' ? '<em>' + esc(e.genre) + '</em>' : '') + '</span></a>';
+      }).join('') + '</div><p class="pc-src">Live events from Ticketmaster</p>';
+    }
+    function drawS(x) {
+      var L = (x.streaming && x.streaming.list) || [];
+      if (!L.length) return '<p class="mv-note">No new streaming episodes listed for today yet.</p>';
+      return '<p class="mv-day">New on streaming today</p><div class="mv-grid">' + L.map(function (v) {
+        return '<a class="mv-st" href="' + esc(v.url || '#') + '" target="_blank" rel="noopener">' + (v.img ? '<img loading="lazy" alt="" src="' + esc(v.img) + '">' : '<span class="mv-ph">📺</span>') +
+          (v.tag ? '<em>' + esc(v.tag) + '</em>' : '') + '<b>' + esc(v.show) + '</b><small>' + esc(v.service) + (v.s ? ' · S' + v.s + (v.n ? ' E' + v.n : '') : '') + '</small></a>';
+      }).join('') + '</div><p class="pc-src">Streaming schedule from TVmaze (CC BY-SA)</p>';
+    }
+    function draw() {
+      S.movies.then(function (x) {
+        if (!x) { body.innerHTML = '<p class="mv-note">Movies and shows couldn’t load right now.</p>'; return; }
+        body.innerHTML = tab === 'm' ? drawM(x) : tab === 'l' ? drawL(x) : drawS(x); body.scrollTop = 0;
+      });
+    }
+    b.querySelector('.mv-tabs').addEventListener('click', function (e) {
+      var t = e.target.closest('[data-mvt]'); if (!t) return; tab = t.dataset.mvt;
+      b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); draw();
+    });
+    draw();
+  }
   // Dec 26: on wide screens This day in history gets its own panel (Games' old spot); otherwise it stays under Did you know
   function otdMove() {
     var c = document.querySelector('#pt-grid .fx-otd'); if (!c) return;
