@@ -63,6 +63,21 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 .hk-pin.start { width: 26px; height: 26px; border: 3px solid #fff; background: #0F766E; color: #fff; font: 800 12px/20px 'Public Sans', sans-serif; text-align: center; }
 #hk-card { position: absolute; right: 10px; top: 10px; bottom: 10px; z-index: 7; width: min(330px, 46%); overflow: auto; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .98); box-shadow: 0 10px 28px rgba(8, 18, 34, .28); font: 400 12.5px/1.4 'Public Sans', system-ui, sans-serif; color: #10203A; }
 #hk-card[hidden] { display: none; }
+.hk-ti { margin-top: 10px; padding-top: 10px; border-top: 1px solid #E6ECF5; } .hk-ti:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.hk-ti h3 { margin: 0 0 2px; font: 700 16px/1.25 'Public Sans', sans-serif; color: #10203A; }
+.hk-ti h4 { margin: 12px 0 5px; font: 700 12px/1.2 'Public Sans', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #0F766E; }
+.hk-th { margin: 6px 0 8px; font-weight: 600; color: #134E4A; }
+.hk-phs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.hk-phs a { display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: #EEF2F7; }
+.hk-phs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hk-small { font-size: 11px; margin-top: 4px; }
+.hk-ln { display: flex; flex-wrap: wrap; gap: 6px; }
+.hk-ln a { padding: 6px 10px; border-radius: 99px; background: #ECFDF5; color: #0F766E; font: 600 12.5px/1 'Public Sans', sans-serif; text-decoration: none; }
+.hk-ln a:hover { background: #D1FAE5; }
+.hk-cams { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hk-cams a { display: flex; gap: 8px; align-items: center; color: inherit; text-decoration: none; }
+.hk-cams img { width: 74px; height: 48px; object-fit: cover; border-radius: 6px; flex: none; background: #0F172A; }
+.hk-cams b { display: block; font-size: 12.5px; line-height: 1.25; } .hk-cams small { color: #5B6B82; font-size: 11px; }
 #hk-bar { display: flex; flex-direction: column; max-height: calc(100% - 20px); box-sizing: border-box; }
 .hk-list { margin-top: 10px; border-top: 1px solid #E5ECF6; padding-top: 8px; display: flex; flex-direction: column; min-height: 0; }
 .hk-list .hk-lh { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
@@ -2140,8 +2155,75 @@ body.in-home #base { display: none !important; }
       };
     });
     HKS.mark = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(at).setPopup(pop).addTo(map);
-    map.fitBounds([[g.bb[0], g.bb[1]], [g.bb[2], g.bb[3]]], { padding: { top: 60, bottom: 60, left: Math.min(360, innerWidth * .5), right: 60 }, maxZoom: 15, duration: 700 });
-    setTimeout(function () { if (HKS.mark && HKS.pick === id && !pop.isOpen()) HKS.mark.togglePopup(); }, 750);
+    map.fitBounds([[g.bb[0], g.bb[1]], [g.bb[2], g.bb[3]]], { padding: { top: 60, bottom: 60, left: Math.min(360, innerWidth * .5), right: Math.min(360, innerWidth * .45) }, maxZoom: 15, duration: 700 });
+    // Dec 26: the trailhead becomes the start point right away, and a card shows photos, reviews, cameras and directions
+    hkClear(); hkTip('Finding the trailhead for ' + name + '…');
+    hkTrailhead(g).then(function (th) {
+      if (HKS.pick !== id || !hk.on) return;
+      hk.start = hkMark(th.ll, true); hk.mode = 'draw'; map.getCanvas().style.cursor = 'crosshair'; hkRoute(); hkBtns();
+      hkTip('Start set at ' + th.label + '. Click along the trail to draw your route.');
+      hkInfo(g, th, at);
+    });
+  }
+  // Dec 26: where a trail starts: an OpenStreetMap trailhead on or near it, else a parking lot beside it, else the end of the trail
+  function hkTrailhead(g) {
+    var mi = function (a, b) { var dx = (a[0] - b[0]) * Math.cos(a[1] * Math.PI / 180), dy = a[1] - b[1]; return Math.sqrt(dx * dx + dy * dy) * 69.05; };
+    var verts = []; g.lines.forEach(function (ln) { var st = Math.max(1, Math.floor(ln.length / 60)); for (var i = 0; i < ln.length; i += st) verts.push(ln[i]); verts.push(ln[ln.length - 1]); });
+    var near = function (p) { var d = 1e9; for (var i = 0; i < verts.length; i++) { var x = mi(p, verts[i]); if (x < d) d = x; } return d; };
+    var ends = []; g.lines.forEach(function (ln) { [ln[0], ln[ln.length - 1]].forEach(function (e) { ends.push(e); }); });
+    var free = ends.filter(function (e) { return ends.filter(function (o) { return mi(e, o) < 0.02; }).length === 1; });
+    var best = g.lines.reduce(function (a, b) { return b.length > a.length ? b : a; });
+    var fallback = { ll: (free[0] || best[0]).slice(), label: 'the end of ' + g.n, kind: 'end', name: '' };
+    var key = 'th2:' + g.id, hit = pdCache(key); if (hit) return Promise.resolve(hit);
+    var pad = 0.012, bb = [g.bb[1] - pad, g.bb[0] - pad, g.bb[3] + pad, g.bb[2] + pad].map(function (v) { return v.toFixed(5); }).join(',');
+    return pdOverpass('[out:json][timeout:15];(node["highway"="trailhead"](' + bb + ');nwr["amenity"="parking"](' + bb + '););out center 300;').then(function (j) {
+      var th = null, pk = null;
+      ((j && j.elements) || []).forEach(function (e) {
+        var p = e.lat != null ? [e.lon, e.lat] : e.center ? [e.center.lon, e.center.lat] : null; if (!p) return;
+        var t = e.tags || {}, d = near(p);
+        if (t.highway === 'trailhead') { if (d <= 0.3 && (!th || d < th.d)) th = { p: p, d: d, n: t.name || '' }; }
+        else if (d <= 0.15 && (!pk || d < pk.d)) pk = { p: p, d: d, n: t.name || '' };
+      });
+      var r = th ? { ll: th.p, label: th.n ? th.n : 'the ' + g.n + ' trailhead', kind: 'trailhead', name: th.n } :
+        pk ? { ll: pk.p, label: (pk.n ? pk.n : 'the parking lot') + ' by ' + g.n, kind: 'parking', name: pk.n } : fallback;
+      pdCache(key, r); return r;
+    }).catch(function () { return fallback; });
+  }
+  function hkInfo(g, th, mid) {
+    var c = document.getElementById('hk-card'); if (!c) return;
+    var mi = g.len >= 10 ? Math.round(g.len) : Math.round(g.len * 10) / 10, ll = th.ll[1].toFixed(5) + ',' + th.ll[0].toFixed(5);
+    var box = document.createElement('section'); box.className = 'hk-ti';
+    box.innerHTML = '<h3>' + esc(g.n) + '</h3><p class="hk-muted">' + esc((g.k === 'track' ? 'Dirt or fire road' : 'Trail') + (mi ? ' · about ' + mi + ' mi' : '')) + '</p>' +
+      '<p class="hk-th">' + (th.kind === 'trailhead' ? '🥾 Starts at ' : th.kind === 'parking' ? '🅿️ Starts at ' : '📍 Starts at ') + esc(th.label) + '</p>' +
+      '<div class="hk-ph" id="hk-ph"><p class="hk-muted">Looking for photos…</p></div>' +
+      '<h4>🚗 Getting there</h4><div class="hk-ln"><a href="https://www.google.com/maps/dir/?api=1&destination=' + ll + '" target="_blank" rel="noopener">Google Maps directions ↗</a>' +
+        '<a href="https://maps.apple.com/?daddr=' + ll + '" target="_blank" rel="noopener">Apple Maps ↗</a></div>' +
+      '<h4>⭐ Reviews</h4><div class="hk-ln"><a href="https://www.alltrails.com/search?q=' + encodeURIComponent(g.n) + '" target="_blank" rel="noopener">AllTrails reviews ↗</a>' +
+        '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.n + ' trailhead near ' + ll) + '" target="_blank" rel="noopener">Google reviews ↗</a></div>' +
+      '<p class="hk-muted hk-small">Reviews are on those sites; we don’t copy them here.</p>' +
+      '<h4>📷 Cameras nearby</h4><div id="hk-cams"><p class="hk-muted">Checking…</p></div>';
+    HKS.infoEl = box; c.innerHTML = ''; c.appendChild(box); c.hidden = false;
+    // photos: free Wikimedia Commons pictures taken near the trail and its start
+    var gs = function (p) { return fetch('https://commons.wikimedia.org/w/api.php?action=query&list=geosearch&gsnamespace=6&gsradius=1500&gslimit=20&format=json&origin=*&gscoord=' + p[1] + '|' + p[0]).then(function (r) { return r.json(); }).then(function (d) { return (d.query && d.query.geosearch) || []; }).catch(function () { return []; }); };
+    Promise.all([gs(th.ll), gs(mid)]).then(function (r) {
+      var seen = {}, words = g.n.toLowerCase().split(/\W+/).filter(function (w) { return w.length > 3 && !/^(trail|loop|path|road|fire)$/.test(w); });
+      var L = r[0].concat(r[1]).filter(function (x) { if (seen[x.title] || !/\.(jpe?g|png|webp)$/i.test(x.title)) return false; seen[x.title] = 1; return true; })
+        .sort(function (a, b) { var ma = words.some(function (w) { return a.title.toLowerCase().indexOf(w) >= 0; }) ? 0 : 1, mb = words.some(function (w) { return b.title.toLowerCase().indexOf(w) >= 0; }) ? 0 : 1; return ma - mb || a.dist - b.dist; }).slice(0, 6);
+      var ph = document.getElementById('hk-ph'); if (!ph) return;
+      if (!L.length) { ph.innerHTML = '<p class="hk-muted">No free photos of this spot yet.</p>'; return; }
+      ph.innerHTML = '<div class="hk-phs">' + L.map(function (x) { var f = x.title.replace(/^File:/, ''); return '<a href="https://commons.wikimedia.org/wiki/' + encodeURIComponent(x.title) + '" target="_blank" rel="noopener" title="' + esc(f) + '"><img loading="lazy" alt="" src="https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f) + '?width=240" onerror="this.parentNode.remove()"></a>'; }).join('') + '</div>' +
+        '<p class="hk-muted hk-small">Photos taken near here · Wikimedia Commons (tap one for its photographer and license)</p>';
+    });
+    // cameras: National Park Service and Windy webcams within 30 miles
+    fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/webcams?lat=' + th.ll[1].toFixed(3) + '&lon=' + th.ll[0].toFixed(3)).then(function (r) { return r.json(); }).then(function (x) {
+      var dmi = function (c) { return c.lat == null ? 1e9 : (function () { var dx = (c.lon - th.ll[0]) * Math.cos(th.ll[1] * Math.PI / 180), dy = c.lat - th.ll[1]; return Math.sqrt(dx * dx + dy * dy) * 69.05; })(); };
+      var L = [].concat(x.nps || [], x.windy || []).map(function (c) { c.mi = dmi(c); return c; }).filter(function (c) { return c.mi <= 30 && c.img; }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 4);
+      var el = document.getElementById('hk-cams'); if (!el) return;
+      if (!L.length) { el.innerHTML = '<p class="hk-muted">No public webcams within 30 miles of this trail.</p>'; return; }
+      el.innerHTML = '<ul class="hk-cams">' + L.map(function (c) {
+        var u = c.link || c.player || ''; return '<li><a href="' + esc(u) + '" target="_blank" rel="noopener"><img loading="lazy" alt="" referrerpolicy="no-referrer" src="' + esc(c.img) + '"><span><b>' + esc(c.title) + '</b><small>' + esc((c.mi < 1 ? 'under a mile' : Math.round(c.mi) + ' mi') + ' away · ' + (c.src === 'nps' ? 'National Park Service' : 'Windy')) + '</small></span></a></li>';
+      }).join('') + '</ul>';
+    }).catch(function () { var el = document.getElementById('hk-cams'); if (el) el.innerHTML = '<p class="hk-muted">Cameras couldn’t be checked right now.</p>'; });
   }
   map.on('moveend', function () { if (hk.on) hkListBuild(); });
   map.on('sourcedata', function (e) {
@@ -2285,6 +2367,7 @@ body.in-home #base { display: none !important; }
       var th = trl.length ? map.queryRenderedFeatures(box, { layers: trl }) : [];
       if (th.length) {
         var tp = th.filter(function (h) { return h.properties.n; })[0] || th[0], q = tp.properties, us = [];
+        if (q.n) { var tol = .003, mg = HKS.all.filter(function (g2) { return g2.n === q.n && ll.lng >= g2.bb[0] - tol && ll.lng <= g2.bb[2] + tol && ll.lat >= g2.bb[1] - tol && ll.lat <= g2.bb[3] + tol; })[0]; if (mg) { hkPick(mg.id); return; } }   // Dec 26
         if (q.dg) us.push(/^(yes|leashed|designated)$/.test(q.dg) ? '🐕 Dogs ' + (q.dg === 'leashed' ? 'on leash' : 'OK') : '🚫🐕 No dogs');
         if (q.bk) us.push(/^(yes|designated|permissive)$/.test(q.bk) ? '🚲 Bikes OK' : '🚫🚲 No bikes');
         if (q.hs) us.push(/^(yes|designated|permissive)$/.test(q.hs) ? '🐎 Horses OK' : '🚫🐎 No horses');
@@ -2360,6 +2443,7 @@ body.in-home #base { display: none !important; }
       '</ul>' +
       '<div class="hk-c-btns"><button type="button" data-hk="gpx">⬇ Download GPX</button><button type="button" data-hk="fit">Show whole route</button></div>' +
       '<p class="hk-src">Times assume 2.5 mph plus an hour per 2,000 ft of climb. Trails: USGS National Digital Trails; route: OpenStreetMap (OSRM); elevation: Open-Meteo. Check closures and conditions before you go.</p>';
+    if (HKS.infoEl) c.appendChild(HKS.infoEl);   // Dec 26: the picked trail's photos, reviews, cameras and directions stay below
     // the trails the route uses, with what's allowed on them
     var line = x.line, step = Math.max(1, Math.ceil(line.length / 180)), thin = line.filter(function (p, i) { return i % step === 0 || i === line.length - 1; });
     var body = new URLSearchParams({ geometry: JSON.stringify({ paths: [thin], spatialReference: { wkid: 4326 } }), geometryType: 'esriGeometryPolyline', inSR: '4326', spatialRel: 'esriSpatialRelIntersects', distance: '15', units: 'esriSRUnit_Meter',
