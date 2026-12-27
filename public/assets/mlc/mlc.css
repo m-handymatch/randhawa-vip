@@ -1031,3 +1031,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .mlc-ziprow .hl-zip input { width: 118px !important; }
 .mlc-ziprow .mlc-hb-b .t b { white-space: nowrap !important; overflow: visible; }
 .mlc-ziprow .mlc-hb-b { flex: none; padding: 0 12px 0 6px !important; }
+.mlc-ziprow { flex-wrap: nowrap !important; }
+.mlc-ziprow .hl-zip { flex: 1 1 auto; min-width: 0; }
+.mlc-ziprow .hl-zip input { width: 100% !important; min-width: 74px; max-width: 120px; flex: 1 1 auto; }
+.mlc-ziprow .hl-zip .hl-btn.hl-go { padding: 0 12px !important; }
