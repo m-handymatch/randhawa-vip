@@ -612,4 +612,231 @@
     });
     start();
   };
+
+  /* ============================== TEXAS HOLD'EM ============================== */
+  // Hand value: [category, tiebreakers...] compared left to right. 8 straight flush ... 0 high card.
+  function hand5(cs) {
+    var rs = cs.map(function (c) { return c.r; }).sort(function (a, b) { return b - a; }), fl = cs.every(function (c) { return c.s === cs[0].s; });
+    var u = rs.filter(function (r, i) { return rs.indexOf(r) === i; }), st = 0;
+    if (u.length === 5) { if (u[0] - u[4] === 4) st = u[0]; else if (u[0] === 14 && u[1] === 5) st = 5; }
+    var cnt = {}; rs.forEach(function (r) { cnt[r] = (cnt[r] || 0) + 1; });
+    var grp = Object.keys(cnt).map(Number).sort(function (a, b) { return cnt[b] - cnt[a] || b - a; }), sh = grp.map(function (r) { return cnt[r]; });
+    if (st && fl) return [8, st]; if (sh[0] === 4) return [7].concat(grp); if (sh[0] === 3 && sh[1] === 2) return [6].concat(grp);
+    if (fl) return [5].concat(rs); if (st) return [4, st]; if (sh[0] === 3) return [3].concat(grp); if (sh[0] === 2 && sh[1] === 2) return [2].concat(grp);
+    if (sh[0] === 2) return [1].concat(grp); return [0].concat(rs);
+  }
+  var cmpH = function (a, b) { for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; };
+  function best7(cs) { var best = null; for (var a = 0; a < cs.length; a++) for (var b = a + 1; b < cs.length; b++) { var h = hand5(cs.filter(function (_, i) { return i !== a && i !== b; })); if (!best || cmpH(h, best) > 0) best = h; } return best; }
+  var HNAME = ['High card', 'One pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
+  function equity(hole, board, opp, sims) {   // share of random finishes this hand wins
+    var used = hole.concat(board), rest = [], win = 0;
+    for (var s2 = 0; s2 < 4; s2++) for (var r = 2; r <= 14; r++) if (!has(used, s2, r)) rest.push({ s: s2, r: r });
+    for (var k = 0; k < sims; k++) {
+      var d = shuffle(rest.slice()), bd = board.concat(d.splice(0, 5 - board.length)), mine = best7(hole.concat(bd)), beat = 0, tie = 0;
+      for (var o = 0; o < opp; o++) { var oh = best7(d.splice(0, 2).concat(bd)), c = cmpH(oh, mine); if (c > 0) { beat = 1; break; } if (!c) tie++; }
+      if (!beat) win += tie ? 1 / (tie + 1) : 1;
+    }
+    return win / sims;
+  }
+  G._pk = { hand5: hand5, best7: best7, cmpH: cmpH, equity: equity };
+  G.poker = function (root) {
+    var P, button = 0, SB = 10, BB = 20, msg = '', board = [], pot = 0, showdown = false, reveal = false, waitUser = null, handOver = false;
+    function newGame() { P = [{ n: 'You', chips: 1000 }, { n: 'Ava', chips: 1000 }, { n: 'Ben', chips: 1000 }, { n: 'Cruz', chips: 1000 }]; button = 0; hand(); }
+    var alive = function () { return P.filter(function (p) { return p.chips > 0 || p.inHand; }); };
+    function draw(extra) {
+      var seat = function (i, pos) {
+        var p = P[i], out = p.chips <= 0 && !p.inHand;
+        return '<div class="pk-seat pk-' + pos + (p.folded ? ' fold' : '') + (out ? ' out' : '') + (p.turn ? ' turn' : '') + '"><b>' + p.n + (i === button ? ' <i class="pk-d" title="Dealer">D</i>' : '') + '</b><span>' + (out ? 'out' : '$' + p.chips) + '</span>' +
+          '<div class="pk-hole">' + (p.hole ? p.hole.map(function (c) { return (i === 0 || (reveal && !p.folded)) ? cardHTML(c, 'tabindex="-1"') : '<i class="gb"></i>'; }).join('') : '') + '</div>' +
+          (p.bet ? '<em class="pk-bet">$' + p.bet + '</em>' : '') + (p.act ? '<small class="pk-act">' + esc(p.act) + '</small>' : '') + '</div>';
+      };
+      root.innerHTML = '<div class="ct-top"><span class="g3-st">' + esc(msg) + '</span><span class="ct-score">Blinds $' + SB + '/$' + BB + '</span></div>' +
+        '<div class="pk">' + seat(2, 'n') + seat(1, 'w') + seat(3, 'e') +
+        '<div class="pk-mid"><div class="pk-board">' + board.map(function (c) { return cardHTML(c, 'tabindex="-1"'); }).join('') + '</div><div class="pk-pot">Pot $' + pot + '</div></div>' + seat(0, 's') + '</div>' +
+        '<div class="g3-bar pk-acts">' + (extra || '') + '</div>';
+    }
+    function userAct(toCall, minRaise) {
+      return new Promise(function (ok) {
+        var me = P[0], maxTo = me.bet + me.chips, potSize = pot + P.reduce(function (n, p) { return n + p.bet; }, 0);
+        var opts = '<button type="button" class="g3-btn" data-pk="fold">Fold</button>' +
+          '<button type="button" class="g3-btn" data-pk="call">' + (toCall ? 'Call $' + Math.min(toCall, me.chips) : 'Check') + '</button>';
+        var curMax = Math.max.apply(null, P.map(function (p) { return p.bet; }));
+        [[curMax + minRaise, 'Raise to $'], [curMax + Math.max(minRaise, potSize), 'Pot: $']].forEach(function (x) { if (x[0] < maxTo) opts += '<button type="button" class="g3-btn" data-pk="to" data-amt="' + x[0] + '">' + x[1] + x[0] + '</button>'; });
+        if (me.chips > toCall) opts += '<button type="button" class="g3-btn pri" data-pk="to" data-amt="' + maxTo + '">All in $' + maxTo + '</button>';
+        draw(opts);
+        waitUser = function (e) { var b = e.target.closest('[data-pk]'); if (!b) return; waitUser = null; var k = b.getAttribute('data-pk'); ok(k === 'to' ? { a: 'to', amt: +b.getAttribute('data-amt') } : { a: k }); };
+      });
+    }
+    function botAct(i, toCall, minRaise, street) {
+      var p = P[i], opp = P.filter(function (q, j) { return j !== i && q.inHand && !q.folded; }).length;
+      var eq = equity(p.hole, board, Math.max(1, opp), street === 0 ? 120 : 200), potSize = pot + P.reduce(function (n, q) { return n + q.bet; }, 0);
+      var odds = toCall / (potSize + toCall || 1), curMax = Math.max.apply(null, P.map(function (q) { return q.bet; })), r = Math.random();
+      var fair = 1 / (opp + 1);
+      if (eq > fair * 1.9 && r < .7 || (r < .05 && street > 0)) { var amt = Math.min(p.bet + p.chips, curMax + Math.max(minRaise, Math.round(potSize * (.5 + Math.random() * .5) / 10) * 10)); if (amt > curMax) return { a: 'to', amt: amt }; }
+      if (!toCall) return { a: 'call' };
+      if (eq >= odds * 1.05 || (eq > fair * .8 && toCall <= BB)) return { a: 'call' };
+      return { a: 'fold' };
+    }
+    async function betting(first, street) {
+      var minRaise = BB, n = P.length, i = first, lastRaiser = -1, acted = {};
+      var inPlay = function () { return P.filter(function (p) { return p.inHand && !p.folded; }); };
+      var canAct = function () { return P.filter(function (p) { return p.inHand && !p.folded && p.chips > 0; }); };
+      for (var guard = 0; guard < 60; guard++) {
+        if (inPlay().length < 2) return;
+        var p = P[i], curMax = Math.max.apply(null, P.map(function (q) { return q.bet; }));
+        var done = canAct().every(function (q) { return acted[P.indexOf(q)] && q.bet === curMax; }) || (canAct().length === 0) || (canAct().length === 1 && canAct()[0].bet === curMax && acted[P.indexOf(canAct()[0])]);
+        if (done) return;
+        if (p.inHand && !p.folded && p.chips > 0) {
+          var toCall = curMax - p.bet; p.turn = true;
+          msg = i === 0 ? 'Your move' + (toCall ? ': $' + toCall + ' to call' : '') : p.n + ' is thinking…';
+          var act;
+          if (i === 0) act = await userAct(toCall, minRaise); else { draw(); await wait(650); act = botAct(i, toCall, minRaise, street); }
+          if (!root.isConnected) return;
+          p.turn = false;
+          if (act.a === 'fold') { p.folded = true; p.act = 'Fold'; }
+          else if (act.a === 'call') { var c = Math.min(toCall, p.chips); p.chips -= c; p.bet += c; p.act = toCall ? (p.chips ? 'Call' : 'All in') : 'Check'; }
+          else { var add = Math.min(act.amt - p.bet, p.chips); p.chips -= add; p.bet += add; if (p.bet - curMax >= minRaise) { minRaise = p.bet - curMax; acted = {}; } p.act = p.chips ? 'Raise to $' + p.bet : 'All in'; lastRaiser = i; }
+          acted[i] = true; draw();
+        } else acted[i] = true;
+        i = (i + 1) % n;
+      }
+    }
+    function collect() { P.forEach(function (p) { pot += p.bet; p.contrib = (p.contrib || 0) + p.bet; p.bet = 0; }); }
+    async function hand() {
+      if (P[0].chips <= 0) { msg = 'You’re out of chips. Game over.'; draw('<button type="button" class="g3-btn pri" data-pk="new">New game</button>'); return; }
+      if (P.filter(function (p) { return p.chips > 0; }).length === 1) { msg = '🎉 You won every chip at the table!'; draw('<button type="button" class="g3-btn pri" data-pk="new">New game</button>'); return; }
+      board = []; pot = 0; reveal = false;
+      P.forEach(function (p) { p.inHand = p.chips > 0; p.folded = !p.inHand; p.bet = 0; p.contrib = 0; p.act = ''; p.hole = null; p.turn = false; });
+      do { button = (button + 1) % 4; } while (!P[button].inHand);
+      var nextIn = function (i) { do { i = (i + 1) % 4; } while (!P[i].inHand); return i; };
+      var sb = nextIn(button), bb = nextIn(sb);
+      if (P.filter(function (p) { return p.inHand; }).length === 2) { sb = button; bb = nextIn(button); }
+      [[sb, SB], [bb, BB]].forEach(function (x) { var p = P[x[0]], a = Math.min(x[1], p.chips); p.chips -= a; p.bet = a; p.act = x[1] === SB ? 'Small blind' : 'Big blind'; });
+      var d = deck(); P.forEach(function (p) { if (p.inHand) p.hole = [d.pop(), d.pop()]; });
+      var streets = [[0, 'Pre-flop'], [3, 'Flop'], [1, 'Turn'], [1, 'River']];
+      for (var k = 0; k < 4; k++) {
+        if (k) { d.pop(); for (var j = 0; j < streets[k][0]; j++) board.push(d.pop()); P.forEach(function (p) { if (!p.folded) p.act = ''; }); }
+        msg = streets[k][1]; draw(); await wait(k ? 500 : 200);
+        await betting(k ? nextIn(button) : nextIn(bb), k); if (!root.isConnected) return;
+        collect(); draw();
+        if (P.filter(function (p) { return p.inHand && !p.folded; }).length < 2) break;
+      }
+      var live = P.filter(function (p) { return p.inHand && !p.folded; });
+      if (live.length === 1) { live[0].chips += pot; msg = (live[0] === P[0] ? 'You win' : live[0].n + ' wins') + ' $' + pot + ' (everyone else folded)'; }
+      else {
+        while (board.length < 5) board.push(d.pop());
+        reveal = true; live.forEach(function (p) { p.val = best7(p.hole.concat(board)); p.act = HNAME[p.val[0]]; });
+        var levels = P.filter(function (p) { return p.contrib; }).map(function (p) { return p.contrib; }).sort(function (a, b) { return a - b; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+        var prev = 0, lines = [];
+        levels.forEach(function (lv) {   // side pots
+          var part = P.reduce(function (n, p) { return n + Math.max(0, Math.min(p.contrib, lv) - prev); }, 0); if (!part) return;
+          var el = live.filter(function (p) { return p.contrib >= lv; }); if (!el.length) { prev = lv; return; }
+          var top = el.reduce(function (b, p) { return !b || cmpH(p.val, b.val) > 0 ? p : b; }, null), win = el.filter(function (p) { return !cmpH(p.val, top.val); });
+          win.forEach(function (p) { p.chips += Math.floor(part / win.length); }); win[0].chips += part % win.length;
+          lines.push(win.map(function (p) { return p === P[0] ? 'You' : p.n; }).join(' & ') + ' win' + (win.length === 1 && win[0] !== P[0] ? 's' : '') + ' $' + part + ' with ' + HNAME[top.val[0]].toLowerCase());
+          prev = lv;
+        });
+        msg = lines.join(' · ');
+      }
+      pot = 0; draw('<button type="button" class="g3-btn pri" data-pk="next">Next hand →</button>');
+      await new Promise(function (ok) { waitUser = function (e) { if (e.target.closest('[data-pk="next"]')) { waitUser = null; ok(); } }; });
+      return hand();
+    }
+    root.addEventListener('click', function (e) { if (e.target.closest('[data-pk="new"]')) { waitUser = null; return newGame(); } if (waitUser) waitUser(e); });
+    newGame();
+  };
+
+  /* ============================== MINI BRIDGE ============================== */
+  // The official teaching form of bridge: no auction. The side with more high-card points declares; its stronger hand is declarer
+  // and partner's cards go face up as dummy. Declarer picks trumps (or no trumps) and part score or game. You play South; when your
+  // side declares you play both your hand and North's.
+  G.bridge = function (root) {
+    var T = Table(root, { names: ['You (South)', 'West', 'North', 'East'] }), total = [0, 0];
+    var hcp = function (h) { return h.reduce(function (n, c) { return n + Math.max(0, c.r - 10); }, 0); };
+    var STR = ['♣', '♦', '♥', '♠', 'NT'], GAME = [5, 5, 4, 4, 3];
+    function aiContract(a, b) {   // a major with 8+ cards between the hands, else no trumps if balanced, else the longest suit
+      var both = a.concat(b), pts = hcp(both), fit = [0, 1, 2, 3].map(function (s2) { return both.filter(function (c) { return c.s === s2; }).length; }), strain;
+      if (fit[3] >= 8 || fit[2] >= 8) strain = fit[3] >= fit[2] ? 3 : 2;
+      else if (Math.min.apply(null, fit) >= 2 && Math.min(a.filter(function (c) { return c.s === 0; }).length, 9) >= 0 && fit.every(function (f) { return f <= 9; }) && Math.min.apply(null, fit) >= 3) strain = 4;
+      else strain = fit.indexOf(Math.max.apply(null, fit));
+      return { strain: strain, game: strain >= 2 ? pts >= 25 : pts >= 28 };
+    }
+    function scoreOf(c, tricks) {
+      var need = c.game ? GAME[c.strain] + 6 : 7, lvl = need - 6, per = c.strain === 4 ? 30 : c.strain >= 2 ? 30 : 20;
+      if (tricks < need) return { made: false, pts: -50 * (need - tricks), need: need };
+      var base = c.strain === 4 ? 40 + 30 * (lvl - 1) : per * lvl, over = (tricks - need) * per;
+      return { made: true, pts: base + over + (base >= 100 ? 300 : 50), need: need };
+    }
+    function aiCard(seat, legal, trick, trump, dummySeat) {
+      var partner = (seat + 2) % 4;
+      if (!trick.length) {   // lead: top of a strong suit, else low from the longest side suit
+        var h = T.hands[seat], bySuit = [0, 1, 2, 3].map(function (s2) { return h.filter(function (c) { return c.s === s2; }); });
+        var ak = bySuit.filter(function (cs) { return has(cs, cs.length ? cs[0].s : 0, 14) && has(cs, cs.length ? cs[0].s : 0, 13); })[0]; if (ak) return ak.filter(function (c) { return c.r === 14; })[0];
+        var side = bySuit.filter(function (cs, s2) { return cs.length && s2 !== trump; }).sort(function (a, b) { return b.length - a.length; })[0] || bySuit.filter(function (cs) { return cs.length; })[0];
+        return side.length >= 4 ? side.slice().sort(function (a, b) { return b.r - a.r; })[3] : highest(side);
+      }
+      var ws = trickWinner(trick, trump), wc = trick.filter(function (p) { return p.seat === ws; })[0].c;
+      var beats = function (c) { return (c.s === trump && wc.s !== trump) || (c.s === wc.s && c.r > wc.r); };
+      var partnerWins = ws === partner && (trick.length === 3 || wc.r >= 13);
+      var win = legal.filter(beats);
+      if (partnerWins || !win.length) { var nt = legal.filter(function (c) { return c.s !== trump; }); return lowest(nt.length && legal[0].s !== trick[0].c.s ? nt : legal); }
+      if (trick.length === 1 && legal[0].s === trick[0].c.s && wc.r < 12 && Math.random() < .6) return lowest(legal);   // second hand low
+      return lowest(win);
+    }
+    async function deal() {
+      var d, h, ns, ew;
+      do { d = deck(); h = [0, 1, 2, 3].map(function (i) { return d.slice(i * 13, i * 13 + 13); }); ns = hcp(h[0]) + hcp(h[2]); ew = hcp(h[1]) + hcp(h[3]); } while (ns === ew);
+      var weDeclare = ns > ew, decl = weDeclare ? (hcp(h[0]) >= hcp(h[2]) ? 0 : 2) : (hcp(h[1]) >= hcp(h[3]) ? 1 : 3), dummy = (decl + 2) % 4;
+      var c, trump;
+      T.hands = h.map(function (x) { return sortHand(x); }); T.trick = []; T.dummy = -1; T.score = 'Us ' + total[0] + ' · Them ' + total[1];
+      T.info = [0, 1, 2, 3].map(function (i) { return hcp(h[i]) + ' pts'; }); T.info[1] = T.info[3] = '?';
+      T.info[2] = weDeclare ? hcp(h[2]) + ' pts' : '?';
+      if (weDeclare) {
+        T.msg = 'Your side has ' + ns + ' of 40 points, so you declare' + (decl === 2 ? ' (North is stronger and plays as declarer; you control both hands)' : '') + '. North’s hand: ' + hcp(h[2]) + ' points. Choose the contract:';
+        T.dummy = 2; T.playable = [];
+        c = await new Promise(function (ok) {
+          T.extra = '<div class="g3-bar br-pick"><span>Trumps:</span>' + STR.map(function (s2, i) { return '<button type="button" class="g3-btn" data-str="' + i + '">' + (i === 4 ? 'No trumps' : s2) + '</button>'; }).join('') +
+            '<span>Level:</span><button type="button" class="g3-btn" data-lv="0">Part score (7 tricks)</button><button type="button" class="g3-btn" data-lv="1">Game</button><button type="button" class="g3-btn pri" data-go disabled>Play →</button></div>';
+          var pick = { strain: null, game: null };
+          T.draw();
+          T.onClick = function (e) {
+            var a = e.target.closest('[data-str]'), l = e.target.closest('[data-lv]');
+            if (a) pick.strain = +a.getAttribute('data-str'); if (l) pick.game = l.getAttribute('data-lv') === '1';
+            root.querySelectorAll('[data-str]').forEach(function (x) { x.classList.toggle('pri', +x.getAttribute('data-str') === pick.strain); });
+            root.querySelectorAll('[data-lv]').forEach(function (x) { x.classList.toggle('pri', (x.getAttribute('data-lv') === '1') === pick.game); });
+            var go = root.querySelector('[data-go]'); if (go) { go.disabled = pick.strain == null || pick.game == null; if (pick.strain != null && pick.game != null) go.textContent = 'Play ' + (pick.game ? GAME[pick.strain] : 1) + STR[pick.strain] + ' →'; }
+            if (e.target.closest('[data-go]') && pick.strain != null && pick.game != null) { T.onClick = null; T.extra = ''; ok(pick); }
+          };
+        });
+        T.dummy = -1;
+      } else { c = aiContract(h[decl], h[dummy]); }
+      trump = c.strain === 4 ? -1 : c.strain;
+      var cName = (c.game ? GAME[c.strain] : 1) + STR[c.strain] + ' by ' + T.names[decl].replace(' (South)', '');
+      var lead = (decl + 1) % 4, got = [0, 0];
+      for (var t = 0; t < 13; t++) {
+        T.trick = [];
+        for (var k = 0; k < 4; k++) {
+          var sI = (lead + k) % 4, legal = k ? follow(T.hands[sI], T.trick[0].c.s) : T.hands[sI].slice(), card;
+          var mine = sI === 0 || (weDeclare && sI === 2);
+          T.msg = cName + ' · ' + (mine ? (sI === 2 ? 'Play from North (dummy)' : 'Your turn') + (k ? ': follow suit if you can' : ': your lead') : T.names[sI] + ' is playing…') + ' · tricks: us ' + got[0] + ', them ' + got[1];
+          if (mine) card = await T.pick(legal, sI === 2);
+          else { T.draw(); await wait(520); card = aiCard(sI, legal, T.trick, trump, dummy); }
+          if (!root.isConnected) return;
+          T.remove(sI, card); T.trick.push({ seat: sI, c: card });
+          if (t === 0 && k === 0) T.dummy = dummy;   // dummy goes face up after the opening lead
+          T.draw();
+        }
+        var w = trickWinner(T.trick, trump); got[w % 2]++; T.info = ['', '', '', '']; T.info[decl] = 'declarer'; T.info[dummy] = 'dummy';
+        T.msg = cName + ' · ' + (w === 0 ? 'You take' : T.names[w].replace(' (South)', '') + ' takes') + ' the trick · us ' + got[0] + ', them ' + got[1]; T.draw(); await wait(1000); lead = w;
+      }
+      var side = decl % 2, res = scoreOf(c, got[side]);
+      if (res.made) total[side] += res.pts; else total[1 - side] += -res.pts;
+      T.trick = []; T.dummy = -1; T.score = 'Us ' + total[0] + ' · Them ' + total[1];
+      T.msg = cName + ': ' + (res.made ? 'made with ' + got[side] + ' tricks (+' + res.pts + ' to ' + (side ? 'them' : 'us') + ')' : 'went down ' + (res.need - got[side]) + ' (+' + -res.pts + ' to ' + (side ? 'us' : 'them') + ')') + '.';
+      T.extra = '<div class="g3-bar"><button type="button" class="g3-btn pri" data-next>Next deal →</button></div>'; T.draw();
+      await new Promise(function (ok) { T.onClick = function (e) { if (e.target.closest('[data-next]')) { T.onClick = null; T.extra = ''; ok(); } }; });
+      return deal();
+    }
+    deal();
+  };
 })();

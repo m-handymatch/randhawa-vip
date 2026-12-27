@@ -612,7 +612,9 @@
     spades: ['♠️', 'Spades', 'You and your partner (North) against West and East · bid your tricks, spades are trump · first to 500', 1],
     g2048: ['🔢', '2048', 'Slide the tiles with the arrow keys or a swipe'],
     mahjong: ['🀄', 'Mahjong', 'Tile matching · clear the pyramid two matching free tiles at a time', 1],
-    go: ['⚫', 'Go', '9×9 board · you play black against the computer'] };
+    go: ['⚫', 'Go', '9×9 board · you play black against the computer'],
+    poker: ['🂡', 'Texas Hold’em', 'You and 3 computer players · $1,000 each · blinds $10/$20', 1],
+    bridge: ['🌉', 'Mini Bridge', 'The teaching version of bridge: no bidding · you and North against East and West', 1] };
   var g3Load = null;
   function openG3(name) {
     var m = G3[name]; if (!m) return;
@@ -2292,6 +2294,7 @@
         ['chess', 'g-chs', '♟️', 'Chess', 'vs computer'], ['sol', 'g-sol', '🃏', 'Solitaire', 'Klondike'], ['swap', 'g-swp', '🍬', 'Sweet Swap', 'Match 3'],
         ['hearts', 'g-hrt', '♥️', 'Hearts', 'Cards · 4 players'], ['spades', 'g-spd', '♠️', 'Spades', 'Cards · partners'], ['g2048', 'g-48', '🟧', '2048', 'Slide & merge'],
         ['mahjong', 'g-mj', '🀄', 'Mahjong', 'Tile matching'], ['go', 'g-go', '⚫', 'Go', '9×9 vs computer'],
+        ['poker', 'g-pk', '🃏', 'Poker', 'Texas Hold’em'], ['bridge', 'g-br', '🌉', 'Bridge', 'Mini Bridge'],
         ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()]];
       b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { return '<button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>'; }).join('') + '</div>';
     }
