@@ -1026,3 +1026,8 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
   .ms-story .ms-open { font-size: calc(14.5px * var(--mlc-fit, 1)); }
   .mlc-why li span, .mlc-why-note { font-size: calc(11px * var(--mlc-fit, 1)) !important; }
 }
+/* Dec 27: GO button; Factoids on one line */
+.mlc-ziprow .hl-zip .hl-btn.hl-go { padding: 0 16px !important; font-weight: 800 !important; letter-spacing: .06em; }
+.mlc-ziprow .hl-zip input { width: 118px !important; }
+.mlc-ziprow .mlc-hb-b .t b { white-space: nowrap !important; overflow: visible; }
+.mlc-ziprow .mlc-hb-b { flex: none; padding: 0 12px 0 6px !important; }
