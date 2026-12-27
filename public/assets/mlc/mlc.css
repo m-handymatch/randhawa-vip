@@ -965,3 +965,4 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-who { flex: none; width: 68px; height: 64px; margin: -6px 0 -8px -4px; }
 /* Dec 26: Mandeep's note under the FREE heading */
 .mlc-why-note { margin: -2px 0 8px; font: italic 400 12.5px/1.35 'Fraunces', Georgia, serif; color: #44546C; }
+.ms-story .ms-who { object-fit: contain; }

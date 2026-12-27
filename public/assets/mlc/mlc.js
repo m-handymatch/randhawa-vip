@@ -1631,7 +1631,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   var HTML = '<span class="ms-open">I built this page for myself, to consolidate the things I\u2019m curious about: ' +
       '<i class="ms-e" aria-hidden="true">\ud83e\udd13</i>information for my geek self at my fingertips without the annoying advertisements and redirects. ' +
       '<i class="ms-e" aria-hidden="true">\ud83d\uddd3\ufe0f</i>Planning my day and knowing local happenings.</span>' +
-    '<span class="ms-share"><img class="ms-who" src="/assets/mlc/presenter.svg" alt="" width="68" height="64"><span><b>NOW</b> I share this with <em>you</em>\u2026</span></span>';   // Dec 26: an original drawing points to the line
+    '<span class="ms-share"><img class="ms-who" src="/assets/mlc/presenter2.png" alt="" width="68" height="64"><span><b>NOW</b> I share this with <em>you</em>\u2026</span></span>';   // Dec 26: an original drawing points to the line
   function set() {
     var p = document.querySelector('.mlc-left .hl-lead') || document.querySelector('.hl-lead');
     if (!p) return false;
