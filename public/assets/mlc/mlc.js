@@ -1637,8 +1637,20 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!p) return false;
     if (!p.classList.contains('ms-story')) {
       p.classList.add('ms-story'); p.innerHTML = HTML;
-      var sh = p.querySelector('.ms-share');   // Dec 27: tap the line to play the dash again
-      if (sh) sh.addEventListener('click', function () { sh.classList.remove('play'); void sh.offsetWidth; sh.classList.add('play'); });
+      var sh = p.querySelector('.ms-share');   // Dec 27: the line rotates through what the site offers; each one gets the dash; tap for the next
+      if (sh) {
+        var MSGS = [
+          '<b class="ms-now">NOW</b> I share this with <em>you</em>\u2026',
+          '<span class="ms-two"><b>\ud83c\udfe0 A page of your own</b><small>yourname.mylocalcircle.us, to say hello to neighbors.</small></span>',
+          '<span class="ms-two"><b>\u2709\ufe0f Just your email address</b><small>to join. No phone number, no card.</small></span>',
+          '<span class="ms-two"><b>\ud83d\udccd Your ZIP, your layout</b><small>Alerts, news and weather for your street, your way.</small></span>',
+          '<span class="ms-two"><b>\ud83d\udeab No ads \u00b7 No tracking</b><small>No cookies for visitors.</small></span>'
+        ], at = 0, txt = sh.querySelector('.ms-sh-t'), tm = 0;
+        var show = function (i) { at = (i + MSGS.length) % MSGS.length; txt.innerHTML = MSGS[at]; sh.classList.remove('play'); void sh.offsetWidth; sh.classList.add('play'); };
+        var tick = function () { clearTimeout(tm); tm = setTimeout(function () { if (!document.hidden) show(at + 1); tick(); }, at === 0 ? 6000 : 5000); };
+        sh.addEventListener('click', function () { show(at + 1); tick(); });
+        tick();
+      }
     }
     return true;
   }
