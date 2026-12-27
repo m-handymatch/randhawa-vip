@@ -1525,12 +1525,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     // narrow screens: if the column is still longer, the map grows to meet it
     var still = (why || L).getBoundingClientRect().bottom - M.getBoundingClientRect().bottom;
     if (still > .5) {
-      M.classList.add('mlc-fit-tall');
-      [M, MP].forEach(function (e) {
+      var hs = [M, MP].map(function (e) { return e ? e.getBoundingClientRect().height + still : 0; });   // measure first, then change
+      [M, MP].forEach(function (e, i) {
         if (!e) return;
-        var h = e.getBoundingClientRect().height + still;
-        e.dataset.fitOrig = e.style.height || ''; e.style.setProperty('height', h + 'px', 'important');
+        e.dataset.fitOrig = e.style.height || ''; e.style.setProperty('height', hs[i] + 'px', 'important');
       });
+      M.classList.add('mlc-fit-tall');
       return;
     }
     // then the FREE box stretches so its bottom edge sits exactly on the map's bottom edge
