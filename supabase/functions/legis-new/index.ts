@@ -29,8 +29,9 @@ async function refreshCongress() {
   const items: any[] = [];
   let url: string | null = `https://api.congress.gov/v3/bill?format=json&limit=250&sort=updateDate+desc&fromDateTime=${from}`;
   for (let page = 0; url && page < 5; page++) {
-    const r = await fetch(url + `&api_key=${encodeURIComponent(CKEY)}`, { signal: AbortSignal.timeout(20000) }).catch(() => null);
-    if (!r || !r.ok) break;
+    // Dec 27: the key goes in a header (api.data.gov accepts X-Api-Key); a failed first page keeps the saved list instead of emptying it
+    const r = await fetch(url, { headers: { "X-Api-Key": CKEY }, signal: AbortSignal.timeout(20000) }).catch(() => null);
+    if (!r || !r.ok) { if (page === 0) throw new Error("congress.gov " + (r ? r.status : "unreachable")); break; }
     const j = await r.json().catch(() => null);
     for (const b of j?.bills || []) {
       const type = String(b.type || "").toUpperCase(), code = cgStatus(String(b.latestAction?.text || ""));
@@ -130,7 +131,8 @@ async function addPriorSessions(st: string) {
 async function get(st: string) {
   const [row] = await sql`select state, session, fetched_at, items, fetched_at > now() - make_interval(hours => ${FRESH_HOURS}) fresh from private.legis_cache where state = ${st}`;
   const oldSource = st === "US" && CKEY && row && Array.isArray(row.items) && row.items.length && !String(row.items[0].id).startsWith("cg:");   // switch to Congress.gov right away
-  if (row && row.fresh && !oldSource) return { state: st, session: row.session, fetched_at: row.fetched_at, items: row.items };
+  const emptyOld = row && Array.isArray(row.items) && !row.items.length && Date.parse(row.fetched_at) < Date.now() - 2 * 3600e3;   // Dec 27: an empty list is re-checked every 2 hours
+  if (row && row.fresh && !oldSource && !emptyOld) return { state: st, session: row.session, fetched_at: row.fetched_at, items: row.items };
   if (row) await sql`update private.legis_cache set fetched_at = now() where state = ${st}`;   // claim the refresh so parallel visitors don't repeat it
   const fresh = st === "US" && CKEY ? await refreshCongress().catch(() => null) : KEY ? await refresh(st).catch(() => null) : null;
   if (!fresh && row) await sql`update private.legis_cache set fetched_at = ${row.fetched_at} where state = ${st}`;
@@ -143,7 +145,7 @@ async function refreshUSLaws() {
   const items: any[] = [];
   for (const c of [119, 120]) {
     for (let off = 0; off < 1000; off += 250) {
-      const r = await fetch(`https://api.congress.gov/v3/law/${c}?format=json&limit=250&offset=${off}&api_key=${encodeURIComponent(CKEY)}`, { signal: AbortSignal.timeout(20000) }).catch(() => null);
+      const r = await fetch(`https://api.congress.gov/v3/law/${c}?format=json&limit=250&offset=${off}`, { headers: { "X-Api-Key": CKEY }, signal: AbortSignal.timeout(20000) }).catch(() => null);
       if (!r || !r.ok) break;
       const j = await r.json().catch(() => null), bills = j?.bills || [];
       for (const b of bills) {

@@ -2076,7 +2076,7 @@
     S.billSel = null; S.billData = null; S.billCur = null; billCount();
     var el = document.querySelector('.pt-spot .bd-b');
     S.data.facts.catch(function () { return null; }).then(function (f) {
-      var nm = (f && f.state) || 'Your state', html = '<p class="pt-small">Nothing passed in ' + esc(nm) + '’s legislature in the last two weeks' + (g && g.session ? ' (' + esc(g.session) + ')' : '') + '. It may be out of session; bills will show here when it’s back.</p>';
+      var nm = (f && f.state) || 'Your state', html = tab !== 'st' ? '<p class="pt-small">Nothing passed in Congress in the last two weeks. New federal bills will show here as they move.</p>' : '<p class="pt-small">Nothing passed in ' + esc(nm) + '’s legislature in the last two weeks' + (g && g.session ? ' (' + esc(g.session) + ')' : '') + '. It may be out of session; bills will show here when it’s back.</p>';
       S.billHTML = html; if (el) el.innerHTML = html; pocketBill();
     });
   }
