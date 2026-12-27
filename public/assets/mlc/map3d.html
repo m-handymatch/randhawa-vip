@@ -195,7 +195,10 @@ body.more-open #show .xtra { display: inline-block; }
 .cam-off { display: grid; place-items: center; height: 100%; color: #CBD5E1; font: 600 11px Inter, sans-serif; }
 .cam-hint { font-size: 10.5px; color: #1E5BB8; font-weight: 700; margin-top: 4px; }
 #cam-big { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 18, 34, .55); backdrop-filter: blur(2px); }
-#cam-big .cb-in { width: min(92%, 760px); max-height: 94%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); font-family: Inter, system-ui, sans-serif; }
+/* Dec 26: the page's round shortcut buttons sit over the map's right edge: keep the window (and its ✕) clear of them */
+#cam-big { box-sizing: border-box; padding: 10px 78px 10px 12px; }
+#cam-big .cb-x { background: #DCE3EE; font-weight: 700; }
+#cam-big .cb-in { width: min(100%, 760px); max-height: 94%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.4); font-family: Inter, system-ui, sans-serif; }
 #cam-big .cb-h { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #EEF2F8; }
 #cam-big .cb-h div { flex: 1; min-width: 0; } #cam-big .cb-h b { display: block; font-size: 15px; color: #10203A; } #cam-big .cb-h span { font-size: 12px; color: #6B7A93; }
 #cam-big .cb-x { all: unset; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #EEF2F7; font-size: 16px; }
