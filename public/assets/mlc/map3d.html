@@ -63,6 +63,8 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 .hk-pin.start { width: 26px; height: 26px; border: 3px solid #fff; background: #0F766E; color: #fff; font: 800 12px/20px 'Public Sans', sans-serif; text-align: center; }
 #hk-card { position: absolute; right: 10px; top: 10px; bottom: 10px; z-index: 7; width: min(330px, 46%); overflow: auto; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .98); box-shadow: 0 10px 28px rgba(8, 18, 34, .28); font: 400 12.5px/1.4 'Public Sans', system-ui, sans-serif; color: #10203A; }
 #hk-card[hidden] { display: none; }
+.hk-wild { width: 24px; height: 24px; border-radius: 50%; background: #fff; border: 2px solid #A16207; display: grid; place-items: center; font-size: 13px; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.hk-wild.big { border-color: #DC2626; width: 28px; height: 28px; font-size: 15px; }
 .hk-ti { margin-top: 10px; padding-top: 10px; border-top: 1px solid #E6ECF5; } .hk-ti:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .hk-ti h3 { margin: 0 0 2px; font: 700 16px/1.25 'Public Sans', sans-serif; color: #10203A; }
 .hk-ti h4 { margin: 12px 0 5px; font: 700 12px/1.2 'Public Sans', sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #0F766E; }
@@ -2259,6 +2261,39 @@ body.in-home #base { display: none !important; }
     var lo = line.map(function (p) { return p[0]; }), la = line.map(function (p) { return p[1]; });
     map.fitBounds([[Math.min.apply(null, lo), Math.min.apply(null, la)], [Math.max.apply(null, lo), Math.max.apply(null, la)]], { padding: { top: 120, bottom: 60, left: 40, right: Math.min(360, innerWidth * .45) }, maxZoom: 15.5, duration: 700 });
   }
+  // Dec 26: wildlife sightings (iNaturalist, last 60 days) as small markers while planning a hike; zoomed in to about a county
+  var HW = { marks: [], t: 0, key: '' };
+  var HW_K = { 42007: ['🐆', 'Mountain lion'], 41638: ['🐻', 'Black bear'], 41976: ['🐈', 'Bobcat'], 42051: ['🐺', 'Coyote'], 30692: ['🐍', 'Rattlesnake'] };
+  function hkWildOff() { HW.marks.forEach(function (m) { m.remove(); }); HW.marks = []; HW.key = ''; }
+  function hkWild() {
+    if (!hk.on) return;
+    if (map.getZoom() < 9.5) { hkWildOff(); return; }
+    var b = map.getBounds(), key = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()].map(function (v) { return v.toFixed(2); }).join(',');
+    if (key === HW.key) return; HW.key = key;
+    var my = ++HW.t, d1 = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+    fetch('https://api.inaturalist.org/v1/observations?swlat=' + b.getSouth().toFixed(4) + '&swlng=' + b.getWest().toFixed(4) + '&nelat=' + b.getNorth().toFixed(4) + '&nelng=' + b.getEast().toFixed(4) +
+      '&taxon_id=' + Object.keys(HW_K).join(',') + '&d1=' + d1 + '&order_by=observed_on&per_page=120&geoprivacy=open,obscured')
+      .then(function (r) { return r.json(); }).then(function (x) {
+        if (my !== HW.t || !hk.on) return;
+        hkWildOff(); HW.key = key;
+        (x.results || []).forEach(function (o) {
+          var c = o.geojson && o.geojson.coordinates; if (!c) return;
+          var anc = (o.taxon && o.taxon.ancestor_ids) || [], k = null;
+          for (var id in HW_K) if (+id === (o.taxon && o.taxon.id) || anc.indexOf(+id) >= 0) { k = HW_K[id]; break; }
+          k = k || ['🐾', (o.taxon && o.taxon.preferred_common_name) || 'Wild animal'];
+          var ph = (o.photos || [])[0], img = ph && ph.license_code ? String(ph.url || '').replace('/square.', '/small.') : '';
+          var el = document.createElement('div'); el.className = 'hk-wild' + (/lion|bear/i.test(k[1]) ? ' big' : ''); el.textContent = k[0]; el.title = k[1] + ' · ' + (o.observed_on || '');
+          var when = o.observed_on ? new Date(o.observed_on + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+          var pop = new maplibregl.Popup({ offset: 14, maxWidth: '240px', className: 'pin-pop' }).setHTML(
+            (img ? '<img alt="" src="' + esc(img) + '" style="width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:6px">' : '') +
+            '<b>' + esc(k[0] + ' ' + k[1]) + '</b><div class="meta">' + esc([when, o.place_guess || ''].filter(Boolean).join(' · ')) + '</div>' +
+            (o.obscured ? '<div class="meta">Location shown is approximate</div>' : '') +
+            '<div class="meta"><a href="https://www.inaturalist.org/observations/' + o.id + '" target="_blank" rel="noopener">See it on iNaturalist ↗</a>' + (img ? ' · photo ' + esc((o.user && o.user.login) || '') + ', ' + esc(String(ph.license_code).toUpperCase()) : '') + '</div>');
+          HW.marks.push(new maplibregl.Marker({ element: el }).setLngLat(c).setPopup(pop).addTo(map));
+        });
+      }).catch(function () {});
+  }
+  map.on('moveend', function () { if (hk.on) { clearTimeout(HW.d); HW.d = setTimeout(hkWild, 600); } });
   function hike(on) {
     if (on === hk.on) { if (on) hkFit60(); return; }
     hk.on = on;
@@ -2292,9 +2327,9 @@ body.in-home #base { display: none !important; }
       }
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
       hkUI(); document.getElementById('hk-bar').hidden = false; document.body.classList.add('hk-on'); map.scrollZoom.enable();
-      hkFit60(); hkBtns(); hkTrails();
+      hkFit60(); hkBtns(); hkTrails(); setTimeout(hkWild, 900);
     } else {
-      hkClear();
+      hkClear(); hkWildOff();
       HKL.forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none'); });
       if (HKS.mark) { HKS.mark.remove(); HKS.mark = null; } HKS.pick = ''; HKS.pickG = null;
       if (map.getSource('hk-sel')) map.getSource('hk-sel').setData({ type: 'FeatureCollection', features: [] });
