@@ -644,13 +644,13 @@
   // Dec 26: how to play each game, with links to tutorial videos (YouTube searches, so the links never go stale)
   var GHELP = {
     sudoku: ['🔢', 'Sudoku', 'Fill the 9×9 grid so every row, every column and every 3×3 box has the numbers 1 to 9 exactly once.',
-      ['Some numbers are given. Click an empty square, then pick a number.', 'Look for a row, column or box that is missing only one or two numbers.', 'Pencil marks help: note the numbers that could still fit in a square.', 'Easy has many given numbers; Hard has few and needs more careful logic.'],
+      ['Some numbers are given. Click an empty square and type a number; the arrow keys move between squares.', 'Look for a row, column or box that is missing only one or two numbers.', 'Press Check to see any wrong squares in red. Your progress is saved, and there’s a new puzzle each day.', 'Easy has many given numbers; Hard has few and needs more careful logic.'],
       ['how to play sudoku for beginners', 'sudoku solving techniques']],
     chess: ['♟️', 'Chess', 'Two armies of 16 pieces. Win by checkmating the other king: it is under attack and has no safe move.',
       ['Each piece moves its own way: rooks in straight lines, bishops on diagonals, the queen both, knights in an L, the king one square.', 'Pawns move forward one square (two on their first move) and capture diagonally. A pawn reaching the far side becomes another piece.', 'Click a piece to see where it can go, then click the square.', 'Easy makes mistakes on purpose; Hard thinks three moves ahead. “Take back” undoes your last move.'],
       ['how to play chess for beginners', 'chess opening principles for beginners']],
     sol: ['🃏', 'Solitaire (Klondike)', 'Move all 52 cards onto the four piles at the top, one pile per suit, from Ace up to King.',
-      ['In the seven columns, stack cards in descending order with alternating colors (red 6 on black 7).', 'Only a King can go into an empty column.', 'Click the deck to turn over new cards when you run out of moves.', 'Turn over hidden cards in the columns as early as you can.'],
+      ['In the seven columns, stack cards in descending order with alternating colors (red 6 on black 7).', 'Only a King can go into an empty column.', 'Click a card, then click where it should go. Double-click a card to send it up to its pile.', 'Click the deck to turn over a new card when you run out of moves.', 'Turn over hidden cards in the columns as early as you can.'],
       ['how to play klondike solitaire', 'solitaire strategy tips']],
     swap: ['🍬', 'Sweet Swap', 'Swap two side-by-side candies to line up three or more of the same kind. Matches clear and score points.',
       ['Lines of 4 or 5 score more than lines of 3.', 'New candies fall in from the top and can make chain reactions for bonus points.', 'You have a set number of moves; try to get the highest score before they run out.', 'Look near the bottom first: matches there shake up more of the board.'],
