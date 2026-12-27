@@ -43,15 +43,28 @@
       (e.name ? '<p>' + esc(e.name) + '</p>' : '') + (e.detail ? '<p class="ab-meta">' + esc(e.detail) + '</p>' : '') + (link ? '<p class="ab-meta"><a href="' + esc(link) + '" target="_blank" rel="noopener">Report</a></p>' : '') + '</li>';
   }
 
+  // Dec 26: utility alerts: power outages within 8 miles (Cal OES statewide feed from the utilities' own outage maps; California)
+  var PWU = { PGE: 'PG&E', SCE: 'Southern California Edison', SDGE: 'SDG&E', SMUD: 'SMUD', LADWP: 'LADWP' };
+  function pwName(u) { return PWU[String(u || '').toUpperCase()] || String(u || 'Utility'); }
+  function pwCause(c) { c = String(c || '').toLowerCase(); return c ? c.replace(/\bemerg\b/, 'emergency').replace(/^./, function (m) { return m.toUpperCase(); }) : ''; }
+  function pwTitle(o) { return '⚡ ' + (o.planned ? 'Planned power shutoff' : 'Power outage') + ' · ' + o.n.toLocaleString('en-US') + (o.n === 1 ? ' customer' : ' customers'); }
+  function powerItem(o) {
+    return '<li class="ab-item"><div class="ab-it"><b>' + esc(pwTitle(o)) + '</b><time>' + esc(when(o.start)) + '</time></div>' +
+      '<p>' + esc([o.d.toFixed(1) + ' miles away', pwCause(o.cause), o.eta ? 'estimated back on ' + ends(o.eta) : 'no restore estimate yet'].filter(Boolean).join(' · ')) + '</p>' +
+      '<p class="ab-meta">' + esc(pwName(o.u)) + (o.u === 'PGE' ? ' · <a href="https://pgealerts.alerts.pge.com/outagecenter/" target="_blank" rel="noopener">Outage center</a>' : '') + '</p></li>';
+  }
+  function localPower() { var p = data.power; return p && p.list ? p.list : []; }
+  function tP(o) { return { t: pwTitle(o), s: pwName(o.u) + ' · ' + o.d.toFixed(1) + ' mi away' + (o.eta ? ' · back ' + short(o.eta) : ''), sev: o.n >= 500 ? 'red' : 'amber' }; }
+
   // ---------- the five buttons ----------
   var LOCAL_SECTIONS = [['advisories', 'Local advisories'], ['county', 'County alerts'], ['city', 'City alerts'], ['weather', 'Weather alerts'], ['crime', 'Crime & safety alerts'], ['fire', 'Fire alerts']];
   var B = {
     local: { short: 'Local alerts', label: 'Local alerts', ico: 'alert', title: 'Local alerts',
       sub: function (d) { return esc(d.place || '') + ', ' + esc(d.state || '') + ' · ZIP ' + esc(d.zip); },
-      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }).concat([localQuakes()]); },
+      lists: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return A[s[0]] || []; }).concat([localQuakes(), localPower()]); },
       urgent: function (d) { var A = d.alerts || {}; return (A.weather || []).some(function (x) { return /Severe|Extreme/.test(x.severity || ''); }) || (A.crime || []).some(function (x) { return !x.statewide; }) || (A.fire || []).some(function (x) { return x.mi != null ? x.mi <= 25 : true; }); },
-      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join('') + sec('Earthquakes M2.5+ within 50 miles', localQuakes(), quakeItem) + policeBlock(); },
-      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Earthquakes: U.S. Geological Survey. Police activity: the city’s open data, where published (San José today).' },
+      body: function (d) { var A = d.alerts || {}; return LOCAL_SECTIONS.map(function (s) { return sec(s[1], A[s[0]], alertItem); }).join('') + powerBlock() + sec('Earthquakes M2.5+ within 50 miles', localQuakes(), quakeItem) + policeBlock(); },
+      src: 'Weather and advisories: National Weather Service, for your exact spot. Fires: National Interagency Fire Center, wildfires within 100 miles. Power outages: Cal OES statewide feed, from the utilities’ own outage maps (California). County, city and crime &amp; safety: official emergency alerts sent through FEMA IPAWS in the last 3 days (police alerts and AMBER alerts; routine crime reports aren’t published nationally). Earthquakes: U.S. Geological Survey. Police activity: the city’s open data, where published (San José today).' },
     county: { label: 'County', ico: 'hall', title: 'County',
       sub: function (d) { return esc(d.county || 'Your county') + ', ' + esc(d.st || '') + ' · last 3 days'; },
       lists: function (d) { return [d.warnings, d.advisories, d.emergency, d.fires, d.quakes]; },
@@ -104,7 +117,7 @@
   function ticker(k, d) {
     var out = [];
     function add(list, fn, pre) { (list || []).forEach(function (x) { out.push(fn(x, pre)); }); }
-    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); add(localQuakes().filter(function (q) { return q.mag >= 3.5; }), tQ); }
+    if (k === 'local') { var A = d.alerts || {}; LOCAL_SECTIONS.forEach(function (s) { add(A[s[0]], tA, s[1].replace(/ alerts$/, '')); }); add(localQuakes().filter(function (q) { return q.mag >= 3.5; }), tQ); add(localPower().slice(0, 3), tP); }
     else if (k === 'county') { add(d.warnings, tA); add(d.emergency, tA, 'Local officials'); add(d.advisories, tA); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'state') { add(d.weather, tG); add(d.fires, tF); add(d.quakes, tQ); }
     else if (k === 'usa') { var U = d.us || {}, W2 = d.world || {}; add(U.weather, tG); add(U.disasters, tD); add(U.fires, tF); add(U.quakes, tQ); add(W2.disasters, tD); add(W2.quakes, tQ); }
@@ -114,6 +127,32 @@
   }
   // Earthquakes (from the county check) and the city's police calls also show under Local alerts
   function localQuakes() { var c = data.county; return c && !c.loading && !c.error ? c.quakes || [] : []; }
+  function powerBlock() {
+    var p = data.power; if (!p || !p.ok) return '';
+    var L = p.list, tot = L.reduce(function (t, o) { return t + o.n; }, 0);
+    return '<h3>Utility alerts: power outages within 8 miles <span>' + (L.length ? L.length + ' · ' + tot.toLocaleString('en-US') + ' customers' : 'None right now') + '</span></h3>' +
+      (L.length ? '<ul>' + L.slice(0, 6).map(powerItem).join('') + '</ul>' + (L.length > 6 ? '<p class="ab-meta">+' + (L.length - 6) + ' smaller outages. See them all on the map under Road closures or Flooding.</p>' : '') : '');
+  }
+  function loadPower(zip) {
+    data.power = null;
+    var K = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
+    fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=lat,lon,state&kind=eq.zcta&geoid=eq.Z' + encodeURIComponent(zip), { headers: { apikey: K, Authorization: 'Bearer ' + K } })
+      .then(function (r) { return r.json(); }).then(function (r) {
+        var f = r && r[0]; if (!f || f.state !== 'CA' || f.lat == null || zip !== zipNow) return;
+        var dy = 8 / 69, dx = dy / Math.cos(f.lat * Math.PI / 180);
+        return fetch('https://services.arcgis.com/BLN4oKB0N1YSgvY8/arcgis/rest/services/Power_Outages_(View)/FeatureServer/0/query?where=OutageStatus%3D%27Active%27&geometry=' +
+          [f.lon - dx, f.lat - dy, f.lon + dx, f.lat + dy].map(function (v) { return v.toFixed(4); }).join(',') +
+          '&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=UtilityCompany,StartDate,EstimatedRestoreDate,Cause,ImpactedCustomers,OutageType&returnGeometry=true&resultRecordCount=500&f=json')
+          .then(function (r2) { return r2.json(); }).then(function (x) {
+            if (zip !== zipNow || !x || x.error) return;
+            var rad = Math.PI / 180, list = (x.features || []).map(function (ft) {
+              var a = ft.attributes || {}, g = ft.geometry || {}, ex = (g.x - f.lon) * rad * Math.cos(f.lat * rad), ey = (g.y - f.lat) * rad;
+              return { u: String(a.UtilityCompany || '').toUpperCase(), start: a.StartDate, eta: a.EstimatedRestoreDate, cause: a.Cause, n: +a.ImpactedCustomers || 0, planned: /^planned/i.test(a.OutageType || ''), d: Math.sqrt(ex * ex + ey * ey) * 3958.8 };
+            }).filter(function (o) { return o.d <= 8; }).sort(function (a, b) { return b.n - a.n; });
+            data.power = { ok: true, list: list }; done('local');
+          });
+      }).catch(function () {});
+  }
   function policeBlock() {
     var p = data.police; if (!p || !p.supported || !p.total) return '';
     var t12 = function (hm) { var a = String(hm || '').split(':'), h = +a[0]; return a.length < 2 ? '' : (h % 12 || 12) + ':' + a[1] + (h < 12 ? ' AM' : ' PM'); };
@@ -224,6 +263,7 @@
       if (d.state && d.state !== stNow) { stNow = d.state; load('state', '/api/mlc-alerts?scope=state&st=' + encodeURIComponent(d.state) + '&f=2'); }
     });
     load('county', '/api/mlc-alerts?scope=county&zip=' + encodeURIComponent(zip) + '&f=2', function () { done('local'); });
+    loadPower(zip);
   }
   function render() {
     if (!open) return;
