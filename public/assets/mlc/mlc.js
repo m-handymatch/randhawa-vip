@@ -1646,7 +1646,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<span class="ms-two"><b>\ud83d\udccd Your ZIP, your layout</b><small>Alerts, news and weather for your street, your way.</small></span>',
           '<span class="ms-two"><b>\ud83d\udeab No ads \u00b7 No tracking</b><small>No cookies for visitors.</small></span>'
         ], at = 0, txt = sh.querySelector('.ms-sh-t'), tm = 0;
-        var run = sh.querySelector('.ms-run'), HEROES = ['/assets/mlc/presenter4.png', '/assets/mlc/heroine.svg'], hero = 0;
+        var run = sh.querySelector('.ms-run'), HEROES = ['/assets/mlc/presenter4.png', '/assets/mlc/heroine2.png'], hero = 0;
         new Image().src = HEROES[1];   // Dec 27: after a full round the masked hero hands over to an original heroine, then back
         var show = function (i) {
           var wrap = (i + MSGS.length) % MSGS.length === 0 && at !== 0;
