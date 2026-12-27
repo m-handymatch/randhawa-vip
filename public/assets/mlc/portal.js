@@ -2339,6 +2339,11 @@
       mo.hidden = false; mo.style.gridColumn = '4'; mo.style.gridRow = (span + 1) + ' / span ' + R2;
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      // Dec 26: Around town is now just Quirky culture, so it sits above Open houses (column 1); the line it used to set is kept in data-vend
+      if (mk) { mk.dataset.vend = String(top2 + (+mk.dataset.rows || 8)); mk.dataset.rows = '4'; rowSpan(mk, 4); }
+      var b3 = g.querySelector('.pt-r3');
+      if (!b3) { b3 = document.createElement('section'); b3.className = 'pt-blank pt-r3'; b3.setAttribute('aria-hidden', 'true'); bl.after(b3); }
+      b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
       if (he && vd) {
@@ -2348,9 +2353,10 @@
         [].forEach.call(g.children, function (c, i) { c.style.order = String(i * 2); });
         wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
       } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
-      pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '4';
+      pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '1';
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
-      var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; }
+      var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; delete mk3.dataset.vend; }
+      var b4 = g.querySelector('.pt-r3'); if (b4) b4.hidden = true;
       var bl2 = g.querySelector('.pt-tr'); if (bl2) bl2.hidden = true;
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
@@ -2366,13 +2372,14 @@
   function wxLowPlace(g) {
     var mk = g.querySelector('.pt-w.markets'), hm = g.querySelector('.pt-w.homes'), wx = g.querySelector('.pt-w.weather'), he = g.querySelector('.pt-w.health');
     if (!g.classList.contains('wxlow') || !mk || !hm || !wx) return;
-    var span = +S.topSpan + 3, V = (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
+    var span = +S.topSpan + 3, V = mk.dataset.vend ? +mk.dataset.vend : (+mk.dataset.top || 1) + (+mk.dataset.rows || 8), hr = +((he && he.dataset.hrows) || 9);
+    var mkUp = mk.dataset.vend ? (+mk.dataset.rows || 4) : 0;   // Dec 26: rows Around town takes above Open houses
     // Dec 25: Weather on top (under the top row), Open houses below it, down to the bottom of Local video
     var wr = Math.max(4, hr - 4), end = V + hr;
     var t2 = S.top2 || span + 1;
     if (S.top2) {                   // Dec 25: Weather sits in the second row, second from the right; Open houses takes its old spot
       wx.style.gridColumn = '3'; wx.style.gridRow = (span + 1) + ' / span ' + (t2 - span - 1);
-      hm.style.gridRow = t2 + ' / span ' + Math.max(4, end - t2);
+      hm.style.gridRow = (t2 + mkUp) + ' / span ' + Math.max(4, end - t2 - mkUp);
       return;
     }
     wx.style.gridRow = t2 + ' / span ' + wr;
@@ -2392,6 +2399,14 @@
     });
     // Dec 23: Around town sets the line: every other column ends exactly where it ends (longer lists scroll inside)
     var mk = g.querySelector('.pt-w.markets'), mr = mk && mk.getBoundingClientRect();
+    if (mk && mk.dataset.vend) {   // Dec 26: Around town sits above Open houses; columns still end on its old line
+      Object.keys(cols).forEach(function (k) {
+        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || c.el.classList.contains('weather') || c.el.classList.contains('homes') || !c.el.dataset.top) return;
+        rowSpan(c.el, Math.max(4, +mk.dataset.vend - +c.el.dataset.top));
+      });
+      wxLowPlace(g);
+      return;
+    }
     if (mk && mr.height) {
       Object.keys(cols).forEach(function (k) {
         var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || (g.classList.contains('lw4') && c.el.classList.contains('weather')) || (g.classList.contains('wxlow') && c.el.classList.contains('homes'))) return;

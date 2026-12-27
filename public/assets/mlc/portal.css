@@ -2104,3 +2104,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-money .bd-h { background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 70%); }
 .pt-money .mo-ico { background: linear-gradient(135deg, #10B981, #047857); font-size: 15px; box-shadow: 0 2px 6px rgba(4, 120, 87, .25); }
 .pt-money .mo-b { flex: 1; }
+/* Dec 26: Around town keeps only Quirky culture (the other buttons and its Did you know stay in the code, hidden) */
+.pt-w.markets .x-see, .pt-w.markets .x-eat, .pt-w.markets .vd-dyk { display: none !important; }
