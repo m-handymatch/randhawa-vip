@@ -2206,3 +2206,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .gh-play { margin-top: 12px; padding: 9px 16px; border: 0; border-radius: 10px; background: #1E5BB8; color: #fff; font-weight: 700; cursor: pointer; }
 .gh-inline { display: inline-block; margin-top: 4px; padding: 3px 10px; border: 1px solid #C9D8F0; border-radius: 999px; background: #EEF4FF; color: #1E5BB8; font: 600 12.5px/1.4 var(--body); cursor: pointer; }
 .gh-inline:hover { background: #DCE8FF; }
+/* Dec 26: Solitaire drag and drop */
+.sol .sc:not(.back) { touch-action: none; cursor: grab; }
+.sol .sc.sol-drag { z-index: 50; cursor: grabbing; box-shadow: 0 12px 26px rgba(15, 30, 60, .35); transition: none; pointer-events: none; }
+/* Dec 26: Live traffic window */
+.wz-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wz-top a.pt-btn { text-decoration: none; }
+.wz-note { margin: 6px 0 4px; }
+.wz-h { margin-top: 12px; }
+#pt-dlg .wz-link + .tt-live-box .tt-list { max-height: 240px; overflow-y: auto; }

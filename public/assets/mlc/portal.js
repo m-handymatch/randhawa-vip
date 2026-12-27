@@ -477,6 +477,34 @@
       if (p) { sel = p; draw(); }
     });
     root.addEventListener('dblclick', function (e) { var el = e.target.closest('.sc:not(.back)'), p = el && pos(el); if (p && (p.w || p.f == null) && (p.w || p.k === st.tab[p.t].length - 1)) { sel = p; if (!toFound(p)) { sel = null; draw(); } } });
+    // Dec 26: drag and drop (mouse or touch): pick up a face-up card (and the cards on it) and drop it on a pile; clicking still works
+    var drag = null, noClick = false;
+    root.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      var el = e.target.closest('.sc:not(.back)'), p = el && pos(el); if (!p) return;
+      drag = { p: p, x: e.clientX, y: e.clientY, on: false, els: [], id: e.pointerId };
+      if (p.t != null) for (var k = p.k; k < st.tab[p.t].length; k++) { var q = root.querySelector('[data-t="' + p.t + ':' + k + '"]'); if (q) drag.els.push(q); } else drag.els = [el];
+    });
+    root.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) { if (dx * dx + dy * dy < 36) return; drag.on = true; try { root.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } drag.els.forEach(function (q) { q.classList.add('sol-drag'); }); }
+      e.preventDefault();
+      drag.els.forEach(function (q) { q.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
+    });
+    function dropAt(e) {
+      var d = drag; drag = null; if (!d || !d.on) return;
+      noClick = true; setTimeout(function () { noClick = false; }, 0);
+      d.els.forEach(function (q) { q.style.visibility = 'hidden'; });
+      var under = document.elementFromPoint(e.clientX, e.clientY);
+      d.els.forEach(function (q) { q.style.visibility = ''; });
+      var fs = under && under.closest('[data-fslot]'), ts = under && under.closest('[data-tslot]');
+      var ok = fs ? move(d.p, 'f', +fs.getAttribute('data-fslot')) : ts ? move(d.p, 't', +ts.getAttribute('data-tslot')) : false;
+      if (!ok) { sel = null; draw(); }
+    }
+    root.addEventListener('pointerup', dropAt);
+    root.addEventListener('pointercancel', function () { if (drag) { drag = null; draw(); } });
+    root.addEventListener('click', function (e) { if (noClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     setTimeout(deal, 0);
   }
 
@@ -3411,13 +3439,22 @@
     Promise.resolve(S.data.facts).then(function (f) {
       var lat = f && f.lat, lon = f && f.lon;
       if (lat == null) { b.innerHTML = '<p class="pt-empty">The live map couldn’t find this area.</p>'; return; }
-      $('#pt-dlg-sub').textContent = 'Around ' + (f.name ? f.name + ', ' + f.state : 'you') + ' · from Waze drivers · tap any icon for details';
-      b.innerHTML = '<div class="wz-top"><button type="button" class="pt-btn pt-btn-sm ghost" data-open-traffic>🚧 Planned closures (Caltrans)</button><span class="pt-small">Jams, crashes, police, hazards and closures as Waze drivers report them</span></div>' +
+      // Dec 26: Waze's embed only shows what its drivers happen to report, so the official live incident list leads and our map shows everything together
+      $('#pt-dlg-sub').textContent = 'Around ' + (f.name ? f.name + ', ' + f.state : 'you') + ' · live incidents, closures and driver reports';
+      var ll = (+lat).toFixed(5) + '%2C' + (+lon).toFixed(5);
+      b.innerHTML = '<div class="wz-top">' + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-wz-map>🗺️ See it all on our map</button>' : '') +
+          '<button type="button" class="pt-btn pt-btn-sm ghost" data-open-traffic>🚧 Planned closures (Caltrans)</button>' +
+          '<a class="pt-btn pt-btn-sm ghost" href="https://ul.waze.com/ul?ll=' + ll + '&navigate=no&zoom=13" target="_blank" rel="noopener">Open in Waze ↗</a></div>' +
+        '<p class="pt-small wz-note">Our map shows live speeds on every road, crashes and closures, Caltrans highway cameras and power outages.</p>' +
+        '<div class="wz-link" hidden></div>' +
+        '<h3 class="pc-h wz-h">Waze driver reports <small>police, hazards and jams as drivers report them; quiet areas may show few or none</small></h3>' +
         '<iframe class="wz-frame" title="Waze Live Map" src="https://embed.waze.com/iframe?zoom=13&lat=' + (+lat).toFixed(5) + '&lon=' + (+lon).toFixed(5) + '&ct=livemap" allowfullscreen loading="lazy"></iframe>';
+      liveTraffic(b);
     }).catch(function () { b.innerHTML = '<p class="pt-empty">The live map couldn’t be loaded right now.</p>'; });
   }
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-open-waze]')) openWaze();
+    if (e.target.closest('[data-wz-map]')) { $('#pt-dlg').close(); try { parent.postMessage({ type: 'mlc-show-cf' }, location.origin); } catch (x) { /* not framed */ } }
     if (e.target.closest('[data-open-traffic]')) openTraffic();
   });
   // Dec 23: live incidents from TomTom (crashes, jams, closures, roadworks), shown above the Caltrans closures when set up

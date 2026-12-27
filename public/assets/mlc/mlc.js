@@ -1040,6 +1040,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       window.addEventListener('message', function (e) {
         if (e.origin !== location.origin || !e.data) return;
         if (e.data.type === 'mlc-overlay-list' && e.data.kind) openIn(e.data.kind);
+        if (e.data.type === 'mlc-show-cf') { var cfb = row.querySelector('[data-w="cf"]'); if (cfb && !cfb.classList.contains('on-map')) { if (!onMapCF(cfb)) openIn('traffic'); } else { var mp2 = document.querySelector('.mlc-civ'); if (mp2) mp2.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }   // Dec 26: from Live traffic
         if (e.data.type === 'mlc-dd') row.classList.toggle('dd-hide', !!e.data.open);
         if (e.data.type === 'mlc-overlay-closed') [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       });
