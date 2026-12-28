@@ -1082,3 +1082,7 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .spot-dots button[aria-selected="true"] { width: 20px; background: #2F6FDB; }
 .spot-dots button:focus-visible { outline: 2px solid #2F6FDB; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .mlc-why.spot-stack li, .mlc-why.spot-stack li.out { transform: none !important; } }
+#mlc-hub .biz { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.08); font-size: 13.5px; line-height: 1.45; }
+#mlc-hub .biz a { color: inherit; font-weight: 700; text-decoration: underline; }
+#mlc-hub .biz { background: #F1F6FE; border: 1px solid #DCE5F2; color: #33445F; }
+#mlc-hub .biz a { color: #1E5FD0; }

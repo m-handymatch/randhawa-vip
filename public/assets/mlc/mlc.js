@@ -1592,7 +1592,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       '<div class="btns"><button type="button" class="b1" data-hub="edit">✏️ ' + (slug ? 'Edit my page' : 'Make my page') + '</button>' +
       (slug ? '<a class="b2" href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">👁 View my page</a>' : '') +
       (slug ? '<a class="b1" href="/assets/mlc/circle.html">💬 My circle</a>' : '') +
-      '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div></div>';
+      '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div>' +
+      (lookSite.lc ? '<p class="biz">🏢 Your business page: <a href="https://' + esc(lookSite.lc) + '.localconnect.site/" target="_blank" rel="noopener">' + esc(lookSite.lc) + '.localconnect.site</a></p>'
+        : '<p class="biz">🏢 Real estate agent, home services or a local business? <a href="https://localconnect.site/mypage" target="_blank" rel="noopener">Add a business page on localconnect.site</a> with this same email and password. Only your login is shared; your personal page, friends and photos stay here.</p>') +
+      '</div>';
   }
   // "Back to the main page" leaves /mypage for the home page
   document.addEventListener('click', function (e) {
@@ -1609,7 +1612,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (siteOf !== null || lookSite.busy) return; lookSite.busy = true;
     fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/member_sites?select=slug,site&user_id=eq.' + s.user.id, {
       headers: { apikey: 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', Authorization: 'Bearer ' + s.access_token } })
-      .then(function (r) { return r.json(); }).then(function (rows) { var r0 = Array.isArray(rows) && rows[0]; siteOf = r0 ? r0.site : ''; lookSite.slug = r0 ? r0.slug : ''; lookSite.busy = false; check(); })
+      .then(function (r) { return r.json(); }).then(function (rows) {   // Dec 28: one login, a page on each site: find this account's page here and its business page on localconnect.site
+        rows = Array.isArray(rows) ? rows : [];
+        var mine = rows.filter(function (r) { return r.site === 'mlc'; })[0], biz = rows.filter(function (r) { return r.site === 'lc'; })[0];
+        siteOf = mine ? 'mlc' : ''; lookSite.slug = mine ? mine.slug : ''; lookSite.lc = biz ? biz.slug : ''; lookSite.busy = false; check(); })
       .catch(function () { lookSite.busy = false; siteOf = ''; check(); });
   }
   function lcNotice(s) {
@@ -1627,7 +1633,6 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (inNow) {
       var ses = session();
       if (siteOf === null) { lookSite(ses); return; }
-      if (siteOf === 'lc') { var pbd = document.getElementById('pb'); if (pbd && pbd.open) pbd.close(); lcNotice(ses); return; }
       hub();
       if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 250); }   // Dec 21: straight into the full editor, like localconnect
     }
