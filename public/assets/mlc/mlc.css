@@ -1101,3 +1101,13 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-share .mw { display: inline-block; animation: msWave 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); will-change: transform; }
 @keyframes msWave { 0%, 55%, 100% { transform: translateY(0); } 25% { transform: translateY(-2.5px); } }
 @media (prefers-reduced-motion: reduce) { .ms-share .mw { animation: none; } }
+/* Dec 28: a one-word label under each map button; House hunt shows a house */
+.civ-pane-map > .mlc-road.on-mapbar { width: 56px !important; max-width: 56px !important; gap: 7px !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf { width: 56px !important; height: 54px !important; flex-direction: column !important; gap: 2px !important; padding: 4px 0 3px !important; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf .i { width: 30px !important; height: 30px !important; font-size: 16px !important; margin: 0 auto !important; flex: none; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf::after { display: block; font: 800 9.5px/1 'Public Sans', Inter, system-ui, sans-serif; letter-spacing: -.01em; color: #1E2A44; white-space: nowrap; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf.cf::after { content: 'Closures'; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf.hk::after { content: 'Hike'; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf.ev::after { content: 'Events'; }
+.civ-pane-map > .mlc-road.on-mapbar .mlc-trf.pl::after { content: 'Homes'; }
+@media (max-width: 760px) { .civ-pane-map > .mlc-road.on-mapbar { width: 52px !important; max-width: 52px !important; } .civ-pane-map > .mlc-road.on-mapbar .mlc-trf { width: 52px !important; height: 50px !important; } }
