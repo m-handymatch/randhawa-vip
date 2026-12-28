@@ -25,8 +25,9 @@
   function errText(err, fallback) {
     var m = err && (err.message || err.details);
     if (!m) return fallback;
+    if (/member_sites_user_id_key|member_sites_user_site_key/i.test(m)) return 'You already have a page on this site.';
+    if (/^(Page names can|Please choose a page name)/.test(m)) return m;   // Dec 28: page-name guard rails explain themselves
     if (/duplicate key|member_sites_pkey/i.test(m)) return 'That address is taken. Try another.';
-    if (/member_sites_user_id_key/i.test(m)) return 'You already have a page.';
     if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed. Try another.';
     if (/design_check/.test(m)) return 'Your page is too big to save. Shorten some text.';
     return fallback;
@@ -36,7 +37,7 @@
   var isNew = false;      // true while showing a ready-made page that isn't saved yet
   function load() {
     if (!state.user) return Promise.resolve(null);
-    return db.from('member_sites').select(FIELDS).eq('user_id', state.user.id).maybeSingle().then(function (r) {
+    return db.from('member_sites').select(FIELDS).eq('user_id', state.user.id).eq('site', BASE === 'mylocalcircle.us' ? 'mlc' : 'lc').maybeSingle().then(function (r) {
       site = r.data || null;
       isNew = false;
       if (!site) return K.NEW_TYPES ? null : starterPage();   // professional sites: no ready-made personal page; the member picks a type
