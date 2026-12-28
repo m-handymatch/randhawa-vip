@@ -300,7 +300,7 @@
   // In case the page was announced before this script ran
   function checkAgent() {
     if (!state.user || agentSite) return;
-    db.from('member_sites').select('slug, is_agent').eq('user_id', state.user.id).eq('is_agent', true).limit(1)
+    db.from('member_sites').select('slug, is_agent').eq('user_id', state.user.id).eq('site', 'lc').eq('is_agent', true).limit(1)
       .then(function (r) { if (r.data && r.data[0] && !agentSite) setAgent(r.data[0]); });
   }
   document.addEventListener('rv:area-changed', checkAgent);

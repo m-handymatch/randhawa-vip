@@ -27,8 +27,9 @@
   function errText(err, fallback) {
     var m = err && (err.message || err.details);
     if (!m) return fallback;
+    if (/member_sites_user_id_key|member_sites_user_site_key/i.test(m)) return 'You already have a page on this site.';
+    if (/^(Page names can|Please choose a page name)/.test(m)) return m;   // Dec 28: page-name guard rails explain themselves
     if (/duplicate key|member_sites_pkey/i.test(m)) return 'That address is taken. Try another.';
-    if (/member_sites_user_id_key/i.test(m)) return 'You already have a page.';
     if (/slug_check|violates check constraint "member_sites_slug/i.test(m)) return 'That address isn’t allowed: it may be a reserved name. Try another.';
     if (/agent_needs_license/i.test(m)) return 'Agents need a brokerage and license number.';
     if (/check constraint/i.test(m)) return 'Please check the length of what you typed.';
@@ -53,7 +54,7 @@
   // ---------- Your page ----------
   function loadMyPage() {
     if (!state.user) return Promise.resolve();
-    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme, is_agent, brokerage, license_no, phone, service_area, headshot, market_zips').eq('user_id', state.user.id).maybeSingle()
+    return db.from('member_sites').select('slug, title, about, city, state, is_hidden, theme, is_agent, brokerage, license_no, phone, service_area, headshot, market_zips').eq('user_id', state.user.id).eq('site', /mylocalcircle\.us$/.test(location.hostname) ? 'mlc' : 'lc').maybeSingle()
       .then(function (r) {
         me.site = r.data || null;
         $('mypage-claim').hidden = !!me.site;
