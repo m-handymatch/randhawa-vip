@@ -152,11 +152,31 @@
   $('pb').addEventListener('close', function () { open = false; document.body.classList.remove('pb-open'); });
   $('pb-close').addEventListener('click', close);
   document.addEventListener('pb:open', show);
+  // Dec 28: an account that already has a personal page on mylocalcircle.us (same login) is offered a business page here.
+  var mlcAsk = null, mlcUid = null;
+  function mlcPage() {
+    if (!state.user || BASE === 'mylocalcircle.us') return Promise.resolve(null);
+    if (!mlcAsk || mlcUid !== state.user.id) {
+      mlcUid = state.user.id;
+      mlcAsk = db.from('member_sites').select('slug').eq('user_id', state.user.id).eq('site', 'mlc').maybeSingle()
+        .then(function (r) { return r.data || null; }, function () { return null; });
+    }
+    return mlcAsk;
+  }
   // "Get your free web page" card for signed-in members without a page (can be hidden for 30 days).
   function promo(siteNow) {
     var card = $('getpage'); if (!card) return;
     var hiddenUntil = 0; try { hiddenUntil = +localStorage.getItem('rv-getpage-hide') || 0; } catch (e) { /* storage off */ }
     card.hidden = !(state.user && !siteNow && Date.now() > hiddenUntil);
+    if (card.hidden) return;
+    mlcPage().then(function (p) {
+      var b = card.querySelector('.getpage-text b'), t = card.querySelector('.getpage-text span'), go = $('getpage-go');
+      if (!b || !t || !go) return;
+      if (!b.dataset.orig) { b.dataset.orig = b.textContent; t.dataset.orig = t.textContent; go.dataset.orig = go.textContent; }
+      b.textContent = p ? 'Add a business page' : b.dataset.orig;
+      t.textContent = p ? 'You already have ' + p.slug + '.mylocalcircle.us. Use the same login to add a page here for your work or business. Your personal page, friends and photos stay on My Local Circle.' : t.dataset.orig;
+      go.textContent = p ? 'Add my business page' : go.dataset.orig;
+    });
   }
   document.addEventListener('rv:my-site', function (e) { promo(e.detail); ownerCookie(e.detail); openFromLink(e.detail); });
   // Lets the member's own page (<slug>.localconnect.site) show them an "Edit my page" button.
@@ -201,7 +221,16 @@
       b.addEventListener('click', function () { claimType = k; showClaim(); });
       list.appendChild(b);
     });
-    if (K.NEW_TYPES) { var pn = el('p', 'pbc-blurb pb-pro-note', 'localconnect.site pages are for professionals. For a personal page for your neighbors, join mylocalcircle.us.'); pn.style.margin = '8px 0 0'; list.parentNode.insertBefore(pn, list.nextSibling); }
+    if (K.NEW_TYPES) {
+      var oldNote = list.parentNode.querySelector('.pb-pro-note'); if (oldNote) oldNote.remove();
+      var pn = el('p', 'pbc-blurb pb-pro-note', 'localconnect.site pages are for professionals. For a personal page for your neighbors, join mylocalcircle.us.'); pn.style.margin = '8px 0 0'; list.parentNode.insertBefore(pn, list.nextSibling);
+      mlcPage().then(function (p) {
+        if (!p || !pn.isConnected) return;
+        $('pb-title-text').textContent = 'Add your business page';
+        pn.classList.add('pb-mlc-note'); pn.textContent = '';
+        pn.append(el('b', null, 'Welcome from My Local Circle. '), document.createTextNode('Your personal page, ' + p.slug + '.mylocalcircle.us, stays there with your friends and photos. Pick a type above to add a separate business page here. It uses the same email and password, and gets its own name and address.'));
+      });
+    }
     var name = state.profile && state.profile.display_name;
     if (!$('pbc-title').value && name) $('pbc-title').value = name;
     if (!$('pbc-slug').value && name) $('pbc-slug').value = cleanSlug(name.split(/\s+/).pop());
