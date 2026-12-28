@@ -1722,9 +1722,29 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         ], at = 0, txt = sh.querySelector('.ms-sh-t'), tm = 0;
         var run = sh.querySelector('.ms-run'), HEROES = ['/assets/mlc/presenter4.png', '/assets/mlc/heroine2.png'], hero = 0;
         new Image().src = HEROES[1];   // Dec 27: after a full round the masked hero hands over to an original heroine, then back
+        // Dec 28: the words drift in a slow wave, letter by letter (each word kept whole so lines wrap between words).
+        var wave = function (root) {
+          var n = 0, walk = function (node) {
+            Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+              if (c.nodeType === 1) { if (!c.classList.contains('ms-now')) walk(c); return; }
+              if (c.nodeType !== 3 || !c.nodeValue.trim()) return;
+              var frag = document.createDocumentFragment();
+              c.nodeValue.split(/(\s+)/).forEach(function (part) {
+                if (!part) return;
+                if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+                var w = document.createElement('span'); w.className = 'mw-w';
+                Array.from(part).forEach(function (ch) { var l = document.createElement('span'); l.className = 'mw'; l.style.setProperty('--i', n++); l.textContent = ch; w.appendChild(l); });
+                frag.appendChild(w);
+              });
+              node.replaceChild(frag, c);
+            });
+          };
+          walk(root);
+        };
+        wave(txt);
         var show = function (i) {
           var wrap = (i + MSGS.length) % MSGS.length === 0 && at !== 0;
-          at = (i + MSGS.length) % MSGS.length; txt.innerHTML = MSGS[at];
+          at = (i + MSGS.length) % MSGS.length; txt.innerHTML = MSGS[at]; wave(txt);
           if (wrap) { hero = 1 - hero; run.src = HEROES[hero]; }
           sh.classList.remove('play'); void sh.offsetWidth; sh.classList.add('play');
         };

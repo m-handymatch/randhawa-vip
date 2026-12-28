@@ -1096,3 +1096,8 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .ms-story .ms-share .ms-two b { font-size: 14px !important; }
 .ms-two small { font-size: 11.5px !important; }
 .ms-story .ms-share .ms-roman { font-size: 14px !important; }
+/* Dec 28: slow wave through the rotating message words */
+.ms-share .mw-w { white-space: nowrap; }
+.ms-share .mw { display: inline-block; animation: msWave 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * 60ms); will-change: transform; }
+@keyframes msWave { 0%, 55%, 100% { transform: translateY(0); } 25% { transform: translateY(-2.5px); } }
+@media (prefers-reduced-motion: reduce) { .ms-share .mw { animation: none; } }
