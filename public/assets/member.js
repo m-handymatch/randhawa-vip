@@ -2,7 +2,7 @@
 // sections, colors and fonts. ?u=<slug> works too (previews). With ?edit=1 inside the "My page"
 // editor on localconnect.site, the page redraws live from the editor's unsaved changes.
 (function () {
-  var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN');
+  var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', /(^|\.)mylocalcircle\.us$/.test(location.hostname) ? { auth: { storageKey: 'mlc-auth' } } : undefined);   // Dec 28: same sign-in as the rest of mylocalcircle.us
   var K = window.PageKit, el = K.el, BASE = K.BASE;
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
