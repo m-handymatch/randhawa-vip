@@ -345,3 +345,7 @@ textarea.pb-input { resize: vertical; line-height: 1.5; }
 .pb-pick-opt:hover, .pb-pick-opt:focus-visible { background: #EDE9FE; color: #4C1D95; outline: none; }
 .pb-pick-ico { width: 22px; text-align: center; font-size: 17px; }
 .pb-pick-none { margin: 6px 8px; font-size: 14px; color: #64748B; }
+
+/* Dec 28: welcome note for My Local Circle members adding a business page */
+.pb-mlc-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px; color: #1e3a8a; }
+.pb-mlc-note b { color: #1d4ed8; }
