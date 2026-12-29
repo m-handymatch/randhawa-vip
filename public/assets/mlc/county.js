@@ -45,9 +45,10 @@ export async function add(x, zip) { return withStates(await withCounties(x, zip)
 async function withStates(x, zip) {
   if (!x || x.states || !/^\d{5}$/.test(zip || '')) return x;
   const r = await stateRoads(zip), I = r.items || []; if (!I.length && !r.supported) return x;
-  const now = Date.now(), got = I.map((i) => { const mid = i.p[Math.floor(i.p.length / 2)];
-    return { src: i.src, link: i.link, by: i.src, route: i.r, dir: i.d || '', type: i.t, lanes: '', from: '', to: '', near: '', work: '', delay: '', lat: mid[1], lon: mid[0], path: i.p.length > 1 ? [i.p] : null,
-      now: Date.parse(i.s) <= now, ended: false, open_ended: false, start: i.s, end: i.e, note: i.n + (i.a && i.b && i.a !== i.b && i.n.indexOf(i.a) < 0 ? (i.n ? ' ' : '') + '(' + i.a + ' to ' + i.b + ')' : ''), why: '', access: '', alt: '', mi: i.mi }; });
+  const at = (t) => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const now = Date.now(), got = I.map((i) => { const lines = (i.ps || [i.p]).filter((p) => p.length > 1), again = (i.more || []).map((m) => at(m[0]) + ' to ' + at(m[1])).join('; '); const mid = i.p[Math.floor(i.p.length / 2)];
+    return { src: i.src, link: i.link, by: i.src, route: i.r, dir: i.d || '', type: i.t, lanes: '', from: '', to: '', near: '', work: '', delay: '', lat: mid[1], lon: mid[0], path: lines.length ? lines : null,
+      now: Date.parse(i.s) <= now, ended: false, open_ended: false, start: i.s, end: i.e, note: i.n + (i.a && i.b && i.a !== i.b && i.n.indexOf(i.a) < 0 ? (i.n ? ' ' : '') + '(' + i.a + ' to ' + i.b + ')' : '') + (again ? ' Also ' + again + '.' : ''), why: '', access: '', alt: '', mi: i.mi }; });
   const o = Object.assign({}, x, { supported: true, radius: x.radius || r.radius || 15, at: x.at || new Date().toISOString(), states: r.sources || [], closures: (x.closures || []).concat(got).sort((a, b) => a.mi - b.mi) });
   o.total = (x.total || 0) + got.length; o.active = (x.active || 0) + got.filter((k) => k.now).length; o.full = (x.full || 0) + got.filter((k) => k.type === 'Full').length;
   return o;

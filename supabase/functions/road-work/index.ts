@@ -157,6 +157,32 @@ async function feed(f: Feed): Promise<Saved> {
 }
 const dist = (a: number, b: number, c: number, d: number) => { const x = (d - b) * Math.cos((a + c) / 2 * Math.PI / 180), y = c - a; return Math.sqrt(x * x + y * y) * 69.05; };
 
+// Dec 29: one line per job. States list each work shift, each direction and each block separately; entries become one when they
+// share the road, the kind of closure, the job's description (dates and directions aside) and the place. Different ramps stay apart.
+type Near = Item & { mi: number; src: string; link: string };
+type Merged = Near & { ps?: number[][][]; more?: string[][] };
+const job = (n: string) => n.toLowerCase().replace(/\d{1,2}\/\d{1,2}(\/\d{2,4})?|\d{1,2}:\d{2}(:\d{2})?\s*([ap]\.?m\.?)?/g, "").replace(/\b(north|south|east|west)(bound)?\b|\b[nsew]b\b/g, "").replace(/\s+/g, " ").trim();
+function merge(L: Near[]): Merged[] {
+  const now = Date.now(), groups = new Map<string, Near[][]>();
+  for (const i of L) {
+    const k = [i.src, i.r.replace(/(\d)[NSEW]\b/, "$1"), i.t, job(i.n)].join("|"), cs = groups.get(k) || [];
+    const c = cs.find((g) => g.some((m) => Math.abs(m.mi - i.mi) < 1 && m.p.some((a) => i.p.some((b) => dist(a[1], a[0], b[1], b[0]) <= 0.25))));
+    if (c) c.push(i); else cs.push([i]);
+    groups.set(k, cs);
+  }
+  return [...groups.values()].flat().map((g) => {
+    if (g.length === 1) return g[0];
+    const spans: number[][] = [];                                  // join shifts that overlap; keep separate ones apart
+    for (const [s, e] of g.map((x) => [Date.parse(x.s), Date.parse(x.e)]).sort((a, b) => a[0] - b[0])) {
+      const l = spans[spans.length - 1]; if (l && s <= l[1]) l[1] = Math.max(l[1], e); else spans.push([s, e]);
+    }
+    const [first, ...rest] = spans.filter((x) => x[1] > now), iso = (n: number) => new Date(n).toISOString();
+    const base = [...g].sort((a, b) => a.mi - b.mi)[0], ds = new Set(g.map((x) => x.d)), blocks = new Set(g.map((x) => [x.a, x.b].sort().join())), paths = new Map(g.map((x) => [x.p.map(String).sort().join(";"), x.p]));
+    return { ...base, s: iso(first[0]), e: iso(first[1]), d: ds.size > 1 ? "both directions" : base.d, a: blocks.size > 1 ? "" : base.a, b: blocks.size > 1 ? "" : base.b,
+      ps: [...paths.values()].slice(0, 25), more: rest.slice(0, 3).map((x) => x.map(iso)) };
+  });
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
@@ -179,10 +205,11 @@ Deno.serve(async (req) => {
   const use = F.filter((f) => on(f) && (f.st[0] === "*" || f.st.some((s) => sts.has(s))));
   const own = use.some((f) => f.st.includes(String(c.state)));
   const got = await Promise.all(use.map((f) => feed(f).then((v) => ({ f, v })).catch(() => ({ f, v: { at: 0, items: [], err: "x" } as Saved }))));
-  const now = Date.now(), seen = new Set<string>(), items = got.flatMap(({ f, v }) => v.items.filter((i) => Date.parse(i.e) > now).map((i) => {
+  const now = Date.now(), seen = new Set<string>(), found = got.flatMap(({ f, v }) => v.items.filter((i) => Date.parse(i.e) > now).map((i) => {
     let mi = 999; for (const p of i.p) { const m = dist(lat, lon, p[1], p[0]); if (m < mi) mi = m; }
     return { ...i, mi: Math.round(mi * 10) / 10, src: f.name, link: f.link };
-  })).filter((i) => { const k = i.r + i.s + i.p[0].join(); if (i.mi > (i.t === "Full" ? RADIUS : i.t === "Lane" ? (CITY.has(i.src) ? 4 : RADIUS) : CITY.has(i.src) ? 0 : 8) || seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => rank[a.t] - rank[b.t] || a.mi - b.mi).slice(0, 60).sort((a, b) => a.mi - b.mi);   // closures first when there are too many to show
+  })).filter((i) => { const k = i.r + i.s + i.p[0].join(); if (i.mi > (i.t === "Full" ? RADIUS : i.t === "Lane" ? (CITY.has(i.src) ? 4 : RADIUS) : CITY.has(i.src) ? 0 : 8) || seen.has(k)) return false; seen.add(k); return true; });
+  const items = merge(found).sort((a, b) => rank[a.t] - rank[b.t] || a.mi - b.mi).slice(0, 60).sort((a, b) => a.mi - b.mi);   // closures first when there are too many to show
   const ok = got.filter((g) => !g.v.err || g.v.items.length);
   return send({ supported: own && ok.length > 0, radius: RADIUS, sources: [...new Map(ok.map((g) => [g.f.name, { name: g.f.name, link: g.f.link }])).values()], total: items.length, items });
 });
