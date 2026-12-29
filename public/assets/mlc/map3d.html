@@ -277,6 +277,9 @@ body.in-home #base { display: none !important; }
 #show:hover .opt-dd-b { background: #fff !important; }
 #show { gap: 3px !important; max-width: 50% !important; }
 body.more-open #show { max-width: 92% !important; }
+/* Dec 28: pin buttons sit in the bottom-right corner, lined up to the right; the More pins list opens leftward */
+#show { left: auto !important; right: 10px !important; bottom: 30px !important; justify-content: flex-end; }
+#show .opt-dd-p { left: auto !important; right: 0 !important; }
 </style>
 </head>
 <body>
