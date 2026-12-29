@@ -13,7 +13,7 @@ const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3,
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const FRESH = 15 * 60e3, HOUR = 3600e3;
 type Story = { title: string; link: string; source: string; published: string; text?: string };
-type Out = Story & { area: string; score: number; kind: string; also?: { source: string; link: string }[] };
+type Out = Story & { area: string; score: number; kind: string; scope: string; more?: boolean; also?: { source: string; link: string }[] };
 const STN: Record<string, string> = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "D.C.", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto Rico" };
 
 function cors(o: string | null): Record<string, string> {
@@ -83,17 +83,20 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const named = (list: string[]) => list.length ? new RegExp(`(^|[^\\p{L}])(${list.map(esc).join("|")})(?![\\p{L}])`, "iu") : null;
 const mi = (a: number, b: number, c: number, d: number) => { const x = (d - b) * Math.cos((a + c) / 2 * Math.PI / 180), y = c - a; return Math.sqrt(x * x + y * y) * 69.05; };
 
-type Place = { city: string; state: string; lat: number; lon: number; county: string; near: string[] };
+type Place = { city: string; state: string; lat: number; lon: number; county: string; near: string[]; inCounty: Set<string> };
 const places = new Map<string, Place | null>();
 async function place(zip: string): Promise<Place | null> {
   if (places.has(zip)) return places.get(zip)!;
-  const [z] = await sql`select z.city, z.state, c.lat, c.lon, k.name county from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta
+  const [z] = await sql`select z.city, z.state, c.lat, c.lon, k.name county, a.county_geoid cg from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta
     left join public.map_areas a on a.geoid = 'Z' || z.zcta left join public.map_areas k on k.geoid = a.county_geoid where z.zip = ${zip}`;
   if (!z) { places.set(zip, null); return null; }
   const lat = +z.lat, lon = +z.lon;
   const near = await sql`select z.city, min(power((c.lon - ${lon}) * cos(radians(${lat})), 2) + power(c.lat - ${lat}, 2)) d from public.zip_zcta z join public.zcta_centroids c on c.zcta = z.zcta
     where c.lat between ${lat - 0.22} and ${lat + 0.22} and c.lon between ${lon - 0.3} and ${lon + 0.3} and z.city <> ${z.city} group by 1 order by 2 limit 24`;
-  const p = { city: z.city, state: z.state, lat, lon, county: String(z.county || "").replace(/ (Parish|Borough|Census Area|Municipality)$/, " $1"), near: near.map((r) => String(r.city)).filter((c) => c.length > 3 && !COMMON.has(c.toLowerCase())) };
+  const own = z.cg ? await sql`select distinct z.city from public.map_areas a join public.zip_zcta z on 'Z' || z.zcta = a.geoid where a.county_geoid = ${z.cg} and z.city <> ${z.city} limit 150` : [];
+  const good = (c: string) => c.length > 3 && !COMMON.has(c.toLowerCase());
+  const mine = own.map((r) => String(r.city)).filter(good);
+  const p = { inCounty: new Set(mine.map((c) => c.toLowerCase())), city: z.city, state: z.state, lat, lon, county: String(z.county || "").replace(/ (Parish|Borough|Census Area|Municipality)$/, " $1"), near: [...new Set([...near.map((r) => String(r.city)).filter(good), ...mine])] };
   places.set(zip, p); return p;
 }
 
@@ -107,35 +110,39 @@ function build(p: Place, lists: { o: Outlet | null; items: Story[] }[]) {
       if (JUNK_SRC.test(s.source) || JUNK.test(s.title) || smallQuake(s) || (s.title.match(SPANISH) ?? []).length > 1 || / sports?\b/i.test(s.source)) continue;
       const h = (now - Date.parse(s.published)) / HOUR; if (!(h >= 0 && h <= 72)) continue;
       const body = s.title + " | " + (s.text ?? ""), local = !o || o.k === "l";
-      let rel = 0, area = "";
+      let rel = 0, area = "", scope = "city"; const statewide = !!o && o.r <= 1;
       const other = new RegExp(`(^|\\W)${esc(p.city)},? (${Object.entries(STN).filter(([k]) => k !== p.state).map(([k, v]) => esc(v) + "|" + k).join("|")})\\b`).test(s.title);   // the same name in another state
       if (rCity.test(s.title) && !other) { rel = 62; area = p.city; }
       else if (rCity.test(body) && !other && local) { rel = 50; area = p.city; }
-      else if (rCounty?.test(s.title)) { rel = 50; area = p.county; }
-      else if (rNear?.test(s.title)) { rel = 42; const m = s.title.match(rNear); area = p.near.find((c) => c.toLowerCase() === m![2].toLowerCase()) ?? "Nearby"; }
-      else if (rCounty?.test(body)) { rel = 40; area = p.county; }
+      else if (rCounty?.test(s.title)) { rel = 50; area = p.county; scope = "county"; }
+      else if (rNear?.test(s.title)) { rel = 42; const m = s.title.match(rNear); area = p.near.find((c) => c.toLowerCase() === m![2].toLowerCase()) ?? "Nearby"; scope = p.inCounty.has(area.toLowerCase()) ? "county" : "near"; }
+      else if (rCounty?.test(body)) { rel = 40; area = p.county; scope = "county"; }
       else if (rCity.test(body) && !other) { rel = 38; area = p.city; }
-      else if (o && rHome?.test(s.title)) { rel = o.k === "l" ? 34 : 24; area = o.c.find((c) => c.toLowerCase() === s.title.match(rHome!)![2].toLowerCase()) ?? o.c[0]; }
-      else if (o && rHome?.test(body)) { rel = o.k === "l" ? 26 : 16; area = "Nearby"; }
-      else if (rState?.test(s.title)) { rel = 18; area = st; }
-      else if (o && o.k === "l" && !/\b(trump|white house|congress|senate|israel|ukraine|gaza|russia|china|iran|cuba|hollywood|celebrity)\b/i.test(body)) { rel = 12; area = "Nearby"; }
+      else if (o && !statewide && rHome?.test(s.title)) { scope = "near"; rel = o.k === "l" ? 34 : 24; area = o.c.find((c) => c.toLowerCase() === s.title.match(rHome!)![2].toLowerCase()) ?? o.c[0]; }
+      else if (o && !statewide && rHome?.test(body)) { scope = "near"; rel = o.k === "l" ? 26 : 16; area = "Nearby"; }
+      else if (rState?.test(s.title)) { rel = 18; area = st; scope = "state"; }
+      else if (o && (o.k === "l" || statewide) && !/\b(trump|white house|congress|senate|israel|ukraine|gaza|russia|china|iran|cuba|hollywood|celebrity)\b/i.test(body)) { rel = 12; area = statewide ? st : "Nearby"; scope = statewide ? "state" : "near"; }
       else continue;
       const sport = SPORT.test(s.title) || /\|\s*sports?\b/i.test(s.text ?? ""), crime = CRIME.test(s.title), vital = VITAL.test(s.title);
       if (sport && rel < 40) continue;
       if (h > 30 && PASSING.test(s.title)) continue;   // storms, closures and outages are over by then
       const score = rel + (vital ? 12 : 0) - (sport ? 34 : 0) - (crime ? 6 : 0) - (h <= 12 ? h * 0.9 : 10.8 + (h - 12) * 0.75);
       if (h > 48 && rel < 50) continue;
-      all.push({ title: s.title, link: s.link, source: s.source, published: s.published, area, score, kind: sport ? "sport" : crime ? "crime" : WEATHER.test(s.title) ? "weather" : "news" });
+      all.push({ title: s.title, link: s.link, source: s.source, published: s.published, area, scope, score, kind: sport ? "sport" : crime ? "crime" : WEATHER.test(s.title) ? "weather" : "news" });
     }
   }
   all.sort((a, b) => b.score - a.score);
-  const kept: Out[] = [], n: Record<string, number> = {};
+  // the first 24 are the mixed list; the rest ("more") fill the town, county, nearby and state tabs, up to 20 each
+  const kept: Out[] = [], n: Record<string, number> = {}, bump = (k: string) => { n[k] = (n[k] ?? 0) + 1; };
   for (const a of all) {
-    if (kept.length >= 24) break;
     const twin = kept.find((k) => k.link === a.link || sameStory(k, a));
     if (twin) { if (a.source !== twin.source && !(twin.also ??= []).some((x) => x.source === a.source)) twin.also.push({ source: a.source, link: a.link }); continue; }
-    if ((n[a.source] ?? 0) >= 8 || (a.kind === "sport" && (n.sport ?? 0) >= 2) || (a.kind === "weather" && (n.weather ?? 0) >= 3) || (a.kind === "crime" && (n.crime ?? 0) >= 5)) continue;
-    n[a.source] = (n[a.source] ?? 0) + 1; n[a.kind] = (n[a.kind] ?? 0) + 1; kept.push(a);
+    const top = kept.length - (n.more ?? 0) < 24 && (n[a.source] ?? 0) < 7 && !(a.kind === "sport" && (n.sport ?? 0) >= 2) && !(a.kind === "weather" && (n.weather ?? 0) >= 3) && !(a.kind === "crime" && (n.crime ?? 0) >= 5);
+    const lim = { sport: 4, weather: 4, crime: 7 }[a.kind];
+    if (!top && ((n["s:" + a.scope] ?? 0) >= 20 || (lim && (n[a.scope + a.kind] ?? 0) >= lim))) continue;
+    bump("s:" + a.scope); bump(a.scope + a.kind);
+    if (top) { bump(a.source); bump(a.kind); } else { a.more = true; bump("more"); }
+    kept.push(a);
   }
   // deno-lint-ignore no-explicit-any
   return kept.map(({ score: _s, kind: _k, _w, _k: _kk, ...a }: any) => { delete a._k; return a; });
@@ -176,14 +183,15 @@ Deno.serve(async (req) => {
   const zip = q.get("zip") ?? "";
   if (!/^\d{5}$/.test(zip)) return json({ error: "zip" }, o, 400);
   const p = await place(zip); if (!p) return json({ error: "We don't have that ZIP" }, o, 404);
-  const near = OUTLETS.map((x) => ({ x, m: mi(p.lat, p.lon, x.p[0], x.p[1]) })).filter((v) => v.m <= v.x.r).sort((a, b) => (a.x.k === b.x.k ? a.m / a.x.r - b.m / b.x.r : a.x.k === "l" ? -1 : 1)).slice(0, 10).map((v) => v.x);
+  const near = OUTLETS.map((x) => ({ x, m: mi(p.lat, p.lon, x.p[0], x.p[1]) })).filter((v) => v.m <= v.x.r).sort((a, b) => (a.x.k === b.x.k ? a.m / a.x.r - b.m / b.x.r : a.x.k === "l" ? -1 : 1)).slice(0, 14).map((v) => v.x);
   const sn = STATES[p.state];
+  const extra = p.state === "CA" ? OUTLETS.filter((x) => x.d === "latimes-ca") : [];
   const base = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const lists = await Promise.all([
-    ...near.map(async (x) => ({ o: x as Outlet | null, items: await feed(x.d, x.n, x.u) })),
+    ...[...near, ...extra].map(async (x) => ({ o: x as Outlet | null, items: await feed(x.d, x.n, x.u) })),
     ...(sn && !near.some((x) => x.d === sn[0]) ? [feed(sn[0], sn[1]).then((items) => ({ o: { d: sn[0], n: sn[1], c: [STN[p.state]], p: [0, 0], r: 0, k: "t" } as Outlet, items }))] : []),
     fetch(`${base}/functions/v1/local-news?zip=${zip}`, { headers: { apikey: key }, signal: AbortSignal.timeout(7000) }).then((r) => r.json()).then((x) => ({ o: null, items: ((x.articles ?? []) as Story[]).filter((a) => a.published && a.source && !/^https?:/.test(a.source)) })).catch(() => ({ o: null, items: [] })),
   ]);
   const articles = build(p, lists);
-  return json({ location: { zip, city: p.city, state: p.state, county: p.county }, articles, outlets: [...new Set(near.map((x) => x.n))], at: new Date().toISOString() }, o);
+  return json({ location: { zip, city: p.city, state: p.state, state_name: STN[p.state] ?? p.state, county: p.county }, articles, outlets: [...new Set(near.map((x) => x.n))], at: new Date().toISOString() }, o);
 });

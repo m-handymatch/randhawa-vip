@@ -2533,3 +2533,9 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 
 /* Dec 29: the sliding story card never makes News scroll sideways */
 .pt-grid .pt-w.news > .pt-w-b { overflow-x: hidden; }
+
+/* Dec 29: News: town, county, nearby, state */
+.nw-sc { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.nw-sc button { padding: 3px 11px; border: 1px solid #CFDCEE; border-radius: 999px; background: #fff; color: #33415C; font: 600 12px/1.4 var(--body); cursor: pointer; }
+.nw-sc button:hover { border-color: #1E5BB8; } .nw-sc button[aria-pressed="true"] { background: #1E3A8A; border-color: #1E3A8A; color: #fff; }
+.nw-sc button:focus-visible { outline: 2px solid #1E5BB8; outline-offset: 2px; }

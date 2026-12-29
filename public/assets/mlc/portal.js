@@ -2713,13 +2713,18 @@
       if (src === 'local') fill(b, d.news, withSpot(localNewsHTML));
       else { if (!d.stories[src]) d.stories[src] = topStories(src); fill(b, d.stories[src], withSpot(storiesHTML)); }
       function localNewsHTML(x) {
-        var a = (x.articles || []).slice(0, 20);
+        // Dec 29: All, then the town, its county, nearby and the state
+        var L = x.articles || [], loc = x.location || {}, sc = [['all', 'All'], ['city', loc.city], ['county', loc.county], ['near', 'Nearby'], ['state', loc.state_name]].filter(function (k) { return k[0] === 'all' || (k[1] && L.some(function (n) { return n.scope === k[0]; })); });
+        var on = sc.some(function (k) { return k[0] === S.nwScope; }) ? S.nwScope : 'all';
+        var a = L.filter(function (n) { return on === 'all' ? !n.more : n.scope === on; }).slice(0, 20);
+        var chips = sc.length > 2 ? '<div class="nw-sc" role="group" aria-label="How close to home">' + sc.map(function (k) { return '<button type="button" data-nwsc="' + k[0] + '" aria-pressed="' + (k[0] === on) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' : '';
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
-        return '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + (x.outlets && x.outlets.length ? ' · ' + x.outlets.length + ' local newsroom' + (x.outlets.length === 1 ? '' : 's') : '') + (x.at ? ' · checked ' + esc(new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</p><ul class="pt-list">' + a.map(function (n) {
+        return chips + '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + (x.outlets && x.outlets.length ? ' · ' + x.outlets.length + ' local newsroom' + (x.outlets.length === 1 ? '' : 's') : '') + (x.at ? ' · checked ' + esc(new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</p><ul class="pt-list">' + a.map(function (n) {
           var u = safeUrl(n.link);
           return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + (n.area ? '📍 ' + esc(n.area) + ' · ' : '') + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
         }).join('') + '</ul>';
       }
+      b.onclick = function (e) { var k = e.target.closest && e.target.closest('[data-nwsc]'); if (!k) return; S.nwScope = k.getAttribute('data-nwsc'); fill(b, d.news, withSpot(localNewsHTML)); };
       // fresh stories every 15 minutes while the page stays open (not while someone is reading the panel)
       clearInterval(el.__nwT); el.__nwT = setInterval(function () {
         if (!el.isConnected) return clearInterval(el.__nwT);
