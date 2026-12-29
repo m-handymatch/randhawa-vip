@@ -1328,7 +1328,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
 
   // ---- More places (Dec 20): ten kinds from the map's own OpenStreetMap data. Off until picked. ----
   var CATS = [
-    { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]] },
+    { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]], ov: true },
     { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'delicatessen', 'butcher', 'marketplace']]], ['all', ['==', ['get', 'class'], 'grocery'], ['in', ['get', 'name'], ['literal', ['Target', 'Walmart', 'Walmart Supercenter', 'Costco', 'Costco Wholesale', "Sam's Club", 'Meijer', 'Fred Meyer']]]]], ov: true },
     { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]], ov: true },
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
@@ -1379,18 +1379,23 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var v = clAny() ? 'visible' : 'none';
     ['clc-all', 'clt-all', 'cld-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
-  // Dec 29: vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
+  // Dec 29: food, vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
   // function, one zoom-14 tile at a time). A place both of them have shows once, with OpenStreetMap's details.
   var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, ver: 0, memo: {} };
   function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).filter(function (f) { return !/^rite ?aid\b/i.test(f.properties.name || ''); }); }   // Rite Aid closed all its stores in 2025
   function ovOn(k) { return map.getLayer('cat-' + k) && map.getLayoutProperty('cat-' + k, 'visibility') === 'visible'; }
-  function ovName(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/\b(the|and|of|at|in|inc|llc|co|company|store|market|bar|pub|gym|fitness|studio|pharmacy|center|centre|clinic|dental)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function ovName(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/\b(the|and|of|at|in|inc|llc|co|company|store|market|bar|pub|gym|fitness|studio|pharmacy|center|centre|clinic|dental|restaurant|cafe|café|coffee|grill|house)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function catFeats(c) {
     var osm = osmFeats(c); if (!c.ov) return osm;
     var b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.15, dy = (b.getNorth() - b.getSouth()) * 0.15;
-    var key = [OV.ver, osm.length, b.getWest().toFixed(4), b.getSouth().toFixed(4), map.getZoom().toFixed(1)].join('|'), m = OV.memo[c.k]; if (m && m.key === key) return m.v;
+    var key = [OV.ver, osm.length, b.getWest().toFixed(4), b.getSouth().toFixed(4), map.getZoom().toFixed(1), ovOn('bar') ? 1 : 0, ovOn('groc') ? 1 : 0, ovOn('food') ? 1 : 0].join('|'), m = OV.memo[c.k]; if (m && m.key === key) return m.v;
     var cell = {}, kx = Math.cos(map.getCenter().lat * Math.PI / 180);
     osm.forEach(function (ft) { var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return; var k = Math.floor(co[0] * 500) + ',' + Math.floor(co[1] * 500); (cell[k] = cell[k] || []).push([co[0], co[1], ovName(ft.properties.name)]); });
+    // a bar and grill or a deli that already has a pin of another kind doesn't get a second one
+    ({ food: ['bar', 'groc'], bar: ['food'], groc: ['food'] }[c.k] || []).forEach(function (k2) {
+      if (!ovOn(k2)) return;
+      osmFeats(CATS.find(function (x) { return x.k === k2; })).forEach(function (ft) { var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number' || !ft.properties.name) return; var k = Math.floor(co[0] * 500) + ',' + Math.floor(co[1] * 500); (cell[k] = cell[k] || []).push([co[0], co[1], ovName(ft.properties.name), 2]); });
+    });
     var out = osm.slice();
     Object.keys(OV.tiles).forEach(function (t) {
       if (!Array.isArray(OV.tiles[t])) return;
@@ -1399,8 +1404,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         var n = ovName(v.n), X = Math.floor(v.lon * 500), Y = Math.floor(v.lat * 500), i, j;
         for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) { if ((cell[(X + i) + ',' + (Y + j)] || []).some(function (o) {
           var d = Math.hypot((o[1] - v.lat) * 111000, (o[0] - v.lon) * 111000 * kx);
-          if (!o[3] && d < (c.k === 'vet' ? 90 : 12)) return true;
-          return d < (o[3] ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
+          if (!o[3] && d < (c.k === 'vet' ? 90 : c.k === 'food' ? 5 : 12)) return true;
+          return d < (c.k === 'food' ? 110 : o[3] === 1 ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (c.k !== 'food' && o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
         })) return; }
         (cell[X + ',' + Y] = cell[X + ',' + Y] || []).push([v.lon, v.lat, n, 1]);
         out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: v.t || '', ov: 1, phone: v.p || '', web: v.w || '', rank: v.c >= 0.97 ? 30 : v.c >= 0.9 ? 55 : 85 } });
@@ -1420,7 +1425,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     need.forEach(function (t) { OV.tiles[t[0] + '/' + t[1]] = 'wait'; });
     var next = function () {
       var t = need.shift(); if (!t) return; var k = t[0] + '/' + t[1];
-      fetch(OV.url + '?v=2&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      fetch(OV.url + '?v=5&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) { OV.tiles[k] = d.items || []; ovDraw(); }).catch(function () { setTimeout(function () { delete OV.tiles[k]; }, 20000); }).then(next);
     };
     for (x = 0; x < 6; x++) next();

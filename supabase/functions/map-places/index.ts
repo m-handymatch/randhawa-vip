@@ -1,7 +1,7 @@
 // mylocalcircle.us map: places OpenStreetMap is thin on, from Overture Maps (free, CDLA-Permissive-2.0 / Apache-2.0).
-//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar
+//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar, food
 // Overture's own map tiles are read one tile at a time (nationwide) and the few places we need are saved for 30 days,
-// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health and bars.
+// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health, bars and food.
 // Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
@@ -39,7 +39,7 @@ const PERSON = /^(dr|mr|ms|mrs)\.? |\b(m\.? ?d|d\.? ?d\.? ?s|d\.? ?m\.? ?d|d\.? 
 const OFFICE = /\b(llc|l\.l\.c|inc|corp|corporation|consult\w*|billing|staffing|holdings|foundation|association|management|realty|insurance|supply|supplies|distribut\w*|wholesale|marketing|software|solutions|systems|advis\w*)\b\.?/i;
 // deno-lint-ignore no-explicit-any
 function what(p: any): [string, string] | null {
-  const tx = String(p.taxonomy ?? ""); if (!/animal_or_pet|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy/.test(tx)) return null;
+  const tx = String(p.taxonomy ?? ""); if (!/animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy/.test(tx)) return null;
   const t = js(tx) ?? {}, h: string[] = t.hierarchy ?? [], has = (...k: string[]) => k.some((x) => h.includes(x)), n = String(p["@name"] ?? ""), c = Number(p.confidence ?? 0);
   if (has("animal_or_pet_service")) return c >= 0.5 && !NOTVET.test(n) && (VET.has(t.primary) || VETNAME.test(n)) ? ["vet", ""] : null;
   if (c < 0.76 || OFFICE.test(n) || /^rite ?aid\b|^[\w .'-]+, [A-Z]{2}$|^\d+$|nutrition/i.test(n)) return null;   // Rite Aid has closed its stores
@@ -57,6 +57,14 @@ function what(p: any): [string, string] | null {
   if (has("butcher_shop")) return ["groc", "Butcher"];
   if (has("grocery_store", "specialty_foods_store", "produce_store", "seafood_market", "health_food_store")) return ["groc", "Grocery"];
   if (has("pharmacy", "drugstore")) return /chiro|physical therapy|wellness center|cannabis/i.test(n) || PERSON.test(n) ? null : ["health", "Pharmacy"];
+  if (has("food_and_drink")) {      // restaurants, cafés, bakeries: named by what they serve. Food trucks move, caterers have no tables
+    if (has("alcoholic_beverage_venue", "food_truck_stand", "candy_store", "food_court") || !has("restaurant", "casual_eatery", "non_alcoholic_beverage_venue") || /\bcater(ing|ers?)\b|food ?truck|vending|commissary/i.test(n)) return null;
+    if (/\b(auto|repair|incorporated|international|network|processing|media|design|dba|llp|plumbing|dental|salon|restaurant group)\b|taco truck/i.test(n)) return null;
+    // plain "restaurant" is where the wrong entries pile up: it needs a good score and a food word in its name, or both a phone and a website
+    if (t.primary === "restaurant" && (c < 0.9 || !(/restaurant|kitchen|grill|caf[eé]|coffee|pizz|taco|taqueria|burger|bbq|barbe[cq]ue|sushi|ramen|noodle|curry|bistro|eatery|diner|deli|bakery|steak|seafood|fish|crab|chicken|wings|sandwich|cuisine|ristorante|trattoria|brasserie|cantina|cocina|thai|indian|mexican|italian|greek|korean|vegan|food|tea\b|smoothie|juice/i.test(n) || (js(p.phones)?.length && js(p.websites)?.length)))) return null;
+    const w = String(t.primary ?? "restaurant").replace(/_/g, " ").replace("restaurant shop", "restaurant");
+    return ["food", w === "casual eatery" ? "Casual eatery" : w === "non alcoholic beverage venue" ? "Drinks" : w.charAt(0).toUpperCase() + w.slice(1)];
+  }
   if (!has("health_care") || PERSON.test(n)) return null;
   if (has("hospital")) return /hospital|medical center|health/i.test(n) ? ["health", "Hospital"] : null;
   if (has("emergency_or_urgent_care_facility") && !has("ambulance_or_ems_service")) return ["health", /emergency (room|department)/i.test(n) ? "Emergency room" : /urgent/i.test(n) ? "Urgent care" : "Clinic"];   // never call a place an ER unless its own name does
@@ -82,7 +90,7 @@ async function read(x: number, y: number): Promise<Item[]> {
   // the same place listed twice (same phone or same name, a few doors apart) counts once
   const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, ""), out: Item[] = [], many: Record<string, number> = {};
   for (const v of got.sort((a, b) => b.c - a.c)) {
-    if ((many[v.k] ?? 0) >= 150 || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < 250 && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
+    if ((many[v.k] ?? 0) >= (v.k === "food" ? 500 : 150) || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < (v.k === "food" ? 90 : 250) && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
     many[v.k] = (many[v.k] ?? 0) + 1; out.push(v);
   }
   return out;
@@ -100,7 +108,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < l.length; i++) { const v = l.feature(i).properties; if (Number(v.confidence ?? 0) < 0.5) continue; const h = (js(v.taxonomy)?.hierarchy ?? []).join("/"); if (re.test(h)) { r[h] ??= [0, String(v["@name"])]; r[h][0]++; } }
     return reply({ r }, o, 200, 0);
   }
-  const id = `OV3:${x}/${y}`;
+  const id = `OV5:${x}/${y}`;
   const pick = (l: Item[]) => q.get("k") ? l.filter((v) => v.k === q.get("k")) : l;   // pages opened before Dec 29 ask for vets only
   if (memo.has(id)) return reply({ items: pick(memo.get(id)!) }, o);
   const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${id}`.catch(() => []);
