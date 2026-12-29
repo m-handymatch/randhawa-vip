@@ -14,7 +14,7 @@ import postgres from "npm:postgres@3.4.4";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
 type Test = { url: string; q?: string; h?: string; want?: "features" | "json" };
 type Key = { name: string; label: string; group: string; use: string; get: string; home: "here" | "supabase" | "cloudflare"; test?: Test; soon?: boolean; tip?: string };
-const ROAD = "Road closures by state", LOCAL = "Bay Area and parks", SITE = "Features waiting for a key", LIVE = "Already in use";
+const ROAD = "Road closures by state", LOCAL = "Bay Area and parks", SITE = "Features waiting for a key", LIVE = "Already in use", EXTRA = "Optional: your sites work without these";
 const KEYS: Key[] = [
   { name: "BAY511_KEY", label: "511 SF Bay", group: LOCAL, use: "Closures on local roads across the Bay Area", get: "https://511.org/open-data/token", home: "here", test: { url: "https://api.511.org/traffic/wzdx", q: "api_key", want: "features" } },
   { name: "NPS_KEY", label: "National Park Service", group: LOCAL, use: "Road work in national parks, and park webcams", get: "https://www.nps.gov/subjects/developer/get-started.htm", home: "here", test: { url: "https://developer.nps.gov/api/v1/parks?limit=1", h: "X-Api-Key" } },
@@ -41,12 +41,12 @@ const KEYS: Key[] = [
   { name: "RENTCAST_API_KEY", label: "RentCast", group: LIVE, use: "Homes for sale and property records", get: "https://app.rentcast.io/app/api", home: "supabase" },
   { name: "ANTHROPIC_API_KEY", label: "Claude (Anthropic)", group: LIVE, use: "AI wellness summaries", get: "https://console.anthropic.com/settings/keys", home: "supabase" },
   { name: "RESEND_API_KEY", label: "Resend", group: LIVE, use: "Emails the sites send", get: "https://resend.com/api-keys", home: "supabase" },
-  { name: "CURRENTS_API_KEY", label: "Currents", group: LIVE, use: "Local news", get: "https://currentsapi.services/en/profile", home: "supabase" },
-  { name: "MEALDB_KEY", label: "TheMealDB", group: LIVE, use: "Recipes", get: "https://www.themealdb.com/api.php", home: "supabase" },
-  { name: "CENSUS_KEY", label: "Census Bureau", group: LIVE, use: "Local tax and income figures", get: "https://api.census.gov/data/key_signup.html", home: "supabase" },
-  { name: "PAYPAL_CLIENT_ID", label: "PayPal client ID", group: LIVE, use: "Invoices on this page", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
-  { name: "PAYPAL_CLIENT_SECRET", label: "PayPal secret", group: LIVE, use: "Invoices on this page", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
   { name: "TomTom", label: "TomTom traffic", group: LIVE, use: "Live closures and road speeds on the map", get: "https://developer.tomtom.com/user/me/apps", home: "cloudflare" },
+  { name: "CURRENTS_API_KEY", label: "Currents", group: EXTRA, use: "A second source for local news, which already works without it", get: "https://currentsapi.services/en/profile", home: "supabase" },
+  { name: "MEALDB_KEY", label: "TheMealDB", group: EXTRA, use: "More recipes. TheMealDB asks public sites to pay for a supporter key", get: "https://www.themealdb.com/api.php", home: "supabase" },
+  { name: "PAYPAL_CLIENT_ID", label: "PayPal client ID", group: EXTRA, use: "Only for sending PayPal invoices from this page. Needs the secret too", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
+  { name: "PAYPAL_CLIENT_SECRET", label: "PayPal secret", group: EXTRA, use: "Only for sending PayPal invoices from this page. Needs the client ID too", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
+  { name: "CENSUS_KEY", label: "Census Bureau", group: EXTRA, use: "Not used on the site right now. Skip it", get: "https://api.census.gov/data/key_signup.html", home: "supabase" },
 ];
 
 const ALLOWED = new Set(["https://mandeepsr.us", "https://www.mandeepsr.us"]);
