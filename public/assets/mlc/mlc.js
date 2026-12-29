@@ -1564,6 +1564,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     var dots = document.createElement('div'); dots.className = 'spot-dots'; dots.setAttribute('role', 'tablist');
     dots.innerHTML = [].map.call(ul.children, function (li, i) { return '<button type="button" data-spot="' + i + '" aria-label="' + (li.querySelector('b') ? li.querySelector('b').textContent.replace(/"/g, '') : 'Feature ' + (i + 1)) + '"></button>'; }).join('');
     ul.after(dots);
+    var tag = document.createElement('p'); tag.className = 'spot-tag'; tag.innerHTML = '<span>\u2728 Sign in gets you\u2026</span>'; ul.before(tag);   // Dec 28: badge on the card's top edge
     dots.addEventListener('click', function (e) { var d = e.target.closest('[data-spot]'); if (d) { show(+d.dataset.spot); restart(); } });
     box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
     return true;
