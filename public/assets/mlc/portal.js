@@ -167,8 +167,11 @@
   function openDlg(ico, title, sub, html) {
     var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
+    var isVid = /class="vd-player/.test(html);
+    // full screen must be switched off before the player loads; changing it afterwards has no effect
+    if (isVid) html = html.replace(/\s+allowfullscreen(="[^"]*")?/g, '').replace(/;\s*fullscreen/g, '').replace(/allow="fullscreen;?\s*/g, 'allow="');
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
-    vidSize(d, /class="vd-player/.test(html));
+    vidSize(d, isVid);
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
   }
