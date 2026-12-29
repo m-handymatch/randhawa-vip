@@ -141,6 +141,26 @@ function build(p: Place, lists: { o: Outlet | null; items: Story[] }[]) {
   return kept.map(({ score: _s, kind: _k, _w, _k: _kk, ...a }: any) => { delete a._k; return a; });
 }
 
+// USA and World: the big newsrooms' own feeds; stories several of them carry come first, then the newest
+const BIG: Record<string, [string, string][]> = {
+  us: [["NPR", "https://feeds.npr.org/1003/rss.xml"], ["CBS News", "https://www.cbsnews.com/latest/rss/us"], ["ABC News", "https://abcnews.go.com/abcnews/usheadlines"], ["NBC News", "https://feeds.nbcnews.com/nbcnews/public/news"], ["PBS News", "https://www.pbs.org/newshour/feeds/rss/headlines"],
+    ["Fox News", "https://moxie.foxnews.com/google-publisher/us.xml"], ["The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/US.xml"], ["The Hill", "https://thehill.com/homenews/feed/"], ["The Guardian", "https://www.theguardian.com/us-news/rss"], ["BBC News", "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml"]],
+  world: [["BBC News", "https://feeds.bbci.co.uk/news/world/rss.xml"], ["NPR", "https://feeds.npr.org/1004/rss.xml"], ["The New York Times", "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"], ["Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"], ["The Guardian", "https://www.theguardian.com/world/rss"], ["CBS News", "https://www.cbsnews.com/latest/rss/world"],
+    ["ABC News", "https://abcnews.go.com/abcnews/internationalheadlines"], ["Fox News", "https://moxie.foxnews.com/google-publisher/world.xml"], ["DW", "https://rss.dw.com/rdf/rss-en-world"], ["France 24", "https://www.france24.com/en/rss"]],
+};
+async function headlines(ed: string) {
+  const L = (await Promise.all(BIG[ed].map(([n, u]) => feed(ed + ":" + n, n, u)))).flat(), now = Date.now();
+  const got = L.filter((s) => { const h = (now - Date.parse(s.published)) / HOUR; return h >= 0 && h < 24 && !JUNK.test(s.title) && !SPORT.test(s.title) && !/^(watch|listen|video|live)\b:?|\b(video duration|in pictures|briefing)\b/i.test(s.title) && !/ \| [A-Z][\p{L}’'-]+( [A-Z][\p{L}’'-]+){1,3}$/u.test(s.title) && !/\/(opinion|commentisfree|sport|sports)\//.test(s.link); }).sort((a, b) => b.published.localeCompare(a.published));
+  const kept: (Story & { also: { source: string; link: string }[] })[] = [];
+  for (const a of got) {
+    const twin = kept.find((k) => k.link === a.link || sameStory(k, a));
+    if (!twin) kept.push({ ...a, also: [] }); else if (a.source !== twin.source && !twin.also.some((x) => x.source === a.source)) twin.also.push({ source: a.source, link: a.link });
+  }
+  const score = (k: typeof kept[0]) => Math.min(4, k.also.length) * 5 - (now - Date.parse(k.published)) / HOUR;
+  const n: Record<string, number> = {};
+  return kept.sort((a, b) => score(b) - score(a)).filter((k) => (n[k.source] = (n[k.source] ?? 0) + 1) <= 5).slice(0, 30).map((k) => ({ title: k.title, link: k.link, source: k.source, published: k.published, also: k.also.slice(0, 4) }));
+}
+
 Deno.serve(async (req) => {
   const o = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(o) });
@@ -151,6 +171,8 @@ Deno.serve(async (req) => {
     const r = await Promise.all(all.slice(from, from + 40).map(async ([d, n, u]) => { const it = await feed(d, n, u), v = memo.get(d); return [d, it.length, it.length ? Math.round((Date.now() - Math.max(...it.map((i) => Date.parse(i.published)))) / 36e4) / 10 + "h" : v?.why ?? "", v?.ok]; }));
     return json({ total: all.length, from, r }, o, 200, 0);
   }
+  const ed = q.get("edition") ?? "";
+  if (BIG[ed]) { const stories = await headlines(ed); return json({ edition: ed, stories, fetched_at: new Date().toISOString(), ...(q.has("diag") ? { feeds: BIG[ed].map(([n]) => [n, memo.get(ed + ":" + n)?.items.length, memo.get(ed + ":" + n)?.why]) } : {}) }, o); }
   const zip = q.get("zip") ?? "";
   if (!/^\d{5}$/.test(zip)) return json({ error: "zip" }, o, 400);
   const p = await place(zip); if (!p) return json({ error: "We don't have that ZIP" }, o, 404);

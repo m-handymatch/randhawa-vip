@@ -2380,7 +2380,13 @@
   }
   function fill(box, promise, fn) {
     box.innerHTML = '<p class="pt-empty">Loading…</p>';
-    promise.then(function (v) { box.innerHTML = fn(v); }).catch(function () { box.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+    var turn = box.__turn = {};   // Dec 29: a slow answer never replaces what was picked after it
+    promise.then(function (v) { if (box.__turn === turn) box.innerHTML = fn(v); }).catch(function () { if (box.__turn === turn) box.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
+  }
+  // Dec 29: USA and World from the big newsrooms' own feeds (town-news); the older Google list is only the backup
+  function topStories(ed) {
+    return getJSON(SB + '/functions/v1/town-news?edition=' + ed).then(function (x) { if (!(x.stories || []).length) throw new Error('none'); return x; })
+      .catch(function () { return getJSON('/api/top-stories?edition=' + ed); });
   }
 
   function renderWidget(w, i) {
@@ -2534,7 +2540,7 @@
     else if (w.t === 'stories') {
       var ed = w.ed === 'us' ? 'us' : 'world';
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Edition"><button type="button" data-ed="world" aria-pressed="' + (ed === 'world') + '">World</button><button type="button" data-ed="us" aria-pressed="' + (ed === 'us') + '">U.S.</button></span>';
-      if (!d.stories[ed]) d.stories[ed] = getJSON('/api/top-stories?edition=' + ed);
+      if (!d.stories[ed]) d.stories[ed] = topStories(ed);
       fill(b, d.stories[ed], storiesHTML);
     }
     else if (w.t === '__unused__') {
@@ -2705,7 +2711,7 @@
       var kick = src === 'local' ? '📍 Local news' : src === 'us' ? '🇺🇸 Top story · USA' : '🌍 Top story · World';
       var withSpot = function (fn) { return function (x) { var h = fn(x); setTimeout(function () { newsSpot(b, kick); }, 0); return h; }; };
       if (src === 'local') fill(b, d.news, withSpot(localNewsHTML));
-      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], withSpot(storiesHTML)); }
+      else { if (!d.stories[src]) d.stories[src] = topStories(src); fill(b, d.stories[src], withSpot(storiesHTML)); }
       function localNewsHTML(x) {
         var a = (x.articles || []).slice(0, 20);
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
@@ -2719,7 +2725,7 @@
         if (!el.isConnected) return clearInterval(el.__nwT);
         if (document.hidden || el.matches(':hover') || el.contains(document.activeElement) || S.data !== d) return;
         if (src === 'local') townNews(zip).then(function (x) { if (S.data === d && b.isConnected && (x.articles || []).length) { d.news = Promise.resolve(x); fill(b, d.news, withSpot(localNewsHTML)); } }).catch(function () { /* keep what's there */ });
-        else getJSON('/api/top-stories?edition=' + src).then(function (x) { if (S.data === d && b.isConnected && (x.stories || []).length) { d.stories[src] = Promise.resolve(x); fill(b, d.stories[src], withSpot(storiesHTML)); } }).catch(function () { /* keep */ });
+        else topStories(src).then(function (x) { if (S.data === d && b.isConnected && (x.stories || []).length) { d.stories[src] = Promise.resolve(x); fill(b, d.stories[src], withSpot(storiesHTML)); } }).catch(function () { /* keep */ });
       }, 15 * 60e3);
     }
     else if (w.t === 'events') fill(b, d.events, function (x) {
@@ -4906,8 +4912,8 @@
       push(out);
     });
     d.news.then(function (x) { push((x.articles || []).slice(0, 3).map(function (a) { return { k: 'nw', tag: 'Local news', text: cut(a.title, 90), href: a.link }; })); }).catch(function () {});
-    getJSON('/api/top-stories?edition=us').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'USA', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
-    getJSON('/api/top-stories?edition=world').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'World', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
+    topStories('us').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'USA', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
+    topStories('world').then(function (x) { var s0 = (x.stories || [])[0]; push([s0 ? { k: 'us', tag: 'World', text: cut(s0.title, 90), href: s0.link } : null]); }).catch(function () {});
     d.markets.then(function (L) { if (L.length) push([{ k: 'mk', tag: 'Markets', text: L.length + ' farmers market' + (L.length > 1 ? 's' : '') + ' within 8 miles · closest: ' + L[0].name }]); }).catch(function () {});
     d.events.then(function (x) { var e = x.events || []; if (e.length) push([{ k: 'mk', tag: 'Events', text: e.length + ' upcoming · next: ' + cut(e[0].title, 70) }]); }).catch(function () {});
     Promise.all([d.homes, d.facts]).then(function (r) {
