@@ -3794,7 +3794,7 @@
   // Dec 26: Your money: US stocks, world markets, bonds and Treasury yields, commodities, crypto
   function moneyPanel(sec) {
     var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
-    var TABS = [['us', 'Stocks'], ['world', 'Global'], ['bonds', 'Bonds'], ['commod', 'Commodities'], ['crypto', 'Crypto']], tab = 'us';
+    var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']], tab = 'us';
     b.innerHTML = '<div class="mk-sum"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') +
       '</div><div class="mk-body"><p class="mv-note">Loading markets…</p></div>';
     var sum = b.querySelector('.mk-sum'), body = b.querySelector('.mk-body'), data = null;
@@ -3826,6 +3826,12 @@
       var h = '';
       if (tab === 'us') h = '<p class="mk-st">' + (usOpen() ? '🟢 US markets open' : '⚪ US markets closed · last prices') + '</p>' + fundRows('us');
       else if (tab === 'world') h = fundRows('world');
+      else if (tab === 'fx') {      // Dec 29: what a dollar buys; ▲ means the dollar got stronger
+        var X = data.fx;
+        h = !X ? '<p class="mv-note">Exchange rates aren’t available right now.</p>' : '<p class="mk-st">1 US dollar buys · ' + esc(new Date(X.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + '</p>' +
+          X.list.map(function (c) { return '<div class="mk-row mk-fx"><span class="mk-n"><b>' + esc(c.name) + ' <small>' + esc(c.sym) + '</small></b></span><span class="mk-v">' + esc(c.sign) + c.rate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: c.rate < 10 ? 4 : 2 }) + (c.pct == null ? '' : pc(c.pct)) + '</span></div>'; }).join('') +
+          '<p class="mk-key">▲ the dollar got stronger since the day before</p>';
+      }
       else if (tab === 'bonds') {
         var T = data.treasury;
         h = (T ? '<p class="mk-st">US Treasury yields · ' + esc(T.date) + '</p>' + T.list.map(function (y) { return row(y.name + ' Treasury', 'yield', y.yield.toFixed(2) + '%', y.bps != null ? '<span class="mk-p ' + (y.bps > 0 ? 'up' : y.bps < 0 ? 'dn' : '') + '">' + (y.bps > 0 ? '+' : '') + y.bps + ' bps</span>' : ''); }).join('') : '') +
@@ -3837,9 +3843,9 @@
           (C.total ? '<p class="mk-st">All crypto: ' + big(C.total.cap) + ' ' + pc(C.total.pct) + (C.total.btcShare ? ' · Bitcoin ' + Math.round(C.total.btcShare) + '%' : '') + '</p>' : '') +
           C.list.map(function (c) { return row(c.name, c.sym + (c.cap ? ' · ' + big(c.cap) + ' market value' : ''), money(c.price), pc(c.pct)); }).join('') + '<p class="mk-st">Change over 24 hours</p>';
       }
-      return h + '<p class="pc-src">' + (tab === 'crypto' ? 'CoinGecko' : tab === 'bonds' ? 'U.S. Treasury · Finnhub' : 'Finnhub · prices of funds that track each market') + ' · not investment advice</p>';
+      return h + '<p class="pc-src">' + (tab === 'crypto' ? 'CoinGecko' : tab === 'fx' ? 'Frankfurter · central bank daily rates' : tab === 'bonds' ? 'U.S. Treasury · Finnhub' : 'Finnhub · prices of funds that track each market') + ' · not investment advice</p>';
     }
-    // Dec 29: like Politics, a click anywhere but the tabs opens it bigger, with all five markets side by side
+    // Dec 29: like Politics, a click anywhere but the tabs opens it bigger, with every market side by side
     var bigBox = null;
     function bigDraw() {
       bigBox.innerHTML = '<div class="mk-sum">' + sumHTML() + '</div><div class="mk-cols">' + TABS.map(function (t) { return '<section class="mk-card"><h3>' + t[1] + '</h3>' + tabHTML(t[0]) + '</section>'; }).join('') + '</div>';
@@ -3851,7 +3857,7 @@
     }
     sec.addEventListener('click', function (e) {
       if (!data || e.target.closest('a, button')) return;
-      var d = openDlg('💰', 'Your money', 'Stocks, bonds, commodities and crypto · refreshes every 5 minutes', '<div class="mk-big"></div>');
+      var d = openDlg('💰', 'Your money', 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', '<div class="mk-big"></div>');
       $('#pt-dlg').classList.add('pt-wide'); bigBox = d.querySelector('.mk-big'); bigDraw();
     });
     b.querySelector('.mk-tabs').addEventListener('click', function (e) {

@@ -3,6 +3,7 @@
 //    (secret FINNHUB_KEY; free plan, 60 calls a minute). Saved 5 minutes and shared by every visitor.
 //  - US Treasury yields: the Treasury's own daily yield curve (home.treasury.gov, public data). Saved 3 hours.
 //  - Crypto: CoinGecko's free public API (prices and the whole crypto market). Saved 5 minutes.
+//  - Exchange rates (Dec 29): Frankfurter, central banks' daily reference rates, free, no key. Saved 1 hour.
 // Nothing about visitors is kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -97,12 +98,27 @@ async function crypto() {
   return { list, total: d ? { cap: +d.total_market_cap?.usd || null, pct: +d.market_cap_change_percentage_24h_usd || 0, btcShare: +d.market_cap_percentage?.btc || null } : null };
 }
 
+// what one US dollar buys: the latest day and the weekday before it
+const FX: [string, string, string][] = [["EUR", "Euro", "€"], ["GBP", "British pound", "£"], ["JPY", "Japanese yen", "¥"], ["CAD", "Canadian dollar", "C$"], ["MXN", "Mexican peso", "MX$"],
+  ["CNY", "Chinese yuan", "CN¥"], ["INR", "Indian rupee", "₹"], ["AUD", "Australian dollar", "A$"], ["CHF", "Swiss franc", "CHF "]];
+async function fx() {
+  const from = new Date(Date.now() - 10 * 864e5).toISOString().slice(0, 10);
+  const r = await fetch(`https://api.frankfurter.dev/v2/rates?base=USD&from=${from}&quotes=${FX.map((f) => f[0]).join(",")}`, { signal: AbortSignal.timeout(10000) });
+  const j = r.ok ? await r.json() : null;
+  if (!Array.isArray(j)) return null;
+  const list = FX.map(([sym, name, sign]) => {
+    const L = j.filter((x) => x.quote === sym && +x.rate > 0 && ![0, 6].includes(new Date(x.date + "T12:00:00Z").getUTCDay())).sort((a, b) => (a.date < b.date ? 1 : -1));
+    return L.length ? { sym, name, sign, rate: +L[0].rate, date: L[0].date, pct: L[1] ? (L[0].rate / L[1].rate - 1) * 100 : null } : null;
+  }).filter(Boolean);
+  return list.length ? { date: list.map((x) => x!.date).sort().pop(), list } : null;
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
-  const [f, t, c] = await Promise.all([cached("funds", 5 * 60e3, funds), cached("treasury", 3 * 3600e3, treasury), cached("crypto", 5 * 60e3, crypto)]);
-  return new Response(JSON.stringify({ funds: f, finnhub: !!FH, treasury: t, crypto: c, at: new Date().toISOString(),
-    credit: "Prices: Finnhub (funds that track each market) · Treasury yields: U.S. Department of the Treasury · Crypto: CoinGecko" }),
+  const [f, t, c, x] = await Promise.all([cached("funds", 5 * 60e3, funds), cached("treasury", 3 * 3600e3, treasury), cached("crypto", 5 * 60e3, crypto), cached("fx", 3600e3, fx)]);
+  return new Response(JSON.stringify({ funds: f, finnhub: !!FH, treasury: t, crypto: c, fx: x, at: new Date().toISOString(),
+    credit: "Prices: Finnhub (funds that track each market) · Treasury yields: U.S. Department of the Treasury · Crypto: CoinGecko · Exchange rates: Frankfurter" }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=120" } });
 });
