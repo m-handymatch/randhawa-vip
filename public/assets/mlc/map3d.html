@@ -596,6 +596,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
           var fc = sl === 'water' ? '#90DAEE' : id === 'lu-shop' ? '#FDF1DA' : (sl === 'park' || /grass|wood|park|forest|meadow|wetland|pitch|cemetery/.test(id)) ? '#CFF1DA' : sl === 'building' ? '#E9EBEF' : /residential/.test(id) ? 'rgba(245,245,245,0)' : /hospital/.test(id) ? '#FCE4E4' : /school/.test(id) ? '#E9EEF6' : /sand/.test(id) ? '#F7F0DC' : '#EFF1F3';
           sp(id, 'fill-color', fc);
           if (sl === 'building') sp(id, 'fill-outline-color', '#DDE0E6');
+          if (FLAT && /wetland/.test(id)) sp(id, 'fill-pattern', null);
         }
         if (l.type === 'line' && sl === 'transportation') {
           var rail = /rail/.test(id), cas = /casing/.test(id), mw = /motorway/.test(id), maj = /trunk|primary|secondary|tertiary|link/.test(id);
@@ -839,7 +840,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       paint: { 'text-color': '#3D5A8A', 'text-halo-color': 'rgba(255,255,255,0.9)', 'text-halo-width': 1.4 } });
     if (FLAT) {                              // Dec 29: a thin dashed red outline, and almost no haze outside it
       map.setPaintProperty('zip-mask', 'fill-opacity', ['interpolate', ['linear'], ['zoom'], 10, 0.14, 13, 0.08, 15, 0.03, 16, 0]);
-      map.setPaintProperty('zip-glow', 'line-opacity', 0);
+      map.setPaintProperty('zip-glow', 'line-opacity', 0); map.setPaintProperty('zip-selfill', 'fill-opacity', 0);
       map.setPaintProperty('zip-sel', 'line-color', '#D93025'); map.setPaintProperty('zip-sel', 'line-width', ['interpolate', ['linear'], ['zoom'], 9, 1.2, 15, 1.8]); map.setPaintProperty('zip-sel', 'line-dasharray', [3, 2.5]); map.setPaintProperty('zip-sel', 'line-opacity', 0.8);
       map.setPaintProperty('zip-line', 'line-width', 0.8);
     }
@@ -895,7 +896,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   function outlineStyle() {
     if (!map.getLayer('zip-line')) return;
     var dark = base === 'glow' || base === 'sat';
-    map.setPaintProperty('zip-line', 'line-color', base === 'glow' ? '#38BDF8' : base === 'sat' ? '#FFFFFF' : base === 'map' ? '#2B2A20' : '#5C7CB0');
+    map.setPaintProperty('zip-line', 'line-color', base === 'glow' ? '#38BDF8' : base === 'sat' ? '#FFFFFF' : base === 'map' ? '#2B2A20' : FLAT ? '#C6CED9' : '#5C7CB0');
     map.setPaintProperty('zip-line', 'line-opacity', base === 'sat' ? 0.75 : 0.6);
     map.setPaintProperty('cty-line', 'line-color', dark ? '#C4A8FF' : '#7E5DB8');
     map.setPaintProperty('cty-sel', 'line-color', dark ? '#C4A8FF' : '#7E5DB8');
@@ -1413,6 +1414,12 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     };
     for (x = 0; x < 6; x++) next();
   }
+  function clDots() {                        // a small dot only where the full pin didn't fit
+    if (!map.getLayer('cld-all') || map.getLayoutProperty('clp-all', 'visibility') !== 'visible') return;
+    var on = {}; map.queryRenderedFeatures({ layers: ['clp-all'] }).forEach(function (f) { if (f.properties.kk) on[f.properties.kk] = 1; });
+    var L = Object.keys(on).sort(), k = L.join('|'); if (k === CL.dots) return; CL.dots = k;
+    map.setFilter('cld-all', ['!', ['in', ['get', 'kk'], ['literal', L]]]);
+  }
   function clFeed(force) {
     var src = map.getSource('cl-all'); if (!src) return;
     clSync();
@@ -1425,7 +1432,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       catFeats(c).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
-        var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + c.k, col: c.color });
+        var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + c.k, col: c.color, kk: kk });
         out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co }, properties: pr });
       });
     });
@@ -1460,7 +1467,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
     });
-    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); }); map.on('moveend', function () { clFeed(true); CL.key = ''; ovLoad(); });
+    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); clDots(); }); map.on('moveend', function () { clFeed(true); CL.key = ''; ovLoad(); });
       map.on('sourcedata', function (e) { if (e.sourceId !== 'openmaptiles' || !e.isSourceLoaded || CL.t) return; CL.t = setTimeout(function () { CL.t = 0; clFeed(true); }, 350); }); }
     if (!map.getSource('cl-all')) {             // Dec 25: one set of bubbles for every kind of place (navy, with a count)
       map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });   // Dec 29: no numbered bubbles; every place keeps its own pin
