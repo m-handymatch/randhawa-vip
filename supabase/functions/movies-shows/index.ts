@@ -12,7 +12,12 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
 
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2 });
-const SERP = Deno.env.get("SERPAPI_KEY") || "", TM = Deno.env.get("TICKETMASTER_KEY") || "";
+// Dec 28: keys saved in the admin page's key manager (encrypted in Supabase Vault) come first, then the Supabase secret of the same name
+async function savedKey(name: string): Promise<string> {
+  const [v] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = ${"key:" + name}`.catch(() => []);
+  return String(v?.s || Deno.env.get(name) || "").trim();
+}
+const SERP = Deno.env.get("SERPAPI_KEY") || "", TM = await savedKey("TICKETMASTER_KEY");
 const LIMIT = Number(Deno.env.get("MOVIES_MONTHLY_LIMIT") ?? "60");
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 function cors(origin: string | null): Record<string, string> {
@@ -130,7 +135,7 @@ async function oneTheater(zip: string, name: string, city: string, st: string, l
 }
 
 // ---------- posters: films in US theaters now (TMDB) ----------
-const TMDB = (Deno.env.get("TMDB_KEY") || "").trim();
+const TMDB = await savedKey("TMDB_KEY");
 async function inTheaters() {
   if (!TMDB) return { configured: false, list: [] };
   const key = "MOVIES:NOW", row = await cacheGet(key, 12);

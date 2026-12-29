@@ -54,7 +54,16 @@ const F: Feed[] = [
 ];
 // city feeds list every permit: only full closures anywhere nearby and lane closures close to home are worth showing
 const CITY = new Set(["City of Austin", "City of Omaha", "Maricopa County DOT", "St. Charles County"]), rank = { Full: 0, Lane: 1, Work: 2 };
-const on = (f: Feed) => !f.key || !!Deno.env.get(f.key);
+// keys come from the admin page's key manager (encrypted in Supabase Vault), or a Supabase secret of the same name; re-read every 5 minutes
+let KEYS: Record<string, string> = {}, keysAt = 0;
+async function loadKeys() {
+  if (Date.now() - keysAt < 5 * 60e3) return;
+  const rows = await sql`select substr(name, 5) n, decrypted_secret s from vault.decrypted_secrets where name like 'key:%'`.catch(() => null);
+  if (!rows) return;
+  keysAt = Date.now(); KEYS = {};
+  for (const f of F) if (f.key) { const v = String(rows.find((x) => x.n === f.key)?.s || Deno.env.get(f.key) || "").trim(); if (v) KEYS[f.key] = v; }
+}
+const on = (f: Feed) => !f.key || !!KEYS[f.key];
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 function cors(origin: string | null): Record<string, string> {
@@ -105,7 +114,7 @@ function road(r: string, note: string, f: Feed): string {
 type Saved = { at: number; items: Item[]; err?: string; raw?: number };
 const memo = new Map<string, Saved>(), busy = new Map<string, Promise<Saved>>();
 async function pull(f: Feed): Promise<Saved> {
-  const k = f.key ? (Deno.env.get(f.key) || "").trim() : "", u = new URL(f.url), h: Record<string, string> = { Accept: "application/geo+json, application/json", "User-Agent": "mylocalcircle.us/1.0 (community site)" };
+  const k = f.key ? KEYS[f.key] || "" : "", u = new URL(f.url), h: Record<string, string> = { Accept: "application/geo+json, application/json", "User-Agent": "mylocalcircle.us/1.0 (community site)" };
   if (f.q) u.searchParams.set(f.q, k);
   if (f.h) h[f.h] = k;
   const r = await fetch(u, { headers: h, signal: AbortSignal.timeout(28000) });
@@ -149,6 +158,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
   const send = (v: unknown, age = 300) => new Response(JSON.stringify(v), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
+  await loadKeys();
   const q = new URL(req.url).searchParams, id = q.get("feed");
   if (id) {   // how one feed is doing (same saved copy as everyone gets)
     const f = F.find((x) => x.id === id); if (!f) return send({ error: "feed" });

@@ -6,7 +6,15 @@
 // Nothing about visitors is kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const FH = Deno.env.get("FINNHUB_KEY") || "";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 20 });
+// Dec 28: keys saved in the admin page's key manager (encrypted in Supabase Vault) come first, then the Supabase secret of the same name
+async function savedKey(name: string): Promise<string> {
+  const [v] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = ${"key:" + name}`.catch(() => []);
+  return String(v?.s || Deno.env.get(name) || "").trim();
+}
+const FH = await savedKey("FINNHUB_KEY");
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 function cors(origin: string | null): Record<string, string> {
   const ok = origin && (ALLOWED.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));

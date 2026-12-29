@@ -5,6 +5,15 @@
 // function answers { configured: false, events: [] } and the site falls back to its other event sources.
 // Results are kept in memory for an hour per ZIP. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 20 });
+// Dec 28: keys saved in the admin page's key manager (encrypted in Supabase Vault) come first, then the Supabase secret of the same name
+async function savedKey(name: string): Promise<string> {
+  const [v] = await sql`select decrypted_secret s from vault.decrypted_secrets where name = ${"key:" + name}`.catch(() => []);
+  return String(v?.s || Deno.env.get(name) || "").trim();
+}
+let TMKEY: Promise<string> | null = null;
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const RADIUS_MI = 25, DAYS = 14, MAX = 40;
@@ -57,7 +66,7 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return new Response("Not allowed", { status: 405, headers: cors(origin) });
   const zip = new URL(req.url).searchParams.get("zip") || "";
   if (!/^\d{5}$/.test(zip)) return json({ error: "zip" }, origin, 60);
-  const key = Deno.env.get("TICKETMASTER_KEY");
+  const key = await (TMKEY ||= savedKey("TICKETMASTER_KEY"));
   if (!key) return json({ configured: false, events: [] }, origin, 300);
   const hit = memo.get(zip);
   if (hit && Date.now() - hit.at < 3600e3) return json(hit.body, origin);
