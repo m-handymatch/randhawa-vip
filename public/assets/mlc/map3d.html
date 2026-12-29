@@ -1329,7 +1329,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   // ---- More places (Dec 20): ten kinds from the map's own OpenStreetMap data. Off until picked. ----
   var CATS = [
     { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]] },
-    { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'butcher']]], ['==', ['get', 'class'], 'grocery']], ov: true },
+    { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'delicatessen', 'butcher', 'marketplace']]], ['all', ['==', ['get', 'class'], 'grocery'], ['in', ['get', 'name'], ['literal', ['Target', 'Walmart', 'Walmart Supercenter', 'Costco', 'Costco Wholesale', "Sam's Club", 'Meijer', 'Fred Meyer']]]]], ov: true },
     { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]], ov: true },
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
     { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
@@ -1399,9 +1399,10 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         var n = ovName(v.n), X = Math.floor(v.lon * 500), Y = Math.floor(v.lat * 500), i, j;
         for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) { if ((cell[(X + i) + ',' + (Y + j)] || []).some(function (o) {
           var d = Math.hypot((o[1] - v.lat) * 111000, (o[0] - v.lon) * 111000 * kx);
-          if (d < (c.k === 'vet' ? 90 : 12)) return true;
-          return d < 180 && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
+          if (!o[3] && d < (c.k === 'vet' ? 90 : 12)) return true;
+          return d < (o[3] ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
         })) return; }
+        (cell[X + ',' + Y] = cell[X + ',' + Y] || []).push([v.lon, v.lat, n, 1]);
         out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: v.t || '', ov: 1, phone: v.p || '', web: v.w || '', rank: v.c >= 0.97 ? 30 : v.c >= 0.9 ? 55 : 85 } });
       });
     });
