@@ -3679,28 +3679,47 @@
     var body = b.querySelector('.mv-body'), tab = 'm';
     if (!S.movies) S.movies = getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '')).catch(function () { return null; });
     var gq = function (q) { return 'https://www.google.com/search?q=' + encodeURIComponent(q); };
+    // Dec 28: every theater within 15 miles; opening one looks up its movies and times (shared by everyone for the day)
+    var mvT = S.mvTimes || (S.mvTimes = {});
+    function timesHTML(t, days) {
+      if (!days || !days.length) return '<p class="mv-note">No showtimes listed for this theater right now. <a href="' + gq('showtimes ' + t.name) + '" target="_blank" rel="noopener">Check on Google ↗</a></p>';
+      var pick = days.length > 1 ? '<div class="mv-days">' + days.map(function (d, i) { return '<button type="button" data-mvd="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(d.day) + '</button>'; }).join('') + '</div>' : '<p class="mv-day">' + esc(days[0].day) + '</p>';
+      return pick + days.map(function (d, i) {
+        return '<div class="mv-dlist"' + (i ? ' hidden' : '') + ' data-mvdl="' + i + '">' + d.movies.map(function (m) {
+          return '<div class="mv-mv"><b>' + esc(m.movie) + '</b>' + m.shows.map(function (sh) { return '<div class="mv-times">' + (sh.kind && !/^standard$/i.test(sh.kind) ? '<em>' + esc(sh.kind) + '</em>' : '') + sh.times.map(function (tm) { return '<span>' + esc(tm) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>';
+        }).join('') + '</div>';
+      }).join('');
+    }
     function drawM(x) {
       var T = (x.movies && x.movies.theaters) || [];
       if (x.movies && x.movies.configured === false) return '<p class="mv-note">Showtimes aren’t set up yet.</p>';
-      if (!T.length) return '<p class="mv-note">No theaters found nearby' + (x.movies && x.movies.budget ? ' (this month’s showtime lookups are used up)' : '') + '.</p>';
-      var by = {}, order = [], day = '';
-      T.forEach(function (t) {
-        if (!t.days || !t.days[0]) return; day = day || t.days[0].day;
-        t.days[0].movies.forEach(function (m) { if (!by[m.movie]) { by[m.movie] = []; order.push(m.movie); } by[m.movie].push({ t: t, shows: m.shows }); });
-      });
-      order.sort(function (a, c) { return by[c].length - by[a].length || a.localeCompare(c); });
-      var h = '<p class="mv-day">' + (day ? 'Showtimes · ' + esc(day) : 'Theaters near you') + '</p><div class="mv-list">';
-      h += order.map(function (n, i) {
-        return '<details class="mv-m"' + (i === 0 ? ' open' : '') + '><summary><b>' + esc(n) + '</b><small>' + by[n].length + (by[n].length === 1 ? ' theater' : ' theaters') + '</small></summary>' +
-          by[n].map(function (r) {
-            return '<div class="mv-th"><a href="' + gq(r.t.name + ' showtimes') + '" target="_blank" rel="noopener">' + esc(r.t.name) + '</a>' + (r.t.mi != null ? '<span class="mv-mi">' + r.t.mi + ' mi</span>' : '') +
-              r.shows.map(function (sh) { return '<div class="mv-times">' + (sh.kind && !/^standard$/i.test(sh.kind) ? '<em>' + esc(sh.kind) + '</em>' : '') + sh.times.map(function (tm) { return '<span>' + esc(tm) + '</span>'; }).join('') + '</div>'; }).join('') + '</div>';
-          }).join('') + '</details>';
-      }).join('');
-      var more = T.filter(function (t) { return !t.days; });
-      if (more.length) h += '<p class="mv-sub">More theaters</p>' + more.map(function (t) { return '<a class="mv-more" href="' + gq(t.name + ' showtimes') + '" target="_blank" rel="noopener">' + esc(t.name) + (t.mi != null ? ' · ' + t.mi + ' mi' : '') + ' · times ↗</a>'; }).join('');
-      return h + '</div><p class="pc-src">Showtimes from Google (via SerpApi), checked once a day</p>';
+      if (!T.length) return '<p class="mv-note">No theaters found within 15 miles.</p>';
+      T.forEach(function (t) { if (t.days && !mvT[t.name]) mvT[t.name] = t.days; });
+      return '<p class="mv-day">' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
+        T.map(function (t, i) {
+          return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
+        }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day</p>';
     }
+    body.addEventListener('toggle', function (e) {
+      var d = e.target; if (!d.matches || !d.matches('details.mv-tt') || !d.open) return;
+      S.movies.then(function (x) {
+        var t = ((x && x.movies && x.movies.theaters) || [])[+d.dataset.mvi]; if (!t) return;
+        var box = d.querySelector('.mv-tb'); if (box.dataset.done) return;
+        if (mvT[t.name]) { box.innerHTML = timesHTML(t, mvT[t.name]); box.dataset.done = '1'; return; }
+        box.innerHTML = '<p class="mv-note">Getting movies and times…</p>';
+        getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '') + '&theater=' + encodeURIComponent(t.name)).then(function (r) {
+          if (r && r.budget) { box.innerHTML = '<p class="mv-note">This month’s showtime lookups are used up. <a href="' + gq('showtimes ' + t.name) + '" target="_blank" rel="noopener">See times on Google ↗</a></p>'; return; }
+          var days = (r && r.days) || []; if (days.length) mvT[t.name] = days;
+          box.innerHTML = timesHTML(t, days); box.dataset.done = '1';
+        }).catch(function () { box.innerHTML = '<p class="mv-note">Showtimes couldn’t load. <a href="' + gq('showtimes ' + t.name) + '" target="_blank" rel="noopener">See times on Google ↗</a></p>'; });
+      });
+    }, true);
+    body.addEventListener('click', function (e) {
+      var b2 = e.target.closest('[data-mvd]'); if (!b2) return;
+      var box = b2.closest('.mv-tb'), k = b2.dataset.mvd;
+      box.querySelectorAll('[data-mvd]').forEach(function (y) { y.setAttribute('aria-pressed', String(y === b2)); });
+      box.querySelectorAll('[data-mvdl]').forEach(function (y) { y.hidden = y.dataset.mvdl !== k; });
+    });
     function drawL(x) {
       var L = x.live || {};
       if (!L.configured) return '<p class="mv-note">🎤 Concerts, theater, comedy and games within 50 miles will show here once the site’s free Ticketmaster key is added.</p><a class="mv-more" href="https://www.ticketmaster.com/discover/concerts" target="_blank" rel="noopener">Browse Ticketmaster ↗</a>';

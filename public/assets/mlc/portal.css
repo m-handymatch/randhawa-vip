@@ -2306,3 +2306,19 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mk-n { flex: 1; min-width: 0; } .mk-n b { display: block; font-size: 12.5px; color: #10203A; } .mk-n small { display: block; font-size: 10.5px; color: #6B7A93; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-v { text-align: right; font: 700 12.5px/1.25 var(--body); color: #10203A; white-space: nowrap; display: grid; }
 .mk-p { font: 700 12px/1.2 var(--body); color: #475569; } .mk-p.up { color: #047857; } .mk-p.dn { color: #B91C1C; }
+/* Dec 28: theaters within 15 miles, tap one for its movies and times */
+.mv-tt { border-bottom: 1px solid #F0ECFA; padding: 6px 0; }
+.mv-tt summary { cursor: pointer; display: flex; align-items: flex-start; gap: 6px; list-style: none; }
+.mv-tt summary::-webkit-details-marker { display: none; }
+.mv-tt summary::before { content: '▸'; color: #8B5CF6; font-size: 11px; margin-top: 2px; } .mv-tt[open] summary::before { content: '▾'; }
+.mv-tn { display: grid; gap: 1px; min-width: 0; }
+.mv-tn b { font: 700 13.5px/1.3 var(--display); color: #1F1147; }
+.mv-tn small { color: #7C6FA8; font-size: 11px; }
+.mv-tt summary:hover .mv-tn b { color: #6D28D9; }
+.mv-tb { margin: 6px 0 2px 14px; }
+.mv-tb .mv-note { margin: 2px 0; font-size: 12px; }
+.mv-days { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
+.mv-days button { border: 1px solid #DDD3F7; background: #fff; color: #4C1D95; border-radius: 99px; padding: 2px 9px; font: 700 11px/1.5 var(--body); cursor: pointer; }
+.mv-days button[aria-pressed="true"] { background: #6D28D9; border-color: #6D28D9; color: #fff; }
+.mv-mv { padding: 4px 0; border-top: 1px dashed #EEE8FB; } .mv-mv:first-child { border-top: 0; }
+.mv-mv > b { display: block; font: 700 12.5px/1.3 var(--display); color: #10203A; }

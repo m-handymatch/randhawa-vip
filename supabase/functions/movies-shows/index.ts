@@ -1,6 +1,6 @@
 // mylocalcircle.us: the Movies and Shows panel (Dec 26).
-//  - Movies: theaters near the ZIP (Google local results via SerpApi, saved 30 days) and showtimes for the 2 nearest
-//    (Google's showtimes via SerpApi, saved per theater per day so nearby ZIPs share them). Secret SERPAPI_KEY is the same
+//  - Movies (Dec 28): every theater within 15 miles of the ZIP (Google Maps results via SerpApi, saved 30 days). A theater's
+//    showtimes are looked up only when someone opens it (?zip=..&theater=..), saved per theater per day so everyone shares them. Secret SERPAPI_KEY is the same
 //    account the events lookup uses, so a monthly budget (MOVIES_MONTHLY_LIMIT, default 60 searches) keeps the plan safe.
 //  - Live shows: concerts, theater, comedy, family and sports events within 50 miles from Ticketmaster's free Discovery API
 //    (secret TICKETMASTER_KEY); skipped until it is set.
@@ -31,6 +31,13 @@ async function takeBudget(): Promise<boolean> {
     where state = ${key} and coalesce((items->>'n')::int, 0) < ${LIMIT} returning 1`;
   return r.length > 0;
 }
+async function serpMaps(q: string, lat: number, lon: number) {
+  if (!(await takeBudget())) return { budget: true };
+  const params = new URLSearchParams({ engine: "google_maps", type: "search", q, ll: `@${lat.toFixed(5)},${lon.toFixed(5)},11z`, hl: "en", gl: "us" });
+  params.set("api" + "_key", SERP);
+  const r = await fetch("https://serpapi.com/search.json?" + params, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+  return r && r.ok ? await r.json().catch(() => null) : null;
+}
 async function serp(q: string, loc: string) {
   if (!(await takeBudget())) return { budget: true };
   const params = new URLSearchParams({ engine: "google", q, location: loc, hl: "en", gl: "us" });
@@ -47,31 +54,34 @@ async function cachePut(key: string, label: string, v: unknown) {
     on conflict (state) do update set fetched_at = now(), items = excluded.items`;
 }
 const miles = (a: number, b: number, c: number, d: number) => { const x = (d - b) * Math.cos(((a + c) / 2) * Math.PI / 180), y = c - a; return Math.sqrt(x * x + y * y) * 69.05; };
-// theaters near a ZIP: Google's local results for "movie theaters" (saved 30 days)
-async function theaters(zip: string, loc: string, lat: number, lon: number) {
-  const key = "MOVIES:TL:" + zip, row = await cacheGet(key, 24 * 30);
+// theaters within 15 miles of a ZIP: Google Maps results for "movie theaters" (saved 30 days)
+const RADIUS = 15;
+async function theaters(zip: string, _loc: string, lat: number, lon: number) {
+  const key = "MOVIES:TL2:" + zip, row = await cacheGet(key, 24 * 30);
   if (row && row.fresh) return row.items;
   if (!SERP) return row ? row.items : [];
-  const j = await serp("movie theaters", loc);
+  const j = await serpMaps("movie theaters", lat, lon);
   // deno-lint-ignore no-explicit-any
   if (!j || (j as any).budget) return row ? row.items : [];
   // deno-lint-ignore no-explicit-any
-  const places = ((j as any).local_results?.places || (j as any).local_results || []) as any[];
-  const list = places.filter((p) => /theat|cinema|movie/i.test(String(p.type || "") + " " + String(p.title || ""))).map((p) => {
+  const places = ((j as any).local_results || []) as any[];
+  const seen = new Set<string>();
+  const list = places.filter((p) => /theat|cinema|movie|imax/i.test(String(p.type || "") + " " + (p.types || []).join(" ") + " " + String(p.title || ""))).map((p) => {
     const g = p.gps_coordinates || {};
     return { name: clip(p.title, 90), rating: Number(p.rating) || null, reviews: Number(p.reviews) || null, addr: clip(p.address, 120),
       mi: g.latitude ? Math.round(miles(lat, lon, Number(g.latitude), Number(g.longitude)) * 10) / 10 : null };
-  }).filter((t) => t.name && (t.mi == null || t.mi <= 50)).slice(0, 10);
+  }).filter((t) => { const k = t.name.toLowerCase(); if (!t.name || t.mi == null || t.mi > RADIUS || seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => (a.mi as number) - (b.mi as number)).slice(0, 20);
   if (list.length) await cachePut(key, "theaters", list);
   return list.length ? list : row ? row.items : [];
 }
 // one theater's showtimes for the coming days (saved per theater per day, so nearby ZIPs share it)
-async function theaterTimes(name: string, loc: string) {
+async function theaterTimes(name: string, loc: string, cacheOnly = false) {
   const key = "MOVIES:ST:" + name.toLowerCase().slice(0, 80) + ":" + today();
   const row = await cacheGet(key, 30);
   if (row) return row.items;
-  if (!SERP) return null;
-  const j = await serp(name + " showtimes", loc);
+  if (!SERP || cacheOnly) return null;
+  const j = await serp("showtimes " + name, loc);
   // deno-lint-ignore no-explicit-any
   if (!j || (j as any).budget) return (j as any)?.budget ? { budget: true } : null;
   // deno-lint-ignore no-explicit-any
@@ -85,6 +95,8 @@ async function theaterTimes(name: string, loc: string) {
   })).filter((d) => d.movies.length);
   const v = { days };
   if (days.length) await cachePut(key, "showtimes", v);
+  // deno-lint-ignore no-explicit-any
+  else await cachePut("MOVIES:DBG", "why no showtimes", { q: name, loc, error: (j as any).error || null, keys: Object.keys(j as any).slice(0, 30), kg: Object.keys((j as any).knowledge_graph || {}).slice(0, 40) }).catch(() => {});
   return v;
 }
 async function movies(zip: string, city: string, st: string, lat: number, lon: number) {
@@ -95,14 +107,24 @@ async function movies(zip: string, city: string, st: string, lat: number, lon: n
   const near = (T as any[]).slice().sort((a, b) => (a.mi ?? 99) - (b.mi ?? 99));
   const out = [];
   let budget = false;
-  for (let i = 0; i < near.length; i++) {
-    const t = near[i];
+  for (const t of near) {
     // deno-lint-ignore no-explicit-any
-    const v: any = i < 2 ? await theaterTimes(t.name, loc).catch(() => null) : null;
-    if (v?.budget) budget = true;
+    const v: any = await theaterTimes(t.name, loc, true).catch(() => null);   // only times someone already looked up today
     out.push({ ...t, days: v?.days || null });
   }
-  return { configured: true, theaters: out, budget };
+  return { configured: true, theaters: out, budget, radius: RADIUS };
+}
+// one theater's times, when someone opens it: only theaters on this ZIP's list, so the lookup can't be pointed elsewhere
+async function oneTheater(zip: string, name: string, city: string, st: string, lat: number, lon: number) {
+  if (!SERP) return { configured: false };
+  const loc = `${city}, ${STATES[st] || st}, United States`;
+  // deno-lint-ignore no-explicit-any
+  const T = (await theaters(zip, loc, lat, lon)) as any[];
+  const t = T.find((x) => x.name === name);
+  if (!t) return { error: "unknown theater" };
+  // deno-lint-ignore no-explicit-any
+  const v: any = await theaterTimes(t.name, loc).catch(() => null);
+  return { theater: t.name, days: v?.days || [], budget: !!v?.budget };
 }
 
 // ---------- live shows (Ticketmaster) ----------
@@ -164,6 +186,11 @@ Deno.serve(async (req) => {
   if (!/^\d{5}$/.test(zip)) return new Response(JSON.stringify({ error: "zip" }), { status: 400, headers: { ...cors(origin), "Content-Type": "application/json" } });
   const [a] = await sql`select name, state, lat, lon from public.map_areas where geoid = ${"Z" + zip} limit 1`;
   if (!a) return new Response(JSON.stringify({ error: "unknown zip" }), { status: 404, headers: { ...cors(origin), "Content-Type": "application/json" } });
+  const th = (new URL(req.url).searchParams.get("theater") || "").slice(0, 90);
+  if (th) {
+    const v = await oneTheater(zip, th, String(a.name || ""), String(a.state || ""), Number(a.lat), Number(a.lon)).catch(() => ({ days: [] }));
+    return new Response(JSON.stringify(v), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
+  }
   const [m, l, s] = await Promise.all([
     movies(zip, String(a.name || ""), String(a.state || ""), Number(a.lat), Number(a.lon)).catch(() => ({ theaters: [] })),
     live(Number(a.lat), Number(a.lon)).catch(() => ({ configured: !!TM, events: [] })),
