@@ -93,7 +93,9 @@ function trim(j: any, f: Feed): Item[] {
     if (pts.length > 50) { const step = (pts.length - 1) / 49; pts = Array.from({ length: 50 }, (_, i) => pts[Math.round(i * step)]); }
     pts = pts.map((q) => [r5(q[0]), r5(q[1])]);
     const names = (Array.isArray(c.road_names) ? c.road_names : [c.road_name]).map((x: unknown) => clip(x, 60)).filter(Boolean);
-    const note = clip(c.description || p.description, 280), r = road(names[0] || clip(c.name, 60), note, f);
+    const full = clip(c.description || p.description, 2000), note = full.length > 280 ? full.slice(0, 278).replace(/\s+\S*$/, "") + "…" : full, r = road(names[0] || clip(c.name, 60), note, f);
+    // only a shoulder is closed: every lane and ramp is open, so it isn't worth a line
+    if (t === "Work" && /shoulders?\s+closed/i.test(full) && !/(lane|ramp|road|street|bridge)s?\b[^.;]*\bclos|closures/i.test(full)) continue;
     if (f.local && /^(I|US|SR|CA|Hwy|State Route|Interstate)[\s-]?\d/i.test(r)) continue;   // Caltrans already covers these
     const k = [r, s, e, pts[0].join()].join("|"); if (seen.has(k)) continue; seen.add(k);
     const d = clip(c.direction, 14);
@@ -121,7 +123,7 @@ async function pull(f: Feed): Promise<Saved> {
   const j = JSON.parse((await r.text()).replace(/^\uFEFF/, ""));
   if (!Array.isArray(j?.features)) throw new Error("not a road-work list");
   const v: Saved = { at: Date.now(), items: trim(j, f), raw: j.features.length };
-  await sql`insert into private.legis_cache (state, fetched_at, session, items) values (${"WZ2:" + f.id}, now(), 'road work', ${sql.json({ raw: v.raw, items: v.items } as never)})
+  await sql`insert into private.legis_cache (state, fetched_at, session, items) values (${"WZ3:" + f.id}, now(), 'road work', ${sql.json({ raw: v.raw, items: v.items } as never)})
     on conflict (state) do update set fetched_at = now(), items = excluded.items`.catch(() => null);
   return v;
 }
@@ -142,7 +144,7 @@ function refresh(f: Feed): Promise<Saved> {
 async function feed(f: Feed): Promise<Saved> {
   let m = memo.get(f.id);
   if (!m) {
-    const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${"WZ2:" + f.id}`;
+    const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${"WZ3:" + f.id}`;
     // deno-lint-ignore no-explicit-any
     if (row) { m = { at: Date.parse(row.fetched_at), items: (row.items as any)?.items || [], raw: (row.items as any)?.raw }; memo.set(f.id, m); }
   }
@@ -177,8 +179,8 @@ function merge(L: Near[]): Merged[] {
       const l = spans[spans.length - 1]; if (l && s <= l[1]) l[1] = Math.max(l[1], e); else spans.push([s, e]);
     }
     const [first, ...rest] = spans.filter((x) => x[1] > now), iso = (n: number) => new Date(n).toISOString();
-    const base = [...g].sort((a, b) => a.mi - b.mi)[0], ds = new Set(g.map((x) => x.d)), blocks = new Set(g.map((x) => [x.a, x.b].sort().join())), paths = new Map(g.map((x) => [x.p.map(String).sort().join(";"), x.p]));
-    return { ...base, s: iso(first[0]), e: iso(first[1]), d: ds.size > 1 ? "both directions" : base.d, a: blocks.size > 1 ? "" : base.a, b: blocks.size > 1 ? "" : base.b,
+    const base = [...g].sort((a, b) => Number(Date.parse(a.s) > first[1]) - Number(Date.parse(b.s) > first[1]) || Number(Date.parse(b.e) > now) - Number(Date.parse(a.e) > now) || a.mi - b.mi)[0], ds = new Set(g.map((x) => x.d)), blocks = new Set(g.map((x) => [x.a, x.b].sort().join())), paths = new Map(g.map((x) => [x.p.map(String).sort().join(";"), x.p]));
+    return { ...base, mi: Math.min(...g.map((x) => x.mi)), s: iso(first[0]), e: iso(first[1]), d: ds.size > 1 ? "both directions" : base.d, a: blocks.size > 1 ? "" : base.a, b: blocks.size > 1 ? "" : base.b,
       ps: [...paths.values()].slice(0, 25), more: rest.slice(0, 3).map((x) => x.map(iso)) };
   });
 }
