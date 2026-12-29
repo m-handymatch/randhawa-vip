@@ -69,6 +69,11 @@ Deno.serve(async (req) => {
   if (req.method !== "GET") return reply({ error: "Use GET" }, o, 405, 0);
   const q = new URL(req.url).searchParams, x = Number(q.get("x")), y = Number(q.get("y"));
   if (q.get("k") !== "vet" || !Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > 5400 || y < 3400 || y > 7600) return reply({ error: "Ask for a place in the US" }, o, 400, 0);
+  if (q.has("why")) {   // what was left out of this tile, and why
+    const l = new VectorTile(new Pbf(new Uint8Array((await (await tiles()).getZxy(Z, x, y))!.data))).layers.place, r = [];
+    for (let i = 0; i < l.length; i++) { const v = l.feature(i).properties; if (/vet|animal|\bpet/i.test(String(v["@name"]) + String(v.taxonomy)) && !/veterans/i.test(String(v["@name"]))) r.push([v["@name"], js(v.taxonomy)?.primary, v.operating_status, v.confidence, isVet(v)]); }
+    return reply({ r }, o, 200, 0);
+  }
   const id = `OV:vet:${x}/${y}`;
   if (memo.has(id)) return reply({ items: memo.get(id) }, o);
   const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${id}`.catch(() => []);

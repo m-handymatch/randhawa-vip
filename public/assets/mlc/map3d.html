@@ -1189,7 +1189,7 @@ body.more-open #show { max-width: 92% !important; }
       var ch = pdChips(t);
       if (ch.length) h += '<div class="pd-ch">' + ch.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>';
       var ph = t.phone || t['contact:phone'], web = safeUrl(t.website || t['contact:website'] || t.url), links = [];
-      if (ph) { ph = ph.split(';')[0].trim(); links.push('<a href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '">📞 ' + esc(ph) + '</a>'); }
+      if (ph) { ph = ph.split(';')[0].trim().replace(/^\+1[ .-]?\(?(\d{3})\)?[ .-]?(\d{3})[ .-]?(\d{4})$/, '($1) $2-$3'); links.push('<a href="tel:' + esc(ph.replace(/[^\d+]/g, '')) + '">📞 ' + esc(ph) + '</a>'); }
       if (web) links.push('<a href="' + esc(web) + '" target="_blank" rel="noopener">🌐 ' + esc(web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/.*$/, '')) + '</a>');
       if (links.length) h += '<div class="pd-ln">' + links.join('') + '</div>';
       h += base;
@@ -1432,7 +1432,7 @@ body.more-open #show { max-width: 92% !important; }
       }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
     });
-    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); }); map.on('moveend', function () { CL.key = ''; }); }
+    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); }); map.on('moveend', function () { CL.key = ''; ovLoad(); }); }
     if (!map.getSource('cl-all')) {             // Dec 25: one set of bubbles for every kind of place (navy, with a count)
       map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 60, clusterMaxZoom: 14 });
       map.addLayer({ id: 'clc-all', type: 'circle', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'], layout: { visibility: 'none' },
@@ -1638,6 +1638,7 @@ body.more-open #show { max-width: 92% !important; }
     var cp = ft.properties, cname = cp['name:en'] || cp.name || c.what, cl = ft.geometry.coordinates.slice();
     var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
     kind = { 'sports centre': 'Gym or sports centre', 'fitness centre': 'Gym', yoga: 'Yoga studio', townhall: 'City hall', 'town hall': 'City hall', police: 'Police station', courthouse: 'Courthouse', 'community centre': 'Community centre', biergarten: 'Beer garden' }[kind] || kind;
+    if (c.k === 'vet') kind = '';
     hov.key = pinKey(ft);
     here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
