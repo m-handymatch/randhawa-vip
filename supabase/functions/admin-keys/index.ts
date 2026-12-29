@@ -42,11 +42,8 @@ const KEYS: Key[] = [
   { name: "ANTHROPIC_API_KEY", label: "Claude (Anthropic)", group: LIVE, use: "AI wellness summaries", get: "https://console.anthropic.com/settings/keys", home: "supabase" },
   { name: "RESEND_API_KEY", label: "Resend", group: LIVE, use: "Emails the sites send", get: "https://resend.com/api-keys", home: "supabase" },
   { name: "TomTom", label: "TomTom traffic", group: LIVE, use: "Live closures and road speeds on the map", get: "https://developer.tomtom.com/user/me/apps", home: "cloudflare" },
-  { name: "CURRENTS_API_KEY", label: "Currents", group: EXTRA, use: "A second source for local news, which already works without it", get: "https://currentsapi.services/en/profile", home: "supabase" },
-  { name: "MEALDB_KEY", label: "TheMealDB", group: EXTRA, use: "More recipes. TheMealDB asks public sites to pay for a supporter key", get: "https://www.themealdb.com/api.php", home: "supabase" },
   { name: "PAYPAL_CLIENT_ID", label: "PayPal client ID", group: EXTRA, use: "Only for sending PayPal invoices from this page. Needs the secret too", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
   { name: "PAYPAL_CLIENT_SECRET", label: "PayPal secret", group: EXTRA, use: "Only for sending PayPal invoices from this page. Needs the client ID too", get: "https://developer.paypal.com/dashboard/applications", home: "supabase" },
-  { name: "CENSUS_KEY", label: "Census Bureau", group: EXTRA, use: "Not used on the site right now. Skip it", get: "https://api.census.gov/data/key_signup.html", home: "supabase" },
 ];
 
 const ALLOWED = new Set(["https://mandeepsr.us", "https://www.mandeepsr.us"]);
