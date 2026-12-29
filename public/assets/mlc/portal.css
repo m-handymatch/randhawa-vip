@@ -2396,3 +2396,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-mv.has-ps { display: flow-root; }
 .mv-ps { float: left; width: 44px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; margin: 2px 9px 2px 0; background: #EDE9FE; }
 .mv-bigdlg .mv-ps { width: 62px; }
+.mv-tmdb { height: 9px; width: auto; vertical-align: -1px; }

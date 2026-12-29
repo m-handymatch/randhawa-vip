@@ -3840,7 +3840,7 @@
         '<p class="mv-day">All ' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
         T.map(function (t, i) {
           return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
-        }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day' + (((x.now && x.now.list) || []).length ? ' · posters from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.' : '') + '</p>';
+        }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day' + (((x.now && x.now.list) || []).length ? ' · posters from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img class="mv-tmdb" src="/assets/mlc/tmdb.svg" alt="TMDB"></a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.' : '') + '</p>';
     }
     function onTT(e) {
       var d = e.target; if (!d.matches || !d.matches('details.mv-tt') || !d.open) return;
