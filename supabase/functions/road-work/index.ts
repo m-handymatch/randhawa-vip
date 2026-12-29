@@ -126,10 +126,15 @@ async function pull(f: Feed): Promise<Saved> {
     on conflict (state) do update set fetched_at = now(), items = excluded.items`.catch(() => null);
   return v;
 }
+// Dec 29: only our own words, never the raw error: a network error quotes the address, and the address can hold a key
+function why(e: unknown): string {
+  const m = String((e as Error)?.message || ""), h = m.match(/^HTTP (\d{3})$/);
+  return h ? h[0] : m === "not a road-work list" ? m : (e as Error)?.name === "TimeoutError" ? "too slow" : e instanceof SyntaxError ? "not data" : "unreachable";
+}
 function refresh(f: Feed): Promise<Saved> {
   let p = busy.get(f.id);
   if (!p) {
-    p = pull(f).catch((e) => ({ at: Date.now() - FRESH + 3 * 60e3, items: memo.get(f.id)?.items || [], err: clip((e as Error).message, 80) }))   // try again in 3 minutes
+    p = pull(f).catch((e) => ({ at: Date.now() - FRESH + 3 * 60e3, items: memo.get(f.id)?.items || [], err: why(e) }))   // try again in 3 minutes
       .then((v) => { memo.set(f.id, v); busy.delete(f.id); return v; });
     busy.set(f.id, p);
   }
