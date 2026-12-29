@@ -1015,7 +1015,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       // Dec 26: Roads and Flooding are one button, "Closures & flooding"; both checks still run (on hidden buttons) and feed it
       row.innerHTML = btn('cf', 'cf', '🚧', 'Closures &amp; flooding') +
-        btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎉', 'Local events') + btn('plan', 'pl', '🏡', 'House hunt');
+        btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎟️', 'Local events') + btn('plan', 'pl', '🏡', 'House hunt');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       var hd = document.createElement('div'); hd.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding');
       trafficBtn.hid = { traffic: hd.children[0], flood: hd.children[1] };
