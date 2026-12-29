@@ -280,6 +280,14 @@ body.more-open #show { max-width: 92% !important; }
 /* Dec 28: pin buttons sit in the bottom-right corner, lined up to the right; the More pins list opens leftward */
 #show { left: auto !important; right: 10px !important; bottom: 30px !important; justify-content: flex-end; }
 #show .opt-dd-p { left: auto !important; right: 0 !important; }
+/* Dec 29: pin buttons and the More pins list are white with navy text in every state (the hover shade had turned the list dark on dark) */
+#show button, #show:hover button, #show:focus-within button { background: rgba(255, 255, 255, .94) !important; color: #10203A !important; border: 1px solid #B9C7DD !important; text-shadow: none !important; box-shadow: 0 1px 4px rgba(16, 32, 58, .22); }
+#show button[aria-pressed="true"] { border: 1.5px solid var(--cc, #2F6FDB) !important; color: #10203A !important; }
+#show button:hover { background: #EEF3FB !important; }
+#show .opt-dd-b, #show:hover .opt-dd-b, #show:focus-within .opt-dd-b { background: #fff !important; color: #10203A !important; }
+#show .opt-dd .opt-dd-p button { background: #fff !important; border: 0 !important; box-shadow: none; color: #10203A !important; }
+#show .opt-dd .opt-dd-p button:hover, #show .opt-dd .opt-dd-p button:focus-visible { background: #E3ECFA !important; }
+#show .opt-dd .opt-dd-p [aria-checked="true"] { background: #EEF4FF !important; }
 </style>
 </head>
 <body>
