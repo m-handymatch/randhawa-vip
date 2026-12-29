@@ -1081,7 +1081,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var pts = d.points.concat(w === 'traffic' && LIVE.pts ? LIVE.pts : []);
       if (!pts.length && !(w === 'traffic' && LIVE.on)) return false;      // nothing to place: show the list instead
       b.classList.add('on-map');
-      mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title + (w === 'traffic' && LIVE.on ? ' · ' + LIVE.total + ' live' : ''), points: pts, flow: w === 'traffic' && LIVE.on }, location.origin);
+      mw.postMessage({ type: 'mlc-overlay', kind: w, title: d.title + (w === 'traffic' && LIVE.on ? ' · ' + LIVE.total + ' live' : ''), points: pts, lines: d.lines || [], flow: w === 'traffic' && LIVE.on }, location.origin);
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
@@ -1096,7 +1096,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (!pts.length && !LIVE.on) return false;                      // nothing to place: show the list instead
       var title = [t ? t.title + (LIVE.on ? ' · ' + LIVE.total + ' live' : '') : LIVE.on ? '🚧 ' + LIVE.total + ' live incidents' : '', f ? f.title : ''].filter(Boolean).join('  ·  ');
       b.classList.add('on-map');
-      mw.postMessage({ type: 'mlc-overlay', kind: 'traffic', title: title, points: pts, flow: LIVE.on }, location.origin);
+      mw.postMessage({ type: 'mlc-overlay', kind: 'traffic', title: title, points: pts, lines: (t && t.lines) || [], flow: LIVE.on }, location.origin);
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
@@ -1137,13 +1137,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       LIVE.pts = (t.incidents || []).map(function (i) { return { lng: i.lon, lat: i.lat, c: COL[i.code] || '#7C3AED', t: i.cat + (i.roads ? ' · ' + i.roads : ''), s: [i.from && i.to ? i.from + ' → ' + i.to : i.from, i.delay ? Math.round(i.delay / 60) + ' min delay' : '', i.sev].filter(Boolean).join(' · ') + ' · live' }; });
       trafficBtn.liveMerge = liveMerge; liveMerge();
     }).catch(function () { /* no live layer */ });
-    fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
+    fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) { return import('/assets/mlc/county.js').then(function (m) { return m.add(x, zip); }).catch(function () { return x; }); }).then(function (x) {   // Dec 28: plus county roads
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['State highway closures from Caltrans, California only for now.'])); return; }
       var soon = x.total - x.active, first = (x.closures || [])[0];
-      MAPDATA.traffic = { title: '🚧 ' + x.total + ' road closure' + (x.total === 1 ? '' : 's') + ' · ' + x.active + ' now', points: (x.closures || []).filter(function (c) { return !c.ended && c.lat; }).map(function (c) {
+      MAPDATA.traffic = { title: '🚧 ' + x.total + ' road closure' + (x.total === 1 ? '' : 's') + ' · ' + x.active + ' now', lines: (x.closures || []).filter(function (c) { return c.path; }).map(function (c) { return { path: c.path, c: c.now ? '#B91C1C' : '#F59E0B' }; }), points: (x.closures || []).filter(function (c) { return !c.ended && c.lat; }).map(function (c) {
         return { lng: c.lon, lat: c.lat, c: c.now ? (/full/i.test(c.type) ? '#B91C1C' : '#EA580C') : '#F59E0B', t: [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : ''),
-          s: (c.now ? 'Now' : 'Starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · ' + (c.type || 'Closure') + (c.lanes ? ' · ' + c.lanes : '') };
+          s: (c.now ? 'Now' : 'Starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · ' + (c.src ? (c.type === 'Full' ? 'Road closed' : 'Some lanes closed') + (c.end ? ' · until ' + new Date(c.end).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') + (c.why ? ' · ' + c.why : '') : (c.type || 'Closure') + (c.lanes ? ' · ' + c.lanes : '')), src: c.src || '', note: c.src ? [c.note, c.alt ? 'Other route: ' + c.alt : ''].filter(Boolean).join(' ') : '' };
       }) };
       set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (soon ? ' · ' + soon + ' soon' : '') : 'None nearby', x.total ? String(x.total) : '', x.full > 0 && x.active > 0,
         '<b>Road closures within ' + x.radius + ' miles</b>' + L([
@@ -1151,7 +1151,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           esc(soon + ' starting in the next 48 hours'),
           x.ended ? esc(x.ended + ' reopened in the past 24 hours') : '',
           first ? esc('Nearest: ' + [first.route, first.dir].filter(Boolean).join(' ') + (first.from ? ' at ' + first.from : '') + ' · ' + first.mi + ' mi') : '',
-          '<i>Caltrans · click to see them on the map, then 🚦 Waze live for live traffic</i>']));
+          '<i>Caltrans' + (x.counties || []).map(function (c) { return ' and ' + esc(c.name); }).join('') + ' · click to see them on the map, then 🚦 Waze live for live traffic</i>']));
     }).catch(function () { set('traffic', 'Couldn’t check'); });
     fetch('/api/mlc-flood?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;

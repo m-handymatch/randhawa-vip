@@ -1175,7 +1175,7 @@
     addrValue(A, live); addrProp(A, live);
     // ---- right now: weather, alerts, road closures, rivers ----
     if (zip) Promise.all([getJSON('/api/mlc-wx?zip=' + zip).catch(function () { return null; }), getJSON('/api/mlc-alerts?zip=' + zip + '&f=2').catch(function () { return null; }),
-      getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
+      getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (x) { return import('/assets/mlc/county.js').then(function (m) { return m.add(x, zip); }).catch(function () { return x; }); }).catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
       if (!live()) return;
       var wx = r[0], al = r[1], tr = r[2], fd = r[3], h = wx && wx.hourly && wx.hourly[0], d1 = wx && wx.days && wx.days[0];
       var alerts = []; if (al && al.alerts) Object.keys(al.alerts).forEach(function (k) { (al.alerts[k] || []).forEach(function (a) { if (alerts.indexOf(a.title) < 0) alerts.push(a.title); }); });
@@ -3567,7 +3567,7 @@
     return '<button type="button" class="pt-pol pt-trf" data-traffic aria-haspopup="dialog"><span class="pt-pol-i" aria-hidden="true">🚧</span>' +
       '<span class="pt-pol-t"><b>Traffic closures</b><small data-trf-sub>Checking…</small></span><span class="pt-pol-n" hidden></span></button>';
   }
-  function trafficData() { if (!S.data.traffic) S.data.traffic = getJSON('/api/mlc-traffic?zip=' + S.zip); return S.data.traffic; }
+  function trafficData() { if (!S.data.traffic) { var tz = S.zip; S.data.traffic = getJSON('/api/mlc-traffic?zip=' + tz).then(function (x) { return import('/assets/mlc/county.js').then(function (m) { return m.add(x, tz); }).catch(function () { return x; }); }); } return S.data.traffic; }
   function fillTraffic() {
     var b = document.querySelector('[data-traffic]'); if (!b || !S.zip) return;
     trafficData().then(function (x) {
@@ -3629,6 +3629,9 @@
       var tm = function (t) { return t ? new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
       var cap = function (t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }).replace(/\b(Sr|Us|I)\b/g, function (m) { return m.toUpperCase(); }); };
       var row = function (c) {
+        if (c.src) return '<li class="' + (c.type === 'Full' ? 'full' : '') + '"><span class="tr-rt" aria-hidden="true">🚧</span><span class="tr-d"><b>' + esc(c.route) + ' · ' + (c.type === 'Full' ? 'Road closed' : 'Some lanes closed') + '</b>' +
+          (c.note ? '<span class="w">' + esc(c.note) + '</span>' : '') + (c.alt ? '<span class="w">↪ Other route: ' + esc(c.alt) + '</span>' : '') +
+          '<span class="t">' + (c.now ? '<em class="on">Now</em>' : '<em>' + esc(tm(c.start)) + '</em>') + (c.end ? ' until ' + esc(new Date(c.end).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '') + ' · ' + esc(c.by || c.src) + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
         var full = /full/i.test(c.type), shield = String(c.route || '').replace(/^SR-?/, 'SR ').replace(/^I-?/, 'I-').replace(/^US-?/, 'US ');
         return '<li class="' + (full ? 'full' : '') + '"><span class="tr-rt' + (/^I/.test(c.route) ? ' i' : /^US/.test(c.route) ? ' us' : '') + '">' + esc(shield) + '</span>' +
           '<span class="tr-d"><b>' + esc(c.dir ? c.dir.replace(/bound$/i, '') + 'bound' : '') + (c.dir ? ' · ' : '') + esc(c.type ? c.type + (/closure/i.test(c.type) ? '' : ' closure') : 'Closure') + (c.lanes && !full ? ' · ' + esc(lanesTxt(c.lanes)) : '') + '</b>' +
@@ -3647,11 +3650,11 @@
           '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +
           '<div class="u"><b>' + num(x.total - x.active) + '</b><span>starting in the next 48 h</span></div>' +
           '<div><b>' + num(x.full) + '</b><span>full road closures</span></div></div>' +
-        (x.total ? '' : '<p class="pt-empty">No highway closures within ' + x.radius + ' miles right now or in the next 48 hours.</p>') +
+        (x.total ? '' : '<p class="pt-empty">No ' + ((x.counties || []).length ? 'road' : 'highway') + ' closures within ' + x.radius + ' miles right now or in the next 48 hours.</p>') +
         (now.length ? '<h3 class="pc-h">Happening now</h3><ul class="tr-list">' + now.map(row).join('') + '</ul>' : '') +
         (later.length ? '<h3 class="pc-h">Coming up <small>next 48 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
         (done.length ? '<h3 class="pc-h">Reopened <small>past 24 hours</small></h3><ul class="tr-list">' + done.map(row).join('') + '</ul>' : '') +
-        '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>. City streets aren’t included. Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
+        '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>.' + (x.counties || []).map(function (c) { return ' Local roads: <a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) + '</a>.'; }).join('') + ((x.counties || []).length ? '' : ' City streets aren’t included.') + ' Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
     }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
 

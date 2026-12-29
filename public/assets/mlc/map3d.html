@@ -1706,7 +1706,8 @@ body.more-open #show { max-width: 92% !important; }
     box.innerHTML = (st ? '<div class="pd-st ' + (bad ? 'off' : soon ? '' : 'on') + '">' + esc(st) + '</div>' : '') +
       (parts.length ? '<div class="pd-ch">' + parts.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
       (dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '');
-    var fb = card.querySelector('.pd-foot'); if (fb && KIND[2]) fb.innerHTML = '<div class="pd-src">' + esc(KIND[2]) + '</div>';
+    if (p.note) box.insertAdjacentHTML('beforeend', '<p style="margin:6px 0 0;font-size:12px;line-height:1.35">' + esc(p.note.length > 230 ? p.note.slice(0, 228).replace(/\s+\S*$/, '') + '…' : p.note) + '</p>');
+    var fb = card.querySelector('.pd-foot'); if (fb && KIND[2]) fb.innerHTML = '<div class="pd-src">' + esc(p.src || KIND[2]) + '</div>';
     addressInto(card.querySelector('.ad'), ll[0], ll[1], p.t || '');
     if (k === 'gauge') pdCommons(card, ll, p.t, function () { try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ } });
     try { here.setLngLat(here.getLngLat()); } catch (e) { /* closed */ }
@@ -2547,7 +2548,7 @@ body.more-open #show { max-width: 92% !important; }
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
   function overlay(d) {
     var pts = (d.points || []).filter(function (p) { return isFinite(p.lng) && isFinite(p.lat); });
-    var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626', k: String(p.k || '') } }; }) };
+    var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626', k: String(p.k || ''), src: String(p.src || ''), note: String(p.note || '') } }; }) };
     if (!map.getSource('ov')) {
       map.addSource('ov', { type: 'geojson', data: fc });
       map.addLayer({ id: 'ov-halo', type: 'circle', source: 'ov', paint: { 'circle-radius': 13, 'circle-color': ['get', 'c'], 'circle-opacity': .22 } });
@@ -2555,7 +2556,14 @@ body.more-open #show { max-width: 92% !important; }
       map.on('mouseenter', 'ov-dot', function () { map.getCanvas().style.cursor = PIN_CUR; });
       map.on('mouseleave', 'ov-dot', function () { map.getCanvas().style.cursor = ''; });
     } else map.getSource('ov').setData(fc);
-    ['ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
+    // Dec 28: closed stretches of county roads are drawn as a line under the dots
+    var lf = { type: 'FeatureCollection', features: (d.lines || []).map(function (l) { return { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: l.path }, properties: { c: l.c || '#B91C1C' } }; }) };
+    if (!map.getSource('ov-ln')) {
+      map.addSource('ov-ln', { type: 'geojson', data: lf });
+      map.addLayer({ id: 'ov-ln-b', type: 'line', source: 'ov-ln', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8, 'line-opacity': .9 } }, 'ov-halo');
+      map.addLayer({ id: 'ov-ln-c', type: 'line', source: 'ov-ln', layout: { 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 5, 'line-dasharray': [1.6, .8] } }, 'ov-halo');
+    } else map.getSource('ov-ln').setData(lf);
+    ['ov-ln-b', 'ov-ln-c', 'ov-halo', 'ov-dot'].forEach(function (id) { map.setLayoutProperty(id, 'visibility', d.clear ? 'none' : 'visible'); });
     camShow(!d.clear && (d.kind === 'traffic' || !!d.cams));   // Dec 26: highway cameras ride along with Closures & flooding
     pwShow(!d.clear);   // Dec 26: power outages with both Road closures and Flooding
     ovPop.remove();
