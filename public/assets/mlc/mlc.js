@@ -1359,11 +1359,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!document.querySelector('.mlc-why')) {
       var why = document.createElement('section'); why.className = 'mlc-why'; why.setAttribute('aria-labelledby', 'mlc-why-h');
       why.innerHTML = '<h2 id="mlc-why-h" title="Free: your own private portal for your corner of town"><span class="free">FREE</span> Your own private local portal</h2>' +
-        '<p class="mlc-why-note">I didn\u2019t want to hold any data about you, but sign-in is the only way to customize and add custom widgets.</p>' +
+        '<p class="mlc-why-note">Anyone can browse by ZIP. An account adds your own page, saved everywhere, plus chat, friends and photos.</p>' +
         '<ul>' +
           '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, to say hello to neighbors.</span></li>' +
-          '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news and weather for your street, your way.</span></li>' +
-          '<li class="more"><b>🧩 Widgets your way</b><span>Choose the widgets you want and arrange them the way you like.</span></li>' +
+          '<li><b>📍 Your page, on any device</b><span>Your layout and links are saved to your account, not just this browser.</span></li>' +
           '<li class="more"><b>💬 Private chat with friends</b><span>Message friends one to one. Only the two of you can read it.</span></li>' +
           '<li class="more"><b>👥 Friends by page name</b><span>Add neighbors by their page name. You\u2019re connected only once they accept.</span></li>' +
           '<li class="more"><b>📷 Your photos &amp; videos</b><span>Keep up to 1,000 in your own private space, and share just the ones you pick with friends.</span></li>' +
@@ -1725,7 +1724,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
           '<span class="ms-roman"><b class="ms-now">NOW</b> I share this with <em>you</em>\u2026</span>',
           '<span class="ms-two"><b>\ud83c\udfe0 A page of your own</b><small>yourname.mylocalcircle.us, to say hello to neighbors.</small></span>',
           '<span class="ms-two"><b>\u2709\ufe0f Just your email address</b><small>to join. No phone number, no card.</small></span>',
-          '<span class="ms-two"><b>\ud83d\udccd Your ZIP, your layout</b><small>Alerts, news and weather for your street, your way.</small></span>',
+          '<span class="ms-two"><b>\ud83d\udccd Your ZIP, your layout</b><small>Alerts, news and weather for your ZIP, your way.</small></span>',
           '<span class="ms-two"><b>\ud83d\udeab No ads \u00b7 No tracking</b><small>No cookies for visitors.</small></span>'
         ], at = 0, txt = sh.querySelector('.ms-sh-t'), tm = 0;
         var run = sh.querySelector('.ms-run'), HEROES = ['/assets/mlc/presenter4.png', '/assets/mlc/heroine2.png'], hero = 0;
