@@ -2530,3 +2530,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.games .pt-gt.ga { padding: 0; }
 .pt-w.games .pt-gt.ga b, .pt-w.games .pt-gt.ga small { line-height: 1.1; }
 .pt-gt.ga + .pt-gq { top: -3px; right: calc(50% - 30px); width: 15px; height: 15px; font-size: 9.5px; line-height: 15px; }
+
+/* Dec 29: the sliding story card never makes News scroll sideways */
+.pt-grid .pt-w.news > .pt-w-b { overflow-x: hidden; }
