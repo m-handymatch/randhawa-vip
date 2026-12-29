@@ -2461,3 +2461,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .wdm-cap span { color: rgba(255, 255, 255, .9); }
 .pt-w.health .hl-ww { background: radial-gradient(120% 90% at 100% 0%, #5EEAD4 0%, transparent 55%), linear-gradient(150deg, #0B4F5C, #0E7C86 60%, #0B6472); }
 @media (prefers-reduced-motion: reduce) { .pt-w.health .pt-w-ico svg { animation: none; } .pt-w.health .pt-w-h::before { transition: none; } }
+.pt-w.health .hl-zip { background: radial-gradient(120% 90% at 100% 0%, #67E8F9 0%, transparent 50%), linear-gradient(150deg, #0B4A66, #0B6E8C 60%, #0B5670); padding-top: 10px; gap: 2px; }
+.pt-w.health .wd2-media:has(.hl-zip) .wdm-cap, .pt-w.health .wd2-media:has(.hl-ww) .wdm-cap { padding-top: 8px; background: rgba(6, 60, 74, .92); }
