@@ -2713,11 +2713,12 @@
       if (src === 'local') fill(b, d.news, withSpot(localNewsHTML));
       else { if (!d.stories[src]) d.stories[src] = topStories(src); fill(b, d.stories[src], withSpot(storiesHTML)); }
       function localNewsHTML(x) {
-        // Dec 29: All, then the town, its county, nearby and the state
-        var L = x.articles || [], loc = x.location || {}, sc = [['all', 'All'], ['city', loc.city], ['county', loc.county], ['near', 'Nearby'], ['state', loc.state_name]].filter(function (k) { return k[0] === 'all' || (k[1] && L.some(function (n) { return n.scope === k[0]; })); });
-        var on = sc.some(function (k) { return k[0] === S.nwScope; }) ? S.nwScope : 'all';
-        var a = L.filter(function (n) { return on === 'all' ? !n.more : n.scope === on; }).slice(0, 20);
-        var chips = sc.length > 2 ? '<div class="nw-sc" role="group" aria-label="How close to home">' + sc.map(function (k) { return '<button type="button" data-nwsc="' + k[0] + '" aria-pressed="' + (k[0] === on) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' : '';
+        // Dec 29: Nearby (the town, its county and around, closest and newest first) and the state; a quiet area is topped up with state stories
+        var L = x.articles || [], loc = x.location || {}, st = L.filter(function (n) { return n.scope === 'state'; }), nr = L.filter(function (n) { return n.scope !== 'state'; });
+        var sc = nr.length && st.length && loc.state_name ? [['near', 'Nearby'], ['state', loc.state_name]] : [];
+        var on = sc.length && S.nwScope === 'state' ? 'state' : 'near';
+        var a = (on === 'state' ? st : nr.length < 8 ? nr.concat(st) : nr).slice(0, 20);
+        var chips = sc.length ? '<div class="nw-sc" role="group" aria-label="How close to home">' + sc.map(function (k) { return '<button type="button" data-nwsc="' + k[0] + '" aria-pressed="' + (k[0] === on) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>' : '';
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
         return chips + '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + (x.outlets && x.outlets.length ? ' · ' + x.outlets.length + ' local newsroom' + (x.outlets.length === 1 ? '' : 's') : '') + (x.at ? ' · checked ' + esc(new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</p><ul class="pt-list">' + a.map(function (n) {
           var u = safeUrl(n.link);
