@@ -1450,7 +1450,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   var FOODS = [['mex', 'Mexican', /mexic|taco|taqu|burrito|cantina|hacienda|chipotle|baja fresh|del taco|qdoba|tex.?mex|\bel (rey|palmar)\b/i], ['piz', 'Pizza', /pizz|domino|papa john|papa murphy|little caesar|mountain mike|round table/i], ['ita', 'Italian', /ital|trattoria|ristorante|pasta|osteria|cucina/i], ['chi', 'Chinese', /chinese|china|dim ?sum|panda express|szechuan|sichuan|dumpling|wok\b|taiwan/i], ['jap', 'Japanese & sushi', /japan|sushi|ramen|teriyaki|poke\b|izakaya|udon/i], ['tha', 'Thai & Vietnamese', /thai|vietnam|\bpho\b|banh/i],
     ['ind', 'Indian', /india|curry|tandoor|nepal|pakistan/i], ['kor', 'Korean', /korea|k-?bbq|bibim/i], ['med', 'Mediterranean', /mediterr|greek|gyro|falafel|middle eastern|lebanese|turkish|persian|halal|kebab|shawarma/i], ['bur', 'Burgers & American', /burger|american|mcdonald|wendy|jack in the box|in-n-out|five guys|carl.?s jr|diner|bar and grill|chicken|kfc|popeyes|chick-fil|barbecue|bbq|wings|steak|hot dog/i],
     ['sea', 'Seafood', /seafood|fish|oyster|crab|lobster/i], ['bre', 'Breakfast', /breakfast|brunch|omelet|pancake|ihop|denny|bagel|waffle|\begg/i], ['san', 'Sandwiches & deli', /sandwich|deli|subway|subs\b|panini|jersey mike|firehouse/i], ['cof', 'Coffee & tea', /coffee|caf[eé]|starbucks|peet|tea\b|espresso|roaster|boba/i], ['swe', 'Bakery & sweets', /bak(ery|e)\b|ice cream|dessert|donut|doughnut|cupcake|patisserie|yogurt|gelato|cake|baskin|dairy queen|jamba|smoothie|juice/i], ['veg', 'Vegetarian', /vegan|vegetarian|salad/i]];
-  var FOOD = '';
+  var FOOD = '', PINFIT = ['step', ['zoom'], 'never', 16.4, 'always'];     // close up, every place gets its pin
   function foodIs(f, k) { var x = FOODS.find(function (y) { return y[0] === k; }), p = f.properties; if (!x) return true;
     var first = FOODS.find(function (y) { return y[2].test(p.name || ''); });                      // the first kind its name gives away
     return x[2].test(p.name || '') || ((!first || first[0] === k) && x[2].test((p.cui || '') + ' ' + (p.subclass || '').replace(/_/g, ' '))); }
@@ -1458,10 +1458,10 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var btn = document.querySelector('#show > [data-c="food"]') || document.querySelector('#show [data-c="food"]'), sel = document.getElementById('food-sel'); if (!btn) return;
     if (!sel) {
       sel = document.createElement('select'); sel.id = 'food-sel'; sel.setAttribute('aria-label', 'Kind of food to show');
-      sel.onchange = function () { FOOD = sel.value; CL.key = ''; clFeed(true); CL.key = ''; if (FOOD && foodPick.n[FOOD] < 3 && map.getZoom() > 13.4) map.easeTo({ zoom: 13.4, duration: 600 }); };
+      sel.onchange = function () { FOOD = sel.value; map.setLayoutProperty('clp-all', 'icon-overlap', FOOD ? 'always' : PINFIT); CL.key = ''; clFeed(true); CL.key = ''; if (FOOD && foodPick.n[FOOD] < 3 && map.getZoom() > 13.4) map.easeTo({ zoom: 13.4, duration: 600 }); };
       btn.insertAdjacentElement('afterend', sel);
     }
-    sel.hidden = !ovOn('food'); if (sel.hidden) { FOOD = ''; return; }
+    sel.hidden = !ovOn('food'); if (sel.hidden) { if (FOOD) { FOOD = ''; map.setLayoutProperty('clp-all', 'icon-overlap', PINFIT); } return; }
     if (document.activeElement === sel) return;
     var b = map.getBounds(), V = L.filter(function (f) { return b.contains(f.geometry.coordinates); }), n = {};
     FOODS.forEach(function (x) { n[x[0]] = V.filter(function (f) { return foodIs(f, x[0]); }).length; }); foodPick.n = n;
@@ -1478,7 +1478,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var seen = {}, out = [];
     CATS.forEach(function (c) {
       if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
-      if (c.k === 'food') foodPick(catFeats(c));
+      if (c.k === 'food') foodPick(catFeats(c)); else if (FOOD && ovOn('food')) return;          // a kind of food is picked: only those
       shownFeats(c).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
@@ -1534,7 +1534,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
           'text-variable-anchor-offset': ['left', [1.25, -1.45], 'right', [-1.25, -1.45]], 'text-justify': 'auto', 'text-line-height': 1.15, 'text-max-width': 9, 'text-padding': 2 },
         paint: { 'text-color': ['get', 'col'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } });
       map.addLayer({ id: 'clp-all', type: 'symbol', source: 'cl-all', minzoom: 12.5,
-        layout: { visibility: 'none', 'icon-image': ['get', 'ico'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 14, 0.58, 16, 0.72, 18, 0.88], 'icon-padding': 0, 'symbol-sort-key': ['get', 'top'] } });
+        layout: { visibility: 'none', 'icon-image': ['get', 'ico'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 14, 0.58, 16, 0.72, 18, 0.88], 'icon-padding': 0, 'icon-overlap': PINFIT, 'symbol-sort-key': ['get', 'top'] } });
       ['clc-all', 'clp-all', 'cld-all'].forEach(function (id) {
         map.on('mouseenter', id, function () { map.getCanvas().style.cursor = PIN_CUR; });
         map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; clearTimeout(hov.t); });
@@ -1667,7 +1667,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       var b = e.target.closest('[data-c]'); if (!b) return;
       var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
       if (map.getLayer('cat-' + b.dataset.c)) map.setLayoutProperty('cat-' + b.dataset.c, 'visibility', on ? 'visible' : 'none');
-      if (b.dataset.c === 'food' && !on) { FOOD = ''; var fs = document.getElementById('food-sel'); if (fs) fs.hidden = true; }
+      if (b.dataset.c === 'food' && !on) { if (FOOD) map.setLayoutProperty('clp-all', 'icon-overlap', PINFIT); FOOD = ''; var fs = document.getElementById('food-sel'); if (fs) fs.hidden = true; }
       clSync(); clFeed(true); if (on) ovLoad();
       if (on && !window.__mlcRestoring && window.__mlcOpened && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
     });
