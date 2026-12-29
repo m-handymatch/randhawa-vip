@@ -109,15 +109,15 @@ function build(p: Place, lists: { o: Outlet | null; items: Story[] }[]) {
     for (const s of items) {
       if (JUNK_SRC.test(s.source) || JUNK.test(s.title) || smallQuake(s) || (s.title.match(SPANISH) ?? []).length > 1 || / sports?\b/i.test(s.source)) continue;
       const h = (now - Date.parse(s.published)) / HOUR; if (!(h >= 0 && h <= 72)) continue;
-      const body = s.title + " | " + (s.text ?? ""), local = !o || o.k === "l";
+      const body = s.title + " | " + (s.text ?? ""), wide = !!o && (o.k === "t" || o.r >= 40), local = !wide;   // a region-wide newsroom must name the town or county in the headline
       let rel = 0, area = "", scope = "city"; const statewide = !!o && o.r <= 1;
       const other = new RegExp(`(^|\\W)${esc(p.city)},? (${Object.entries(STN).filter(([k]) => k !== p.state).map(([k, v]) => esc(v) + "|" + k).join("|")})\\b`).test(s.title);   // the same name in another state
       if (rCity.test(s.title) && !other) { rel = 62; area = p.city; }
       else if (rCity.test(body) && !other && local) { rel = 50; area = p.city; }
       else if (rCounty?.test(s.title)) { rel = 50; area = p.county; scope = "county"; }
       else if (rNear?.test(s.title)) { rel = 42; const m = s.title.match(rNear); area = p.near.find((c) => c.toLowerCase() === m![2].toLowerCase()) ?? "Nearby"; scope = p.inCounty.has(area.toLowerCase()) ? "county" : "near"; }
-      else if (rCounty?.test(body)) { rel = 40; area = p.county; scope = "county"; }
-      else if (rCity.test(body) && !other) { rel = 38; area = p.city; }
+      else if (rCounty?.test(body)) { rel = wide ? 28 : 40; area = wide ? "Nearby" : p.county; scope = wide ? "near" : "county"; }
+      else if (rCity.test(body) && !other) { rel = 30; area = "Nearby"; scope = "near"; }
       else if (o && !statewide && rHome?.test(s.title)) { scope = "near"; rel = o.k === "l" ? 34 : 24; area = o.c.find((c) => c.toLowerCase() === s.title.match(rHome!)![2].toLowerCase()) ?? o.c[0]; }
       else if (o && !statewide && rHome?.test(body)) { scope = "near"; rel = o.k === "l" ? 26 : 16; area = "Nearby"; }
       else if (rState?.test(s.title)) { rel = 18; area = st; scope = "state"; }
