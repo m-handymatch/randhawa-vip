@@ -172,26 +172,36 @@
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
   }
-  // Dec 28: video pop-ups open bigger, with a button to maximize to the whole visible screen and back
+  // Dec 28: video pop-ups open a little bigger. Full screen isn't offered inside the site: YouTube's own buttons (and our
+  // link) open the video on youtube.com in a new tab, and the pop-up here closes so it stops playing.
   function vidSize(d, isVid) {
-    var mb = d.querySelector('.pt-maxb');
-    d.classList.toggle('pt-vid', isVid); d.classList.remove('pt-max');
-    var pl0 = d.querySelector('.vd-player'); if (pl0) pl0.style.maxWidth = '';
-    if (!isVid) { if (mb) mb.remove(); return; }
-    if (!mb) {
-      mb = document.createElement('button'); mb.type = 'button'; mb.className = 'pt-maxb';
-      d.querySelector('.pt-dlg-head').appendChild(mb);
-      mb.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var on = !d.classList.contains('pt-max'); d.classList.toggle('pt-max', on); setMaxBtn(mb, on);
-        var pl = d.querySelector('.vd-player');
-        if (pl) { pl.style.maxWidth = ''; if (on) { var mh = parseFloat(d.style.maxHeight) || window.innerHeight; pl.style.maxWidth = Math.max(320, Math.round((mh - 150) * 16 / 9)) + 'px'; } }
-        if (window.__mlcPlaceDlg) window.__mlcPlaceDlg(d);
-      });
+    d.classList.toggle('pt-vid', isVid);
+    if (!isVid) return;
+    var f = d.querySelector('.vd-player iframe');
+    if (f) {
+      f.removeAttribute('allowfullscreen'); f.setAttribute('allow', (f.getAttribute('allow') || '').replace(/;?\s*fullscreen/g, ''));
+      var m = /embed\/([\w-]{6,20})/.exec(f.src || ''), pl = f.closest('.vd-player');
+      if (m && pl && !d.querySelector('.vd-yt')) {
+        var a = document.createElement('a'); a.className = 'vd-yt'; a.target = '_blank'; a.rel = 'noopener';
+        a.href = 'https://www.youtube.com/watch?v=' + m[1]; a.textContent = '\u26F6 Watch full screen on YouTube \u2197';
+        a.addEventListener('click', function () { setTimeout(function () { if (d.open) d.close(); }, 50); });
+        pl.after(a);
+      }
     }
-    setMaxBtn(mb, false);
   }
-  function setMaxBtn(b, on) { b.textContent = on ? '\u2752' : '\u26F6'; b.title = on ? 'Make smaller' : 'Make bigger'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on)); }
+  var lastW = null;
+  document.addEventListener('click', function (e) { var w = e.target.closest && e.target.closest('.pt-w'); if (w) lastW = w; }, true);
+  // leaving for YouTube's tab hides this page: close the video so it isn't playing in the background
+  document.addEventListener('visibilitychange', function () { var d = $('#pt-dlg'); if (document.hidden && d && d.open && d.classList.contains('pt-vid')) d.close(); });
+  $('#pt-dlg').addEventListener('close', function () {
+    var d = $('#pt-dlg'); if (!d.classList.contains('pt-vid') || !lastW) return;
+    var w = lastW; d.classList.remove('pt-vid');
+    setTimeout(function () {                                   // back to the videos you were watching
+      var fe = null; try { fe = window.frameElement; } catch (x) { fe = null; }
+      var P = fe ? window.parent : window, r = w.getBoundingClientRect(), top = (fe ? fe.getBoundingClientRect().top : 0) + r.top;
+      if (top < 0 || top + Math.min(r.height, 200) > P.innerHeight) P.scrollTo({ top: P.scrollY + top - 80, behavior: 'smooth' });
+    }, 120);
+  });
   $('#pt-dlg').addEventListener('click', function (e) { if (e.target.closest('[data-dlg-close]') || e.target === e.currentTarget) e.currentTarget.close(); });
 
   function placeName(f) { return f ? f.name + ', ' + f.state : 'your town'; }

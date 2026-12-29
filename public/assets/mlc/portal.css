@@ -2322,11 +2322,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-days button[aria-pressed="true"] { background: #6D28D9; border-color: #6D28D9; color: #fff; }
 .mv-mv { padding: 4px 0; border-top: 1px dashed #EEE8FB; } .mv-mv:first-child { border-top: 0; }
 .mv-mv > b { display: block; font: 700 12.5px/1.3 var(--display); color: #10203A; }
-/* Dec 28: video pop-ups open bigger; the ⛶ button next to × fills the visible screen and ❒ brings it back */
-#pt-dlg.pt-vid { width: min(940px, calc(100vw - 24px)); }
-#pt-dlg.pt-vid.pt-max { width: calc(100vw - 16px); }
+/* Dec 28: video pop-ups a little bigger; full screen goes to YouTube in a new tab */
+#pt-dlg.pt-vid { width: min(860px, calc(100vw - 24px)); }
 #pt-dlg.pt-vid .vd-player { margin: 0 auto; }
-#pt-dlg.pt-vid.pt-max .pt-dlg-body { padding-top: 8px; }
-#pt-dlg.pt-vid .pt-dlg-head { padding-right: 96px; }
-.pt-maxb { position: absolute; top: 12px; right: 50px; width: 34px; height: 34px; border: 0; border-radius: 8px; background: transparent; font-size: 19px; line-height: 1; cursor: pointer; color: var(--ink-soft); }
-.pt-maxb:hover { background: #EEF2F8; color: var(--ink); }
+.vd-yt { display: inline-block; margin: 8px 0 0; padding: 4px 10px; border-radius: 99px; background: #F1F5FB; color: #1E3F78; font: 700 12px/1.4 var(--body); text-decoration: none; }
+.vd-yt:hover { background: #E2EAF6; text-decoration: underline; }
