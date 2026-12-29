@@ -1386,7 +1386,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, ver: 0, memo: {} };
   function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).filter(function (f) { return !/^rite ?aid\b/i.test(f.properties.name || ''); }); }   // Rite Aid closed all its stores in 2025
   function ovOn(k) { return map.getLayer('cat-' + k) && map.getLayoutProperty('cat-' + k, 'visibility') === 'visible'; }
-  function ovName(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/\b(the|and|of|at|in|inc|llc|co|company|store|market|bar|pub|gym|fitness|studio|pharmacy|center|centre|clinic|dental|restaurant|cafe|café|coffee|grill|house)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function ovName(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/\b(the|and|of|at|in|inc|llc|co|company|store|market|bar|pub|gym|fitness|studio|pharmacy|center|centre|clinic|dental|restaurant|cafe|café|coffee|grill|house|auto|autobody|automotive|collision|paint|repair|shop)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function catFeats(c) {
     var osm = osmFeats(c); if (!c.ov) return osm;
     var b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.15, dy = (b.getNorth() - b.getSouth()) * 0.15;
