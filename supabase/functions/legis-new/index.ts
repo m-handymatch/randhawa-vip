@@ -90,9 +90,9 @@ async function refresh(st: string) {
   await mergeLaws(st, signed, session);
   return { state: st, session, fetched_at: new Date().toISOString(), items };
 }
-// Dec 26: a signed bill (status 4), not a resolution (AR, SR, HR, ACR, SJR...)
+// Dec 26: a signed bill (status 4), not a resolution (AR, SR, HR, ACR, SJR...) or a proposed constitutional amendment (ACA, SCA: voters decide those)
 // deno-lint-ignore no-explicit-any
-const isLaw = (b: any) => b?.status === 4 && b?.status_date && b.status_date >= LAW_FROM && !/^[A-Z]{0,3}R\d+$/i.test(String(b.number || ""));
+const isLaw = (b: any) => b?.status === 4 && b?.status_date && b.status_date >= LAW_FROM && !/^([A-Z]{0,3}R|[AS]CA)\d+$/i.test(String(b.number || ""));
 // deno-lint-ignore no-explicit-any
 const lawItem = (b: any) => ({ id: b.bill_id, number: String(b.number || "").slice(0, 20), title: String(b.title || b.description || "").slice(0, 300), date: b.status_date, url: safeUrl(b.url) });
 // deno-lint-ignore no-explicit-any
@@ -100,9 +100,9 @@ async function mergeLaws(st: string, add: any[], session: string | null) {
   const [old] = await sql`select items, session from private.legis_cache where state = ${st + "+L"}`;
   const byId = new Map<string, unknown>();
   // deno-lint-ignore no-explicit-any
-  for (const it of [...((old?.items as any[]) || []), ...add]) if (it && it.date >= LAW_FROM && !/^[A-Z]{0,3}R\d+$/i.test(String(it.number || ""))) byId.set(String(it.id), it);
+  for (const it of [...((old?.items as any[]) || []), ...add]) if (it && it.date >= LAW_FROM && !/^([A-Z]{0,3}R|[AS]CA)\d+$/i.test(String(it.number || ""))) byId.set(String(it.id), it);
   // deno-lint-ignore no-explicit-any
-  const laws = [...byId.values()].sort((a: any, b: any) => String(b.date).localeCompare(String(a.date))).slice(0, 1500);
+  const laws = [...byId.values()].sort((a: any, b: any) => String(b.date).localeCompare(String(a.date))).slice(0, 5000);
   await sql`insert into private.legis_cache (state, fetched_at, session, items) values (${st + "+L"}, now(), ${session ?? old?.session ?? ""}, ${sql.json(laws)})
     on conflict (state) do update set fetched_at = now(), session = excluded.session, items = excluded.items`;
 }

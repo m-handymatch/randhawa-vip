@@ -1568,8 +1568,41 @@
 
   // Dec 24: New laws: bills that passed a chamber or became law in the last two weeks (LegiScan, CC BY 4.0)
   function lawsData() {
-    if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '') + '&v=1227'); }).catch(function () { return { configured: false }; });
+    if (!S.laws) S.laws = S.data.facts.then(function (f) { return getJSON(SB + '/functions/v1/legis-new?st=' + encodeURIComponent((f && f.state) || '') + '&v=1227'); }).then(addCaLaws).catch(function () { return { configured: false }; });
     return S.laws;
+  }
+  // Dec 28: California shows every law since January 2026, newest first, instead of the last two weeks. The list is the one
+  // behind New laws in 2027 (refreshed daily), so laws passed in 2027 join at the top by themselves.
+  function addCaLaws(x) {
+    if (!x || !x.configured || !x.state || x.state.state !== 'CA') return x;
+    x.state.recentN = (x.state.items || []).length;
+    return law27Data().then(function (y) {
+      var L = (y && y.state && y.state.st === 'CA' && y.state.items) || [];
+      L = L.filter(function (it) { return !/^[AS]CA\d/i.test(it.number || ''); });
+      if (L.length) { x.state.allLaws = true; x.state.items = L.map(function (it) { return { id: it.id, number: it.number, title: it.title, date: it.date, url: it.url, code: 4, status: 'Signed into law' }; }); }
+      return x;
+    }).catch(function () { return x; });
+  }
+  function caLawsHTML(all, q, shown, max) {   // search box, list, "Show more"
+    var ql = q.trim().toLowerCase(), hit = ql ? all.filter(function (it) { return (it.number + ' ' + it.title).toLowerCase().indexOf(ql) >= 0; }) : all;
+    var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+    return hit.length ? '<ul class="lw-mini lw-ca">' + hit.slice(0, shown).map(function (it) {
+      var u = safeUrl(it.url), t = '<b>' + esc(it.number) + '</b> ' + esc(it.title);
+      return '<li' + (max ? '' : ' data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"') + '><span class="lw-t">' + (it.date >= '2027-01-01' ? '<span class="y27-new">2027</span>' : '') +
+        (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : t) + '</span><small>Became law ' + esc(d(it.date)) + '</small></li>';
+    }).join('') + (hit.length > shown ? '<li class="lw-mli"><button type="button" class="y27-more lw-more">Show more (' + (hit.length - shown).toLocaleString('en-US') + ' left)</button></li>' : '') + '</ul>'
+      : '<p class="pt-small lw-none">No laws match \u201c' + esc(q) + '\u201d.</p>';
+  }
+  function caLawsHead(all) {
+    return '<p class="lw-cah">' + all.length.toLocaleString('en-US') + ' California laws since January 2026, newest first</p>' +
+      '<input class="y27-q lw-q" type="search" placeholder="Search (e.g. rent, schools)" aria-label="Search California laws">';
+  }
+  function caLawsWire(box, all, max) {   // box holds the head and a .lw-cal list area
+    var q = '', shown = 60, out = box.querySelector('.lw-cal');
+    function draw() { var ul = out.querySelector('ul'), y = ul ? ul.scrollTop : 0; out.innerHTML = caLawsHTML(all, q, shown, max); ul = out.querySelector('ul'); if (ul && shown > 60) ul.scrollTop = y; }
+    box.querySelector('.lw-q').addEventListener('input', function (e) { q = e.target.value; shown = 60; draw(); });
+    out.addEventListener('click', function (e) { if (e.target.closest('.lw-more')) { e.stopPropagation(); shown += 100; draw(); } });
+    draw();
   }
   // Dec 24: federal bills link to the official Congress.gov page (state bills keep LegiScan's page, which links to the legislature)
   function lawUrl(it, fed, session) {
@@ -1633,7 +1666,7 @@
     Promise.all([lawsData(), S.data.facts.catch(function () { return null; })]).then(function (r) {
       var x = r[0], f = r[1] || {};
       if (!x || !x.configured) { b.innerHTML = '<p class="pt-small lw-off">Bills passed in ' + esc(f.state || 'your state') + ' and Congress will show here soon.</p>'; return; }
-      var stN = (x.state && x.state.items || []).length, saved = null;
+      var stN = x.state ? (x.state.recentN != null ? x.state.recentN : (x.state.items || []).length) : 0, saved = null;
       try { saved = localStorage.getItem('mlc-laws-tab'); } catch (e) { /* storage blocked */ }
       var tab = saved === 'fed' || saved === 'st' ? saved : (stN ? 'st' : 'fed');
       if (!x.state) tab = 'fed';
@@ -1645,7 +1678,12 @@
         var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; };
         var cls = function (c) { return c === 4 ? 'law' : c === 5 ? 'veto' : c === 3 ? 'both' : 'one'; };
         var short = { 4: 'Law', 3: 'Passed both', 2: 'Passed one', 5: 'Vetoed' };
-        S.billList = items.map(function (it) { return String(it.id); }); billCount();
+        // the Politics arrows step through the newest 60 at most, so a long list never adds many bill lookups
+        S.billList = items.slice(0, 60).map(function (it) { return String(it.id); }); billCount();
+        if (tab === 'st' && g && g.allLaws) {
+          b.innerHTML = caLawsHead(items) + '<div class="lw-cal"></div><p class="lw-foot"><button type="button" class="lw-all">Open bigger \u2192</button><span>Data: LegiScan \u00b7 CC BY 4.0</span></p>';
+          caLawsWire(b, items, false); return;
+        }
         b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
           return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
@@ -1987,7 +2025,7 @@
     S.billTab = tab; try { localStorage.setItem('mlc-laws-tab', tab); } catch (e) { /* storage blocked */ }
     var lt = document.querySelector('.laws [data-lw="' + tab + '"]');
     if (lt) lt.click();   // New laws repaints and shows the first bill of that tab
-    else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
+    else lawsData().then(function (x) { var g = tab === 'st' ? x.state : x.congress; S.billList = ((g && g.items) || []).slice(0, 60).map(function (it) { return String(it.id); }); billFirstOf(tab, x); });
     billTabs();
   }
   // Dec 26: New in 2027: laws taking effect in 2027 (signed since Jan 2026) and laws signed during 2027, for the county, state and nation
@@ -2183,9 +2221,12 @@
       }
       var stName = x.state && x.state.state ? x.state.state : '';
       var showSt = x.state && tab !== 'fed', showFed = tab !== 'st' || !x.state;
-      body.innerHTML = (showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? block('Congress', x.congress, true) : '') +
+      var ca = showSt && x.state.allLaws;
+      if (ca) $('#pt-dlg-sub').textContent = 'Every California law since January 2026, updated daily';
+      body.innerHTML = (ca ? '<div class="lw-cabox">' + caLawsHead(x.state.items) + '<div class="lw-cal"></div></div>' : showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? block('Congress', x.congress, true) : '') +
         '<p class="pc-src">Legislative data: ' + (showFed && x.federal_source === 'Congress.gov' ? '<a href="https://www.congress.gov/" target="_blank" rel="noopener">Congress.gov</a> (Library of Congress)' + (showSt ? ' and ' : '') : '') +
         (showSt || x.federal_source !== 'Congress.gov' ? '<a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>' : '') + '. Updated daily; check the official bill page for the latest status.</p>';
+      if (ca) caLawsWire(body.querySelector('.lw-cabox'), x.state.items, true);
     });
   }
   function exploreHTML() {
