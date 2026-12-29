@@ -1379,7 +1379,7 @@ body.more-open #show { max-width: 92% !important; }
     });
     var key = out.map(function (o) { return o.geometry.coordinates.join(); }).sort().join('|');
     if (key === OV.key) return; OV.key = key; OV.feats = out;
-    src.setData({ type: 'FeatureCollection', features: out }); clFeed(true);
+    src.setData({ type: 'FeatureCollection', features: out }); clFeed(true); CL.key = '';   // the other pins still refresh once their own tiles are in
   }
   function ovLoad() {
     if (!ovOn('vet') || map.getZoom() < 12.5) return;
