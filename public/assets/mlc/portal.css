@@ -2509,3 +2509,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 @keyframes mvShine { 0%, 65% { left: -40%; } 90%, 100% { left: 120%; } }
 @media (prefers-reduced-motion: reduce) { .mv-ptab::after { animation: none; } }
 @media (max-width: 560px) { .mv-bigdlg .mv-tabs .mv-ptab { flex: 1 0 100%; justify-content: center; margin-right: 0; } }
+.wc-tog button { white-space: nowrap; font-size: 11.5px; padding: 4px 9px; }
