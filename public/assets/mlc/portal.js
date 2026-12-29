@@ -3812,16 +3812,17 @@
       if (!L.length) return '<p class="mv-note">Prices aren’t available right now.</p>';
       return L.map(function (f) { return row(f.name, f.about + ' · ' + f.sym, money(f.price), pc(f.pct)); }).join('');
     }
-    function draw() {
-      if (!data) return;
+    function sumHTML() {
       var F = data.funds || [], fs = function (sym) { return F.filter(function (f) { return f.sym === sym; })[0]; };
       var spy = fs('SPY'), gld = fs('GLD'), t10 = data.treasury && data.treasury.list.filter(function (y) { return y.name === '10-year'; })[0], btc = data.crypto && data.crypto.list.filter(function (c) { return c.sym === 'BTC'; })[0];
-      sum.innerHTML = [
+      return [
         ['S&P 500', spy ? pc(spy.pct) : '<span class="mk-p">–</span>', spy ? money(spy.price) + ' SPY' : 'needs key'],
         ['10-yr Treasury', t10 ? '<span class="mk-p">' + t10.yield.toFixed(2) + '%</span>' : '–', t10 && t10.bps != null ? (t10.bps > 0 ? '+' : '') + t10.bps + ' bps' : ''],
         ['Gold', gld ? pc(gld.pct) : '<span class="mk-p">–</span>', gld ? money(gld.price) + ' GLD' : 'needs key'],
         ['Bitcoin', btc ? pc(btc.pct) : '–', btc ? money(btc.price) : '']
       ].map(function (t) { return '<div class="mk-tile"><small>' + t[0] + '</small>' + t[1] + '<em>' + esc(t[2]) + '</em></div>'; }).join('');
+    }
+    function tabHTML(tab) {
       var h = '';
       if (tab === 'us') h = '<p class="mk-st">' + (usOpen() ? '🟢 US markets open' : '⚪ US markets closed · last prices') + '</p>' + fundRows('us');
       else if (tab === 'world') h = fundRows('world');
@@ -3836,8 +3837,23 @@
           (C.total ? '<p class="mk-st">All crypto: ' + big(C.total.cap) + ' ' + pc(C.total.pct) + (C.total.btcShare ? ' · Bitcoin ' + Math.round(C.total.btcShare) + '%' : '') + '</p>' : '') +
           C.list.map(function (c) { return row(c.name, c.sym + (c.cap ? ' · ' + big(c.cap) + ' market value' : ''), money(c.price), pc(c.pct)); }).join('') + '<p class="mk-st">Change over 24 hours</p>';
       }
-      body.innerHTML = h + '<p class="pc-src">' + (tab === 'crypto' ? 'CoinGecko' : tab === 'bonds' ? 'U.S. Treasury · Finnhub' : 'Finnhub · prices of funds that track each market') + ' · not investment advice</p>';
+      return h + '<p class="pc-src">' + (tab === 'crypto' ? 'CoinGecko' : tab === 'bonds' ? 'U.S. Treasury · Finnhub' : 'Finnhub · prices of funds that track each market') + ' · not investment advice</p>';
     }
+    // Dec 29: like Politics, a click anywhere but the tabs opens it bigger, with all five markets side by side
+    var bigBox = null;
+    function bigDraw() {
+      bigBox.innerHTML = '<div class="mk-sum">' + sumHTML() + '</div><div class="mk-cols">' + TABS.map(function (t) { return '<section class="mk-card"><h3>' + t[1] + '</h3>' + tabHTML(t[0]) + '</section>'; }).join('') + '</div>';
+    }
+    function draw() {
+      if (!data) return;
+      sum.innerHTML = sumHTML(); body.innerHTML = tabHTML(tab);
+      if (bigBox && bigBox.isConnected && $('#pt-dlg').open) bigDraw();
+    }
+    sec.addEventListener('click', function (e) {
+      if (!data || e.target.closest('a, button')) return;
+      var d = openDlg('💰', 'Your money', 'Stocks, bonds, commodities and crypto · refreshes every 5 minutes', '<div class="mk-big"></div>');
+      $('#pt-dlg').classList.add('pt-wide'); bigBox = d.querySelector('.mk-big'); bigDraw();
+    });
     b.querySelector('.mk-tabs').addEventListener('click', function (e) {
       var t = e.target.closest('[data-mkt]'); if (!t) return; tab = t.dataset.mkt;
       b.querySelectorAll('[data-mkt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); body.scrollTop = 0; draw();
