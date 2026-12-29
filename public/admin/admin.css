@@ -352,3 +352,22 @@ td input[type="date"] { width: 140px; text-align: left; }
 .drop-veil span { padding: 16px 26px; border-radius: 14px; background: var(--forest); color: #fff; font: 700 20px var(--display); box-shadow: 0 10px 30px rgba(20, 40, 75, .25); }
 .note-body a { overflow-wrap: anywhere; }
 @media (max-width: 640px) { .drop { flex-wrap: wrap; } .drop-msg { max-width: none; } }
+
+/* key manager */
+.keysc { margin-top: 18px; }
+.keys-sum { margin-top: 6px; font-size: 14px; color: var(--ink-soft); } .keys-sum b { font: 700 20px/1.1 var(--display); color: var(--ink); } .keys-sum b.r { color: #B42318; }
+.keysc .hint.bad { color: #B42318; font-weight: 600; }
+.keys-tabs { display: flex; gap: 8px; margin: 12px 0 4px; }
+.keysc h3 { margin: 18px 0 6px; font: 700 13px var(--body); color: var(--teal); }
+.keys { list-style: none; margin: 0; padding: 0; }
+.key { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 10px 22px; padding: 12px 0; border-top: 1px solid #E6EDE8; }
+.key-n { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .key-n b { font-size: 15px; }
+.key p { font-size: 13.5px; color: var(--ink-soft); } .key p i { font-style: normal; color: var(--warn); }
+.key-m { margin-top: 2px; font-size: 12px !important; } .key-m code { font-size: 12px; background: #F1F5F2; padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; } .key-m .g { color: var(--forest); font-weight: 600; } .key-m .r { color: #B42318; font-weight: 600; }
+.key-pill { padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; } .key-pill.ok { background: var(--lime); color: var(--forest); } .key-pill.todo { background: #EDF1F6; color: var(--ink-soft); } .key-pill.wait { background: var(--warn-bg); color: var(--warn); } .key-pill.bad { background: #FEE4E2; color: #B42318; }
+.key-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: flex-end; }
+.key-get { margin-right: auto; font-weight: 700; font-size: 14px; }
+.key-form { display: flex; gap: 6px; flex: 1 1 100%; } .key-form input { flex: 1; min-width: 0; font: 14px var(--body); padding: 8px 10px; border: 1px solid #B9C7BE; border-radius: 9px; } .key-form .btn { padding: 8px 14px; }
+.key-acts { display: flex; gap: 8px; } .key-acts:empty { display: none; } .key-acts .btn-danger-quiet { padding: 5px 12px; font-size: 13px; }
+.key-out { text-decoration: none; }
+@media (max-width: 760px) { .key { grid-template-columns: 1fr; } .key-r { justify-content: flex-start; } }
