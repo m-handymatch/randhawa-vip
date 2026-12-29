@@ -2598,7 +2598,7 @@
       var hfMode = 'mix';   // Dec 26 (later): a picked tab is only for now: it always starts alternating, Health first
       var hfH = el.querySelector('.pt-w-h h2');
       if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">&amp;</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button>';
-      var hfLine = function (kind) {   // underline the kind that's showing
+      var hfLine = function (kind) { el.classList.toggle('hf-fit', kind === 'fitness');   // underline the kind that's showing
         el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === kind ? 'true' : 'false'); });
         sub.innerHTML = kind === 'fitness' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
       };

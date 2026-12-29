@@ -2441,3 +2441,23 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-movies .mv-sp-nav button:hover { background: #FFF0C7; }
 .pt-movies .mo-b::after { background: rgba(26, 15, 10, .94); color: #FFD96B; }
 @media (prefers-reduced-motion: reduce) { .pt-movies .mv-sp-card::before { animation: none; } }
+/* Dec 28: Health & Fitness, fresher colours: aqua and mint for Health, sunrise orange for Fitness (the header follows the card), with a heartbeat line */
+.pt-grid .pt-w.health { background: linear-gradient(180deg, #E9FBF6 0%, #FFFFFF 75%); border-color: #BFE9DF; }
+.pt-w.health.hf-fit { background: linear-gradient(180deg, #FFF4E8 0%, #FFFFFF 75%); border-color: #FFDDBB; }
+.pt-w.health .pt-w-h { position: relative; overflow: hidden; background: linear-gradient(100deg, #0B6472 0%, #0E8A8C 45%, #2CC4A4 80%, #9BEBC6 100%); }
+.pt-w.health .pt-w-h::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .6s; background: linear-gradient(100deg, #B93A08 0%, #DB5512 45%, #FB923C 80%, #FFD27A 100%); }
+.pt-w.health.hf-fit .pt-w-h::before { opacity: 1; }
+.pt-w.health .pt-w-h::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 150px; pointer-events: none; opacity: .9;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 36' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 19h42l5-5 5 5h9l4 4 7-19 8 27 6-15 4 3h14l5-6 5 6h36'/%3E%3C/svg%3E") right center / 150px 36px no-repeat; }
+.pt-w.health .pt-w-h > * { position: relative; z-index: 1; }
+.pt-w.health .pt-w-ico { color: #FF4D5E; box-shadow: 0 2px 8px rgba(255, 77, 94, .4); }
+.pt-w.health .pt-w-ico svg { fill: rgba(255, 77, 94, .22); animation: hfBeat 1.8s ease-in-out infinite; }
+@keyframes hfBeat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(.98); } }
+.pt-w.health .hf-tab { opacity: .82; } .pt-w.health .hf-amp { opacity: .75; }
+.pt-w.health .wd2-media { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #7ADCC3, 0 8px 18px -8px rgba(11, 100, 114, .45); margin: 4px; }
+.pt-w.health.hf-fit .wd2-media { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #FDBA74, 0 8px 18px -8px rgba(185, 58, 8, .4); }
+.pt-w.health .wdm-cap { background: linear-gradient(180deg, transparent 0%, rgba(6, 70, 82, .88) 52%, rgba(6, 70, 82, .97) 100%); }
+.pt-w.health.hf-fit .wdm-cap { background: linear-gradient(180deg, transparent 0%, rgba(128, 40, 6, .86) 52%, rgba(128, 40, 6, .96) 100%); }
+.pt-w.health .wdm-cap span { color: rgba(255, 255, 255, .9); }
+.pt-w.health .hl-ww { background: radial-gradient(120% 90% at 100% 0%, #5EEAD4 0%, transparent 55%), linear-gradient(150deg, #0B4F5C, #0E7C86 60%, #0B6472); }
+@media (prefers-reduced-motion: reduce) { .pt-w.health .pt-w-ico svg { animation: none; } .pt-w.health .pt-w-h::before { transition: none; } }
