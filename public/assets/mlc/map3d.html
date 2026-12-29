@@ -286,6 +286,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
 /* Dec 29: pin buttons and the More pins list are white with navy text in every state (the hover shade had turned the list dark on dark) */
 #show button, #show:hover button, #show:focus-within button { background: rgba(255, 255, 255, .94) !important; color: #10203A !important; border: 1px solid #B9C7DD !important; text-shadow: none !important; box-shadow: 0 1px 4px rgba(16, 32, 58, .22); }
 #show button { font-size: 11px !important; }
+#food-sel { max-width: 150px; padding: 3px 4px 3px 8px; border: 1.5px solid #E8710A; border-radius: 11px; background: #fff; color: #10203A; font: 700 11px/1.3 Inter, sans-serif; cursor: pointer; }
+#food-sel[hidden] { display: none; } #food-sel:focus-visible { outline: 2px solid #1A73E8; outline-offset: 1px; }
 #show button[aria-pressed="true"] { border: 1.5px solid var(--cc, #2F6FDB) !important; color: #10203A !important; }
 #show button:hover { background: #EEF3FB !important; }
 #show .opt-dd-b, #show:hover .opt-dd-b, #show:focus-within .opt-dd-b { background: #fff !important; color: #10203A !important; }
@@ -1381,7 +1383,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   function clAny() { return CATS.some(function (c) { return !c.line && map.getLayer('cat-' + c.k) && map.getLayoutProperty('cat-' + c.k, 'visibility') === 'visible'; }); }
   function clSync() {
     var v = clAny() ? 'visible' : 'none';
-    ['clc-all', 'clt-all', 'cld-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
+    ['clc-all', 'clt-all', 'cld-all', 'cln-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
   // Dec 29: food, body shops, vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
   // function, one zoom-14 tile at a time). A place both of them have shows once, with OpenStreetMap's details.
@@ -1394,7 +1396,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.15, dy = (b.getNorth() - b.getSouth()) * 0.15;
     var key = [OV.ver, osm.length, b.getWest().toFixed(4), b.getSouth().toFixed(4), map.getZoom().toFixed(1), ovOn('bar') ? 1 : 0, ovOn('groc') ? 1 : 0, ovOn('food') ? 1 : 0].join('|'), m = OV.memo[c.k]; if (m && m.key === key) return m.v;
     var cell = {}, kx = Math.cos(map.getCenter().lat * Math.PI / 180);
-    osm.forEach(function (ft) { var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return; var k = Math.floor(co[0] * 500) + ',' + Math.floor(co[1] * 500); (cell[k] = cell[k] || []).push([co[0], co[1], ovName(ft.properties.name)]); });
+    osm.forEach(function (ft) { var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return; var k = Math.floor(co[0] * 500) + ',' + Math.floor(co[1] * 500); (cell[k] = cell[k] || []).push([co[0], co[1], ovName(ft.properties.name), 0, ft]); });
     // a bar and grill or a deli that already has a pin of another kind doesn't get a second one
     ({ food: ['bar', 'groc'], bar: ['food'], groc: ['food'] }[c.k] || []).forEach(function (k2) {
       if (!ovOn(k2)) return;
@@ -1409,7 +1411,9 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) { if ((cell[(X + i) + ',' + (Y + j)] || []).some(function (o) {
           var d = Math.hypot((o[1] - v.lat) * 111000, (o[0] - v.lon) * 111000 * kx);
           if (!o[3] && d < (c.k === 'vet' ? 90 : c.k === 'food' || c.k === 'health' ? 5 : 12)) return true;
-          return d < (c.k === 'food' ? 110 : o[3] === 1 ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (c.k !== 'food' && o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
+          var same = d < (c.k === 'food' ? 110 : o[3] === 1 ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (c.k !== 'food' && o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
+          if (same && o[4] && c.k === 'food' && v.t !== 'Restaurant') o[4].properties.cui = v.t;     // OpenStreetMap's place, plus what it serves
+          return same;
         })) return; }
         (cell[X + ',' + Y] = cell[X + ',' + Y] || []).push([v.lon, v.lat, n, 1]);
         out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: v.t || '', ov: 1, phone: v.p || '', web: v.w || '', rank: v.c >= 0.97 ? 30 : v.c >= 0.9 ? 55 : 85 } });
@@ -1439,8 +1443,32 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var on = {}; map.queryRenderedFeatures({ layers: ['clp-all'] }).forEach(function (f) { if (f.properties.kk) on[f.properties.kk] = 1; });
     var L = Object.keys(on).sort(), k = L.join('|'); if (k === CL.dots) return; CL.dots = k;
     map.setFilter('cld-all', ['!', ['in', ['get', 'kk'], ['literal', L]]]);
+    if (map.getLayer('cln-all')) map.setFilter('cln-all', ['in', ['get', 'kk'], ['literal', L]]);
   }
   function hIco(p) { var t = (p.subclass || '') + ' ' + (p.name || ''); return /dent|orthodon|endodon|periodon/i.test(t) ? 'dent' : /eye|optic|optom|vision/i.test(t) ? 'eye' : 'health'; }   // Dec 29: a tooth, an eye or the cross
+  // Dec 29: pick a kind of food. The name counts before the directory's label ("La Cabaña Mexican Grill" was filed as Italian)
+  var FOODS = [['mex', 'Mexican', /mexic|taco|taqu|burrito|cantina|hacienda|chipotle|baja fresh|del taco|qdoba|tex.?mex|\bel (rey|palmar)\b/i], ['piz', 'Pizza', /pizz|domino|papa john|papa murphy|little caesar|mountain mike|round table/i], ['ita', 'Italian', /ital|trattoria|ristorante|pasta|osteria|cucina/i], ['chi', 'Chinese', /chinese|china|dim ?sum|panda express|szechuan|sichuan|dumpling|wok\b|taiwan/i], ['jap', 'Japanese & sushi', /japan|sushi|ramen|teriyaki|poke\b|izakaya|udon/i], ['tha', 'Thai & Vietnamese', /thai|vietnam|\bpho\b|banh/i],
+    ['ind', 'Indian', /india|curry|tandoor|nepal|pakistan/i], ['kor', 'Korean', /korea|k-?bbq|bibim/i], ['med', 'Mediterranean', /mediterr|greek|gyro|falafel|middle eastern|lebanese|turkish|persian|halal|kebab|shawarma/i], ['bur', 'Burgers & American', /burger|american|mcdonald|wendy|jack in the box|in-n-out|five guys|carl.?s jr|diner|bar and grill|chicken|kfc|popeyes|chick-fil|barbecue|bbq|wings|steak|hot dog/i],
+    ['sea', 'Seafood', /seafood|fish|oyster|crab|lobster/i], ['bre', 'Breakfast', /breakfast|brunch|omelet|pancake|ihop|denny|bagel|waffle|\begg/i], ['san', 'Sandwiches & deli', /sandwich|deli|subway|subs\b|panini|jersey mike|firehouse/i], ['cof', 'Coffee & tea', /coffee|caf[eé]|starbucks|peet|tea\b|espresso|roaster|boba/i], ['swe', 'Bakery & sweets', /bak(ery|e)\b|ice cream|dessert|donut|doughnut|cupcake|patisserie|yogurt|gelato|cake|baskin|dairy queen|jamba|smoothie|juice/i], ['veg', 'Vegetarian', /vegan|vegetarian|salad/i]];
+  var FOOD = '';
+  function foodIs(f, k) { var x = FOODS.find(function (y) { return y[0] === k; }), p = f.properties; if (!x) return true;
+    var first = FOODS.find(function (y) { return y[2].test(p.name || ''); });                      // the first kind its name gives away
+    return x[2].test(p.name || '') || ((!first || first[0] === k) && x[2].test((p.cui || '') + ' ' + (p.subclass || '').replace(/_/g, ' '))); }
+  function foodPick(L) {                      // the picker beside Food & coffee, with how many are in view
+    var btn = document.querySelector('#show > [data-c="food"]') || document.querySelector('#show [data-c="food"]'), sel = document.getElementById('food-sel'); if (!btn) return;
+    if (!sel) {
+      sel = document.createElement('select'); sel.id = 'food-sel'; sel.setAttribute('aria-label', 'Kind of food to show');
+      sel.onchange = function () { FOOD = sel.value; CL.key = ''; clFeed(true); CL.key = ''; if (FOOD && foodPick.n[FOOD] < 3 && map.getZoom() > 13.4) map.easeTo({ zoom: 13.4, duration: 600 }); };
+      btn.insertAdjacentElement('afterend', sel);
+    }
+    sel.hidden = !ovOn('food'); if (sel.hidden) { FOOD = ''; return; }
+    if (document.activeElement === sel) return;
+    var b = map.getBounds(), V = L.filter(function (f) { return b.contains(f.geometry.coordinates); }), n = {};
+    FOODS.forEach(function (x) { n[x[0]] = V.filter(function (f) { return foodIs(f, x[0]); }).length; }); foodPick.n = n;
+    var h = '<option value="">All food (' + V.length + ')</option>' + FOODS.filter(function (x) { return n[x[0]] || x[0] === FOOD; }).map(function (x) { return '<option value="' + x[0] + '">' + esc(x[1]) + ' (' + n[x[0]] + ')</option>'; }).join('');
+    if (sel.dataset.h !== h) { sel.dataset.h = h; sel.innerHTML = h; } sel.value = FOOD;
+  }
+  function shownFeats(c) { var L = catFeats(c); return c.k === 'food' && FOOD ? L.filter(function (f) { return foodIs(f, FOOD); }) : L; }
   function clFeed(force) {
     var src = map.getSource('cl-all'); if (!src) return;
     clSync();
@@ -1450,7 +1478,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var seen = {}, out = [];
     CATS.forEach(function (c) {
       if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
-      catFeats(c).forEach(function (ft) {
+      if (c.k === 'food') foodPick(catFeats(c));
+      shownFeats(c).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
         var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + (c.k === 'health' ? hIco(ft.properties) : c.k), col: c.color, kk: kk });
@@ -1499,11 +1528,13 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         paint: { 'text-color': '#FFFFFF' } });
       map.addLayer({ id: 'cld-all', type: 'circle', source: 'cl-all', minzoom: 12.5, layout: { visibility: 'none' },
         paint: { 'circle-color': ['get', 'col'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 2, 15, 3, 18, 4.5], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1 } });
-      map.addLayer({ id: 'clp-all', type: 'symbol', source: 'cl-all', minzoom: 12.5,
-        layout: { visibility: 'none', 'icon-image': ['get', 'ico'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.56, 14, 0.66, 16, 0.78, 18, 0.88], 'icon-padding': 1, 'symbol-sort-key': ['get', 'top'],
-          'text-field': ['step', ['zoom'], '', 13.8, ['coalesce', ['get', 'name:en'], ['get', 'name'], '']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10.5, 17, 12],
-          'text-variable-anchor-offset': ['left', [1.25, -1.45], 'right', [-1.25, -1.45]], 'text-justify': 'auto', 'text-line-height': 1.15, 'text-max-width': 9, 'text-optional': true, 'text-padding': 2 },
+      // Dec 29: names are their own layer under the pins, so a name never takes the spot of a pin
+      map.addLayer({ id: 'cln-all', type: 'symbol', source: 'cl-all', minzoom: 13.8, filter: ['==', ['get', 'kk'], ''],
+        layout: { visibility: 'none', 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name'], ''], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10.5, 17, 12], 'symbol-sort-key': ['get', 'top'],
+          'text-variable-anchor-offset': ['left', [1.25, -1.45], 'right', [-1.25, -1.45]], 'text-justify': 'auto', 'text-line-height': 1.15, 'text-max-width': 9, 'text-padding': 2 },
         paint: { 'text-color': ['get', 'col'], 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.8 } });
+      map.addLayer({ id: 'clp-all', type: 'symbol', source: 'cl-all', minzoom: 12.5,
+        layout: { visibility: 'none', 'icon-image': ['get', 'ico'], 'icon-anchor': 'bottom', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12.5, 0.5, 14, 0.58, 16, 0.72, 18, 0.88], 'icon-padding': 0, 'symbol-sort-key': ['get', 'top'] } });
       ['clc-all', 'clp-all', 'cld-all'].forEach(function (id) {
         map.on('mouseenter', id, function () { map.getCanvas().style.cursor = PIN_CUR; });
         map.on('mouseleave', id, function () { map.getCanvas().style.cursor = ''; clearTimeout(hov.t); });
@@ -1636,6 +1667,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       var b = e.target.closest('[data-c]'); if (!b) return;
       var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
       if (map.getLayer('cat-' + b.dataset.c)) map.setLayoutProperty('cat-' + b.dataset.c, 'visibility', on ? 'visible' : 'none');
+      if (b.dataset.c === 'food' && !on) { FOOD = ''; var fs = document.getElementById('food-sel'); if (fs) fs.hidden = true; }
       clSync(); clFeed(true); if (on) ovLoad();
       if (on && !window.__mlcRestoring && window.__mlcOpened && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
     });
@@ -1644,7 +1676,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var best = null, bd = 16 * 16;
     CATS.forEach(function (c) {
       if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
-      catFeats(c).forEach(function (ft) {
+      shownFeats(c).forEach(function (ft) {
         var p = map.project(ft.geometry.coordinates), dx = p.x - pt.x, dy = p.y - 12 - pt.y, d = dx * dx + dy * dy;   // the pin stands above its spot
         if (d < bd) { bd = d; best = { ft: ft, c: c }; }
       });
@@ -1698,11 +1730,11 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   function pinKey(ft) { var c = ft.geometry.coordinates; return c[0].toFixed(5) + ',' + c[1].toFixed(5); }
   function showCat(ft, c) {
     var cp = ft.properties, cname = cp['name:en'] || cp.name || c.what, cl = ft.geometry.coordinates.slice();
-    var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
+    var kind = String(cp.cui || cp.subclass || cp.class || '').replace(/_/g, ' ');
     kind = { 'sports centre': 'Gym or sports centre', 'fitness centre': 'Gym', yoga: 'Yoga studio', townhall: 'City hall', 'town hall': 'City hall', police: 'Police station', courthouse: 'Courthouse', 'community centre': 'Community centre', biergarten: 'Beer garden' }[kind] || kind;
     if (c.k === 'vet' || c.k === 'body') kind = '';
     hov.key = pinKey(ft);
-    here.setLngLat(cl).setHTML(placeCard(cname, c.k === 'health' && kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
+    here.setLngLat(cl).setHTML(placeCard(cname, (c.k === 'health' || (c.k === 'food' && (cp.cui || cp.ov))) && kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
     placeMore(here.getElement(), cl, cp.name || cname, here, cp.ov ? { phone: cp.phone, website: cp.web } : null);
   }
