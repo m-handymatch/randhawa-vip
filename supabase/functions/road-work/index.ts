@@ -46,7 +46,6 @@ const F: Feed[] = [
   { id: "txdot", st: ["TX"], name: "Texas DOT", link: "https://drivetexas.org/", url: "https://api.drivetexas.org/api/conditions.wzdx.geojson", key: "DRIVETEXAS_KEY", q: "key" },
   { id: "ohio", st: ["OH"], name: "Ohio DOT", link: "https://www.ohgo.com/", url: "https://publicapi.ohgo.com/api/work-zones/wzdx/4.2", key: "OHGO_KEY", q: "api-key" },
   { id: "idot", st: ["IL"], name: "Illinois DOT", link: "https://www.gettingaroundillinois.com/", url: "https://wzad-idot.illinois.gov/cwz/01.00", key: "IDOT_KEY", q: "api_key" },
-  { id: "iltollway", st: ["IL"], name: "Illinois Tollway", link: "https://www.illinoistollway.com/", url: "https://tims2go.tollway.state.il.us/wzdx/v4.2", key: "ILTOLLWAY_KEY", q: "api_key" },
   { id: "vdot", st: ["VA"], name: "Virginia DOT", link: "https://511.vdot.virginia.gov/", url: "https://data.511-atis-ttrip-prod.iteriscloud.com/smarterRoads/workzone/workZoneJSON/current/workZone.json", key: "VDOT_KEY", q: "token" },
   { id: "ptc", st: ["PA"], name: "Pennsylvania Turnpike", link: "https://www.paturnpike.com/", url: "https://atms.paturnpike.com/api/WZDxWorkZoneFeed", key: "PATURNPIKE_KEY", q: "api_key" },
   { id: "ncdot", st: ["NC"], name: "North Carolina DOT", link: "https://drivenc.gov/", url: "https://drivenc.gov/api/wzdx", key: "DRIVENC_KEY", q: "key" },
