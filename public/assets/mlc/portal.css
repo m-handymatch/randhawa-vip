@@ -2379,3 +2379,5 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-bigdlg .mv-bbody .mv-tt summary .mv-tn b { font-size: 15px; }
 .mv-bigdlg .mv-bbody .mv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
 .mv-bigdlg .mv-bbody .pc-src { grid-column: 1 / -1; }
+.mv-bigdlg .mv-bbody details.mv-tt[open] { grid-column: 1 / -1; background: #FBF9FF; border-radius: 10px; padding: 8px 10px; }
+.mv-bigdlg .mv-bbody .mv-dlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 18px; }
