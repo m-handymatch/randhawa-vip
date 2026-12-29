@@ -5,6 +5,8 @@
 //  - Live shows: concerts, theater, comedy, family and sports events within 50 miles from Ticketmaster's free Discovery API
 //    (secret TICKETMASTER_KEY); skipped until it is set.
 //  - Streaming: today's new episodes on streaming services from TVmaze's public schedule (free, CC BY-SA; no key).
+//  - Movie posters (Dec 28): films in US theaters now from TMDB (free key, secret TMDB_KEY: either the API key or the read
+//    access token; must carry TMDB's credit line). One shared list, saved 12 hours. Hidden until the key is set.
 // Nothing about visitors is kept; the ZIP only picks the area.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
@@ -127,6 +129,30 @@ async function oneTheater(zip: string, name: string, city: string, st: string, l
   return { theater: t.name, days: v?.days || [], budget: !!v?.budget };
 }
 
+// ---------- posters: films in US theaters now (TMDB) ----------
+const TMDB = (Deno.env.get("TMDB_KEY") || "").trim();
+async function inTheaters() {
+  if (!TMDB) return { configured: false, list: [] };
+  const key = "MOVIES:NOW", row = await cacheGet(key, 12);
+  if (row && row.fresh) return { configured: true, list: row.items };
+  const token = TMDB.length > 60;   // the long one is the read access token, the short one the API key
+  const pages = await Promise.all([1, 2, 3].map((p) => {
+    const q = new URLSearchParams({ region: "US", language: "en-US", page: String(p) });
+    if (!token) q.set("api" + "_key", TMDB);
+    return fetch("https://api.themoviedb.org/3/movie/now_playing?" + q, { headers: token ? { Authorization: "Bearer " + TMDB, Accept: "application/json" } : { Accept: "application/json" }, signal: AbortSignal.timeout(15000) })
+      .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  }));
+  const seen = new Set<number>();
+  // deno-lint-ignore no-explicit-any
+  const list = pages.flatMap((j: any) => (j?.results || []) as any[]).filter((m) => {
+    if (!m?.id || m.adult || !m.title || !/^\/[\w-]+\.(jpg|png)$/.test(String(m.poster_path || "")) || seen.has(m.id)) return false;
+    seen.add(m.id); return true;
+  }).map((m) => ({ title: clip(m.title, 120), date: clip(m.release_date, 10), rating: Number(m.vote_count) >= 20 ? Math.round(Number(m.vote_average) * 10) / 10 : null,
+    img: "https://image.tmdb.org/t/p/w342" + m.poster_path, url: "https://www.themoviedb.org/movie/" + Number(m.id) }));
+  if (list.length) await cachePut(key, "in theaters now", list);
+  return { configured: true, list: list.length ? list : row ? row.items : [] };
+}
+
 // ---------- live shows (Ticketmaster) ----------
 const tmemo = new Map<string, { at: number; v: unknown }>();
 async function live(lat: number, lon: number) {
@@ -191,12 +217,13 @@ Deno.serve(async (req) => {
     const v = await oneTheater(zip, th, String(a.name || ""), String(a.state || ""), Number(a.lat), Number(a.lon)).catch(() => ({ days: [] }));
     return new Response(JSON.stringify(v), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
   }
-  const [m, l, s] = await Promise.all([
+  const [m, l, s, now] = await Promise.all([
     movies(zip, String(a.name || ""), String(a.state || ""), Number(a.lat), Number(a.lon)).catch(() => ({ theaters: [] })),
     live(Number(a.lat), Number(a.lon)).catch(() => ({ configured: !!TM, events: [] })),
     streaming().catch(() => ({ list: [] })),
+    inTheaters().catch(() => ({ configured: !!TMDB, list: [] })),
   ]);
-  return new Response(JSON.stringify({ place: a.name, state: a.state, movies: m, live: l, streaming: s,
-    credit: "Showtimes: Google via SerpApi · Live events: Ticketmaster · Streaming: TVmaze (CC BY-SA)" }),
+  return new Response(JSON.stringify({ place: a.name, state: a.state, movies: m, live: l, streaming: s, now,
+    credit: "Showtimes: Google via SerpApi · Live events: Ticketmaster · Streaming: TVmaze (CC BY-SA) · Posters: TMDB" }),
     { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } });
 });
