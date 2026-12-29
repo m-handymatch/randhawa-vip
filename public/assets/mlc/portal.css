@@ -2512,3 +2512,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* Dec 29: webcam tabs on one line, inside the panel */
 .wc-tog button { white-space: nowrap; font-size: 11px; padding: 4px 7px; }
 .pt-w-sub:has(.wc-tog) { flex: none; max-width: none; }
+
+/* Dec 29: Live traffic: closures lead, Waze on request */
+.wz-roads { margin: 0 0 14px; } .wz-box { margin-top: 12px; } .wz-box small { color: #64748B; }

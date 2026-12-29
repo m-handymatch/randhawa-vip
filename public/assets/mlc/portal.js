@@ -3580,22 +3580,25 @@
   }
   // Dec 23: Waze's own Live Map (official embed, free): live jams, crashes, hazards and closures reported by drivers
   function openWaze() {
-    var b = openDlg('🚦', 'Live traffic', 'From Waze drivers · tap any icon for details', '<p class="pt-empty">Loading the live map…</p>');
+    var b = openDlg('🚦', 'Live traffic', 'Crashes, jams and road closures', '<p class="pt-empty">Loading the live map…</p>');
     $('#pt-dlg').classList.add('pt-wide');
     Promise.resolve(S.data.facts).then(function (f) {
       var lat = f && f.lat, lon = f && f.lon;
       if (lat == null) { b.innerHTML = '<p class="pt-empty">The live map couldn’t find this area.</p>'; return; }
       // Dec 26: Waze's embed only shows what its drivers happen to report, so the official live incident list leads and our map shows everything together
-      $('#pt-dlg-sub').textContent = 'Around ' + (f.name ? f.name + ', ' + f.state : 'you') + ' · live incidents, closures and driver reports';
+      $('#pt-dlg-sub').textContent = 'Around ' + (f.name ? f.name + ', ' + f.state : 'you') + ' · crashes, jams and road closures';
       var ll = (+lat).toFixed(5) + '%2C' + (+lon).toFixed(5);
       b.innerHTML = '<div class="wz-top">' + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-wz-map>🗺️ See it all on our map</button>' : '') +
-          '<button type="button" class="pt-btn pt-btn-sm ghost" data-open-traffic>🚧 Planned closures (Caltrans)</button>' +
+          '<button type="button" class="pt-btn pt-btn-sm ghost" data-open-traffic>🚧 All closures, now and planned</button>' +
           '<a class="pt-btn pt-btn-sm ghost" href="https://ul.waze.com/ul?ll=' + ll + '&navigate=no&zoom=13" target="_blank" rel="noopener">Open in Waze ↗</a></div>' +
         '<p class="pt-small wz-note">Our map shows live speeds on every road, crashes and closures, Caltrans highway cameras and power outages.</p>' +
         '<div class="wz-link" hidden></div>' +
-        '<h3 class="pc-h wz-h">Waze driver reports <small>police, hazards and jams as drivers report them; quiet areas may show few or none</small></h3>' +
-        '<iframe class="wz-frame" title="Waze Live Map" src="https://embed.waze.com/iframe?zoom=13&lat=' + (+lat).toFixed(5) + '&lon=' + (+lon).toFixed(5) + '&ct=livemap" allowfullscreen loading="lazy"></iframe>';
-      liveTraffic(b);
+        '<div class="wz-box"><button type="button" class="pt-btn pt-btn-sm ghost" data-wz-show>Show Waze driver reports</button> <small>police and hazards, as drivers report them</small></div>';
+      // Dec 29: Waze's map loads only when asked for; the closures and incidents we have lead
+      b.querySelector('[data-wz-show]').addEventListener('click', function () {
+        b.querySelector('.wz-box').innerHTML = '<iframe class="wz-frame" title="Waze Live Map" src="https://embed.waze.com/iframe?zoom=13&lat=' + (+lat).toFixed(5) + '&lon=' + (+lon).toFixed(5) + '&ct=livemap" allowfullscreen></iframe>';
+      });
+      liveTraffic(b, true);
     }).catch(function () { b.innerHTML = '<p class="pt-empty">The live map couldn’t be loaded right now.</p>'; });
   }
   document.addEventListener('click', function (e) {
@@ -3604,28 +3607,25 @@
     if (e.target.closest('[data-open-traffic]')) openTraffic();
   });
   // Dec 23: live incidents from TomTom (crashes, jams, closures, roadworks), shown above the Caltrans closures when set up
-  function liveTraffic(b) {
-    getJSON('/api/mlc-tt?zip=' + S.zip).then(function (t) {
-      if (!t || !t.configured || t.error || !document.body.contains(b)) return;
+  function liveTraffic(b, withRoads) {
+    Promise.all([getJSON('/api/mlc-tt?zip=' + S.zip).catch(function () { return null; }), withRoads ? trafficData().catch(function () { return null; }) : null]).then(function (r) {
+      var t = r[0], x = r[1]; if (!document.body.contains(b)) return;
+      var C = ((x && x.closures) || []).filter(function (c) { return c.now && !c.ended; }).sort(function (a, c) { return /full/i.test(c.type) - /full/i.test(a.type) || a.mi - c.mi; });
+      var roads = C.length ? '<section class="wz-roads"><h3 class="pc-h">🚧 Closed or under work now <small>' + C.length + ' within ' + esc(x.radius) + ' miles</small></h3><ul class="tr-list">' + C.map(trafficRow).join('') + '</ul></section>' : '';
+      var put = function (h) { var w = b.querySelector('.wz-link'); if (w) w.insertAdjacentHTML('afterend', h); else b.insertAdjacentHTML('afterbegin', h); };
+      if (!t || !t.configured || t.error) { if (withRoads) put(roads || '<p class="pt-empty">Live incidents couldn’t be checked right now.</p>'); return; }
       var IC = { Crash: '💥', Jam: '🐢', 'Road closed': '⛔', 'Lane closed': '🚧', Roadworks: '👷', 'Broken-down vehicle': '🚗', Flooding: '🌊', Fog: '🌫️', Ice: '🧊', 'Dangerous conditions': '⚠️' };
       var L = (t.incidents || []).slice(0, 25).map(function (i) {
         return '<li class="tt-i' + (i.mag >= 3 ? ' hi' : '') + '"><span class="ic" aria-hidden="true">' + (IC[i.cat] || '⚠️') + '</span><span><b>' + esc(i.cat + (i.roads ? ' · ' + i.roads : '')) + '</b>' +
           '<span class="meta">' + esc([i.from && i.to ? i.from + ' → ' + i.to : i.from || i.desc, i.delay ? Math.round(i.delay / 60) + ' min delay' : '', i.sev, i.mi + ' mi away'].filter(Boolean).join(' · ')) + '</span></span></li>';
       }).join('');
       var html = '<section class="tt-live-box"><h3>🔴 Live right now <small>' + esc((t.total || 0) + ' incident' + (t.total === 1 ? '' : 's') + ' within 10 miles · TomTom · updated ' + ago(t.at)) + '</small></h3>' +
-        (L ? '<ul class="tt-list">' + L + '</ul>' : '<p class="pt-empty">No crashes, jams or closures reported right now.</p>') + '</section>';
-      var wzl = b.querySelector('.wz-link'); if (wzl) wzl.insertAdjacentHTML('afterend', html); else b.insertAdjacentHTML('afterbegin', html);
+        (L ? '<ul class="tt-list">' + L + '</ul>' : '<p class="pt-empty">No crashes or jams reported right now' + (C.length ? '. See the closures below.' : '.') + '</p>') + '</section>';
+      put(html + roads);
     }).catch(function () { /* not set up */ });
   }
-  function openTraffic() {
-    var b = openDlg('🚧', 'Traffic closures', 'Checking…', '<p class="pt-empty">Loading…</p>');
-    var wz = '<p class="wz-link"><button type="button" class="pt-btn pt-btn-sm" data-open-waze>🚦 Live traffic now (Waze)</button></p>';
-    trafficData().then(function (x) { setTimeout(function () { liveTraffic(b); }, 0);
-      if (!x || !x.supported) {
-        $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
-        b.innerHTML = wz + '<p class="pt-empty">This state doesn’t have an official road-work feed on our site yet. Live closures from TomTom still show on the map, and live traffic from Waze works everywhere.</p>'; return;
-      }
-      $('#pt-dlg-sub').textContent = 'Within ' + x.radius + ' miles of ' + x.place + ', ' + x.state + ' · checked ' + ago(x.at);
+  // one closure as a list row (Traffic closures and Live traffic)
+  function trafficRow(c) {
       var tm = function (t) { return t ? new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
       var cap = function (t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }).replace(/\b(Sr|Us|I)\b/g, function (m) { return m.toUpperCase(); }); };
       var row = function (c) {
@@ -3645,6 +3645,18 @@
         return parts.join(', ') + ' closed (of ' + m[2] + ')';
       };
       var delayOk = function (d) { return /^\d+$/.test(d || ''); };
+      return row(c);
+  }
+  function openTraffic() {
+    var b = openDlg('🚧', 'Traffic closures', 'Checking…', '<p class="pt-empty">Loading…</p>');
+    var wz = '<p class="wz-link"><button type="button" class="pt-btn pt-btn-sm" data-open-waze>🚦 Live traffic now</button></p>';
+    trafficData().then(function (x) { setTimeout(function () { liveTraffic(b); }, 0);
+      if (!x || !x.supported) {
+        $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
+        b.innerHTML = wz + '<p class="pt-empty">This state doesn’t have an official road-work feed on our site yet. Live crashes and closures from TomTom still show on the map.</p>'; return;
+      }
+      $('#pt-dlg-sub').textContent = 'Within ' + x.radius + ' miles of ' + x.place + ', ' + x.state + ' · checked ' + ago(x.at);
+      var row = trafficRow;
       var now = x.closures.filter(function (c) { return c.now; }), later = x.closures.filter(function (c) { return !c.now && !c.ended; }), done = x.closures.filter(function (c) { return c.ended; });
       b.innerHTML = wz + '<div class="pc-stats">' +
           '<div class="a"><b>' + num(x.active) + '</b><span>happening now</span></div>' +

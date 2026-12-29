@@ -2581,7 +2581,7 @@ body.more-open #show { max-width: 92% !important; }
     ovKind = d.kind || '';
     if (!bar) {
       bar = document.createElement('div'); bar.id = 'ov-bar';
-      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="speeds" hidden aria-pressed="true">Live speeds</button><button type="button" data-ov="waze" hidden>🚦 Waze live</button><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
+      bar.innerHTML = '<span class="t"></span><button type="button" data-ov="speeds" hidden aria-pressed="true">Live speeds</button><button type="button" data-ov="waze" hidden>🚦 Live traffic</button><button type="button" data-ov="list">List</button><button type="button" data-ov="x" aria-label="Close">✕</button>';
       document.body.appendChild(bar);
       bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ov]'); if (!b) return;
