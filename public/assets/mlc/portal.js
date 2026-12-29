@@ -3930,7 +3930,7 @@
         if (!PL.m) return '<input class="op-q" type="search" placeholder="Search movies in theaters now" aria-label="Search movies" value="' + esc(q) + '"><div class="op-r">' + results() + '</div>';
         var m = posters[mvKey(PL.m)] || {}, bits = info ? [info.cert, info.runtime ? Math.floor(info.runtime / 60) + 'h ' + (info.runtime % 60) + 'm' : '', (info.genres || []).join(', ')] : [];
         return '<div class="op-m">' + (m.img ? '<img alt="" src="' + esc(m.img) + '">' : '') + '<div><b>' + esc(PL.m) + '</b><small>' + esc(bits.concat(m.rating ? '★ ' + m.rating + ' / 10' : '').filter(Boolean).join(' · ')) + '</small>' +
-          (info && info.overview ? '<p>' + esc(info.overview) + '</p>' : '') + '<span class="op-l">' + (info && info.trailer ? '<a href="https://www.youtube.com/watch?v=' + esc(info.trailer) + '" target="_blank" rel="noopener">▶ Trailer</a>' : '') +
+          (info && info.overview ? '<p>' + esc(story(info.overview)) + '</p>' : '') + '<span class="op-l">' + (info && info.trailer ? '<a href="https://www.youtube.com/watch?v=' + esc(info.trailer) + '" target="_blank" rel="noopener">▶ Trailer</a>' : '') +
           (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">More about it ↗</a>' : '') + '<button type="button" data-opx="m">Change movie</button></span></div></div>';
       }
       function step2() {
@@ -3975,10 +3975,12 @@
           day: at.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), who: [PL.a ? PL.a + (PL.a === 1 ? ' adult' : ' adults') : '', PL.c ? PL.c + (PL.c === 1 ? ' kid' : ' kids') : ''].filter(Boolean).join(', ') };
       }
       function maps(s) { return 'https://www.google.com/maps/' + s; }
-      function where(t) { return t.name + (t.addr ? ', ' + t.addr : '') + ', ' + [x.place, x.state].filter(Boolean).join(', '); }
+      function where(t) { return t.name + (t.addr ? ', ' + t.addr : '') + (/,\s*[A-Z]{2}\b/.test(t.addr || '') ? '' : ', ' + [x.place, x.state].filter(Boolean).join(', ')); }
+      function meal(d) { var h = d ? d.getHours() : 19; return h < 4 ? 'Late bite' : h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Late bite'; }
+      function story(t) { t = String(t || ''); if (t.length < 415) return t; var i = Math.max(t.lastIndexOf('. '), t.lastIndexOf('! '), t.lastIndexOf('? ')); return i > 150 ? t.slice(0, i + 1) : t.replace(/\s+\S*$/, '') + '…'; }
       function lines(p) {
         return [['🎬', PL.m + (PL.k ? ' (' + PL.k + ')' : '')], ['📍', p.t.name + (p.t.addr ? ', ' + p.t.addr : '')], ['🗓️', p.day + ' at ' + clock(p.at)], ['🚗', 'Leave by about ' + clock(p.leave) + ' (roughly ' + p.drive + ' min drive' + (PL.din === 'b' ? '' : ', 15 min early') + ')'],
-          PL.din ? ['🍽️', PL.din === 'b' ? 'Dinner before, about ' + clock(p.din) : 'Dinner after' + (p.din ? ', about ' + clock(p.din) : '')] : null, p.end ? ['🏁', 'Ends about ' + clock(p.end) + ' with previews'] : null, p.who ? ['👥', p.who] : null, total() ? ['💵', 'About ' + total()] : null].filter(Boolean);
+          PL.din ? ['🍽️', PL.din === 'b' ? meal(p.din) + ' before, about ' + clock(p.din) : (p.din ? meal(p.din) + ' after, about ' + clock(p.din) : 'Eat after the movie')] : null, p.end ? ['🏁', 'Ends about ' + clock(p.end) + ' with previews'] : null, p.who ? ['👥', p.who] : null, total() ? ['💵', 'About ' + total()] : null].filter(Boolean);
       }
       function ticket() {
         var p = plan(); if (!p) return '<p class="op-s op-todo">' + (!PL.m ? 'Pick a movie' : !PL.th ? 'Pick a theater' : 'Pick a time') + ' and your plan shows up here.</p>';
