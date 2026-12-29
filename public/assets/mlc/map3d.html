@@ -1329,8 +1329,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   // ---- More places (Dec 20): ten kinds from the map's own OpenStreetMap data. Off until picked. ----
   var CATS = [
     { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]] },
-    { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'butcher']]], ['==', ['get', 'class'], 'grocery']] },
-    { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]] },
+    { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'butcher']]], ['==', ['get', 'class'], 'grocery']], ov: true },
+    { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]], ov: true },
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
     { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
     { k: 'vet', label: 'Vets', what: 'Veterinarian', color: '#7C3AED', emo: '🐶', f: ['any', ['==', ['get', 'class'], 'veterinary'], ['==', ['get', 'subclass'], 'veterinary']], ov: true },   // Dec 21; Dec 29: with Overture Maps, since OpenStreetMap misses most vets
@@ -1340,8 +1340,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     { k: 'ev', label: 'EV chargers', what: 'EV charger', color: '#16A34A', emo: '⚡', f: ['==', ['get', 'subclass'], 'charging_station'] },
     { k: 'atm', label: 'ATMs', what: 'ATM', color: '#0F766E', emo: '🏧', f: ['any', ['==', ['get', 'class'], 'atm'], ['==', ['get', 'subclass'], 'atm']] },   // Dec 21: replaces Murals & art
     { k: 'civic', label: 'Civic & community', what: 'Civic', color: '#1E3A8A', emo: '🏛️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['police', 'townhall', 'courthouse', 'community_centre', 'community_center']]], ['==', ['get', 'class'], 'police']] },   // Dec 26: police, city halls, courthouses, community centres
-    { k: 'bar', label: 'Bars & pubs', what: 'Bar or pub', color: '#9D174D', emo: '🍺', f: ['any', ['in', ['get', 'subclass'], ['literal', ['bar', 'pub', 'biergarten', 'nightclub', 'brewery', 'wine_bar']]], ['in', ['get', 'class'], ['literal', ['bar', 'beer']]]] },   // Dec 26
-    { k: 'gym', label: 'Gyms & fitness', what: 'Gym or fitness', color: '#EA580C', emo: '💪', f: ['any', ['in', ['get', 'subclass'], ['literal', ['fitness_centre', 'fitness_center', 'gym', 'sports_centre', 'yoga', 'dance', 'martial_arts', 'climbing']]], ['in', ['get', 'class'], ['literal', ['fitness', 'yoga']]]] },   // Dec 26
+    { k: 'bar', label: 'Bars & pubs', what: 'Bar or pub', color: '#9D174D', emo: '🍺', f: ['any', ['in', ['get', 'subclass'], ['literal', ['bar', 'pub', 'biergarten', 'nightclub', 'brewery', 'wine_bar']]], ['in', ['get', 'class'], ['literal', ['bar', 'beer']]]], ov: true },   // Dec 26
+    { k: 'gym', label: 'Gyms & fitness', what: 'Gym or fitness', color: '#EA580C', emo: '💪', f: ['any', ['in', ['get', 'subclass'], ['literal', ['fitness_centre', 'fitness_center', 'gym', 'sports_centre', 'yoga', 'dance', 'martial_arts', 'climbing']]], ['in', ['get', 'class'], ['literal', ['fitness', 'yoga']]]], ov: true },   // Dec 26
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
   ];
   // Dec 29: teardrop pins with a white symbol (drawn here, no icon files), in one clear colour per kind
@@ -1379,37 +1379,47 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var v = clAny() ? 'visible' : 'none';
     ['clc-all', 'clt-all', 'cld-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
-  // Dec 29: vets come from Overture Maps (our map-places function, one zoom-14 tile at a time) plus any only OpenStreetMap has
-  var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, feats: [], key: '' };
-  function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }); }
-  function catFeats(c) { return c.ov ? OV.feats : osmFeats(c); }
+  // Dec 29: vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
+  // function, one zoom-14 tile at a time). A place both of them have shows once, with OpenStreetMap's details.
+  var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, ver: 0, memo: {} };
+  function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).filter(function (f) { return !/^rite ?aid\b/i.test(f.properties.name || ''); }); }   // Rite Aid closed all its stores in 2025
   function ovOn(k) { return map.getLayer('cat-' + k) && map.getLayoutProperty('cat-' + k, 'visibility') === 'visible'; }
-  function ovDraw() {
-    var c = CATS.find(function (x) { return x.k === 'vet'; }), src = map.getSource('ov-vet'); if (!src) return;
-    var L = [], kx = Math.cos(map.getCenter().lat * Math.PI / 180);
-    Object.keys(OV.tiles).forEach(function (k) { if (Array.isArray(OV.tiles[k])) L = L.concat(OV.tiles[k]); });
-    var out = L.map(function (v) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: 'veterinary', ov: 1, phone: v.p || '', web: v.w || '' } }; });
-    osmFeats(c).forEach(function (ft) {
-      var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
-      if (out.some(function (o) { return Math.hypot((o.geometry.coordinates[1] - co[1]) * 111000, (o.geometry.coordinates[0] - co[0]) * 111000 * kx) < 90; })) return;
-      out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co.slice() }, properties: Object.assign({}, ft.properties) });
+  function ovName(s) { return String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/\b(the|and|of|at|in|inc|llc|co|company|store|market|bar|pub|gym|fitness|studio|pharmacy|center|centre|clinic|dental)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function catFeats(c) {
+    var osm = osmFeats(c); if (!c.ov) return osm;
+    var b = map.getBounds(), dx = (b.getEast() - b.getWest()) * 0.15, dy = (b.getNorth() - b.getSouth()) * 0.15;
+    var key = [OV.ver, osm.length, b.getWest().toFixed(4), b.getSouth().toFixed(4), map.getZoom().toFixed(1)].join('|'), m = OV.memo[c.k]; if (m && m.key === key) return m.v;
+    var cell = {}, kx = Math.cos(map.getCenter().lat * Math.PI / 180);
+    osm.forEach(function (ft) { var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return; var k = Math.floor(co[0] * 500) + ',' + Math.floor(co[1] * 500); (cell[k] = cell[k] || []).push([co[0], co[1], ovName(ft.properties.name)]); });
+    var out = osm.slice();
+    Object.keys(OV.tiles).forEach(function (t) {
+      if (!Array.isArray(OV.tiles[t])) return;
+      OV.tiles[t].forEach(function (v) {
+        if (v.k !== c.k || v.lon < b.getWest() - dx || v.lon > b.getEast() + dx || v.lat < b.getSouth() - dy || v.lat > b.getNorth() + dy) return;
+        var n = ovName(v.n), X = Math.floor(v.lon * 500), Y = Math.floor(v.lat * 500), i, j;
+        for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) { if ((cell[(X + i) + ',' + (Y + j)] || []).some(function (o) {
+          var d = Math.hypot((o[1] - v.lat) * 111000, (o[0] - v.lon) * 111000 * kx);
+          if (d < (c.k === 'vet' ? 90 : 12)) return true;
+          return d < 180 && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
+        })) return; }
+        out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: v.t || '', ov: 1, phone: v.p || '', web: v.w || '', rank: v.c >= 0.97 ? 30 : v.c >= 0.9 ? 55 : 85 } });
+      });
     });
-    var key = out.map(function (o) { return o.geometry.coordinates.join(); }).sort().join('|');
-    if (key === OV.key) return; OV.key = key; OV.feats = out;
-    src.setData({ type: 'FeatureCollection', features: out }); clFeed(true); CL.key = '';   // the other pins still refresh once their own tiles are in
+    OV.memo[c.k] = { key: key, v: out }; return out;
   }
+  function ovDraw() { OV.ver++; clearTimeout(OV.t); OV.t = setTimeout(function () { clFeed(true); CL.key = ''; }, 120); }
   function ovLoad() {
-    if (!ovOn('vet') || map.getZoom() < 12.5) return;
+    if (!CATS.some(function (c) { return c.ov && ovOn(c.k); }) || map.getZoom() < 12.5) return;
     var b = map.getBounds(), n = 16384, X = function (lo) { return Math.floor((lo + 180) / 360 * n); }, Y = function (la) { var r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
     var x0 = X(b.getWest()), x1 = X(b.getEast()), y0 = Y(b.getNorth()), y1 = Y(b.getSouth()), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, need = [], x, y;
     for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) if (!OV.tiles[x + '/' + y]) need.push([x, y]);
     need.sort(function (a, c) { return Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(c[0] - cx, c[1] - cy); });
     need = need.slice(0, 40);
-    if (!need.length) { ovDraw(); return; }
+    if (!need.length) return;
     need.forEach(function (t) { OV.tiles[t[0] + '/' + t[1]] = 'wait'; });
     var next = function () {
       var t = need.shift(); if (!t) return; var k = t[0] + '/' + t[1];
-      fetch(OV.url + '?k=vet&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      fetch(OV.url + '?v=2&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) { OV.tiles[k] = d.items || []; ovDraw(); }).catch(function () { setTimeout(function () { delete OV.tiles[k]; }, 20000); }).then(next);
     };
     for (x = 0; x < 6; x++) next();
@@ -1453,8 +1463,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       }
       if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
       // Dec 26: every place pin shows at every zoom; its name sits to the right in the category's colour where there's room (Google-style)
-      if (c.ov && !map.getSource('ov-' + c.k)) map.addSource('ov-' + c.k, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Vets: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>' });
-      map.addLayer(Object.assign({ id: 'cat-' + c.k, type: 'symbol', minzoom: 13 }, c.ov ? { source: 'ov-' + c.k } : { source: 'openmaptiles', 'source-layer': 'poi', filter: c.f }, {
+      map.addLayer(Object.assign({ id: 'cat-' + c.k, type: 'symbol', minzoom: 13 }, { source: 'openmaptiles', 'source-layer': 'poi', filter: c.f }, {
         layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'icon-pitch-alignment': 'viewport',
           'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
           'text-offset': [1.05, 0], 'text-anchor': 'left', 'text-justify': 'left', 'text-max-width': 9, 'text-optional': true, 'text-padding': 3 },
@@ -1470,7 +1479,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); clDots(); }); map.on('moveend', function () { clFeed(true); CL.key = ''; ovLoad(); });
       map.on('sourcedata', function (e) { if (e.sourceId !== 'openmaptiles' || !e.isSourceLoaded || CL.t) return; CL.t = setTimeout(function () { CL.t = 0; clFeed(true); }, 350); }); }
     if (!map.getSource('cl-all')) {             // Dec 25: one set of bubbles for every kind of place (navy, with a count)
-      map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });   // Dec 29: no numbered bubbles; every place keeps its own pin
+      map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Places: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>' });   // Dec 29: no numbered bubbles; every place keeps its own pin
       map.addLayer({ id: 'clc-all', type: 'circle', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'], layout: { visibility: 'none' },
         paint: { 'circle-color': '#1E3F78', 'circle-opacity': 0.9, 'circle-radius': ['step', ['get', 'point_count'], 13, 10, 16, 30, 19, 80, 23], 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5 } });
       map.addLayer({ id: 'clt-all', type: 'symbol', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'],
