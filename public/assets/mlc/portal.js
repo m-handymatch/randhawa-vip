@@ -3735,6 +3735,7 @@
     var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
     b.innerHTML = '<div class="mv-tabs" role="tablist"><button type="button" data-mvt="m" aria-pressed="true">🎬 Movies</button><button type="button" data-mvt="l" aria-pressed="false">🎤 Live shows</button><button type="button" data-mvt="s" aria-pressed="false">📺 Streaming</button></div><div class="mv-body"><p class="mv-note">Loading…</p></div>';
     var body = b.querySelector('.mv-body'), tab = 'm';
+    var LIVE_ON = false;   // Dec 28: Live shows is left blank for now; set to true to bring it back
     if (!S.movies) S.movies = getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '')).catch(function () { return null; });
     var gq = function (q) { return 'https://www.google.com/search?q=' + encodeURIComponent(q); };
     // Dec 28: every theater within 15 miles; opening one looks up its movies and times (shared by everyone for the day)
@@ -3781,6 +3782,7 @@
     }
     // Dec 28: like New laws, the panel shows a zoom cursor and opens a bigger Movies & Shows pop-up on click
     body.addEventListener('click', function (e) {
+      if (tab === 'l' && !LIVE_ON) return;
       if (e.target.closest('[data-mvd], .mv-tb a')) return;
       var a = e.target.closest('a'); if (a && !a.closest('summary')) return;       // links (streaming, live shows) still open as before
       var dt = e.target.closest('details.mv-tt'); e.preventDefault();
@@ -3803,6 +3805,7 @@
     }
     $('#pt-dlg').addEventListener('close', function () { $('#pt-dlg').classList.remove('pt-wide', 'mv-bigdlg'); });
     function drawL(x) {
+      if (!LIVE_ON) return '';
       var L = x.live || {};
       if (!L.configured) return '<p class="mv-note">🎤 Concerts, theater, comedy and games within 50 miles will show here once the site’s free Ticketmaster key is added.</p><a class="mv-more" href="https://www.ticketmaster.com/discover/concerts" target="_blank" rel="noopener">Browse Ticketmaster ↗</a>';
       if (!(L.events || []).length) return '<p class="mv-note">No upcoming live shows found within 50 miles.</p>';
@@ -3848,7 +3851,7 @@
     sp.innerHTML = '<a class="mv-sp-card" target="_blank" rel="noopener"></a><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next">›</button></div>';
     body.parentNode.insertBefore(sp, body);
     var MIX = [], only = '', at = 0, spT = 0, card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
-    function pool() { return only ? MIX.filter(function (m) { return m.k === only; }) : MIX; }
+    function pool() { if (tab === 'l' && !LIVE_ON) return []; return only ? MIX.filter(function (m) { return m.k === only; }) : MIX; }
     function step(d) {
       var P = pool(); if (!P.length) { sp.hidden = true; return; } sp.hidden = false;
       at = ((at + d) % P.length + P.length) % P.length; var m = P[at];
@@ -3869,7 +3872,7 @@
       if (!x) { sp.hidden = true; return; }
       var T = ((x.movies && x.movies.theaters) || []).map(function (t, i) { return { k: 'm', i: i, kick: '🎬 Movie theater near you', title: t.name, sub: [t.mi != null ? t.mi + ' mi away' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · '), go: 'Movies & times ›' }; });
       var St = ((x.streaming && x.streaming.list) || []).filter(function (v) { return v.img; }).slice(0, 10).map(function (v) { return { k: 's', kick: '📺 ' + (v.tag || 'New today') + ' · ' + v.service, title: v.show, sub: v.s ? 'Season ' + v.s + (v.n ? ', episode ' + v.n : '') + (v.ep ? ' · ' + v.ep : '') : (v.ep || ''), img: v.img, url: v.url, go: 'About the show ↗' }; });
-      var Lv = ((x.live && x.live.events) || []).slice(0, 10).map(function (e) { return { k: 'l', kick: '🎤 Live · ' + (e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'soon'), title: e.name, sub: [e.venue, e.city].filter(Boolean).join(' · '), img: e.img, url: e.url, go: 'Tickets ↗' }; });
+      var Lv = ((LIVE_ON && x.live && x.live.events) || []).slice(0, 10).map(function (e) { return { k: 'l', kick: '🎤 Live · ' + (e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'soon'), title: e.name, sub: [e.venue, e.city].filter(Boolean).join(' · '), img: e.img, url: e.url, go: 'Tickets ↗' }; });
       var n = Math.max(T.length, St.length, Lv.length);
       for (var i = 0; i < n; i++) [T[i], St[i], Lv[i]].forEach(function (m) { if (m) MIX.push(m); });
       KINDS = ['m', 's', 'l'].filter(function (k) { return MIX.some(function (m) { return m.k === k; }); });
