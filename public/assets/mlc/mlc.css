@@ -1142,3 +1142,15 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 #mlc-alertpanel .ab-more { padding: 0 6px 12px 24px; font-size: 13.5px; line-height: 1.45; } #mlc-alertpanel .ab-more p { margin: 6px 0 0; }
 #mlc-alertpanel .ab-more > p:not(.ab-meta) { white-space: pre-line; } #mlc-alertpanel .ab-more li:last-child { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { #mlc-alertpanel .ab-ch { transition: none; } }
+
+/* Dec 29: Closures & flooding hover card: short rows with a level dot, the end time on the right */
+.mlc-road #mlc-tip-cf { width: 290px; max-width: 290px; gap: 4px; }
+#mlc-tip-cf .cf-h { margin-top: 5px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .18); color: #9FB1CC; font-size: 11px; font-weight: 700; }
+#mlc-tip-cf .tt-name + .cf-h { margin-top: 0; padding-top: 0; border-top: 0; }
+#mlc-tip-cf .cf-r { display: flex; align-items: baseline; gap: 8px; }
+#mlc-tip-cf .cf-r::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8A9BB5; }
+#mlc-tip-cf .cf-r.red::before { background: #F87171; } #mlc-tip-cf .cf-r.amb::before { background: #FBBF24; } #mlc-tip-cf .cf-r.ok::before { background: #4ADE80; }
+#mlc-tip-cf .cf-r em { flex: 1; min-width: 0; font-style: normal; font-weight: 600; color: #fff; }
+#mlc-tip-cf .cf-r u { flex: none; text-decoration: none; color: #C9D6EA; font-size: 11.5px; }
+#mlc-tip-cf .cf-s { padding-left: 16px; margin-top: -3px; color: #B4C3DA; font-size: 11.5px; }
+#mlc-tip-cf i { margin-top: 5px; }

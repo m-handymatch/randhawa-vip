@@ -1058,6 +1058,38 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       if (w === 'traffic') { delete b.querySelector('small').dataset.base; delete n.dataset.base; if (trafficBtn.liveMerge) trafficBtn.liveMerge(); }
       if (w === 'traffic' || w === 'flood') cfSync();
     }
+    // Dec 29: the hover card in a few short rows, worst first; everything else is one click away on the map
+    function cfEnd(a) {        // when the danger ends (from the headline), not when the message is next refreshed
+      var m = /until ([A-Z][a-z]+) (\d{1,2}) at (\d{1,2}):?(\d\d)? ?([AP]M)/.exec(a.headline || ''), s = new Date(a.sent), off = /([+-]\d\d):?(\d\d)$/.exec(a.sent || '');
+      if (!m || isNaN(s)) return '';
+      var y = s.getFullYear(); if (/^Jan/.test(m[1]) && s.getMonth() === 11) y++;
+      var d = new Date(m[1] + ' ' + m[2] + ', ' + y + ' ' + m[3] + ':' + (m[4] || '00') + ' ' + m[5] + (off ? ' GMT' + off[1] + off[2] : '')); if (isNaN(d)) return '';
+      var days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
+      return 'until ' + (days <= 0 ? t : days === 1 ? t + ' tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
+    }
+    function cfTip(H, tr, fl) {
+      var D = trafficBtn.cfd || {}, r = D.r, f = D.f, V = trafficBtn.live || {};
+      var row = function (c, a, v) { return '<span class="cf-r ' + c + '"><em>' + esc(a) + '</em>' + (v ? '<u>' + esc(v) + '</u>' : '') + '</span>'; };
+      var sub = function (t) { return t ? '<span class="cf-s">' + esc(t) + '</span>' : ''; };
+      var h = '<span class="tt-name">Closures &amp; flooding</span><span class="cf-h">Roads</span>';
+      if (r) {
+        var cs = (r.closures || []).filter(function (c) { return !c.ended; }), now = cs.filter(function (c) { return c.now; }), soon = r.total - r.active;
+        var near = (now.length ? now : cs).slice().sort(function (a, b) { return a.mi - b.mi; })[0];
+        h += r.active ? row(r.full ? 'red' : 'amb', r.active + (r.active > 1 ? ' closures' : ' closure') + ' now', r.full ? r.full + ' fully closed' : '')
+          : row(soon ? 'amb' : 'ok', soon ? soon + ' planned in the next 2 days' : 'No closures within ' + r.radius + ' miles');
+        if (near) h += sub('Nearest: ' + [near.route, near.src ? '' : near.dir].filter(Boolean).join(' ') + ', ' + near.mi + ' mi');
+      } else { var base = H.traffic.querySelector('small').dataset.base || tr; h += row('', base === 'Not here yet' ? 'No official closure feed here yet' : base); }
+      if (V.on) h += row(V.major ? 'red' : V.total ? 'amb' : 'ok', V.total ? V.total + ' live incident' + (V.total > 1 ? 's' : '') : 'No live incidents', '') + (V.total ? sub(V.summary) : '');
+      h += '<span class="cf-h">Flooding</span>';
+      if (f) {
+        var al = (f.alerts || []).map(function (a) { return { t: a.title || '', e: cfEnd(a), l: /warning|emergency/i.test(a.title) ? 0 : /watch/i.test(a.title) ? 1 : 2 }; }).sort(function (a, b) { return a.l - b.l; });
+        h += al.map(function (a) { return row(a.l ? 'amb' : 'red', a.t, a.e); }).join('') || row('ok', 'No flood alerts');
+        var gs = f.gauges || [], g = f.flooding || 0, act = gs.filter(function (q) { return q.now === 'action'; }).length, up = f.rising || 0;
+        var gt = [g ? g + ' flooding' : '', act ? act + ' near flood level' : '', up ? up + ' forecast to flood' : ''].filter(Boolean).join(', ');
+        if (gt) h += row(g ? 'red' : 'amb', 'Rivers & creeks: ' + gt);
+      } else h += row('', fl);
+      return h + '<i>Click to see it on the map' + (V.on ? ' · Live data: TomTom' : '') + '</i>';
+    }
     // the combined button: a short status from both, their counts added up, both tooltips
     function cfSync() {
       var H = trafficBtn.hid, b = row.querySelector('[data-w="cf"]'); if (!H || !b) return;
@@ -1068,8 +1100,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var cnt = (+H.traffic.querySelector('.n').textContent || 0) + (+H.flood.querySelector('.n').textContent || 0);
       var hot = H.traffic.querySelector('.n').classList.contains('hot') || H.flood.querySelector('.n').classList.contains('hot');
       var n = b.querySelector('.n'); b.querySelector('small').textContent = txt; n.hidden = !cnt; n.textContent = cnt || ''; n.classList.toggle('hot', hot);
-      var strip = function (h) { return h.replace(/<span class="tt-name">[\s\S]*?<\/span><span class="tt-stat">[\s\S]*?<\/span>/, ''); };
-      b.querySelector('.mlc-tip').innerHTML = '<span class="tt-name">Closures &amp; flooding</span><span class="tt-stat">' + esc(txt) + '</span>' + strip(H.traffic.querySelector('.mlc-tip').innerHTML) + '<hr class="tt-sep">' + strip(H.flood.querySelector('.mlc-tip').innerHTML);
+      b.querySelector('.mlc-tip').innerHTML = cfTip(H, tr, fl);
       b.setAttribute('aria-label', 'Closures & flooding: ' + txt);
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
@@ -1102,7 +1133,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
-    var MAPDATA = trafficBtn.md = {};
+    var MAPDATA = trafficBtn.md = {}; trafficBtn.cfd = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     window.__mlcEvCount = function (n) {
@@ -1142,6 +1173,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     fetch('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) { return import('/assets/mlc/county.js').then(function (m) { return m.add(x, zip); }).catch(function () { return x; }); }).then(function (x) {   // Dec 28: plus county roads
       if (zip !== zipNow) return;
       if (!x || !x.supported) { set('traffic', 'Not here yet', '', false, '<b>Road closures</b>' + L(['No official road-work feed for this state yet. Live closures still show on the map.'])); return; }
+      trafficBtn.cfd.r = x;
       var soon = x.total - x.active, first = (x.closures || [])[0];
       MAPDATA.traffic = { title: '🚧 ' + x.total + (x.states && x.states.length ? ' closures and road work' : ' road closure' + (x.total === 1 ? '' : 's')) + ' · ' + x.active + ' now', lines: (x.closures || []).filter(function (c) { return c.path; }).map(function (c) { return { path: c.path, c: !c.now ? '#F59E0B' : c.type === 'Full' ? '#B91C1C' : '#EA580C' }; }), points: (x.closures || []).filter(function (c) { return !c.ended && c.lat; }).map(function (c) {
         return { lng: c.lon, lat: c.lat, c: c.now ? (/full/i.test(c.type) ? '#B91C1C' : '#EA580C') : '#F59E0B', t: [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : ''),
@@ -1157,6 +1189,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }).catch(function () { set('traffic', 'Couldn’t check'); });
     fetch('/api/mlc-flood?zip=' + zip + '&v=2').then(function (r) { return r.json(); }).then(function (x) {
       if (zip !== zipNow) return;
+      trafficBtn.cfd.f = x;
       var al = x.alerts || [], warn = x.warn || 0, g = x.flooding || 0, up = x.rising || 0, gs = x.gauges || [];
       var CAT = { major: 'Major flooding', moderate: 'Moderate flooding', minor: 'Minor flooding', action: 'Near flood stage' };
       MAPDATA.flood = { title: '🌊 ' + (al.length ? al.map(function (a) { return a.title; }).join(' · ') + ' · ' : '') + gs.length + ' river gauges', points: gs.filter(function (q) { return isFinite(q.lat); }).map(function (q) {
