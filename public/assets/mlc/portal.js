@@ -3793,8 +3793,8 @@
         if (!x) return;
         var k0 = openIdx >= 0 ? 'm' : tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
         var bx = openDlg('🎬', 'Movies and Shows', 'Around ' + (x.place || 'you') + (x.state ? ', ' + x.state : ''),
-          '<div class="mv-big"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
-        var dlg = $('#pt-dlg'); dlg.classList.add('pt-wide', 'mv-bigdlg');
+          '<div class="mv-wrap"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
+        var dlg = $('#pt-dlg'); dlg.classList.add('mv-bigdlg');
         var bb = bx.querySelector('.mv-bbody');
         function paintB(k) { bb.innerHTML = k === 'm' ? drawM(x) : k === 'l' ? drawL(x) : drawS(x); bx.querySelectorAll('[data-bmvt]').forEach(function (y) { y.setAttribute('aria-pressed', String(y.dataset.bmvt === k)); }); }
         paintB(k0);

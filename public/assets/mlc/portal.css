@@ -2374,7 +2374,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-movies .mo-b::after { content: '⤢ Click to open'; position: absolute; right: 14px; bottom: 8px; padding: 2px 9px; border-radius: 99px; background: rgba(109, 40, 217, .92); color: #fff;
   font: 700 10.5px/1.6 var(--body); opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s; pointer-events: none; z-index: 3; }
 .pt-movies .mo-b:has(.mv-body:hover)::after { opacity: 1; transform: none; }
-.mv-bigdlg .mv-big .mv-tabs { margin-bottom: 10px; }
+/* Dec 28: same size as the Politics bill pop-up (720px wide, full height), whichever tab is open */
+#pt-dlg.mv-bigdlg[open] { height: min(86vh, 900px); }
+.mv-bigdlg .pt-dlg-body { flex: 1; min-height: 0; }
+.mv-bigdlg .mv-wrap .mv-tabs { margin-bottom: 10px; }
 .mv-bigdlg .mv-bbody .mv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 22px; align-items: start; }
 .mv-bigdlg .mv-bbody .mv-tt summary .mv-tn b { font-size: 15px; }
 .mv-bigdlg .mv-bbody .mv-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; }
