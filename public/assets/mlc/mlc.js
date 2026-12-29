@@ -1073,7 +1073,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       b.setAttribute('aria-label', 'Closures & flooding: ' + txt);
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
-    function onMap(w, b) {
+    function onMap(w, b) {   // Dec 28: always the current ZIP's data (this handler is set up once and outlives a ZIP change)
+      var MAPDATA = trafficBtn.md || {}, LIVE = trafficBtn.live || {};
       var mw = mapWin(), d = MAPDATA[w]; if (!mw || !d) return false;
       var on = !b.classList.contains('on-map');
       [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
@@ -1086,6 +1087,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       return true;
     }
     function onMapCF(b) {
+      var MAPDATA = trafficBtn.md || {}, LIVE = trafficBtn.live || {};
       var mw = mapWin(); if (!mw) return false;
       var on = !b.classList.contains('on-map');
       [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
@@ -1100,7 +1102,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return true;
     }
-    var MAPDATA = {};
+    var MAPDATA = trafficBtn.md = {};
     var L = function (a) { return a.filter(Boolean).map(function (x) { return '<span>' + x + '</span>'; }).join(''); };
     ['traffic', 'flood', 'dui'].forEach(function (w) { set(w, 'Checking…'); });
     window.__mlcEvCount = function (n) {
