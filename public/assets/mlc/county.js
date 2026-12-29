@@ -1,4 +1,5 @@
-// Dec 28: road closures on county and town roads, added to the Caltrans list (Caltrans only covers state highways).
+// Dec 28: road closures on county and town roads, added to the Caltrans list (Caltrans only covers state highways), and
+// road work from other states' transportation departments (our road-work function reads the U.S. DOT registry's feeds).
 // Each entry is a county's own public closures layer. The request goes from the browser to the county's map service with
 // no information about the visitor. To add a county: its layer URL, name, link, and the box it covers.
 const FEEDS = [{
@@ -7,7 +8,8 @@ const FEEDS = [{
   fix: [[/fair\s*fax/ig, 'Fairfax'], [/bol+in+as/ig, 'Bolinas'], [/limatour/ig, 'Limantour'], [/mt\.\s*/ig, 'Mt. '], [/fairfax bolinas/ig, 'Fairfax-Bolinas']]
 }];
 const DB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/map_areas?select=lat,lon&geoid=eq.Z', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
-const memo = {}, spots = {};
+const RW = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/road-work?zip=';
+const memo = {}, spots = {}, works = {};
 const dist = (a, b, c, d) => { const x = (d - b) * Math.cos((a + c) / 2 * Math.PI / 180), y = c - a; return Math.sqrt(x * x + y * y) * 69.05; };
 const json = (u, h) => fetch(u, { headers: h || {} }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
 const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
@@ -35,7 +37,22 @@ function load(f) {
   memo[f.name] = { t: Date.now(), p }; return p;
 }
 // adds the closures near a ZIP to the /api/mlc-traffic answer; anything that fails leaves that answer as it was
-export async function add(x, zip) {
+function stateRoads(zip) {
+  const m = works[zip]; if (m && Date.now() - m.t < 5 * 60e3) return m.p;
+  const p = json(RW + zip).then((r) => r || {}).catch(() => ({})); works[zip] = { t: Date.now(), p }; return p;
+}
+export async function add(x, zip) { return withStates(await withCounties(x, zip), zip); }
+async function withStates(x, zip) {
+  if (!x || x.states || !/^\d{5}$/.test(zip || '')) return x;
+  const r = await stateRoads(zip), I = r.items || []; if (!I.length && !r.supported) return x;
+  const now = Date.now(), got = I.map((i) => { const mid = i.p[Math.floor(i.p.length / 2)];
+    return { src: i.src, link: i.link, by: i.src, route: i.r, dir: i.d || '', type: i.t, lanes: '', from: '', to: '', near: '', work: '', delay: '', lat: mid[1], lon: mid[0], path: i.p.length > 1 ? [i.p] : null,
+      now: Date.parse(i.s) <= now, ended: false, open_ended: false, start: i.s, end: i.e, note: i.n + (i.a && i.b && i.a !== i.b && i.n.indexOf(i.a) < 0 ? (i.n ? ' ' : '') + '(' + i.a + ' to ' + i.b + ')' : ''), why: '', access: '', alt: '', mi: i.mi }; });
+  const o = Object.assign({}, x, { supported: true, radius: x.radius || r.radius || 15, at: x.at || new Date().toISOString(), states: r.sources || [], closures: (x.closures || []).concat(got).sort((a, b) => a.mi - b.mi) });
+  o.total = (x.total || 0) + got.length; o.active = (x.active || 0) + got.filter((k) => k.now).length; o.full = (x.full || 0) + got.filter((k) => k.type === 'Full').length;
+  return o;
+}
+async function withCounties(x, zip) {
   if (!x || !x.supported || x.counties || !/^\d{5}$/.test(zip || '')) return x;
   try {
     const c = (await (spots[zip] = spots[zip] || json(DB + zip, { apikey: KEY })))[0]; if (!c) return x;

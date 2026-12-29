@@ -3623,13 +3623,13 @@
     trafficData().then(function (x) { setTimeout(function () { liveTraffic(b); }, 0);
       if (!x || !x.supported) {
         $('#pt-dlg-sub').textContent = (x && x.place ? x.place + ', ' + x.state : 'This area');
-        b.innerHTML = wz + '<p class="pt-empty">Planned road closures are available for California today, from Caltrans. We’ll add other states as we connect their transportation departments. Live traffic from Waze works everywhere.</p>'; return;
+        b.innerHTML = wz + '<p class="pt-empty">This state doesn’t have an official road-work feed on our site yet. Live closures from TomTom still show on the map, and live traffic from Waze works everywhere.</p>'; return;
       }
       $('#pt-dlg-sub').textContent = 'Within ' + x.radius + ' miles of ' + x.place + ', ' + x.state + ' · checked ' + ago(x.at);
       var tm = function (t) { return t ? new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
       var cap = function (t) { return String(t || '').toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }).replace(/\b(Sr|Us|I)\b/g, function (m) { return m.toUpperCase(); }); };
       var row = function (c) {
-        if (c.src) return '<li class="' + (c.type === 'Full' ? 'full' : '') + '"><span class="tr-rt" aria-hidden="true">🚧</span><span class="tr-d"><b>' + esc(c.route) + ' · ' + (c.type === 'Full' ? 'Road closed' : 'Some lanes closed') + '</b>' +
+        if (c.src) return '<li class="' + (c.type === 'Full' ? 'full' : '') + '"><span class="tr-rt" aria-hidden="true">🚧</span><span class="tr-d"><b>' + esc(c.route + (c.dir ? ' ' + c.dir : '')) + ' · ' + (c.type === 'Full' ? 'Road closed' : c.type === 'Work' ? 'Road work' : 'Some lanes closed') + '</b>' +
           (c.note ? '<span class="w">' + esc(c.note) + '</span>' : '') + (c.alt ? '<span class="w">↪ Other route: ' + esc(c.alt) + '</span>' : '') +
           '<span class="t">' + (c.now ? '<em class="on">Now</em>' : '<em>' + esc(tm(c.start)) + '</em>') + (c.end ? ' until ' + esc(new Date(c.end).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) : '') + ' · ' + esc(c.by || c.src) + ' · ' + esc(c.mi) + ' mi away</span></span></li>';
         var full = /full/i.test(c.type), shield = String(c.route || '').replace(/^SR-?/, 'SR ').replace(/^I-?/, 'I-').replace(/^US-?/, 'US ');
@@ -3654,7 +3654,7 @@
         (now.length ? '<h3 class="pc-h">Happening now</h3><ul class="tr-list">' + now.map(row).join('') + '</ul>' : '') +
         (later.length ? '<h3 class="pc-h">Coming up <small>next 48 hours</small></h3><ul class="tr-list">' + later.map(row).join('') + '</ul>' : '') +
         (done.length ? '<h3 class="pc-h">Reopened <small>past 24 hours</small></h3><ul class="tr-list">' + done.map(row).join('') + '</ul>' : '') +
-        '<p class="pc-src">State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>.' + (x.counties || []).map(function (c) { return ' Local roads: <a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) + '</a>.'; }).join('') + ((x.counties || []).length ? '' : ' City streets aren’t included.') + ' Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>';
+        '<p class="pc-src">' + (x.state !== 'CA' ? 'Road work and closures from ' + (x.states || []).map(function (c) { return '<a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) + '</a>'; }).join(', ') + ', through the U.S. DOT Work Zone Data Feed Registry. Dates are planned and can change.</p>' : 'State highways and freeways, from the <a href="' + esc(safeUrl(x.source) || 'https://quickmap.dot.ca.gov/') + '" target="_blank" rel="noopener">Caltrans lane-closure system</a>.' + (x.counties || []).concat(x.states || []).map(function (c) { return ' Local roads: <a href="' + esc(c.link) + '" target="_blank" rel="noopener">' + esc(c.name) + '</a>.'; }).join('') + ((x.counties || []).length ? '' : ' City streets aren’t included.') + ' Live map: <a href="https://quickmap.dot.ca.gov/" target="_blank" rel="noopener">Caltrans QuickMap</a>.</p>');
     }, function () { b.innerHTML = '<p class="pt-empty">Closures couldn’t be loaded right now. Please try again in a moment.</p>'; });
   }
 
