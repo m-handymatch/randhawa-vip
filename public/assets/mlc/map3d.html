@@ -127,11 +127,13 @@ body.hk-on #show, body.hk-on #base, body.hk-on #ov-bar { display: none !importan
 body.hk-on #tt-credit { display: none !important; }
 #ov-bar .t { overflow: hidden; text-overflow: ellipsis; }
 #ov-bar .t[hidden], #ov-bar .ks[hidden] { display: none; }
-#ov-bar .ks { display: flex; gap: 6px; margin-left: -8px; }
-#ov-bar .ks button[aria-pressed="true"] { background: #fff; color: #10203A; }
-#ov-bar .ks button[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .5); }
+#ov-bar { width: max-content; max-width: calc(100% - 140px) !important; flex-wrap: wrap; justify-content: center; box-sizing: border-box; padding: 6px 7px !important; border-radius: 20px !important; }
+#ov-bar .ks { display: contents; }
+#ov-bar .t { max-width: 100%; padding: 0 6px; }
+#ov-bar button[aria-pressed="true"] { background: #fff; color: #10203A; }
+#ov-bar button[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: rgba(255, 255, 255, .5); }
 #ov-bar .ks b { font-weight: 800; }
-@media (max-width: 700px) { #ov-bar { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; } }
+@media (max-width: 700px) { #ov-bar { font-size: 11.5px; gap: 4px; } #ov-bar button { padding: 4px 8px; } }
 #ov-bar button { flex: none; border: 0; border-radius: 99px; padding: 5px 11px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; cursor: pointer; }
 #ov-bar button:hover { background: rgba(255, 255, 255, .26); }
 #ov-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
@@ -1900,6 +1902,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     fetch(CAM.url + '?bbox=' + key).then(function (r) { return r.json(); }).then(function (x) {
       (x.cams || []).forEach(function (c) { CAM.feats[c.id] = { type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: { name: camName(c.n), r: c.r, d: c.d, c: c.c, img: c.img, v: c.v || '' } }; });
       var src = map.getSource('cams'); if (src) src.setData({ type: 'FeatureCollection', features: Object.keys(CAM.feats).map(function (k) { return CAM.feats[k]; }) });
+      ovKinds();
     }).catch(function () { delete CAM.keys[key]; });
   }
   function camShow(on) {
@@ -1941,6 +1944,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       if (my !== PW.t || !map.getSource('pw-pts')) return;
       (x.features || []).forEach(function (f) { f.properties.n = +f.properties.ImpactedCustomers || 0; });
       map.getSource('pw-pts').setData({ type: 'FeatureCollection', features: x.features || [] });
+      if ((x.features || []).length && !PW.any) { PW.any = true; ovKinds(); }
     }).catch(function () {});
     if (map.getZoom() >= 9) fetch(PW.url + '/1' + q + '&geometryPrecision=5').then(function (r) { return r.json(); }).then(function (x) {
       if (my !== PW.t || !map.getSource('pw-areas')) return;
@@ -2744,7 +2748,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       document.body.appendChild(bar);
       bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ov], [data-k]'); if (!b) return;
-        if (b.dataset.k) { ovOff[b.dataset.k] = !ovOff[b.dataset.k]; ovPop.remove(); ovKinds(); return; }
+        if (b.dataset.k) { ovOff[b.dataset.k] = !ovOff[b.dataset.k]; ovPop.remove(); here.remove(); if (b.dataset.k === 'cam') camShow(!ovOff.cam); if (b.dataset.k === 'pw') pwShow(!ovOff.pw); ovKinds(); return; }
         if (b.dataset.ov === 'speeds') { speedsOn = !speedsOn; try { localStorage.setItem('mlc-speeds', speedsOn ? 'on' : 'off'); } catch (x) { /* storage blocked */ } speedsPaint(); return; }
         if (b.dataset.ov === 'list') { try { parent.postMessage({ type: 'mlc-overlay-list', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
         else { overlay({ clear: true }); try { parent.postMessage({ type: 'mlc-overlay-closed', kind: ovKind }, location.origin); } catch (x) { /* not framed */ } }
@@ -2760,12 +2764,13 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     }
   }
   // Dec 29: a chip per kind (closures, live incidents, river gauges) shows or hides its dots; replaces the cut-off sentence
-  var ovOff = {}, ovCnt = {}, OVK = [['closure', '🚧', 'Closures', 'road closures and road work'], ['live', '🚨', 'Incidents', 'live crashes, jams and hazards'], ['gauge', '🌊', 'River levels', 'river and creek gauges']];
+  var ovOff = {}, ovCnt = {}, OVK = [['closure', '🚧', 'Closures', 'road closures and road work'], ['live', '🚨', 'Incidents', 'live crashes, jams and hazards'], ['gauge', '🌊', 'River levels', 'river and creek gauges'], ['pw', '⚡', 'Outages', 'power outages'], ['cam', '📷', 'Cameras', 'highway cameras']];
   function ovKinds() {
     var bar = document.getElementById('ov-bar'), ks = bar && bar.querySelector('.ks'); if (!ks) return;
-    var on = OVK.filter(function (k) { return ovCnt[k[0]]; }), was = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : '';
-    ks.innerHTML = on.map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + !ovOff[k[0]] + '" title="' + (ovOff[k[0]] ? 'Show ' : 'Hide ') + k[3] + '"><span aria-hidden="true">' + k[1] + '</span> ' + k[2] + ' <b>' + ovCnt[k[0]] + '</b></button>'; }).join('');
-    ks.hidden = !on.length; bar.querySelector('.t').hidden = !!on.length;
+    var has = { pw: PW.any, cam: ovKind === 'traffic' && Object.keys(CAM.feats).length }, dots = OVK.some(function (k) { return ovCnt[k[0]]; });
+    var on = OVK.filter(function (k) { return ovCnt[k[0]] || has[k[0]]; }), was = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : '';
+    ks.innerHTML = on.map(function (k) { return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + !ovOff[k[0]] + '" title="' + (ovOff[k[0]] ? 'Show ' : 'Hide ') + k[3] + '"><span aria-hidden="true">' + k[1] + '</span> ' + k[2] + (ovCnt[k[0]] ? ' <b>' + ovCnt[k[0]] + '</b>' : '') + '</button>'; }).join('');
+    ks.hidden = !on.length; bar.querySelector('.t').hidden = dots;
     if (was) { var f = ks.querySelector('[data-k="' + was + '"]'); if (f) f.focus(); }
     var fl = ['!', ['in', ['get', 'k'], ['literal', Object.keys(ovOff).filter(function (k) { return ovOff[k]; })]]];
     ['ov-halo', 'ov-dot'].forEach(function (id) { if (map.getLayer(id)) map.setFilter(id, fl); });
