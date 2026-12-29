@@ -2548,13 +2548,12 @@
     else if (w.t === 'dyk') factsPanel(b, sub);
     else if (w.t === 'games') {
       // Dec 26: a grid of game tiles (14 games fit)
-      var GT = [['easy', 'g-sk1', '🔢', 'Sudoku', 'Easy'], ['medium', 'g-sk2', '🧩', 'Sudoku', 'Medium'], ['hard', 'g-sk3', '🧠', 'Sudoku', 'Hard'],
-        ['chess', 'g-chs', '♟️', 'Chess', 'vs computer'], ['sol', 'g-sol', '🃏', 'Solitaire', 'Klondike'], ['swap', 'g-swp', '🍬', 'Sweet Swap', 'Match 3'],
-        ['hearts', 'g-hrt', '♥️', 'Hearts', 'Cards · 4 players'], ['spades', 'g-spd', '♠️', 'Spades', 'Cards · partners'], ['g2048', 'g-48', '🟧', '2048', 'Slide & merge'],
-        ['mahjong', 'g-mj', '🀄', 'Mahjong', 'Tile matching'], ['go', 'g-go', '⚫', 'Go', '9×9 vs computer'],
-        ['poker', 'g-pk', '🃏', 'Poker', 'Texas Hold’em'], ['bridge', 'g-br', '🌉', 'Bridge', 'Mini Bridge'],
-        ['ws', 'g-ws', '🔍', 'Word search', 'Today’s theme'], ['spot', 'g-sp', '🔎', 'Spot it', 'Today’s #' + spotToday()], ['more', 'g-more', '🕹️', 'More games', 'Free downloads']];
-      b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { var hk = gHelpKey(t[0]); return '<div class="pt-gw"><button type="button" class="pt-gt ' + t[1] + '" data-game="' + t[0] + '"><span class="e" aria-hidden="true">' + t[2] + '</span><b>' + t[3] + '</b><small>' + t[4] + '</small></button>' + (hk ? '<button type="button" class="pt-gq" data-ghelp="' + t[0] + '" aria-label="How to play ' + esc(t[3]) + '" title="How to play">?</button>' : '') + '</div>'; }).join('') + '</div>';
+      // Dec 29: our own drawn icons (g/*.svg), name underneath, like apps on a phone
+      var GT = [['easy', 'sudoku1', 'Sudoku', 'Easy'], ['medium', 'sudoku2', 'Sudoku', 'Medium'], ['hard', 'sudoku3', 'Sudoku', 'Hard'], ['chess', 'chess', 'Chess', 'vs computer'],
+        ['sol', 'solitaire', 'Solitaire', 'Klondike'], ['swap', 'sweets', 'Sweet Swap', 'Match 3'], ['hearts', 'hearts', 'Hearts', '4 players'], ['spades', 'spades', 'Spades', 'Partners'],
+        ['g2048', '2048', '2048', 'Slide & merge'], ['mahjong', 'mahjong', 'Mahjong', 'Match tiles'], ['go', 'go', 'Go', 'vs computer'], ['poker', 'poker', 'Poker', 'Texas Hold’em'],
+        ['bridge', 'bridge', 'Bridge', 'Mini Bridge'], ['ws', 'wordsearch', 'Word search', 'Today’s theme'], ['spot', 'spotit', 'Spot it', 'Today’s #' + spotToday()], ['more', 'more', 'More games', 'Downloads']];
+      b.innerHTML = '<div class="pt-gtiles">' + GT.map(function (t) { var hk = gHelpKey(t[0]); return '<div class="pt-gw"><button type="button" class="pt-gt ga" data-game="' + t[0] + '"><img src="/assets/mlc/g/' + t[1] + '.svg" alt="" width="48" height="48"><b>' + t[2] + '</b><small>' + esc(t[3]) + '</small></button>' + (hk ? '<button type="button" class="pt-gq" data-ghelp="' + t[0] + '" aria-label="How to play ' + esc(t[2]) + '" title="How to play">?</button>' : '') + '</div>'; }).join('') + '</div>';
     }
     else if (w.t === 'quiz') { if (QUIZ.q.length && QUIZ.i < QUIZ.q.length) quizShow(b); else quizLoad(b); }
     else if (w.t === 'markets') {

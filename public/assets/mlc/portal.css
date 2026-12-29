@@ -2515,3 +2515,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 
 /* Dec 29: Live traffic: closures lead, Waze on request */
 .wz-roads { margin: 0 0 14px; } .wz-box { margin-top: 12px; } .wz-box small { color: #64748B; }
+
+/* Dec 29: game tiles as drawn app icons with the name underneath */
+.pt-w.games .pt-gt.ga { background: none; color: #10203A; min-height: 0; padding: 1px 0 0; gap: 0; border-radius: 10px; justify-content: flex-start; }
+.pt-w.games .pt-gt.ga:hover { box-shadow: none; transform: none; }
+.pt-gt.ga img { width: 48px; height: 48px; border-radius: 11px; box-shadow: 0 3px 7px rgba(20, 40, 75, .28); margin-bottom: 3px; transition: transform .15s; }
+.pt-gt.ga:hover img { transform: translateY(-2px) scale(1.07); }
+.pt-w.games .pt-gt.ga b { font-size: 11px; line-height: 1.15; white-space: nowrap; }
+.pt-w.games .pt-gt.ga small { font-size: 9.5px; line-height: 1.15; color: #56657D; opacity: 1; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .pt-gt.ga img { transition: none; } .pt-gt.ga:hover img { transform: none; } }
