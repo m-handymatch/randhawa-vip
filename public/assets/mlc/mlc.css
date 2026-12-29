@@ -1111,3 +1111,8 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 .civ-pane-map > .mlc-road.on-mapbar .mlc-trf.ev::after { content: 'Events'; }
 .civ-pane-map > .mlc-road.on-mapbar .mlc-trf.pl::after { content: 'Homes'; }
 @media (max-width: 760px) { .civ-pane-map > .mlc-road.on-mapbar { width: 52px !important; max-width: 52px !important; } .civ-pane-map > .mlc-road.on-mapbar .mlc-trf { width: 52px !important; height: 50px !important; } }
+/* Dec 28: more account benefits in the FREE slideshow; extras stay hidden until it starts, so the box keeps its height */
+.mlc-why:not(.spot-stack) li.more { display: none !important; }
+.spot-dots { gap: 4px; flex-wrap: wrap; }
+.spot-dots button { width: 6px; height: 6px; }
+.spot-dots button[aria-selected="true"] { width: 16px; }

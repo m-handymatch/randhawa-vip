@@ -1363,7 +1363,15 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         '<ul>' +
           '<li><b>🏠 A page of your own</b><span>yourname.mylocalcircle.us, to say hello to neighbors.</span></li>' +
           '<li><b>📍 Your ZIP, your layout</b><span>Alerts, news and weather for your street, your way.</span></li>' +
-          '<li><b>💬 Chat, photos, links &amp; calendar</b><span>Chat with friends (private and not shared), add your photos &amp; videos and share them with friends, save links, and keep your own calendar.</span></li>' +
+          '<li class="more"><b>🧩 Widgets your way</b><span>Choose the widgets you want and arrange them the way you like.</span></li>' +
+          '<li class="more"><b>💬 Private chat with friends</b><span>Message friends one to one. Only the two of you can read it.</span></li>' +
+          '<li class="more"><b>👥 Friends by page name</b><span>Add neighbors by their page name. You\u2019re connected only once they accept.</span></li>' +
+          '<li class="more"><b>📷 Your photos &amp; videos</b><span>Keep up to 1,000 in your own private space, and share just the ones you pick with friends.</span></li>' +
+          '<li class="more"><b>🔗 Links &amp; 📅 your own calendar</b><span>Save your favorite links and keep a calendar only you can see.</span></li>' +
+          '<li class="more"><b>👋 Neighbors can say hello</b><span>A message form on your page, so neighbors can reach you without seeing your email.</span></li>' +
+          '<li class="more"><b>🗣️ Post in your community</b><span>Share questions, tips and news for your town, and reply to neighbors.</span></li>' +
+          '<li class="more"><b>🔎 Members-only searches</b><span>Top spots nearby, garage sales, fresh homes for sale and address reports.</span></li>' +
+          '<li class="more"><b>🚫 No ads \u00b7 No tracking</b><span>No ads, no tracking and no cookies for visitors. Free.</span></li>' +
           '<li><b>✋ Four things to join</b><span>Name, ZIP, email, password. No phone, no card. <a class="mlc-why-priv" href="/privacy">How we handle your data →</a></span></li>' +
         '</ul>' +
         '<p class="mlc-why-go"><span class="slot"></span> <span class="mem">Member?<a href="/mypage?signin=1">Sign in</a></span></p>';
