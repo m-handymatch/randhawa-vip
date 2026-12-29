@@ -286,7 +286,15 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
 /* Dec 29: pin buttons and the More pins list are white with navy text in every state (the hover shade had turned the list dark on dark) */
 #show button, #show:hover button, #show:focus-within button { background: rgba(255, 255, 255, .94) !important; color: #10203A !important; border: 1px solid #B9C7DD !important; text-shadow: none !important; box-shadow: 0 1px 4px rgba(16, 32, 58, .22); }
 #show button { font-size: 11px !important; }
-#food-sel { max-width: 150px; padding: 3px 4px 3px 8px; border: 1.5px solid #E8710A; border-radius: 11px; background: #fff; color: #10203A; font: 700 11px/1.3 Inter, sans-serif; cursor: pointer; }
+/* Dec 29: only the food picker and one Pins button stay on the map */
+#show { -webkit-user-select: none; user-select: none; flex-wrap: nowrap !important; gap: 6px !important; align-items: center; }
+#show > button { display: none !important; }
+#show .opt-dd-b { padding: 7px 13px !important; border-radius: 999px !important; font-size: 12.5px !important; box-shadow: 0 2px 8px rgba(16, 32, 58, .28) !important; }
+#show .opt-dd-p { min-width: 230px; max-height: min(62vh, 360px); padding: 6px; }
+.opt-hd { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -6px -6px 2px; padding: 9px 12px 7px; background: #fff; border-bottom: 1px solid #E3E9F3; color: #10203A; font: 700 12.5px/1.2 Inter, sans-serif; }
+#show .opt-dd .opt-dd-p .opt-hd button { width: auto; padding: 3px 6px !important; color: #1A5FC4 !important; font-size: 12px !important; }
+.opt-dd-p .opt-it[aria-checked="true"] .ck { background: var(--cc); border-color: var(--cc); }
+#food-sel { height: 31px; box-sizing: border-box; box-shadow: 0 2px 8px rgba(16, 32, 58, .28); max-width: 170px; padding: 3px 4px 3px 8px; border: 1.5px solid #E8710A; border-radius: 999px; background: #fff; color: #10203A; font: 700 12.5px/1.3 Inter, sans-serif; cursor: pointer; }
 #food-sel[hidden] { display: none; } #food-sel:focus-visible { outline: 2px solid #1A73E8; outline-offset: 1px; }
 #show button[aria-pressed="true"] { border: 1.5px solid var(--cc, #2F6FDB) !important; color: #10203A !important; }
 #show button:hover { background: #EEF3FB !important; }
@@ -1459,7 +1467,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     if (!sel) {
       sel = document.createElement('select'); sel.id = 'food-sel'; sel.setAttribute('aria-label', 'Kind of food to show');
       sel.onchange = function () { FOOD = sel.value; map.setLayoutProperty('clp-all', 'icon-overlap', FOOD ? 'always' : PINFIT); CL.key = ''; clFeed(true); CL.key = ''; if (FOOD && foodPick.n[FOOD] < 3 && map.getZoom() > 13.4) map.easeTo({ zoom: 13.4, duration: 600 }); };
-      btn.insertAdjacentElement('afterend', sel);
+      (document.querySelector('#show .opt-dd') || btn).insertAdjacentElement('beforebegin', sel);
     }
     sel.hidden = !ovOn('food'); if (sel.hidden) { if (FOOD) { FOOD = ''; map.setLayoutProperty('clp-all', 'icon-overlap', PINFIT); } return; }
     if (document.activeElement === sel) return;
@@ -1620,22 +1628,32 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     }, 0);
     // Dec 21: a drop-down list of every option (ticks show what's on); the ticker keeps running underneath
     var dd = document.createElement('div'); dd.className = 'opt-dd';
-    dd.innerHTML = '<button type="button" class="opt-dd-b" aria-haspopup="true" aria-expanded="false">More pins ▾</button><div class="opt-dd-p" role="menu" hidden></div>';
+    dd.innerHTML = '<button type="button" class="opt-dd-b" aria-haspopup="true" aria-expanded="false">📍 Pins ▾</button><div class="opt-dd-p" role="menu" hidden></div>';
     bar.insertBefore(dd, tick);
     var ddb = dd.querySelector('.opt-dd-b'), ddp = dd.querySelector('.opt-dd-p');
     function allOpts() { return [].slice.call(bar.querySelectorAll('[data-c], [data-l]')).filter(function (b) { return !b.closest('.opt-dd') && (b.dataset.c || ['wiki', 'bank', 'poi', 'air'].indexOf(b.dataset.l) >= 0); }); }
+    // Dec 29: one Pins button instead of a row for every pin that's on; what's on sits at the top of the list, in its pin's colour
+    var ddOrder = null;
+    function isOn(b) { return b.getAttribute('aria-pressed') === 'true'; }
+    function ddCount() { var n = allOpts().filter(isOn).length, t = '📍 Pins' + (n ? ' (' + n + ')' : '') + ' ▾'; if (ddb.textContent !== t) { ddb.textContent = t; ddb.setAttribute('aria-label', 'Pins on the map: ' + n + ' kinds on. Choose what to show'); } }
+    new MutationObserver(ddCount).observe(bar, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] }); ddCount();
     function fillDd() {
-      ddp.innerHTML = '';
-      allOpts().sort(function (a, b) { return a.textContent.trim().replace(/^\W+/, '').localeCompare(b.textContent.trim().replace(/^\W+/, '')); }).forEach(function (b) {
-        var on = b.getAttribute('aria-pressed') === 'true', it = document.createElement('button');
-        it.type = 'button'; it.setAttribute('role', 'menuitemcheckbox'); it.setAttribute('aria-checked', on ? 'true' : 'false');
+      var top = ddp.scrollTop, nm = function (b) { return b.textContent.trim().replace(/^\W+/, ''); }; ddp.innerHTML = '';
+      if (!ddOrder) ddOrder = allOpts().sort(function (a, b) { return isOn(b) - isOn(a) || nm(a).localeCompare(nm(b)); });      // the order holds while the list is open
+      var hd = document.createElement('div'); hd.className = 'opt-hd'; hd.innerHTML = '<b>Show on the map</b><button type="button">Clear all</button>';
+      hd.querySelector('button').onclick = function (e) { e.stopPropagation(); allOpts().filter(isOn).forEach(function (b) { b.click(); }); setTimeout(fillDd, 30); };
+      ddp.appendChild(hd);
+      ddOrder.forEach(function (b) {
+        var on = isOn(b), it = document.createElement('button');
+        it.type = 'button'; it.className = 'opt-it'; it.setAttribute('role', 'menuitemcheckbox'); it.setAttribute('aria-checked', on ? 'true' : 'false'); it.style.setProperty('--cc', b.style.getPropertyValue('--cc') || '#2F6FDB');
         it.innerHTML = '<span class="ck" aria-hidden="true">' + (on ? '✓' : '') + '</span>'; it.appendChild(document.createTextNode(b.textContent.trim()));
         it.addEventListener('click', function (e) { e.stopPropagation(); b.click(); setTimeout(fillDd, 30); });
         ddp.appendChild(it);
       });
+      ddp.scrollTop = top;
     }
     function ddOpen(on) {
-      ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); if (on) fillDd();
+      ddp.hidden = !on; ddb.setAttribute('aria-expanded', on ? 'true' : 'false'); ddOrder = null; if (on) { fillDd(); ddp.scrollTop = 0; }
       // Dec 23: the home page's buttons sit over the map; it hides them while this list is open so every pin can be clicked
       try { if (window.parent !== window) parent.postMessage({ type: 'mlc-dd', open: !!on }, location.origin); } catch (e) { /* no parent */ }
     }
