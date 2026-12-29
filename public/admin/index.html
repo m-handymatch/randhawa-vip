@@ -183,6 +183,23 @@
       <p class="hint" id="acc-hint" role="status"></p>
     </section>
 
+    <section class="card keysc" aria-labelledby="keys-title" data-open>
+      <div class="card-head">
+        <h2 id="keys-title">Key manager</h2>
+        <span class="count" id="keys-count"></span>
+      </div>
+      <p class="keys-sum keep" id="keys-sum">Loading keys…</p>
+      <div class="meter keep"><span id="keys-meter" style="width:0"></span></div>
+      <p class="hint keep" id="keys-hint" role="status"></p>
+      <p class="muted">The keys your sites’ features run on. Keys you save here are encrypted, tested right away, and never shown again.</p>
+      <div class="keys-tabs" role="group" aria-label="Which keys">
+        <button type="button" class="btn-quiet" data-keyshow="todo" aria-pressed="true">To do</button>
+        <button type="button" class="btn-quiet" data-keyshow="set" aria-pressed="false">Set</button>
+        <button type="button" class="btn-quiet" data-keyshow="all" aria-pressed="false">All</button>
+      </div>
+      <div id="keys-body"></div>
+    </section>
+
     <section class="card saas" aria-labelledby="saas-title" data-open>
       <div class="card-head">
         <h2 id="saas-title">SaaS products</h2>
@@ -357,7 +374,8 @@
 </dialog>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/admin/admin.js?v=19"></script>
+<script src="/admin/admin.js?v=20"></script>
 <script src="/admin/kit.js?v=3"></script>
+<script src="/admin/keys.js?v=1"></script>
 </body>
 </html>

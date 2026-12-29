@@ -6,6 +6,7 @@
     'https://pipzvzxcfvsxyiwmqpyv.supabase.co',
     'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN' // public key; the tables check for an admin login
   );
+  window.__adminDb = db;   // the key manager (keys.js) uses the same sign-in
   var $ = function (id) { return document.getElementById(id); };
   var ledger = [], editing = false;
 
