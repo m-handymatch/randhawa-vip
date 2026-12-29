@@ -3836,11 +3836,11 @@
       if (x.movies && x.movies.configured === false) return '<p class="mv-note">Showtimes aren’t set up yet.</p>';
       if (!T.length) return '<p class="mv-note">No theaters found within 15 miles.</p>';
       T.forEach(function (t) { if (t.days && !mvT[t.name]) mvT[t.name] = t.days; });
-      return nowHTML(x, big) +
+      return '' +
         '<p class="mv-day">All ' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
         T.map(function (t, i) {
           return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
-        }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day' + (((x.now && x.now.list) || []).length ? ' · posters from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img class="mv-tmdb" src="/assets/mlc/tmdb.svg" alt="TMDB"></a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.' : '') + '</p>';
+        }).join('') + '</div>' + nowHTML(x, big) + '<p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day' + (((x.now && x.now.list) || []).length ? ' · posters from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img class="mv-tmdb" src="/assets/mlc/tmdb.svg" alt="TMDB"></a><br>This product uses the TMDB API but is not endorsed or certified by TMDB.' : '') + '</p>';
     }
     function onTT(e) {
       var d = e.target; if (!d.matches || !d.matches('details.mv-tt') || !d.open) return;
@@ -3863,17 +3863,21 @@
       box.querySelectorAll('[data-mvdl]').forEach(function (y) { y.hidden = y.dataset.mvdl !== k; });
     }
     // Dec 28: like New laws, the panel shows a zoom cursor and opens a bigger Movies & Shows pop-up on click
-    body.addEventListener('click', function (e) {
-      if (tab === 'l' && !LIVE_ON) return;
-      if (e.target.closest('[data-mvd], .mv-tb a')) return;
-      var a = e.target.closest('a'); if (a && !a.closest('summary')) return;       // links (streaming, live shows) still open as before
-      var dt = e.target.closest('details.mv-tt'); e.preventDefault();
-      openBig(dt ? +dt.dataset.mvi : -1);
+    // Dec 28: anywhere in the panel opens it (heading, card, theaters, posters); only the tabs, the card's arrows and the credit
+    // links keep their own job. Links to a movie's or show's page work inside the pop-up.
+    sec.addEventListener('click', function (e) {
+      if (e.target.closest('.mv-tabs, .mv-sp-nav, .pc-src a')) return;
+      e.preventDefault();
+      var dt = e.target.closest('details.mv-tt'), st = e.target.closest('a.mv-st'), cd = e.target.closest('.mv-sp-card');
+      if (dt) return openBig(+dt.dataset.mvi);
+      if (st) return openBig(-1, tab, st.getAttribute('href'));
+      var m = cd && MIX[+cd.dataset.i]; if (m) return openBig(m.i != null ? m.i : -1, m.k, m.url);
+      openBig(-1);
     });
-    function openBig(openIdx) {
+    function openBig(openIdx, kind, url) {   // url: the movie or show to bring into view
       S.movies.then(function (x) {
         if (!x) return;
-        var k0 = openIdx >= 0 ? 'm' : tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
+        var k0 = openIdx >= 0 ? 'm' : kind || tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
         var bx = openDlg('🎬', 'Movies and Shows', 'Around ' + (x.place || 'you') + (x.state ? ', ' + x.state : ''),
           '<div class="mv-wrap"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
         var dlg = $('#pt-dlg'); dlg.classList.add('mv-bigdlg');
@@ -3882,6 +3886,7 @@
         paintB(k0);
         bb.addEventListener('toggle', onTT, true); bb.addEventListener('click', onDay);
         bx.querySelector('.mv-tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-bmvt]'); if (t) paintB(t.dataset.bmvt); });
+        if (url) setTimeout(function () { var a = [].filter.call(bb.querySelectorAll('a.mv-st'), function (y) { return y.getAttribute('href') === url; })[0]; if (a) { a.scrollIntoView({ block: 'center' }); a.classList.add('mv-hit'); } }, 60);
         if (openIdx >= 0) setTimeout(function () { var d = bb.querySelector('details.mv-tt[data-mvi="' + openIdx + '"]'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }, 30);
       });
     }
@@ -3930,7 +3935,7 @@
     // Dec 28: like Health & Fitness, a big card in front takes turns: a theater, something new on streaming, a live show.
     // Picking a tab keeps the card to that kind for a minute, then it goes back to the mix. Tap the card to open it.
     var sp = document.createElement('div'); sp.className = 'mv-spot';
-    sp.innerHTML = '<a class="mv-sp-card" target="_blank" rel="noopener"></a><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next">›</button></div>';
+    sp.innerHTML = '<a class="mv-sp-card" role="button" tabindex="0"></a><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next">›</button></div>';
     body.parentNode.insertBefore(sp, body);
     var MIX = [], only = '', at = 0, spT = 0, card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
     function pool() { if (tab === 'l' && !LIVE_ON) return []; return only ? MIX.filter(function (m) { return m.k === only; }) : MIX; }
@@ -3941,21 +3946,19 @@
       card.className = 'mv-sp-card k-' + m.k + (m.img ? ' has-img' : '');
       card.style.backgroundImage = m.img ? 'linear-gradient(180deg, rgba(10,8,30,.15) 0%, rgba(10,8,30,.82) 72%), url("' + m.img.replace(/"/g, '') + '")' : '';
       card.innerHTML = '<span class="mv-sp-k">' + esc(m.kick) + '</span><b>' + esc(m.title) + '</b>' + (m.sub ? '<small>' + esc(m.sub) + '</small>' : '') + '<span class="mv-sp-go">' + esc(m.go) + '</span>';
-      if (m.url) card.href = m.url; else card.removeAttribute('href');
       card.dataset.i = MIX.indexOf(m); card.classList.add('in'); num.textContent = (at + 1) + ' / ' + P.length;
     }
     function go() { clearInterval(spT); spT = setInterval(function () { if (!sp.isConnected) return clearInterval(spT); if (!sp.matches(':hover') && !document.hidden) step(1); }, 6000); }
+    card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); } });
     sp.addEventListener('click', function (e) {
       var nb = e.target.closest('[data-mvs]'); if (nb) { e.preventDefault(); step(+nb.dataset.mvs); go(); return; }
-      var m = MIX[+card.dataset.i]; if (!m || m.k !== 'm' || m.url) return;           // theaters open their times here
-      e.preventDefault(); openBig(m.i);
     });
     S.movies.then(function (x) {
       if (!x) { sp.hidden = true; return; }
       var T = ((x.movies && x.movies.theaters) || []).map(function (t, i) { return { k: 'm', i: i, kick: '🎬 Movie theater near you', title: t.name, sub: [t.mi != null ? t.mi + ' mi away' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · '), go: 'Movies & times ›' }; });
-      var St = ((x.streaming && x.streaming.list) || []).filter(function (v) { return v.img; }).slice(0, 10).map(function (v) { return { k: 's', kick: '📺 ' + (v.tag || 'New today') + ' · ' + v.service, title: v.show, sub: v.s ? 'Season ' + v.s + (v.n ? ', episode ' + v.n : '') + (v.ep ? ' · ' + v.ep : '') : (v.ep || ''), img: v.img, url: v.url, go: 'About the show ↗' }; });
+      var St = ((x.streaming && x.streaming.list) || []).filter(function (v) { return v.img; }).slice(0, 10).map(function (v) { return { k: 's', kick: '📺 ' + (v.tag || 'New today') + ' · ' + v.service, title: v.show, sub: v.s ? 'Season ' + v.s + (v.n ? ', episode ' + v.n : '') + (v.ep ? ' · ' + v.ep : '') : (v.ep || ''), img: v.img, url: v.url, go: 'See the show ›' }; });
       var Lv = ((LIVE_ON && x.live && x.live.events) || []).slice(0, 10).map(function (e) { return { k: 'l', kick: '🎤 Live · ' + (e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'soon'), title: e.name, sub: [e.venue, e.city].filter(Boolean).join(' · '), img: e.img, url: e.url, go: 'Tickets ↗' }; });
-      var Mv = ((x.now && x.now.list) || []).slice(0, 10).map(function (v) { return { k: 'm', kick: '🎬 In theaters now', title: v.title, sub: v.rating ? '★ ' + v.rating + ' / 10' : '', img: v.img, url: v.url, go: 'About the movie ↗' }; });
+      var Mv = ((x.now && x.now.list) || []).slice(0, 10).map(function (v) { return { k: 'm', kick: '🎬 In theaters now', title: v.title, sub: v.rating ? '★ ' + v.rating + ' / 10' : '', img: v.img, url: v.url, go: 'See the movie ›' }; });
       var n = Math.max(T.length, St.length, Lv.length, Mv.length);
       for (var i = 0; i < n; i++) [Mv[i], T[i], St[i], Lv[i]].forEach(function (m) { if (m) MIX.push(m); });
       KINDS = ['m', 's', 'l'].filter(function (k) { return MIX.some(function (m) { return m.k === k; }); });

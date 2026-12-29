@@ -2369,11 +2369,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-sp-card small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 /* Dec 28: Movies & Shows opens a bigger pop-up, like New laws */
 .pt-movies .mv-body { cursor: zoom-in; position: relative; }
-.pt-movies .mv-body a:not(summary a), .pt-movies .mv-body .mv-st, .pt-movies .mv-body .mv-ev { cursor: pointer; }
+.pt-movies .mv-body .pc-src a { cursor: pointer; }
 .pt-movies .mo-b { position: relative; }
 .pt-movies .mo-b::after { content: '⤢ Click to open'; position: absolute; right: 14px; bottom: 8px; padding: 2px 9px; border-radius: 99px; background: rgba(109, 40, 217, .92); color: #fff;
   font: 700 10.5px/1.6 var(--body); opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s; pointer-events: none; z-index: 3; }
-.pt-movies .mo-b:has(.mv-body:hover)::after { opacity: 1; transform: none; }
+#pt-grid .pt-movies .mo-b:hover::after, .pt-movies .mo-b:hover::after { opacity: 1; transform: none; }
 /* Dec 28: same size as the Politics bill pop-up (720px wide, full height), whichever tab is open */
 #pt-dlg.mv-bigdlg[open] { height: min(86vh, 900px); }
 .mv-bigdlg .pt-dlg-body { flex: 1; min-height: 0; }
@@ -2397,3 +2397,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-ps { float: left; width: 44px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; margin: 2px 9px 2px 0; background: #EDE9FE; }
 .mv-bigdlg .mv-ps { width: 62px; }
 .mv-tmdb { height: 9px; width: auto; vertical-align: -1px; }
+/* Dec 28: the whole Movies and Shows panel opens the pop-up */
+.pt-movies, .pt-movies .mv-sp-card, .pt-movies .mv-tt summary, .pt-movies .mv-st { cursor: zoom-in; }
+.mv-list + .mv-day { margin-top: 14px; }
+.mv-st.mv-hit img { outline: 3px solid #6D28D9; outline-offset: 2px; }
