@@ -168,9 +168,30 @@
     var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
+    vidSize(d, /class="vd-player/.test(html));
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
   }
+  // Dec 28: video pop-ups open bigger, with a button to maximize to the whole visible screen and back
+  function vidSize(d, isVid) {
+    var mb = d.querySelector('.pt-maxb');
+    d.classList.toggle('pt-vid', isVid); d.classList.remove('pt-max');
+    var pl0 = d.querySelector('.vd-player'); if (pl0) pl0.style.maxWidth = '';
+    if (!isVid) { if (mb) mb.remove(); return; }
+    if (!mb) {
+      mb = document.createElement('button'); mb.type = 'button'; mb.className = 'pt-maxb';
+      d.querySelector('.pt-dlg-head').appendChild(mb);
+      mb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var on = !d.classList.contains('pt-max'); d.classList.toggle('pt-max', on); setMaxBtn(mb, on);
+        var pl = d.querySelector('.vd-player');
+        if (pl) { pl.style.maxWidth = ''; if (on) { var mh = parseFloat(d.style.maxHeight) || window.innerHeight; pl.style.maxWidth = Math.max(320, Math.round((mh - 150) * 16 / 9)) + 'px'; } }
+        if (window.__mlcPlaceDlg) window.__mlcPlaceDlg(d);
+      });
+    }
+    setMaxBtn(mb, false);
+  }
+  function setMaxBtn(b, on) { b.textContent = on ? '\u2752' : '\u26F6'; b.title = on ? 'Make smaller' : 'Make bigger'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on)); }
   $('#pt-dlg').addEventListener('click', function (e) { if (e.target.closest('[data-dlg-close]') || e.target === e.currentTarget) e.currentTarget.close(); });
 
   function placeName(f) { return f ? f.name + ', ' + f.state : 'your town'; }
@@ -4656,6 +4677,7 @@
     d.style.top = Math.round(top + Math.max(12, (h - dh) / 2)) + 'px';
   }
   function placeAll() { [].slice.call(document.querySelectorAll('dialog[open]')).forEach(place); }
+  window.__mlcPlaceDlg = place;
   var backTo = null;
   function lock(on) {
     if (on && keep == null) {
