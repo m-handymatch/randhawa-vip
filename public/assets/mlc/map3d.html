@@ -268,6 +268,14 @@ body.more-open #show .xtra { display: inline-block; }
 /* Dec 23: Facts is now a button beside See my town on the home page, so the map shows no Map | Facts toggle there */
 body.in-home #base { display: none !important; }
 #base button:focus-visible { outline: 2px solid #7FB2F0; outline-offset: -2px; }
+/* Dec 28: the pin buttons are see-through and a bit smaller so the map shows behind them; solid again on hover */
+#show button { background: rgba(14, 22, 30, .38) !important; -webkit-backdrop-filter: blur(3px) saturate(1.2); backdrop-filter: blur(3px) saturate(1.2);
+  border-color: rgba(243, 212, 138, .5) !important; padding: 3px 7px !important; font-size: 10px !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); transition: background .2s, border-color .2s; }
+#show button[aria-pressed="true"] { border-color: rgba(243, 212, 138, .75) !important; }
+#show:hover button, #show:focus-within button { background: rgba(14, 22, 30, .88) !important; }
+#show .opt-dd-b { background: rgba(255, 255, 255, .72) !important; text-shadow: none; border-color: rgba(201, 214, 234, .8) !important; }
+#show:hover .opt-dd-b { background: #fff !important; }
+#show { gap: 3px !important; max-width: 50% !important; }
 </style>
 </head>
 <body>
