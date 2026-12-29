@@ -74,17 +74,20 @@ const clip = (s: unknown, n: number) => String(s ?? "").replace(/<[^>]+>/g, " ")
 const r5 = (n: number) => Math.round(n * 1e5) / 1e5;
 type Item = { r: string; d: string; t: "Full" | "Lane" | "Work"; s: string; e: string; n: string; a: string; b: string; p: number[][] };
 
+const skipped: Record<string, Record<string, number>> = {};   // how many entries were left out of each feed and why (feed status only)
 // deno-lint-ignore no-explicit-any
 function trim(j: any, f: Feed): Item[] {
   const now = Date.now(), out: Item[] = [], seen = new Set<string>();
+  const why: Record<string, number> = skipped[f.id] = {}, skip = (k: string) => { why[k] = (why[k] || 0) + 1; };
   // deno-lint-ignore no-explicit-any
   for (const ft of (j?.features || []) as any[]) {
     const p = ft?.properties || {}, c = p.core_details || p, g = ft?.geometry;
-    if (!g?.coordinates || /detour/i.test(String(c.event_type || ""))) continue;
+    if (!g?.coordinates || /detour/i.test(String(c.event_type || ""))) { skip("no place or detour"); continue; }
     const s = Date.parse(p.start_date || c.start_date || ""), e = Date.parse(p.end_date || c.end_date || "");
-    if (!isFinite(s) || !isFinite(e) || e < now || s > now + AHEAD || /completed|cancelled/i.test(String(p.event_status || c.event_status || ""))) continue;
+    const off = !isFinite(s) ? "no start" : !isFinite(e) ? "no end" : e < now ? "ended" : s > now + AHEAD ? "later" : /completed|cancelled/i.test(String(p.event_status || c.event_status || "")) ? "completed" : "";
+    if (off) { skip(off); continue; }
     const imp = String(p.vehicle_impact || "").toLowerCase();
-    if (/^all-lanes-open/.test(imp)) continue;                                     // work beside the road: nothing is closed
+    if (/^all-lanes-open/.test(imp)) { skip("all lanes open"); continue; }                                     // work beside the road: nothing is closed
     const t = /^all-lanes-closed/.test(imp) ? "Full" : /closed|alternating|flagging|one-way/.test(imp) ? "Lane" : "Work";
     let pts: number[][] = g.type === "Point" ? [g.coordinates] : g.type === "MultiLineString" ? g.coordinates.flat() : g.coordinates;
     if (!Array.isArray(pts) || !pts.length) continue;
@@ -123,7 +126,7 @@ async function pull(f: Feed): Promise<Saved> {
   const j = JSON.parse((await r.text()).replace(/^\uFEFF/, ""));
   if (!Array.isArray(j?.features)) throw new Error("not a road-work list");
   const v: Saved = { at: Date.now(), items: trim(j, f), raw: j.features.length };
-  await sql`insert into private.legis_cache (state, fetched_at, session, items) values (${"WZ3:" + f.id}, now(), 'road work', ${sql.json({ raw: v.raw, items: v.items } as never)})
+  await sql`insert into private.legis_cache (state, fetched_at, session, items) values (${"WZ4:" + f.id}, now(), 'road work', ${sql.json({ raw: v.raw, items: v.items } as never)})
     on conflict (state) do update set fetched_at = now(), items = excluded.items`.catch(() => null);
   return v;
 }
@@ -144,7 +147,7 @@ function refresh(f: Feed): Promise<Saved> {
 async function feed(f: Feed): Promise<Saved> {
   let m = memo.get(f.id);
   if (!m) {
-    const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${"WZ3:" + f.id}`;
+    const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${"WZ4:" + f.id}`;
     // deno-lint-ignore no-explicit-any
     if (row) { m = { at: Date.parse(row.fetched_at), items: (row.items as any)?.items || [], raw: (row.items as any)?.raw }; memo.set(f.id, m); }
   }
@@ -196,7 +199,7 @@ Deno.serve(async (req) => {
     const f = F.find((x) => x.id === id); if (!f) return send({ error: "feed" });
     if (!on(f)) return send({ feed: id, on: false });
     const v = await feed(f), n = (t: string) => v.items.filter((i) => i.t === t).length;
-    return send({ feed: id, on: true, err: v.err || null, listed: v.raw ?? null, kept: v.items.length, full: n("Full"), lane: n("Lane"), work: n("Work"), at: new Date(v.at).toISOString(), sample: v.items[0] ? { ...v.items[0], p: v.items[0].p.length } : null }, 30);
+    return send({ feed: id, on: true, err: v.err || null, listed: v.raw ?? null, kept: v.items.length, full: n("Full"), lane: n("Lane"), work: n("Work"), skipped: skipped[id] || null, at: new Date(v.at).toISOString(), sample: v.items[0] ? { ...v.items[0], p: v.items[0].p.length } : null }, 30);
   }
   const zip = q.get("zip") || ""; if (!/^\d{5}$/.test(zip)) return send({ error: "zip" });
   const [c] = await sql`select lat, lon, state from public.map_areas where geoid = ${"Z" + zip} limit 1`;
