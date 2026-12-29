@@ -3759,7 +3759,7 @@
           return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
         }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day</p>';
     }
-    body.addEventListener('toggle', function (e) {
+    function onTT(e) {
       var d = e.target; if (!d.matches || !d.matches('details.mv-tt') || !d.open) return;
       S.movies.then(function (x) {
         var t = ((x && x.movies && x.movies.theaters) || [])[+d.dataset.mvi]; if (!t) return;
@@ -3772,13 +3772,36 @@
           box.innerHTML = timesHTML(t, days); box.dataset.done = '1';
         }).catch(function () { box.innerHTML = '<p class="mv-note">Showtimes couldn’t load. <a href="' + gq('showtimes ' + t.name) + '" target="_blank" rel="noopener">See times on Google ↗</a></p>'; });
       });
-    }, true);
-    body.addEventListener('click', function (e) {
+    }
+    function onDay(e) {
       var b2 = e.target.closest('[data-mvd]'); if (!b2) return;
       var box = b2.closest('.mv-tb'), k = b2.dataset.mvd;
       box.querySelectorAll('[data-mvd]').forEach(function (y) { y.setAttribute('aria-pressed', String(y === b2)); });
       box.querySelectorAll('[data-mvdl]').forEach(function (y) { y.hidden = y.dataset.mvdl !== k; });
+    }
+    // Dec 28: like New laws, the panel shows a zoom cursor and opens a bigger Movies & Shows pop-up on click
+    body.addEventListener('click', function (e) {
+      if (e.target.closest('[data-mvd], .mv-tb a')) return;
+      var a = e.target.closest('a'); if (a && !a.closest('summary')) return;       // links (streaming, live shows) still open as before
+      var dt = e.target.closest('details.mv-tt'); e.preventDefault();
+      openBig(dt ? +dt.dataset.mvi : -1);
     });
+    function openBig(openIdx) {
+      S.movies.then(function (x) {
+        if (!x) return;
+        var k0 = openIdx >= 0 ? 'm' : tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
+        var bx = openDlg('🎬', 'Movies and Shows', 'Around ' + (x.place || 'you') + (x.state ? ', ' + x.state : ''),
+          '<div class="mv-big"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
+        var dlg = $('#pt-dlg'); dlg.classList.add('pt-wide', 'mv-bigdlg');
+        var bb = bx.querySelector('.mv-bbody');
+        function paintB(k) { bb.innerHTML = k === 'm' ? drawM(x) : k === 'l' ? drawL(x) : drawS(x); bx.querySelectorAll('[data-bmvt]').forEach(function (y) { y.setAttribute('aria-pressed', String(y.dataset.bmvt === k)); }); }
+        paintB(k0);
+        bb.addEventListener('toggle', onTT, true); bb.addEventListener('click', onDay);
+        bx.querySelector('.mv-tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-bmvt]'); if (t) paintB(t.dataset.bmvt); });
+        if (openIdx >= 0) setTimeout(function () { var d = bb.querySelector('details.mv-tt[data-mvi="' + openIdx + '"]'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }, 30);
+      });
+    }
+    $('#pt-dlg').addEventListener('close', function () { $('#pt-dlg').classList.remove('pt-wide', 'mv-bigdlg'); });
     function drawL(x) {
       var L = x.live || {};
       if (!L.configured) return '<p class="mv-note">🎤 Concerts, theater, comedy and games within 50 miles will show here once the site’s free Ticketmaster key is added.</p><a class="mv-more" href="https://www.ticketmaster.com/discover/concerts" target="_blank" rel="noopener">Browse Ticketmaster ↗</a>';
@@ -3840,9 +3863,7 @@
     sp.addEventListener('click', function (e) {
       var nb = e.target.closest('[data-mvs]'); if (nb) { e.preventDefault(); step(+nb.dataset.mvs); go(); return; }
       var m = MIX[+card.dataset.i]; if (!m || m.k !== 'm') return;           // theaters open their times here
-      e.preventDefault();
-      if (tab !== 'm') { tab = 'm'; b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.mvt === 'm')); }); draw(); }
-      S.movies.then(function () { setTimeout(function () { var dt = body.querySelector('details.mv-tt[data-mvi="' + m.i + '"]'); if (dt) { dt.open = true; dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 60); });
+      e.preventDefault(); openBig(m.i);
     });
     S.movies.then(function (x) {
       if (!x) { sp.hidden = true; return; }
