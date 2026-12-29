@@ -73,7 +73,10 @@ async function movers() {
   const R = await sql`select sym, name, price::float8 price, day::float8 "day", wk::float8 wk, mo::float8 mo, t, m_at from private.stock_px where price is not null`;
   const newest = Math.max(0, ...R.map((r) => +new Date(r.t))), fresh = R.filter((r) => +new Date(r.t) > newest - 18 * 3600e3);
   const top = (k: string, L: typeof R) => {
-    const S = L.filter((r) => r[k] != null).sort((a, b) => b[k] - a[k]), o = (r: (typeof R)[number]) => ({ sym: r.sym, name: r.name, price: r.price, pct: r[k] });
+    // one spot per company: Fox, Alphabet and News Corp are listed twice (two share classes); the first class is kept
+    const base = (r: (typeof R)[number]) => r.name.replace(/\s*\(Class [A-Z]\)/i, ""), one = new Map<string, (typeof R)[number]>();
+    for (const r of L) if (r[k] != null && (!one.has(base(r)) || r.name < one.get(base(r))!.name)) one.set(base(r), r);
+    const S = [...one.values()].sort((a, b) => b[k] - a[k]), o = (r: (typeof R)[number]) => ({ sym: r.sym, name: base(r), price: r.price, pct: r[k] });
     return { up: S.filter((r) => r[k] > 0).slice(0, 5).map(o), dn: S.filter((r) => r[k] < 0).slice(-5).reverse().map(o), n: S.length };
   };
   const v = { day: top("day", fresh), wk: top("wk", R), mo: top("mo", R), total: R.length, at: newest ? new Date(newest).toISOString() : null, credit: "Finnhub · S&P 500 companies" };
