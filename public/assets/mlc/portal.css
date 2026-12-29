@@ -2357,3 +2357,13 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .nw-sp-card:hover .mv-sp-go { background: rgba(255, 255, 255, .28); }
 .nw-spot .mv-sp-nav button { color: #1E3F78; border-color: #CFDCF0; }
 @media (prefers-reduced-motion: reduce) { .nw-sp-card.in { animation: none; } }
+/* Dec 28: Movies & Shows: a mixed card in front (theater · streaming · live), like Health & Fitness */
+.mv-spot { margin: 6px 0 6px; }
+.mv-sp-card { text-decoration: none !important; color: #fff !important; min-height: 128px; background-size: cover; background-position: center 30%; }
+.mv-sp-card.k-s:not(.has-img) { background: radial-gradient(120% 140% at 100% 0%, #0EA5E9 0%, #1E3A8A 55%, #0B1533 100%); }
+.mv-sp-card.k-l:not(.has-img) { background: radial-gradient(120% 140% at 100% 0%, #F43F5E 0%, #9D174D 50%, #3B0A24 100%); }
+.mv-sp-card.has-img { align-content: end; }
+.mv-sp-card.has-img::after { display: none; }
+.mv-sp-card.k-s::after { content: '📺'; } .mv-sp-card.k-l::after { content: '🎤'; }
+.mv-sp-card b { text-shadow: 0 1px 3px rgba(0, 0, 0, .45); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mv-sp-card small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }

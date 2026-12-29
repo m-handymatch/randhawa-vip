@@ -3748,34 +3748,12 @@
         }).join('') + '</div>';
       }).join('');
     }
-    // Dec 28: one theater at a time in the front (like Health & Fitness); every 6 s, paused on hover; tap it to open its times below
-    var spT = 0, spAt = 0;
-    function spotStart(x) {
-      clearInterval(spT);
-      var T = (x.movies && x.movies.theaters) || [], sp = body.querySelector('.mv-spot'); if (!sp || !T.length) return;
-      var card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
-      function show(i) {
-        spAt = (i + T.length) % T.length; var t = T[spAt];
-        card.classList.remove('in'); void card.offsetWidth;
-        card.innerHTML = '<span class="mv-sp-k">🎬 Now showing near you</span><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi away' : '', t.rating ? '★ ' + t.rating + (t.reviews ? ' (' + Number(t.reviews).toLocaleString() + ')' : '') : ''].filter(Boolean).join(' · ')) + '</small>' +
-          (t.addr ? '<em>' + esc(t.addr) + '</em>' : '') + '<span class="mv-sp-go">Movies &amp; times ›</span>';
-        card.classList.add('in'); num.textContent = (spAt + 1) + ' / ' + T.length;
-      }
-      function go() { clearInterval(spT); spT = setInterval(function () { if (!sp.isConnected) return clearInterval(spT); if (!sp.matches(':hover') && !document.hidden) show(spAt + 1); }, 6000); }
-      sp.addEventListener('click', function (e) {
-        var nb = e.target.closest('[data-mvs]'); if (nb) { show(spAt + (+nb.dataset.mvs)); go(); return; }
-        if (!e.target.closest('.mv-sp-card')) return;
-        var dt = body.querySelector('details.mv-tt[data-mvi="' + spAt + '"]'); if (!dt) return;
-        dt.open = true; dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      });
-      show(spAt < T.length ? spAt : 0); go();
-    }
     function drawM(x) {
       var T = (x.movies && x.movies.theaters) || [];
       if (x.movies && x.movies.configured === false) return '<p class="mv-note">Showtimes aren’t set up yet.</p>';
       if (!T.length) return '<p class="mv-note">No theaters found within 15 miles.</p>';
       T.forEach(function (t) { if (t.days && !mvT[t.name]) mvT[t.name] = t.days; });
-      return '<div class="mv-spot" aria-live="polite"><div class="mv-sp-card"></div><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous theater">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next theater">›</button></div></div>' +
+      return '' +
         '<p class="mv-day">All ' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
         T.map(function (t, i) {
           return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
@@ -3824,12 +3802,47 @@
       S.movies.then(function (x) {
         if (!x) { body.innerHTML = '<p class="mv-note">Movies and shows couldn’t load right now.</p>'; return; }
         body.innerHTML = tab === 'm' ? drawM(x) : tab === 'l' ? drawL(x) : drawS(x); body.scrollTop = 0;
-        if (tab === 'm') spotStart(x);
       });
     }
     b.querySelector('.mv-tabs').addEventListener('click', function (e) {
       var t = e.target.closest('[data-mvt]'); if (!t) return; tab = t.dataset.mvt;
       b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); draw();
+      pinKind(tab);
+    });
+    // Dec 28: like Health & Fitness, a big card in front takes turns: a theater, something new on streaming, a live show.
+    // Picking a tab keeps the card to that kind for a minute, then it goes back to the mix. Tap the card to open it.
+    var sp = document.createElement('div'); sp.className = 'mv-spot';
+    sp.innerHTML = '<a class="mv-sp-card" target="_blank" rel="noopener"></a><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next">›</button></div>';
+    body.parentNode.insertBefore(sp, body);
+    var MIX = [], only = '', onlyT = 0, at = 0, spT = 0, card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
+    function pool() { return only ? MIX.filter(function (m) { return m.k === only; }) : MIX; }
+    function pinKind(k) { clearTimeout(onlyT); only = MIX.some(function (m) { return m.k === k; }) ? k : ''; at = -1; step(1); go(); onlyT = setTimeout(function () { only = ''; at = -1; step(1); go(); }, 60000); }
+    function step(d) {
+      var P = pool(); if (!P.length) { sp.hidden = true; return; } sp.hidden = false;
+      at = ((at + d) % P.length + P.length) % P.length; var m = P[at];
+      card.classList.remove('in'); void card.offsetWidth;
+      card.className = 'mv-sp-card k-' + m.k + (m.img ? ' has-img' : '');
+      card.style.backgroundImage = m.img ? 'linear-gradient(180deg, rgba(10,8,30,.15) 0%, rgba(10,8,30,.82) 72%), url("' + m.img.replace(/"/g, '') + '")' : '';
+      card.innerHTML = '<span class="mv-sp-k">' + esc(m.kick) + '</span><b>' + esc(m.title) + '</b>' + (m.sub ? '<small>' + esc(m.sub) + '</small>' : '') + '<span class="mv-sp-go">' + esc(m.go) + '</span>';
+      if (m.url) card.href = m.url; else card.removeAttribute('href');
+      card.dataset.i = MIX.indexOf(m); card.classList.add('in'); num.textContent = (at + 1) + ' / ' + P.length;
+    }
+    function go() { clearInterval(spT); spT = setInterval(function () { if (!sp.isConnected) return clearInterval(spT); if (!sp.matches(':hover') && !document.hidden) step(1); }, 6000); }
+    sp.addEventListener('click', function (e) {
+      var nb = e.target.closest('[data-mvs]'); if (nb) { e.preventDefault(); step(+nb.dataset.mvs); go(); return; }
+      var m = MIX[+card.dataset.i]; if (!m || m.k !== 'm') return;           // theaters open their times here
+      e.preventDefault();
+      if (tab !== 'm') { tab = 'm'; b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.mvt === 'm')); }); draw(); }
+      S.movies.then(function () { setTimeout(function () { var dt = body.querySelector('details.mv-tt[data-mvi="' + m.i + '"]'); if (dt) { dt.open = true; dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, 60); });
+    });
+    S.movies.then(function (x) {
+      if (!x) { sp.hidden = true; return; }
+      var T = ((x.movies && x.movies.theaters) || []).map(function (t, i) { return { k: 'm', i: i, kick: '🎬 Movie theater near you', title: t.name, sub: [t.mi != null ? t.mi + ' mi away' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · '), go: 'Movies & times ›' }; });
+      var St = ((x.streaming && x.streaming.list) || []).filter(function (v) { return v.img; }).slice(0, 10).map(function (v) { return { k: 's', kick: '📺 ' + (v.tag || 'New today') + ' · ' + v.service, title: v.show, sub: v.s ? 'Season ' + v.s + (v.n ? ', episode ' + v.n : '') + (v.ep ? ' · ' + v.ep : '') : (v.ep || ''), img: v.img, url: v.url, go: 'About the show ↗' }; });
+      var Lv = ((x.live && x.live.events) || []).slice(0, 10).map(function (e) { return { k: 'l', kick: '🎤 Live · ' + (e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'soon'), title: e.name, sub: [e.venue, e.city].filter(Boolean).join(' · '), img: e.img, url: e.url, go: 'Tickets ↗' }; });
+      var n = Math.max(T.length, St.length, Lv.length);
+      for (var i = 0; i < n; i++) [T[i], St[i], Lv[i]].forEach(function (m) { if (m) MIX.push(m); });   // take turns: theater, streaming, live
+      at = -1; step(1); go();
     });
     draw();
   }
