@@ -1342,11 +1342,13 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     { k: 'civic', label: 'Civic & community', what: 'Civic', color: '#1E3A8A', emo: '🏛️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['police', 'townhall', 'courthouse', 'community_centre', 'community_center']]], ['==', ['get', 'class'], 'police']] },   // Dec 26: police, city halls, courthouses, community centres
     { k: 'bar', label: 'Bars & pubs', what: 'Bar or pub', color: '#9D174D', emo: '🍺', f: ['any', ['in', ['get', 'subclass'], ['literal', ['bar', 'pub', 'biergarten', 'nightclub', 'brewery', 'wine_bar']]], ['in', ['get', 'class'], ['literal', ['bar', 'beer']]]], ov: true },   // Dec 26
     { k: 'gym', label: 'Gyms & fitness', what: 'Gym or fitness', color: '#EA580C', emo: '💪', f: ['any', ['in', ['get', 'subclass'], ['literal', ['fitness_centre', 'fitness_center', 'gym', 'sports_centre', 'yoga', 'dance', 'martial_arts', 'climbing']]], ['in', ['get', 'class'], ['literal', ['fitness', 'yoga']]]], ov: true },   // Dec 26
+    { k: 'body', label: 'Body shops', what: 'Auto body shop', color: '#4D7C0F', emo: '🚗', f: ['all', ['==', ['get', 'subclass'], 'car_repair'], ['any', ['in', 'Body', ['coalesce', ['get', 'name'], '']], ['in', 'Collision', ['coalesce', ['get', 'name'], '']]]], ov: true },   // Dec 29
     { k: 'trail', label: 'Trails', what: 'Trail', color: '#166534', emo: '🥾', line: true }
   ];
   // Dec 29: teardrop pins with a white symbol (drawn here, no icon files), in one clear colour per kind
-  var PINC = { food: '#E8710A', bar: '#B3327A', groc: '#1A73E8', health: '#D93025', school: '#5B6B8C', transit: '#1967D2', vet: '#7C3AED', play: '#188038', park: '#3F6FC4', errand: '#A05A00', ev: '#0B8457', atm: '#0F7C8A', civic: '#56657F', gym: '#C2410C', trail: '#166534', bank: '#1F7A5A' };
+  var PINC = { body: '#4D7C0F', food: '#E8710A', bar: '#B3327A', groc: '#1A73E8', health: '#D93025', school: '#5B6B8C', transit: '#1967D2', vet: '#7C3AED', play: '#188038', park: '#3F6FC4', errand: '#A05A00', ev: '#0B8457', atm: '#0F7C8A', civic: '#56657F', gym: '#C2410C', trail: '#166534', bank: '#1F7A5A' };
   var PING = {
+    body: 'M5 11l1.6-4.7A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v5h-2v2h-2.6v-2H7.6v2H5v-2H3v-5a2 2 0 0 1 2-2zM7.3 11h9.4l-1.3-3.7H8.6zM6.6 15.9a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM17.4 15.9a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z',
     food: 'M7 3v7a2 2 0 0 0 1.3 1.9V21h1.9v-9.1A2 2 0 0 0 11.5 10V3h-1.2v6h-.5V3H8.7v6h-.5V3zM17.3 3c-2 .6-3.2 3-3.2 6v4h1.4v8h1.8z',
     bar: 'M3.5 4h17l-7.4 8.6V19H17v2H7v-2h3.9v-6.4z',
     groc: 'M2.5 3.5h2.9l.8 3H21l-2.2 8H7.5L4.4 5.5H2.5zM9 20.2a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm8.4 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z',
@@ -1379,7 +1381,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var v = clAny() ? 'visible' : 'none';
     ['clc-all', 'clt-all', 'cld-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
-  // Dec 29: food, vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
+  // Dec 29: food, body shops, vets, gyms, groceries, health and bars come from OpenStreetMap plus what only Overture Maps has (our map-places
   // function, one zoom-14 tile at a time). A place both of them have shows once, with OpenStreetMap's details.
   var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, ver: 0, memo: {} };
   function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).filter(function (f) { return !/^rite ?aid\b/i.test(f.properties.name || ''); }); }   // Rite Aid closed all its stores in 2025
@@ -1425,7 +1427,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     need.forEach(function (t) { OV.tiles[t[0] + '/' + t[1]] = 'wait'; });
     var next = function () {
       var t = need.shift(); if (!t) return; var k = t[0] + '/' + t[1];
-      fetch(OV.url + '?v=5&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      fetch(OV.url + '?v=6&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) { OV.tiles[k] = d.items || []; ovDraw(); }).catch(function () { setTimeout(function () { delete OV.tiles[k]; }, 20000); }).then(next);
     };
     for (x = 0; x < 6; x++) next();
@@ -1694,7 +1696,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var cp = ft.properties, cname = cp['name:en'] || cp.name || c.what, cl = ft.geometry.coordinates.slice();
     var kind = String(cp.subclass || cp.class || '').replace(/_/g, ' ');
     kind = { 'sports centre': 'Gym or sports centre', 'fitness centre': 'Gym', yoga: 'Yoga studio', townhall: 'City hall', 'town hall': 'City hall', police: 'Police station', courthouse: 'Courthouse', 'community centre': 'Community centre', biergarten: 'Beer garden' }[kind] || kind;
-    if (c.k === 'vet') kind = '';
+    if (c.k === 'vet' || c.k === 'body') kind = '';
     hov.key = pinKey(ft);
     here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);

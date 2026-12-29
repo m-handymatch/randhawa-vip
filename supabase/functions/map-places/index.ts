@@ -1,7 +1,7 @@
 // mylocalcircle.us map: places OpenStreetMap is thin on, from Overture Maps (free, CDLA-Permissive-2.0 / Apache-2.0).
-//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar, food
+//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar, food, body
 // Overture's own map tiles are read one tile at a time (nationwide) and the few places we need are saved for 30 days,
-// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health, bars and food.
+// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health, bars, food and auto body shops.
 // Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
@@ -39,9 +39,13 @@ const PERSON = /^(dr|mr|ms|mrs)\.? |\b(m\.? ?d|d\.? ?d\.? ?s|d\.? ?m\.? ?d|d\.? 
 const OFFICE = /\b(llc|l\.l\.c|inc|corp|corporation|consult\w*|billing|staffing|holdings|foundation|association|management|realty|insurance|supply|supplies|distribut\w*|wholesale|marketing|software|solutions|systems|advis\w*)\b\.?/i;
 // deno-lint-ignore no-explicit-any
 function what(p: any): [string, string] | null {
-  const tx = String(p.taxonomy ?? ""); if (!/animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy/.test(tx)) return null;
+  const tx = String(p.taxonomy ?? ""); if (!/automotive_service|animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy/.test(tx)) return null;
   const t = js(tx) ?? {}, h: string[] = t.hierarchy ?? [], has = (...k: string[]) => k.some((x) => h.includes(x)), n = String(p["@name"] ?? ""), c = Number(p.confidence ?? 0);
   if (has("animal_or_pet_service")) return c >= 0.5 && !NOTVET.test(n) && (VET.has(t.primary) || VETNAME.test(n)) ? ["vet", ""] : null;
+  if (has("automotive_service")) {   // auto body and collision repair only: by its label, or by its name when it is filed under repair or detailing
+    if (c < 0.6 || /supply|supplies|parts|paint store|school|equipment|tattoo/i.test(n)) return null;
+    return has("auto_body_shop") || /auto ?body|body ?(shop|works?)|collision|paint (and|&) body|body (and|&) paint|\bdent\b|caliber|maaco/i.test(n) ? ["body", ""] : null;
+  }
   if (c < 0.76 || OFFICE.test(n) || /^rite ?aid\b|^[\w .'-]+, [A-Z]{2}$|^\d+$|nutrition/i.test(n)) return null;   // Rite Aid has closed its stores
   if (has("yoga_studio")) return ["gym", "Yoga studio"];
   if (has("pilates_studio")) return ["gym", "Pilates studio"];
@@ -108,7 +112,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < l.length; i++) { const v = l.feature(i).properties; if (Number(v.confidence ?? 0) < 0.5) continue; const h = (js(v.taxonomy)?.hierarchy ?? []).join("/"); if (re.test(h)) { r[h] ??= [0, String(v["@name"])]; r[h][0]++; } }
     return reply({ r }, o, 200, 0);
   }
-  const id = `OV5:${x}/${y}`;
+  const id = `OV6:${x}/${y}`;
   const pick = (l: Item[]) => q.get("k") ? l.filter((v) => v.k === q.get("k")) : l;   // pages opened before Dec 29 ask for vets only
   if (memo.has(id)) return reply({ items: pick(memo.get(id)!) }, o);
   const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${id}`.catch(() => []);
