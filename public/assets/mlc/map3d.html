@@ -1173,13 +1173,14 @@ body.more-open #show { max-width: 92% !important; }
     return '<div class="pd-img"></div><b>' + esc(name) + '</b><div class="meta">' + esc(meta) + '</div>' +
       '<div class="pd"><div class="pd-ld">Looking up hours and details…</div></div><div class="ad"></div><div class="pd-wk"></div><div class="pd-foot"></div>';
   }
-  function placeMore(card, ll, rawName, pop) {
+  function placeMore(card, ll, rawName, pop, own) {   // own: { phone, website } the pin already carries (Overture Maps)
     var refit = function () { try { if (pop && pop.isOpen()) pop.setLngLat(pop.getLngLat()); } catch (e) { /* closed */ } };
     var box = card && card.querySelector('.pd'); if (!box) return;
     var dist = pdDistance(ll), base = dist ? '<div class="pd-dist">📍 ' + esc(dist) + '</div>' : '';
     pdLookup(ll, rawName).then(function (v) {
       if (!box.isConnected) return;
-      var t = v && v.tags || {}, h = '';
+      if (own && !v) v = {};
+      var t = Object.assign({}, own || {}, v && v.tags || {}), h = '';
       if (t.opening_hours) {
         var st = ohStatus(t.opening_hours), lines = ohPretty(t.opening_hours);
         h += '<details class="pd-oh"><summary title="' + esc(lines.join(' · ')) + '">' + (st ? '<span class="pd-st ' + (st.open ? 'on' : 'off') + '">' + esc(st.text) + '</span>' : '<span class="pd-st">Hours</span>') +
@@ -1194,6 +1195,7 @@ body.more-open #show { max-width: 92% !important; }
       h += base;
       var ft = '';
       if (v && v.osm) ft = '<div class="pd-src">© <a href="https://www.openstreetmap.org/' + esc(v.osm) + '" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/edit?' + esc(v.osm.replace('/', '=')) + '" target="_blank" rel="noopener">edit</a></div>';
+      else if (own) ft = '<div class="pd-src">© <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a></div>';
       else if (v === null) ft = '<div class="pd-src">Details busy, try again shortly</div>';
       box.innerHTML = h;
       var fb = card.querySelector('.pd-foot'); if (fb) fb.innerHTML = ft;
@@ -1322,7 +1324,7 @@ body.more-open #show { max-width: 92% !important; }
     { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]] },
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
     { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
-    { k: 'vet', label: 'Vets', what: 'Veterinarian', color: '#7C3AED', emo: '🐶', f: ['any', ['==', ['get', 'class'], 'veterinary'], ['==', ['get', 'subclass'], 'veterinary']] },   // Dec 21
+    { k: 'vet', label: 'Vets', what: 'Veterinarian', color: '#7C3AED', emo: '🐶', f: ['any', ['==', ['get', 'class'], 'veterinary'], ['==', ['get', 'subclass'], 'veterinary']], ov: true },   // Dec 21; Dec 29: with Overture Maps, since OpenStreetMap misses most vets
     { k: 'play', label: 'Play & pets', what: 'Playground or dog park', color: '#0891B2', emo: '🐾', f: ['in', ['get', 'subclass'], ['literal', ['playground', 'dog_park']]] },
     { k: 'park', label: 'Parking', what: 'Parking', color: '#1D4ED8', emo: '🅿️', f: ['any', ['in', ['get', 'subclass'], ['literal', ['parking', 'parking_garage', 'multi-storey', 'underground', 'parking_entrance']]], ['==', ['get', 'class'], 'parking']] },
     { k: 'errand', label: 'Post offices', what: 'Post office', color: '#B45309', emo: '📮', f: ['any', ['==', ['get', 'subclass'], 'post_office'], ['==', ['get', 'class'], 'post']] },
@@ -1351,6 +1353,41 @@ body.more-open #show { max-width: 92% !important; }
     var v = clAny() ? 'visible' : 'none';
     ['clc-all', 'clt-all', 'clp-all'].forEach(function (id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', v); });
   }
+  // Dec 29: vets come from Overture Maps (our map-places function, one zoom-14 tile at a time) plus any only OpenStreetMap has
+  var OV = { url: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/map-places', tiles: {}, feats: [], key: '' };
+  function osmFeats(c) { return map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }); }
+  function catFeats(c) { return c.ov ? OV.feats : osmFeats(c); }
+  function ovOn(k) { return map.getLayer('cat-' + k) && map.getLayoutProperty('cat-' + k, 'visibility') === 'visible'; }
+  function ovDraw() {
+    var c = CATS.find(function (x) { return x.k === 'vet'; }), src = map.getSource('ov-vet'); if (!src) return;
+    var L = [], kx = Math.cos(map.getCenter().lat * Math.PI / 180);
+    Object.keys(OV.tiles).forEach(function (k) { if (Array.isArray(OV.tiles[k])) L = L.concat(OV.tiles[k]); });
+    var out = L.map(function (v) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [v.lon, v.lat] }, properties: { name: v.n, subclass: 'veterinary', ov: 1, phone: v.p || '', web: v.w || '' } }; });
+    osmFeats(c).forEach(function (ft) {
+      var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
+      if (out.some(function (o) { return Math.hypot((o.geometry.coordinates[1] - co[1]) * 111000, (o.geometry.coordinates[0] - co[0]) * 111000 * kx) < 90; })) return;
+      out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co.slice() }, properties: Object.assign({}, ft.properties) });
+    });
+    var key = out.map(function (o) { return o.geometry.coordinates.join(); }).sort().join('|');
+    if (key === OV.key) return; OV.key = key; OV.feats = out;
+    src.setData({ type: 'FeatureCollection', features: out }); clFeed(true);
+  }
+  function ovLoad() {
+    if (!ovOn('vet') || map.getZoom() < 12.5) return;
+    var b = map.getBounds(), n = 16384, X = function (lo) { return Math.floor((lo + 180) / 360 * n); }, Y = function (la) { var r = la * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+    var x0 = X(b.getWest()), x1 = X(b.getEast()), y0 = Y(b.getNorth()), y1 = Y(b.getSouth()), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, need = [], x, y;
+    for (x = x0; x <= x1; x++) for (y = y0; y <= y1; y++) if (!OV.tiles[x + '/' + y]) need.push([x, y]);
+    need.sort(function (a, c) { return Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(c[0] - cx, c[1] - cy); });
+    need = need.slice(0, 40);
+    if (!need.length) { ovDraw(); return; }
+    need.forEach(function (t) { OV.tiles[t[0] + '/' + t[1]] = 'wait'; });
+    var next = function () {
+      var t = need.shift(); if (!t) return; var k = t[0] + '/' + t[1];
+      fetch(OV.url + '?k=vet&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { OV.tiles[k] = d.items || []; ovDraw(); }).catch(function () { setTimeout(function () { delete OV.tiles[k]; }, 20000); }).then(next);
+    };
+    for (x = 0; x < 6; x++) next();
+  }
   function clFeed(force) {
     var src = map.getSource('cl-all'); if (!src) return;
     clSync();
@@ -1360,7 +1397,7 @@ body.more-open #show { max-width: 92% !important; }
     var seen = {}, out = [];
     CATS.forEach(function (c) {
       if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
-      map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).forEach(function (ft) {
+      catFeats(c).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
         var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + c.k });
@@ -1381,11 +1418,12 @@ body.more-open #show { max-width: 92% !important; }
       }
       if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
       // Dec 26: every place pin shows at every zoom; its name sits to the right in the category's colour where there's room (Google-style)
-      map.addLayer({ id: 'cat-' + c.k, type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 13, filter: c.f,
+      if (c.ov && !map.getSource('ov-' + c.k)) map.addSource('ov-' + c.k, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Vets: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>' });
+      map.addLayer(Object.assign({ id: 'cat-' + c.k, type: 'symbol', minzoom: 13 }, c.ov ? { source: 'ov-' + c.k } : { source: 'openmaptiles', 'source-layer': 'poi', filter: c.f }, {
         layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'icon-pitch-alignment': 'viewport',
           'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name'], ''], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 15, 10.5, 18, 12.5],
           'text-offset': [1.05, 0], 'text-anchor': 'left', 'text-justify': 'left', 'text-max-width': 9, 'text-optional': true, 'text-padding': 3 },
-        paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6, 'text-halo-blur': 0.3 } });
+        paint: { 'text-color': c.color, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6, 'text-halo-blur': 0.3 } }));
       map.setLayerZoomRange('cat-' + c.k, 15.2, 24);
       map.on('mouseenter', 'cat-' + c.k, function () { map.getCanvas().style.cursor = PIN_CUR; });
       if (!c.line) {
@@ -1394,7 +1432,7 @@ body.more-open #show { max-width: 92% !important; }
       }
       map.on('mouseleave', 'cat-' + c.k, function () { map.getCanvas().style.cursor = ''; });
     });
-    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); }); map.on('moveend', function () { CL.key = ''; }); }
+    if (!addCats.cl) { addCats.cl = true; map.on('idle', function () { clFeed(); ovLoad(); }); map.on('moveend', function () { CL.key = ''; }); }
     if (!map.getSource('cl-all')) {             // Dec 25: one set of bubbles for every kind of place (navy, with a count)
       map.addSource('cl-all', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, cluster: true, clusterRadius: 60, clusterMaxZoom: 14 });
       map.addLayer({ id: 'clc-all', type: 'circle', source: 'cl-all', minzoom: 12.5, maxzoom: 15.2, filter: ['has', 'point_count'], layout: { visibility: 'none' },
@@ -1536,7 +1574,7 @@ body.more-open #show { max-width: 92% !important; }
       var b = e.target.closest('[data-c]'); if (!b) return;
       var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
       if (map.getLayer('cat-' + b.dataset.c)) map.setLayoutProperty('cat-' + b.dataset.c, 'visibility', on ? 'visible' : 'none');
-      clSync(); clFeed(true);
+      clSync(); clFeed(true); if (on) ovLoad();
       if (on && !window.__mlcRestoring && window.__mlcOpened && map.getZoom() < 14) map.easeTo({ zoom: 14.5, duration: 800 });       // places show from street level
     });
   }
@@ -1544,7 +1582,7 @@ body.more-open #show { max-width: 92% !important; }
     var best = null, bd = 16 * 16;
     CATS.forEach(function (c) {
       if (c.line || !map.getLayer('cat-' + c.k) || map.getLayoutProperty('cat-' + c.k, 'visibility') !== 'visible') return;
-      map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi', filter: c.f }).forEach(function (ft) {
+      catFeats(c).forEach(function (ft) {
         var p = map.project(ft.geometry.coordinates), dx = p.x - pt.x, dy = p.y - pt.y, d = dx * dx + dy * dy;
         if (d < bd) { bd = d; best = { ft: ft, c: c }; }
       });
@@ -1603,7 +1641,7 @@ body.more-open #show { max-width: 92% !important; }
     hov.key = pinKey(ft);
     here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
-    placeMore(here.getElement(), cl, cp.name || cname, here);
+    placeMore(here.getElement(), cl, cp.name || cname, here, cp.ov ? { phone: cp.phone, website: cp.web } : null);
   }
   function showBank(ft) {
     var bp = ft.properties, bname = bp['name:en'] || bp.name || 'Bank', ll = ft.geometry.coordinates.slice();
