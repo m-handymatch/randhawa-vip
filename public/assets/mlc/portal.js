@@ -3797,7 +3797,7 @@
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']], tab = 'us';
     b.innerHTML = '<div class="mk-sum"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') +
       '</div><div class="mk-body"><p class="mv-note">Loading markets…</p></div>';
-    var sum = b.querySelector('.mk-sum'), body = b.querySelector('.mk-body'), data = null, flip = false;
+    var sum = b.querySelector('.mk-sum'), body = b.querySelector('.mk-body'), data = null, flip = false, mvp = 'day';
     try { flip = localStorage.getItem('mlc-fxflip') === '1'; } catch (e) { /* storage off */ }
     var money = function (v) { return v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); };
     var pc = function (p) { return '<span class="mk-p ' + (p > 0.004 ? 'up' : p < -0.004 ? 'dn' : '') + '">' + (p > 0 ? '▲' : p < 0 ? '▼' : '') + Math.abs(p).toFixed(2) + '%</span>'; };
@@ -3823,9 +3823,17 @@
         ['Bitcoin', btc ? pc(btc.pct) : '–', btc ? money(btc.price) : '']
       ].map(function (t) { return '<div class="mk-tile"><small>' + t[0] + '</small>' + t[1] + '<em>' + esc(t[2]) + '</em></div>'; }).join('');
     }
+    // Dec 29: top 5 winners and losers among the S&P 500: day, week or month so far
+    function moversHTML() {
+      var P = [['day', 'Day'], ['wk', 'Week'], ['mo', 'Month']], M = data.movers, X = M && M[mvp];
+      var h = '<div class="mk-mv"><p class="mk-st mk-fxh"><span>Winners and losers</span><span class="mk-per" role="group" aria-label="Time period">' + P.map(function (q) { return '<button type="button" data-mvp="' + q[0] + '" aria-pressed="' + (q[0] === mvp) + '">' + q[1] + '</button>'; }).join('') + '</span></p>';
+      if (!X || X.n < 400) return h + '<p class="mv-note">' + (M ? 'Checking all 500 companies. This fills in shortly.' : 'Winners and losers aren’t available right now.') + '</p></div>';
+      var col = function (t, L) { return '<div><h4>' + t + '</h4>' + (L.map(function (r) { return '<div class="mk-m" title="' + esc(r.name + ' · ' + money(r.price)) + '"><span><b>' + esc(r.sym) + '</b>' + pc(r.pct) + '</span><small>' + esc(r.name) + '</small></div>'; }).join('') || '<small>None</small>') + '</div>'; };
+      return h + '<div class="mk-mvs">' + col('Top 5 up', X.up) + col('Top 5 down', X.dn) + '</div><p class="mk-key">' + (mvp === 'day' ? 'Latest trading day' : mvp === 'wk' ? 'Last 5 trading days' : 'Since the start of the month') + ', S&P 500 companies</p></div>';
+    }
     function tabHTML(tab) {
       var h = '';
-      if (tab === 'us') h = '<p class="mk-st">' + (usOpen() ? '🟢 US markets open' : '⚪ US markets closed · last prices') + '</p>' + fundRows('us');
+      if (tab === 'us') h = '<p class="mk-st">' + (usOpen() ? '🟢 US markets open' : '⚪ US markets closed · last prices') + '</p>' + fundRows('us') + moversHTML();
       else if (tab === 'world') h = fundRows('world');
       else if (tab === 'fx') {      // Dec 29: what a dollar buys; ▲ means the dollar got stronger
         var X = data.fx;
@@ -3853,8 +3861,10 @@
     // Dec 29: like Politics, a click anywhere but the tabs opens it bigger, with every market side by side
     var bigBox = null;
     function onFlip(e) {        // Dec 29: dollar to currency, or currency to dollar; remembered in this browser
+      var box = e.currentTarget, mb = e.target.closest('[data-mvp]');
+      if (mb) { mvp = mb.dataset.mvp; draw(); var mf = box.querySelector('[data-mvp="' + mvp + '"]'); if (mf) mf.focus({ preventScroll: true }); return; }
       if (!e.target.closest('[data-fxflip]')) return;
-      var box = e.currentTarget; flip = !flip; try { localStorage.setItem('mlc-fxflip', flip ? '1' : '0'); } catch (x) { /* storage off */ }
+      flip = !flip; try { localStorage.setItem('mlc-fxflip', flip ? '1' : '0'); } catch (x) { /* storage off */ }
       draw(); var f = box.querySelector('[data-fxflip]'); if (f) f.focus({ preventScroll: true });
     }
     body.addEventListener('click', onFlip);
@@ -3876,7 +3886,7 @@
       b.querySelectorAll('[data-mkt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); body.scrollTop = 0; draw();
     });
     function load() {
-      getJSON(SB + '/functions/v1/markets').then(function (x) { if (x) { data = x; draw(); } }).catch(function () { if (!data) body.innerHTML = '<p class="mv-note">Markets couldn’t load right now.</p>'; });
+      Promise.all([getJSON(SB + '/functions/v1/markets'), getJSON(SB + '/functions/v1/stock-movers').catch(function () { return null; })]).then(function (r) { var x = r[0]; if (x) { x.movers = r[1] && r[1].day ? r[1] : data && data.movers; data = x; draw(); } }).catch(function () { if (!data) body.innerHTML = '<p class="mv-note">Markets couldn’t load right now.</p>'; });
     }
     load(); setInterval(function () { if (!document.hidden && sec.isConnected) load(); }, 5 * 60000);
   }
