@@ -3863,10 +3863,12 @@
       box.querySelectorAll('[data-mvdl]').forEach(function (y) { y.hidden = y.dataset.mvdl !== k; });
     }
     // Dec 28: like New laws, the panel shows a zoom cursor and opens a bigger Movies & Shows pop-up on click
+    var mvH = sec.querySelector('.bd-h'); if (mvH && !mvH.querySelector('.mv-plan')) mvH.insertAdjacentHTML('beforeend', '<button type="button" class="mv-plan" aria-label="Plan a movie outing">🎟️ Plan outing</button>');
     // Dec 28: anywhere in the panel opens it (heading, card, theaters, posters); only the tabs, the card's arrows and the credit
     // links keep their own job. Links to a movie's or show's page work inside the pop-up.
     sec.addEventListener('click', function (e) {
       if (e.target.closest('.mv-tabs, .mv-sp-nav, .pc-src a')) return;
+      if (e.target.closest('.mv-plan')) return openBig(-1, 'p');
       e.preventDefault();
       var dt = e.target.closest('details.mv-tt'), st = e.target.closest('a.mv-st'), cd = e.target.closest('.mv-sp-card');
       if (dt) return openBig(+dt.dataset.mvi);
@@ -3874,17 +3876,176 @@
       var m = cd && MIX[+cd.dataset.i]; if (m) return openBig(m.i != null ? m.i : -1, m.k, m.url);
       openBig(-1);
     });
+    // Dec 28: Plan an outing: movie search, theater, showtime, who's going, dinner, cost; then a ticket to share or save.
+    // The plan stays in this browser only. Opening a theater here uses the same once-a-day shared showtimes lookup.
+    var PL = (function () { try { var o = JSON.parse(localStorage.getItem('mlc-outing') || 'null'); if (o && typeof o === 'object' && (!o.d || o.d >= isoDay(new Date()))) return o; } catch (e) { /* storage off */ } return {}; })();
+    if (PL.a == null) PL.a = 2; if (PL.c == null) PL.c = 0;
+    function plSave() { try { localStorage.setItem('mlc-outing', JSON.stringify(PL)); } catch (e) { /* storage off */ } }
+    function isoDay(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+    function dayISO(label) {   // "Today", "Tomorrow", "Wed Dec 30" -> 2026-12-30
+      var n = new Date(), s = String(label || '');
+      if (/today|tonight/i.test(s)) return isoDay(n);
+      if (/tomorrow/i.test(s)) return isoDay(new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1));
+      var m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})/i); if (!m) return '';
+      var mo = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3;
+      return isoDay(new Date(n.getFullYear() + (mo < n.getMonth() - 1 ? 1 : 0), mo, +m[2]));
+    }
+    function showAt(iso, t) {   // the start as a Date; after-midnight shows belong to the next day
+      var m = String(t || '').match(/(\d{1,2})(?::(\d\d))?\s*([ap])/i), p = String(iso || '').split('-'); if (!m || p.length < 3) return null;
+      var h = (+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0); return new Date(+p[0], +p[1] - 1, +p[2] + (h < 5 ? 1 : 0), h, +(m[2] || 0));
+    }
+    function clock(d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+    function plus(d, min) { return new Date(d.getTime() + min * 60000); }
+    var mvInfo = {};
+    function movieInfo(m) {   // runtime, rating, story and trailer for one film (TMDB, saved for everyone)
+      var id = m && (String(m.url).match(/\/movie\/(\d+)/) || [])[1]; if (!id) return Promise.resolve(null);
+      return mvInfo[id] || (mvInfo[id] = getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '') + '&movie=' + id).catch(function () { return null; }));
+    }
+    function planUI(box, x) {
+      var T = (x.movies && x.movies.theaters) || [], NOW = (x.now && x.now.list) || [], info = null, busy = false, fail = '', q = '';
+      T.forEach(function (t) { if (t.days && !mvT[t.name]) mvT[t.name] = t.days; });
+      if (PL.th && !T.some(function (t) { return t.name === PL.th; })) { PL.th = ''; PL.d = PL.t = PL.k = ''; }
+      function th() { return T.filter(function (t) { return t.name === PL.th; })[0] || null; }
+      function films() {   // films in theaters now, plus anything listed at a theater someone has opened today
+        var by = {}, out = []; NOW.forEach(function (m) { by[mvKey(m.title)] = 1; out.push(m); });
+        T.forEach(function (t) { (mvT[t.name] || []).forEach(function (d) { d.movies.forEach(function (m) { var k = mvKey(m.movie); if (!by[k]) { by[k] = 1; out.push({ title: m.movie }); } }); }); });
+        return out;
+      }
+      function plays(t) { return PL.m && (mvT[t.name] || []).some(function (d) { return d.movies.some(function (m) { return mvKey(m.movie) === mvKey(PL.m); }); }); }
+      function loadInfo() { info = null; var t0 = PL.m, m = posters[mvKey(t0)]; if (m) movieInfo(m).then(function (r) { if (PL.m === t0 && r && !r.error) { info = r; if (box.querySelector('.op')) paint(); } }); }
+      function loadTimes() {
+        var t = th(); fail = ''; if (!t || mvT[t.name]) return;
+        busy = true;
+        getJSON(SB + '/functions/v1/movies-shows?zip=' + encodeURIComponent(S.zip || '') + '&theater=' + encodeURIComponent(t.name)).then(function (r) {
+          if (r && r.budget) fail = 'This month’s showtime lookups are used up.'; else if (r && r.days && r.days.length) mvT[t.name] = r.days; else fail = 'No showtimes are listed for this theater right now.';
+        }).catch(function () { fail = 'Showtimes couldn’t load.'; }).then(function () { busy = false; if (box.querySelector('.op')) paint(); });
+      }
+      function results() {
+        var ql = q.trim().toLowerCase(), L = films().filter(function (m) { return !ql || m.title.toLowerCase().indexOf(ql) >= 0; });
+        return L.length ? '<div class="op-res">' + L.slice(0, ql ? 24 : 12).map(function (m) {
+          return '<button type="button" data-opm="' + esc(m.title) + '">' + (m.img ? '<img loading="lazy" alt="" src="' + esc(m.img) + '">' : '<span class="mv-ph">🎬</span>') + '<b>' + esc(m.title) + '</b></button>';
+        }).join('') + '</div>' + (!ql && L.length > 12 ? '<p class="op-s">Search to find any of the ' + L.length + ' movies.</p>' : '') : '<p class="op-s">No movie in theaters now matches “' + esc(q.trim()) + '”.</p>';
+      }
+      function step1() {
+        if (!PL.m) return '<input class="op-q" type="search" placeholder="Search movies in theaters now" aria-label="Search movies" value="' + esc(q) + '"><div class="op-r">' + results() + '</div>';
+        var m = posters[mvKey(PL.m)] || {}, bits = info ? [info.cert, info.runtime ? Math.floor(info.runtime / 60) + 'h ' + (info.runtime % 60) + 'm' : '', (info.genres || []).join(', ')] : [];
+        return '<div class="op-m">' + (m.img ? '<img alt="" src="' + esc(m.img) + '">' : '') + '<div><b>' + esc(PL.m) + '</b><small>' + esc(bits.concat(m.rating ? '★ ' + m.rating + ' / 10' : '').filter(Boolean).join(' · ')) + '</small>' +
+          (info && info.overview ? '<p>' + esc(info.overview) + '</p>' : '') + '<span class="op-l">' + (info && info.trailer ? '<a href="https://www.youtube.com/watch?v=' + esc(info.trailer) + '" target="_blank" rel="noopener">▶ Trailer</a>' : '') +
+          (m.url ? '<a href="' + esc(m.url) + '" target="_blank" rel="noopener">More about it ↗</a>' : '') + '<button type="button" data-opx="m">Change movie</button></span></div></div>';
+      }
+      function step2() {
+        return '<select class="op-th" aria-label="Theater"><option value="">Choose from ' + T.length + ' theaters near you</option>' + T.map(function (t) {
+          return '<option value="' + esc(t.name) + '"' + (t.name === PL.th ? ' selected' : '') + '>' + esc(t.name + ' · ' + t.mi + ' mi' + (plays(t) ? ' · ✓ showing it' : '')) + '</option>';
+        }).join('') + '</select>';
+      }
+      function step3() {
+        var t = th(); if (!t) return '<p class="op-s">Pick a theater to see its times.</p>';
+        if (busy) return '<p class="op-s">Getting showtimes…</p>';
+        if (fail) return '<p class="op-s">' + esc(fail) + ' <a href="' + esc(gq('showtimes ' + t.name)) + '" target="_blank" rel="noopener">Check on Google ↗</a></p>' + byHand();
+        var D = mvT[t.name] || []; if (!D.length) return byHand();
+        if (!PL.m) {
+          var seen = {}, L = []; D.forEach(function (d) { d.movies.forEach(function (m) { if (!seen[m.movie]) { seen[m.movie] = 1; L.push(m.movie); } }); });
+          return '<p class="op-s">Playing here. Pick one:</p><div class="op-c">' + L.map(function (n) { return '<button type="button" data-opm="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>';
+        }
+        var now = new Date(), any = false, h = D.map(function (d) {
+          var iso = dayISO(d.day), ms = d.movies.filter(function (m) { return mvKey(m.movie) === mvKey(PL.m); }), b = '';
+          ms.forEach(function (m) { m.shows.forEach(function (s) { s.times.forEach(function (tm) {
+            var at = showAt(iso, tm); if (!at || at < now) return;
+            var k = /^standard$/i.test(s.kind || '') ? '' : s.kind || '', on = PL.d === iso && PL.t === tm && (PL.k || '') === k;
+            b += '<button type="button" data-opt="' + esc(iso + '|' + tm + '|' + k) + '" aria-pressed="' + on + '">' + esc(tm) + (k ? ' <i>' + esc(k) + '</i>' : '') + '</button>';
+          }); }); });
+          if (b) any = true; return b ? '<p class="op-d">' + esc(d.day) + '</p><div class="op-c">' + b + '</div>' : '';
+        }).join('');
+        return any ? h : '<p class="op-s">' + esc(PL.m) + ' has no upcoming times listed at ' + esc(t.name) + ' for the next few days. Try another theater, or <button type="button" class="op-a" data-opx="m">see what else is playing here</button>.</p>' + byHand();
+      }
+      function byHand() { return '<div class="op-hand"><span>Know the time already?</span><input type="date" class="op-hd" aria-label="Date" min="' + isoDay(new Date()) + '" value="' + esc(PL.d || '') + '"><input type="time" class="op-ht" aria-label="Time" value="' + esc(t24(PL.t)) + '"></div>'; }
+      function t24(t) { var a = showAt('2026-01-01', t); return a ? ('0' + a.getHours()).slice(-2) + ':' + ('0' + a.getMinutes()).slice(-2) : ''; }
+      function num(k, label) { return '<span class="op-n"><em>' + label + '</em><button type="button" data-opn="' + k + '|-1" aria-label="Fewer ' + label + '">−</button><b>' + PL[k] + '</b><button type="button" data-opn="' + k + '|1" aria-label="More ' + label + '">+</button></span>'; }
+      function money(k, label) { return '<label class="op-$">' + label + '<input type="number" inputmode="decimal" min="0" max="999" step="0.5" placeholder="$" data-op$="' + k + '" value="' + esc(PL[k] || '') + '"></label>'; }
+      function step4() {
+        return '<div class="op-row">' + num('a', 'Adults') + num('c', 'Kids') + '</div><div class="op-row">' + money('pa', 'Adult ticket') + money('pc', 'Kid ticket') + money('sn', 'Snacks, total') + '</div>' +
+          '<div class="op-c op-din"><span>🍽️ Eat out?</span>' + [['', 'No'], ['b', 'Before'], ['f', 'After']].map(function (o) { return '<button type="button" data-opdin="' + o[0] + '" aria-pressed="' + ((PL.din || '') === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div>';
+      }
+      function total() { var v = (+PL.pa || 0) * PL.a + (+PL.pc || 0) * PL.c + (+PL.sn || 0); return v > 0 ? '$' + v.toFixed(2).replace(/\.00$/, '') : ''; }
+      function plan() {   // everything the ticket, the calendar and the shared text need
+        var t = th(), at = showAt(PL.d, PL.t); if (!PL.m || !t || !at) return null;
+        var run = info && info.runtime, drive = Math.max(5, Math.round((t.mi * 3 + 4) / 5) * 5);
+        var end = run ? plus(at, run + 15) : null, din = PL.din === 'b' ? plus(at, -105) : PL.din === 'f' ? end : null;
+        return { t: t, at: at, end: end, drive: drive, din: din, leave: plus(PL.din === 'b' ? plus(at, -105) : at, -(drive + (PL.din === 'b' ? 0 : 15))),
+          day: at.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }), who: [PL.a ? PL.a + (PL.a === 1 ? ' adult' : ' adults') : '', PL.c ? PL.c + (PL.c === 1 ? ' kid' : ' kids') : ''].filter(Boolean).join(', ') };
+      }
+      function maps(s) { return 'https://www.google.com/maps/' + s; }
+      function where(t) { return t.name + (t.addr ? ', ' + t.addr : '') + ', ' + [x.place, x.state].filter(Boolean).join(', '); }
+      function lines(p) {
+        return [['🎬', PL.m + (PL.k ? ' (' + PL.k + ')' : '')], ['📍', p.t.name + (p.t.addr ? ', ' + p.t.addr : '')], ['🗓️', p.day + ' at ' + clock(p.at)], ['🚗', 'Leave by about ' + clock(p.leave) + ' (roughly ' + p.drive + ' min drive' + (PL.din === 'b' ? '' : ', 15 min early') + ')'],
+          PL.din ? ['🍽️', PL.din === 'b' ? 'Dinner before, about ' + clock(p.din) : 'Dinner after' + (p.din ? ', about ' + clock(p.din) : '')] : null, p.end ? ['🏁', 'Ends about ' + clock(p.end) + ' with previews'] : null, p.who ? ['👥', p.who] : null, total() ? ['💵', 'About ' + total()] : null].filter(Boolean);
+      }
+      function ticket() {
+        var p = plan(); if (!p) return '<p class="op-s op-todo">' + (!PL.m ? 'Pick a movie' : !PL.th ? 'Pick a theater' : 'Pick a time') + ' and your plan shows up here.</p>';
+        return '<div class="op-tk"><h4>🎟️ Your movie outing</h4><ul>' + lines(p).map(function (l) { return '<li><i>' + l[0] + '</i><span>' + esc(l[1]) + '</span></li>'; }).join('') + '</ul></div>' +
+          '<div class="op-act"><button type="button" data-opgo="ics">📅 Add to calendar</button><button type="button" data-opgo="share">📤 Share plan</button><a href="' + esc(gq(PL.m + ' tickets ' + p.t.name + ' ' + p.day)) + '" target="_blank" rel="noopener">🎟️ Find tickets ↗</a>' +
+          '<a href="' + esc(maps('dir/?api=1&destination=' + encodeURIComponent(where(p.t)))) + '" target="_blank" rel="noopener">🚗 Directions ↗</a>' + (PL.din ? '<a href="' + esc(maps('search/?api=1&query=' + encodeURIComponent('restaurants near ' + where(p.t)))) + '" target="_blank" rel="noopener">🍽️ Places to eat ↗</a>' : '') +
+          '<button type="button" class="op-clr" data-opgo="clear">Start over</button></div><p class="op-s">Drive time is a rough guess from the center of your ZIP, so check traffic. Times can change: confirm with the theater. This plan is saved only in this browser.</p>';
+      }
+      function sec(n, title, h) { return '<section class="op-sec"><h3><i>' + n + '</i>' + title + '</h3>' + h + '</section>'; }
+      function paint() {
+        var sc = $('#pt-dlg-body'), y = sc ? sc.scrollTop : 0;
+        box.innerHTML = '<div class="op">' + sec(1, 'Movie', step1()) + sec(2, 'Theater', step2()) + sec(3, 'Day and time', step3()) + sec(4, 'Who’s going', step4()) + '<div class="op-out">' + ticket() + '</div>' +
+          (NOW.length ? '<p class="pc-src">Movie details from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img class="mv-tmdb" src="/assets/mlc/tmdb.svg" alt="TMDB"></a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Showtimes from Google (via SerpApi).</p>' : '') + '</div>';
+        if (sc) sc.scrollTop = y;
+      }
+      function out() { plSave(); var o = box.querySelector('.op-out'); if (o) o.innerHTML = ticket(); }
+      function text(p) { return 'Movie outing\n' + lines(p).map(function (l) { return l[0] + ' ' + l[1]; }).join('\n'); }
+      function ics(p) {
+        var f = function (d) { return isoDay(d).replace(/-/g, '') + 'T' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2) + '00'; }, e = function (s) { return String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); };
+        var s = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//My Local Circle//Movie outing//EN', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@mylocalcircle.us', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d+/g, ''), 'DTSTART:' + f(p.at), 'DTEND:' + f(p.end || plus(p.at, 150)),
+          'SUMMARY:' + e('🎬 ' + PL.m), 'LOCATION:' + e(where(p.t)), 'DESCRIPTION:' + e(text(p)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + e('Leave for ' + PL.m), 'TRIGGER:-PT' + Math.max(15, Math.round((p.at - p.leave) / 60000)) + 'M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/calendar' })); a.download = 'movie-outing.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      }
+      box.onclick = function (e) {
+        if (!box.querySelector('.op')) return; var b = e.target.closest('button'); if (!b) return;
+        var g = function (k) { return b.getAttribute(k); };
+        if (g('data-opm') != null) { PL.m = g('data-opm'); q = ''; if (!stillOn()) PL.d = PL.t = PL.k = ''; plSave(); loadInfo(); paint(); }
+        else if (g('data-opx') === 'm') { PL.m = PL.d = PL.t = PL.k = ''; info = null; plSave(); paint(); }
+        else if (g('data-opt')) { var v = g('data-opt').split('|'); PL.d = v[0]; PL.t = v[1]; PL.k = v[2]; plSave(); paint(); }
+        else if (g('data-opn')) { var n = g('data-opn').split('|'); PL[n[0]] = Math.max(0, Math.min(20, PL[n[0]] + (+n[1]))); if (!PL.a && !PL.c) PL.a = 1; plSave(); paint(); }
+        else if (g('data-opdin') != null) { PL.din = g('data-opdin'); plSave(); paint(); }
+        else if (g('data-opgo')) {
+          var p = plan(), go = g('data-opgo');
+          if (go === 'clear') { PL = { a: 2, c: 0 }; info = null; fail = ''; plSave(); paint(); var sc = $('#pt-dlg-body'); if (sc) sc.scrollTop = 0; return; }
+          if (!p) return; if (go === 'ics') return ics(p);
+          var done = function () { b.textContent = '✓ Copied'; setTimeout(function () { if (b.isConnected) b.textContent = '📤 Share plan'; }, 1800); };
+          if (navigator.share) navigator.share({ title: 'Movie outing', text: text(p) }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(text(p)).then(done, function () { b.textContent = 'Couldn’t copy'; });
+        }
+      };
+      function stillOn() { return PL.t && (mvT[PL.th] || []).some(function (d) { return dayISO(d.day) === PL.d && d.movies.some(function (m) { return mvKey(m.movie) === mvKey(PL.m) && m.shows.some(function (s) { return s.times.indexOf(PL.t) >= 0; }); }); }); }
+      box.oninput = function (e) {
+        if (!box.querySelector('.op')) return; var t = e.target;
+        if (t.classList.contains('op-q')) { q = t.value; box.querySelector('.op-r').innerHTML = results(); }
+        else if (t.hasAttribute('data-op$')) { PL[t.getAttribute('data-op$')] = t.value; out(); }
+        else if (t.classList.contains('op-hd')) { PL.d = t.value; PL.k = ''; out(); }
+        else if (t.classList.contains('op-ht')) { var a = t.value.split(':'); PL.t = a.length > 1 ? ((+a[0] % 12) || 12) + ':' + a[1] + (+a[0] >= 12 ? 'pm' : 'am') : ''; PL.k = ''; out(); }
+      };
+      box.onchange = function (e) { if (e.target.classList.contains('op-th')) { PL.th = e.target.value; if (!stillOn()) PL.d = PL.t = PL.k = ''; plSave(); loadTimes(); paint(); } };
+      if (PL.m) loadInfo(); if (PL.th) loadTimes(); paint();
+    }
     function openBig(openIdx, kind, url) {   // url: the movie or show to bring into view
       S.movies.then(function (x) {
         if (!x) return;
-        var k0 = openIdx >= 0 ? 'm' : kind || tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
+        var k0 = openIdx >= 0 ? 'm' : kind || tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming'], ['p', '🎟️ Plan an outing']];
         var bx = openDlg('🎬', 'Movies and Shows', 'Around ' + (x.place || 'you') + (x.state ? ', ' + x.state : ''),
           '<div class="mv-wrap"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
         var dlg = $('#pt-dlg'); dlg.classList.add('mv-bigdlg');
         var bb = bx.querySelector('.mv-bbody');
-        function paintB(k) { bb.innerHTML = k === 'm' ? drawM(x, true) : k === 'l' ? drawL(x) : drawS(x); bx.querySelectorAll('[data-bmvt]').forEach(function (y) { y.setAttribute('aria-pressed', String(y.dataset.bmvt === k)); }); }
+        function paintB(k) { if (k === 'p') planUI(bb, x); else bb.innerHTML = k === 'm' ? drawM(x, true) : k === 'l' ? drawL(x) : drawS(x); bx.querySelectorAll('[data-bmvt]').forEach(function (y) { y.setAttribute('aria-pressed', String(y.dataset.bmvt === k)); }); }
         paintB(k0);
         bb.addEventListener('toggle', onTT, true); bb.addEventListener('click', onDay);
+        // tapping a showtime starts a plan with that movie, theater and time
+        bb.addEventListener('click', function (e) {
+          var s = e.target.closest('.mv-tb .mv-times span'); if (!s) return;
+          var tt = ((x.movies && x.movies.theaters) || [])[+s.closest('details.mv-tt').dataset.mvi], dl = s.closest('.mv-dlist'), dy = tt && (mvT[tt.name] || [])[+dl.dataset.mvdl], k = s.parentNode.querySelector('em'); if (!dy) return;
+          PL.m = s.closest('.mv-mv').querySelector('b').textContent; PL.th = tt.name; PL.d = dayISO(dy.day); PL.t = s.textContent; PL.k = k ? k.textContent : ''; plSave(); paintB('p'); $('#pt-dlg-body').scrollTop = 0;
+        });
         bx.querySelector('.mv-tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-bmvt]'); if (t) paintB(t.dataset.bmvt); });
         if (url) setTimeout(function () { var a = [].filter.call(bb.querySelectorAll('a.mv-st'), function (y) { return y.getAttribute('href') === url; })[0]; if (a) { a.scrollIntoView({ block: 'center' }); a.classList.add('mv-hit'); } }, 60);
         if (openIdx >= 0) setTimeout(function () { var d = bb.querySelector('details.mv-tt[data-mvi="' + openIdx + '"]'); if (d) { d.open = true; d.scrollIntoView({ block: 'nearest' }); } }, 30);

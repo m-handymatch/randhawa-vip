@@ -153,6 +153,30 @@ async function inTheaters() {
   return { configured: true, list: list.length ? list : row ? row.items : [] };
 }
 
+// one film's runtime, US rating, story and trailer, for the outing planner: only films on the in-theaters list (saved 30 days)
+async function movieDetails(id: number) {
+  // deno-lint-ignore no-explicit-any
+  const now = (await inTheaters()).list as any[];
+  if (!now.some((m) => String(m.url).endsWith("/movie/" + id))) return { error: "unknown movie" };
+  const key = "MOVIES:TM:" + id, row = await cacheGet(key, 24 * 30);
+  if (row && row.fresh) return row.items;
+  const token = TMDB.length > 60, q = new URLSearchParams({ language: "en-US", append_to_response: "release_dates,videos" });
+  if (!token) q.set("api" + "_key", TMDB);
+  const r = await fetch(`https://api.themoviedb.org/3/movie/${id}?` + q, { headers: token ? { Authorization: "Bearer " + TMDB, Accept: "application/json" } : { Accept: "application/json" }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+  const j = r && r.ok ? await r.json().catch(() => null) : null;
+  if (!j) return row ? row.items : { error: "unavailable" };
+  // deno-lint-ignore no-explicit-any
+  const us = ((j.release_dates?.results || []) as any[]).find((c) => c.iso_3166_1 === "US");
+  // deno-lint-ignore no-explicit-any
+  const vids = ((j.videos?.results || []) as any[]).filter((v) => v.site === "YouTube" && v.type === "Trailer" && /^[\w-]{11}$/.test(String(v.key)));
+  const v = { runtime: Number(j.runtime) || null, overview: clip(j.overview, 420),
+    // deno-lint-ignore no-explicit-any
+    cert: clip(((us?.release_dates || []) as any[]).map((d) => d.certification).find(Boolean), 10), genres: ((j.genres || []) as any[]).slice(0, 3).map((g) => clip(g.name, 24)),
+    trailer: (vids.find((v) => v.official) || vids[0])?.key || null };
+  await cachePut(key, "movie details", v);
+  return v;
+}
+
 // ---------- live shows (Ticketmaster) ----------
 const tmemo = new Map<string, { at: number; v: unknown }>();
 async function live(lat: number, lon: number) {
@@ -212,6 +236,11 @@ Deno.serve(async (req) => {
   if (!/^\d{5}$/.test(zip)) return new Response(JSON.stringify({ error: "zip" }), { status: 400, headers: { ...cors(origin), "Content-Type": "application/json" } });
   const [a] = await sql`select name, state, lat, lon from public.map_areas where geoid = ${"Z" + zip} limit 1`;
   if (!a) return new Response(JSON.stringify({ error: "unknown zip" }), { status: 404, headers: { ...cors(origin), "Content-Type": "application/json" } });
+  const mid = new URL(req.url).searchParams.get("movie") || "";
+  if (mid) {
+    const v = /^\d{1,9}$/.test(mid) ? await movieDetails(Number(mid)).catch(() => ({ error: "unavailable" })) : { error: "movie" };
+    return new Response(JSON.stringify(v), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
+  }
   const th = (new URL(req.url).searchParams.get("theater") || "").slice(0, 90);
   if (th) {
     const v = await oneTheater(zip, th, String(a.name || ""), String(a.state || ""), Number(a.lat), Number(a.lon)).catch(() => ({ days: [] }));
