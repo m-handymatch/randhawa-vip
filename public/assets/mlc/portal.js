@@ -1604,6 +1604,34 @@
     out.addEventListener('click', function (e) { if (e.target.closest('.lw-more')) { e.stopPropagation(); shown += 100; draw(); } });
     draw();
   }
+  // Dec 28: Federal search: the last two weeks' bills plus every federal law since January 2026. An empty box shows the usual list.
+  function fedSearchBox() { return '<input class="y27-q lw-q" type="search" placeholder="Search federal laws since January 2026" aria-label="Search federal laws since January 2026 and recent bills">'; }
+  function fedSearchWire(box, x, plain, big) {   // plain() draws the usual list
+    var q = '', shown = 60, all = null, out = box.querySelector('.lw-cal'), g = x.congress || {};
+    var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
+    function draw() {
+      var ql = q.trim().toLowerCase();
+      if (!ql) { out.innerHTML = plain(); return; }
+      if (!all) { out.innerHTML = '<p class="pt-small lw-none">Searching…</p>'; return; }
+      var hit = all.filter(function (it) { return (it.number + ' ' + String(it.number).replace(/[.\s]/g, '') + ' ' + it.title + ' ' + (it.law || '')).toLowerCase().indexOf(ql) >= 0; });
+      out.innerHTML = hit.length ? '<ul class="lw-mini lw-ca">' + hit.slice(0, shown).map(function (it) {
+        var u = lawUrl(it, true, g.session) || safeUrl(it.url), t = '<b>' + esc(it.number) + '</b> ' + esc(it.title);
+        return '<li' + (big ? '' : ' data-lwid="' + esc(it.id) + '" tabindex="0"') + '><span class="lw-t">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : t) + '</span><small>' +
+          esc([it.status || 'Became law', it.law || '', d(it.date)].filter(Boolean).join(' · ')) + '</small></li>';
+      }).join('') + (hit.length > shown ? '<li><button type="button" class="y27-more lw-more">Show more (' + (hit.length - shown) + ' left)</button></li>' : '') + '</ul>'
+        : '<p class="pt-small lw-none">No federal laws or recent bills match “' + esc(q.trim()) + '”.</p>';
+    }
+    box.querySelector('.lw-q').addEventListener('input', function (e) {
+      q = e.target.value; shown = 60; draw();
+      if (!all) law27Data().then(function (y) {
+        var by = {}; ((y && y.congress && y.congress.items) || []).concat(g.items || []).forEach(function (it) { var o = by[it.id]; by[it.id] = o ? Object.assign({}, o, it) : it; });
+        all = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+        draw();
+      });
+    });
+    out.addEventListener('click', function (e) { if (e.target.closest('.lw-more')) { e.stopPropagation(); shown += 100; var ul = out.querySelector('ul'), y = ul ? ul.scrollTop : 0; draw(); ul = out.querySelector('ul'); if (ul) ul.scrollTop = y; } });
+    draw();
+  }
   // Dec 24: federal bills link to the official Congress.gov page (state bills keep LegiScan's page, which links to the legislature)
   function lawUrl(it, fed, session) {
     if (fed) {
@@ -1684,12 +1712,14 @@
           b.innerHTML = caLawsHead(items) + '<div class="lw-cal"></div><p class="lw-foot"><button type="button" class="lw-all">Open bigger \u2192</button><span>Data: LegiScan \u00b7 CC BY 4.0</span></p>';
           caLawsWire(b, items, false); return;
         }
-        b.innerHTML = (items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
+        var plain = function () { return items.length ? '<ul class="lw-mini">' + items.slice(0, 12).map(function (it) {
           var u = lawUrl(it, tab === 'fed', g && g.session);
           return '<li data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"><span class="lw-st ' + cls(it.code) + '" title="' + esc(it.status) + '">' + esc(short[it.code] || it.status) + '</span><span class="lw-t">' +
             (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.number) + '</b> ' + esc(it.title) + '</a>' : '<b>' + esc(it.number) + '</b> ' + esc(it.title)) + '</span><small>' + esc(d(it.date)) + '</small></li>';
-        }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>') +
+        }).join('') + '</ul>' : '<p class="pt-small lw-none">Nothing passed in the last two weeks' + (tab === 'st' ? ' in ' + esc(f.state || 'your state') + '. The legislature may be out of session.' : ' in Congress.') + '</p>'; };
+        b.innerHTML = (tab === 'fed' ? fedSearchBox() : '') + '<div class="lw-cal">' + (tab === 'fed' ? '' : plain()) + '</div>' +
           '<p class="lw-foot"><button type="button" class="lw-all">See all with details →</button><span>Data: ' + (tab === 'fed' && x.federal_source === 'Congress.gov' ? 'Congress.gov' : 'LegiScan · CC BY 4.0') + '</span></p>';
+        if (tab === 'fed') fedSearchWire(b, x, plain, false);
       }
       if (el.__lwClick) el.removeEventListener('click', el.__lwClick);
       el.addEventListener('click', el.__lwClick = function (e) {
@@ -2223,9 +2253,10 @@
       var showSt = x.state && tab !== 'fed', showFed = tab !== 'st' || !x.state;
       var ca = showSt && x.state.allLaws;
       if (ca) $('#pt-dlg-sub').textContent = 'Every California law since January 2026, updated daily';
-      body.innerHTML = (ca ? '<div class="lw-cabox">' + caLawsHead(x.state.items) + '<div class="lw-cal"></div></div>' : showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? block('Congress', x.congress, true) : '') +
+      body.innerHTML = (ca ? '<div class="lw-cabox">' + caLawsHead(x.state.items) + '<div class="lw-cal"></div></div>' : showSt ? block(stName + ' legislature', x.state, false) : '') + (showFed ? '<div class="lw-cabox lw-fbox">' + fedSearchBox() + '<div class="lw-cal"></div></div>' : '') +
         '<p class="pc-src">Legislative data: ' + (showFed && x.federal_source === 'Congress.gov' ? '<a href="https://www.congress.gov/" target="_blank" rel="noopener">Congress.gov</a> (Library of Congress)' + (showSt ? ' and ' : '') : '') +
         (showSt || x.federal_source !== 'Congress.gov' ? '<a href="https://legiscan.com/" target="_blank" rel="noopener">LegiScan</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>' : '') + '. Updated daily; check the official bill page for the latest status.</p>';
+      if (showFed) fedSearchWire(body.querySelector('.lw-fbox'), x, function () { return block('Congress', x.congress, true); }, true);
       if (ca) caLawsWire(body.querySelector('.lw-cabox'), x.state.items, true);
     });
   }
