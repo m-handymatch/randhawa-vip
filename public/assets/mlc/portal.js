@@ -4034,9 +4034,9 @@
     function openBig(openIdx, kind, url) {   // url: the movie or show to bring into view
       S.movies.then(function (x) {
         if (!x) return;
-        var k0 = openIdx >= 0 ? 'm' : kind || tab, T = [['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming'], ['p', '🎟️ Plan an outing']];
+        var k0 = openIdx >= 0 ? 'm' : kind || tab, T = [['p', '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g transform="rotate(-14 12 12)"><path d="M2.5 7.5h19v3a1.8 1.8 0 0 0 0 3.6v3h-19v-3a1.8 1.8 0 0 0 0-3.6z" fill="#9B1220" stroke="#1A0F0A" stroke-width="1.1" stroke-linejoin="round"/><path d="M16.6 8.6v7.6" stroke="#FFE7A3" stroke-width="1.1" stroke-dasharray="1.5 1.5"/><path d="M9.6 9.3l1 2 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2-1.6-1.6 2.2-.3z" fill="#FFD45E"/></g></svg><span>Plan an outing</span>'], ['m', '🎬 Movies'], ['l', '🎤 Live shows'], ['s', '📺 Streaming']];
         var bx = openDlg('🎬', 'Movies and Shows', 'Around ' + (x.place || 'you') + (x.state ? ', ' + x.state : ''),
-          '<div class="mv-wrap"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button" data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
+          '<div class="mv-wrap"><div class="mv-tabs" role="tablist">' + T.map(function (t) { return '<button type="button"' + (t[0] === 'p' ? ' class="mv-ptab"' : '') + ' data-bmvt="' + t[0] + '" aria-pressed="' + (t[0] === k0) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mv-bbody"></div></div>');
         var dlg = $('#pt-dlg'); dlg.classList.add('mv-bigdlg');
         var bb = bx.querySelector('.mv-bbody');
         function paintB(k) { if (k === 'p') planUI(bb, x); else bb.innerHTML = k === 'm' ? drawM(x, true) : k === 'l' ? drawL(x) : drawS(x); bx.querySelectorAll('[data-bmvt]').forEach(function (y) { y.setAttribute('aria-pressed', String(y.dataset.bmvt === k)); }); }

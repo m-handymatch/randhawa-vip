@@ -2497,3 +2497,15 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .op-tk h4 { margin: 0 0 8px; font: 700 18px/1.2 var(--display); color: #FFE7A3; } .op-tk ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .op-tk li { display: flex; gap: 8px; } .op-tk li i { font-style: normal; }
 .op-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .op-act a, .op-act button { border: 1px solid #E2B94B; border-radius: 99px; background: #FFD45E; color: #1A0F0A; padding: 7px 13px; font: 800 12.5px/1.3 var(--body); text-decoration: none; cursor: pointer; }
 .op-act a { background: #fff; } .op-act a:hover, .op-act button:hover { background: #FFE7A3; } .op-act .op-clr { background: none; border-color: transparent; color: #9B1220; }
+/* Dec 28: Plan an outing comes first, as a gold ticket */
+.mv-bigdlg .mv-tabs { align-items: center; gap: 6px; }
+.mv-bigdlg .mv-tabs .mv-ptab, .mv-bigdlg .mv-tabs .mv-ptab[aria-pressed="true"] { position: relative; overflow: hidden; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin-right: 4px; padding: 5px 20px 5px 17px; border: 0; border-radius: 8px; color: #1A0F0A;
+  font: 800 14px/1 var(--body); background: linear-gradient(135deg, #FFF0B8 0%, #FFD045 45%, #F2A516 100%);
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, transparent 6px, #000 6.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 6px, #000 6.5px) right / 51% 100% no-repeat; }
+.mv-bigdlg .mv-tabs .mv-ptab[aria-pressed="true"] { background: linear-gradient(135deg, #C81E2C, #7C0D18); color: #FFE7A3; }
+.mv-ptab svg { flex: none; transition: transform .25s; } .mv-ptab:hover svg { transform: rotate(-10deg) scale(1.15); }
+.mv-ptab::after { content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .75), transparent); transform: skewX(-18deg); animation: mvShine 4.5s ease-in-out infinite; pointer-events: none; }
+@keyframes mvShine { 0%, 65% { left: -40%; } 90%, 100% { left: 120%; } }
+@media (prefers-reduced-motion: reduce) { .mv-ptab::after { animation: none; } }
+@media (max-width: 560px) { .mv-bigdlg .mv-tabs .mv-ptab { flex: 1 0 100%; justify-content: center; margin-right: 0; } }
