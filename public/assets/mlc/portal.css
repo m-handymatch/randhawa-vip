@@ -2345,3 +2345,15 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mv-sp-nav button:hover { background: #F3EEFF; }
 .mv-sp-n { font: 700 11px/1 var(--body); color: #7C6FA8; min-width: 38px; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .mv-sp-card.in { animation: none; } }
+/* Dec 28: News: one story at a time in the front */
+.nw-spot { margin: 2px 0 8px; }
+.nw-sp-card { position: relative; display: grid; gap: 4px; padding: 12px 14px 11px; border-radius: 14px; color: #fff !important; text-decoration: none !important; min-height: 112px; align-content: center;
+  background: radial-gradient(120% 140% at 100% 0%, #2F6FDB 0%, #1E3F78 50%, #0E1F3D 100%); box-shadow: 0 8px 22px -10px rgba(14, 31, 61, .6); overflow: hidden; }
+.nw-sp-card::after { content: '📰'; position: absolute; right: 10px; bottom: 4px; font-size: 44px; opacity: .16; transform: rotate(-10deg); pointer-events: none; }
+.nw-sp-card.in { animation: mvIn .5s cubic-bezier(.2, .8, .2, 1); }
+.nw-sp-k { font: 800 10px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #BFDBFE; }
+.nw-sp-card b { font: 700 16px/1.28 var(--display); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nw-sp-card small { font-size: 11.5px; color: #DBEAFE; }
+.nw-sp-card:hover .mv-sp-go { background: rgba(255, 255, 255, .28); }
+.nw-spot .mv-sp-nav button { color: #1E3F78; border-color: #CFDCF0; }
+@media (prefers-reduced-motion: reduce) { .nw-sp-card.in { animation: none; } }

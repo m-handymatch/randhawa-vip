@@ -2272,6 +2272,28 @@
     Object.keys(d).forEach(function (k) { if (d[k] && d[k].catch) d[k].catch(function () { /* each widget shows its own error */ }); });
   }
 
+  // Dec 28: News: one story at a time in the front (like Health & Fitness), every 7 s, paused on hover; the full list stays below
+  function newsSpot(b, kick) {
+    var L = [].slice.call(b.querySelectorAll('.pt-list > li')).map(function (li) {
+      var a = li.querySelector(':scope > a'), t = li.querySelector(':scope > a, :scope > b'), m = li.querySelector('.meta:not(.also)');
+      return { t: t ? t.textContent : '', u: a ? a.href : '', m: m ? m.textContent : '' };
+    }).filter(function (x) { return x.t; });
+    if (L.length < 2 || b.querySelector('.nw-spot')) return;
+    var sp = document.createElement('div'); sp.className = 'nw-spot';
+    sp.innerHTML = '<a class="nw-sp-card" target="_blank" rel="noopener nofollow"></a><div class="mv-sp-nav"><button type="button" data-nws="-1" aria-label="Previous story">‹</button><span class="mv-sp-n"></span><button type="button" data-nws="1" aria-label="Next story">›</button></div>';
+    b.insertBefore(sp, b.firstChild);
+    var card = sp.querySelector('.nw-sp-card'), num = sp.querySelector('.mv-sp-n'), at = 0, tm = 0;
+    function show(i) {
+      at = (i + L.length) % L.length; var x = L[at];
+      card.classList.remove('in'); void card.offsetWidth;
+      card.innerHTML = '<span class="nw-sp-k">' + esc(kick) + '</span><b>' + esc(x.t) + '</b><small>' + esc(x.m) + '</small><span class="mv-sp-go">Read the story ↗</span>';
+      if (x.u) card.href = x.u; else card.removeAttribute('href');
+      card.classList.add('in'); num.textContent = (at + 1) + ' / ' + L.length;
+    }
+    function go() { clearInterval(tm); tm = setInterval(function () { if (!sp.isConnected) return clearInterval(tm); if (!sp.matches(':hover') && !document.hidden) show(at + 1); }, 7000); }
+    sp.addEventListener('click', function (e) { var nb = e.target.closest('[data-nws]'); if (nb) { e.preventDefault(); show(at + (+nb.dataset.nws)); go(); } });
+    show(0); go();
+  }
   function fill(box, promise, fn) {
     box.innerHTML = '<p class="pt-empty">Loading…</p>';
     promise.then(function (v) { box.innerHTML = fn(v); }).catch(function () { box.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
@@ -2597,8 +2619,10 @@
       sub.innerHTML = '<span class="pt-seg" role="group" aria-label="Which news">' + tabs.map(function (o) {
         return '<button type="button" data-src="' + o[0] + '" aria-pressed="' + (src === o[0]) + '">' + o[1] + '</button>';
       }).join('') + '</span>' + newsPubs();   // Dec 25: news-site links sit in the heading, after Local · USA · World
-      if (src === 'local') fill(b, d.news, localNewsHTML);
-      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], storiesHTML); }
+      var kick = src === 'local' ? '📍 Local news' : src === 'us' ? '🇺🇸 Top story · USA' : '🌍 Top story · World';
+      var withSpot = function (fn) { return function (x) { var h = fn(x); setTimeout(function () { newsSpot(b, kick); }, 0); return h; }; };
+      if (src === 'local') fill(b, d.news, withSpot(localNewsHTML));
+      else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], withSpot(storiesHTML)); }
       function localNewsHTML(x) {
         var a = (x.articles || []).slice(0, 12);
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
