@@ -79,12 +79,24 @@
   }
   function T0(v) { var n = new Date(v).getTime(); return isNaN(n) ? 0 : n; }
   function para(v) { return v ? '<p>' + esc(v) + '</p>' : ''; }
+  // weather service text: undo its fixed line breaks, turn "* WHAT..." into labels, and end a cut-off text at its last full sentence
+  function clean(v) {
+    v = String(v || '').replace(/\r/g, '').trim(); if (!v) return '';
+    if (!/[.!?)"”]$/.test(v)) { var i = Math.max(v.lastIndexOf('. '), v.lastIndexOf('.\n')); v = i > 60 ? v.slice(0, i + 1) + ' …' : v + '…'; }
+    return v.replace(/([^\n])\n(?!\n|\s*[*•-] )/g, '$1 ').replace(/[ \t]+/g, ' ');
+  }
+  function textP(v, lead) {
+    return clean(v).split(/\n+/).filter(function (l) { return l.trim() && l.trim() !== '…'; }).map(function (l, i) {
+      var m = /^\s*\* ?([A-Z][A-Z \/]{2,30})\.{2,3} ?([\s\S]*)$/.exec(l), L = m ? m[1].charAt(0) + m[1].slice(1).toLowerCase() : '';
+      return '<p>' + (i === 0 && lead ? '<b>' + lead + '</b> ' : '') + (m ? '<b>' + esc(L) + ':</b> ' + esc(m[2]) : esc(l.trim())) + '</p>';
+    }).join('');
+  }
   function metaP(L) { L = L.filter(Boolean); return L.length ? '<p class="ab-meta">' + L.join(' · ') + '</p>' : ''; }
   function lnk(u, t) { u = safeLink(u); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : ''; }
   function rowA(x) {
     var e = endOf(x); if (e && e < Date.now()) return null;        // over
     return { lv: lvl(x), at: T0(x.sent), t: x.title, s: endTxt(x) || (x.mi != null ? Math.round(x.mi) + ' miles away' : x.statewide ? 'statewide' : x.by || ''), key: x.title + '|' + (x.headline || x.sent),
-      h: (x.instruction ? '<p><b>What to do:</b> ' + esc(x.instruction) + '</p>' : '') + para(x.text || (x.headline !== x.title ? x.headline : '')) + metaP([esc(x.area || ''), x.statewide ? 'statewide' : '']) + metaP([esc(x.by || ''), lnk(x.link, 'Full alert')]) };
+      h: textP(x.instruction, 'What to do:') + textP(x.text || (x.headline !== x.title ? x.headline : '')) + metaP([esc(x.area || ''), x.statewide ? 'statewide' : '']) + metaP([esc(x.by || ''), lnk(x.link, 'Full alert')]) };
   }
   function rowFireA(x) { var r = rowA(x); if (r && lvl(x) !== 'red') { r.lv = x.mi != null && x.mi <= 10 ? 'red' : x.mi == null || x.mi <= 30 ? 'amber' : 'blue'; } return r; }
   function rowG(x) {
@@ -124,6 +136,13 @@
     else if (k === 'county') { add(d.warnings, rowA); add(d.emergency, rowA); add(d.advisories, rowA); add(d.fires, rowF); add(d.quakes, rowQ); }
     else if (k === 'state') { add(d.weather, rowG); add(d.fires, rowF); add(d.quakes, rowQ); }
     else { add(U.weather, rowG); add(U.disasters, rowD); add(U.fires, rowF); add(U.quakes, rowQ); add(W.disasters, rowD); add(W.quakes, rowQ); }
+    // small quakes share one row
+    var small = R.filter(function (r) { return r && r.lv === 'blue' && r.key.charAt(0) === 'q'; });
+    if (small.length > 1) {
+      var LQ = (k === 'local' ? localQuakes() : d.quakes || []).filter(function (q) { return small.some(function (r) { return r.key === 'q' + q.time; }); }).sort(function (a, b) { return b.mag - a.mag; });
+      R = R.filter(function (r) { return small.indexOf(r) < 0; });
+      R.push({ lv: 'blue', at: Math.max.apply(null, small.map(function (r) { return r.at; })), t: small.length + ' small earthquakes', s: 'largest M' + Number(LQ[0].mag).toFixed(1) + (LQ[0].mi != null ? ' · ' + LQ[0].mi + ' miles away' : '') + ' · last 3 days', key: 'quakes', h: '<ul>' + LQ.map(quakeItem).join('') + '</ul>' });
+    }
     var seen = {}, rank = { red: 0, amber: 1, blue: 2 };
     return R.filter(function (r) { if (!r || seen[r.key]) return false; seen[r.key] = 1; return true; }).sort(function (a, b) { return rank[a.lv] - rank[b.lv] || b.at - a.at; });
   }
