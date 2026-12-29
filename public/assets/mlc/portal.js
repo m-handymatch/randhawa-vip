@@ -1587,7 +1587,7 @@
     var ql = q.trim().toLowerCase(), hit = ql ? all.filter(function (it) { return (it.number + ' ' + it.title).toLowerCase().indexOf(ql) >= 0; }) : all;
     var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
     return hit.length ? '<ul class="lw-mini lw-ca">' + hit.slice(0, shown).map(function (it) {
-      var u = safeUrl(it.url), t = '<b>' + esc(it.number) + '</b> ' + esc(it.title);
+      var u = billUrl(it.url), t = '<b>' + esc(it.number) + '</b> ' + esc(it.title);
       return '<li' + (max ? '' : ' data-lwid="' + esc(it.id) + '" tabindex="0" class="' + (String(S.billSel) === String(it.id) ? 'sel' : '') + '"') + '><span class="lw-t">' + (it.date >= '2027-01-01' ? '<span class="y27-new">2027</span>' : '') +
         (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + t + '</a>' : t) + '</span><small>Became law ' + esc(d(it.date)) + '</small></li>';
     }).join('') + (hit.length > shown ? '<li class="lw-mli"><button type="button" class="y27-more lw-more">Show more (' + (hit.length - shown).toLocaleString('en-US') + ' left)</button></li>' : '') + '</ul>'
@@ -1633,6 +1633,13 @@
     draw();
   }
   // Dec 24: federal bills link to the official Congress.gov page (state bills keep LegiScan's page, which links to the legislature)
+  // Dec 28: California bills open on the Legislature's own site (leginfo), not LegiScan's page. Special-session bills keep their link.
+  function billUrl(u) {
+    var m = String(u || '').match(/^https:\/\/(?:www\.)?legiscan\.com\/CA\/bill\/((?:[AS](?:B|CA|CR|JR)|HR|SR)\d+)\/(20\d\d)$/);
+    if (!m) return safeUrl(u);
+    var y = +m[2]; if (y % 2 === 0) y--;                       // sessions start in odd years: 2025-2026, 2027-2028
+    return 'https://leginfo.legislature.ca.gov/faces/billNavClient.xhtml?bill_id=' + y + (y + 1) + '0' + m[1];
+  }
   function lawUrl(it, fed, session) {
     if (fed) {
       var m = String(it.number || '').toUpperCase().match(/^(HB|SB|HR|SR|HJR|SJR|HCR|SCR)(\d+)$/), yr = (String(session || '').match(/(20\d\d)/) || [])[1];
@@ -1640,7 +1647,7 @@
       var kind = { HB: 'house-bill', SB: 'senate-bill', HR: 'house-resolution', SR: 'senate-resolution', HJR: 'house-joint-resolution', SJR: 'senate-joint-resolution', HCR: 'house-concurrent-resolution', SCR: 'senate-concurrent-resolution' };
       if (m) return 'https://www.congress.gov/bill/' + cong + (cong % 10 === 1 && cong % 100 !== 11 ? 'st' : cong % 10 === 2 && cong % 100 !== 12 ? 'nd' : cong % 10 === 3 && cong % 100 !== 13 ? 'rd' : 'th') + '-congress/' + kind[m[1]] + '/' + m[2];
     }
-    return safeUrl(it.url);
+    return billUrl(it.url);
   }
   // Dec 26: Webcams: national park cams (NPS, everywhere) and Windy cams near you (once a Windy key is set)
   function camsPanel(el, b, sub) {
@@ -1964,7 +1971,7 @@
         else if (cur) cur.appendChild(kk); }); }
       else if (cur) cur.appendChild(k);
     });
-    w.innerHTML = '<p class="dl-title">' + esc(b.title || '') + (safeUrl(b.url) ? ' <a href="' + esc(safeUrl(b.url)) + '" target="_blank" rel="noopener">Read the bill ↗</a>' : '') + '</p>';
+    w.innerHTML = '<p class="dl-title">' + esc(b.title || '') + (billUrl(b.url) ? ' <a href="' + esc(billUrl(b.url)) + '" target="_blank" rel="noopener">Read the bill ↗</a>' : '') + '</p>';
     cards.forEach(function (c) { w.appendChild(c); });
     if (srcs.length) w.insertAdjacentHTML('beforeend', '<p class="dl-src">' + srcs.filter(function (x, i) { return srcs.indexOf(x) === i; }).join(' · ') + '</p>');
   });
@@ -2133,7 +2140,7 @@
         return '<p class="y27-note">' + esc(note) + (n27 ? ' <b>' + n27 + ' signed in 2027 so far.</b>' : '') + '</p>' +
           '<input class="y27-q" type="search" placeholder="Search ' + all.length + ' laws (e.g. rent, schools, guns)" value="' + esc(q) + '" aria-label="Search new laws">' +
           (hit.length ? '<ul class="y27-list">' + hit.slice(0, shown).map(function (it) {
-            var u = safeUrl(it.url);
+            var u = billUrl(it.url);
             return '<li>' + (it.date >= '2027-01-01' ? '<span class="y27-new">2027</span>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' : '<span>') +
               '<b>' + esc(it.number) + '</b> ' + esc(it.title) + (u ? '</a>' : '</span>') + '<small>' + (it.law ? esc(it.law) + ' · ' : '') + 'Signed ' + esc(d(it.date)) + '</small></li>';
           }).join('') + '</ul>' + (hit.length > shown ? '<button type="button" class="y27-more">Show more (' + (hit.length - shown) + ' left)</button>' : '')
@@ -2202,7 +2209,7 @@
     var mix = Object.keys(P).sort(function (a, c) { return P[c] - P[a]; }).map(function (k) { return '<span class="bd-pty p-' + esc(k) + '">' + esc(P[k] + ' ' + (pn[k] || k)) + '</span>'; }).join('');
     var lead = (b.sponsors || []).filter(function (p) { return p.role === 'Sponsor'; })[0];
     var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
-    var u = safeUrl(b.official) || safeUrl(b.url), cg = b.congress;
+    var u = safeUrl(b.official) || billUrl(b.url), cg = b.congress;
     var votes = (b.votes || []).length ? (b.votes || []).map(function (v) {
       var tot = (v.yea || 0) + (v.nay || 0), pct = tot ? Math.round((v.yea || 0) / tot * 100) : 0;
       return '<div class="bd-vote"><div class="bd-vt"><b>' + esc(v.chamber || 'Vote') + '</b> ' + esc(d(v.date)) + (v.passed ? ' · <span class="ok">passed</span>' : ' · <span class="no">failed</span>') + '</div>' +
