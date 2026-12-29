@@ -3804,19 +3804,28 @@
         body.innerHTML = tab === 'm' ? drawM(x) : tab === 'l' ? drawL(x) : drawS(x); body.scrollTop = 0;
       });
     }
-    b.querySelector('.mv-tabs').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-mvt]'); if (!t) return; tab = t.dataset.mvt;
-      b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); draw();
-      pinKind(tab);
-    });
+    // Dec 28: like Health & Fitness, the panel takes turns on its own (Movies, then Streaming, then Live shows when there are
+    // any), about 18 s each, paused while the mouse is over it. A tab you pick stays for a minute, then the turns carry on.
+    var KINDS = ['m'], heldTill = 0;
+    function setTab(k, byUser) {
+      tab = k; b.querySelectorAll('[data-mvt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.mvt === k)); }); draw();
+      only = MIX.some(function (m) { return m.k === k; }) ? k : ''; at = -1; step(1); go();
+      if (byUser) heldTill = Date.now() + 60000;
+    }
+    b.querySelector('.mv-tabs').addEventListener('click', function (e) { var t = e.target.closest('[data-mvt]'); if (t) setTab(t.dataset.mvt, true); });
+    var tabT = setInterval(function () {
+      if (!b.isConnected) return clearInterval(tabT);
+      if (Date.now() < heldTill || b.matches(':hover') || document.hidden || KINDS.length < 2) return;
+      if (body.querySelector('details.mv-tt[open]')) return;                 // someone is reading a theater's times
+      setTab(KINDS[(KINDS.indexOf(tab) + 1) % KINDS.length], false);
+    }, 18000);
     // Dec 28: like Health & Fitness, a big card in front takes turns: a theater, something new on streaming, a live show.
     // Picking a tab keeps the card to that kind for a minute, then it goes back to the mix. Tap the card to open it.
     var sp = document.createElement('div'); sp.className = 'mv-spot';
     sp.innerHTML = '<a class="mv-sp-card" target="_blank" rel="noopener"></a><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next">›</button></div>';
     body.parentNode.insertBefore(sp, body);
-    var MIX = [], only = '', onlyT = 0, at = 0, spT = 0, card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
+    var MIX = [], only = '', at = 0, spT = 0, card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
     function pool() { return only ? MIX.filter(function (m) { return m.k === only; }) : MIX; }
-    function pinKind(k) { clearTimeout(onlyT); only = MIX.some(function (m) { return m.k === k; }) ? k : ''; at = -1; step(1); go(); onlyT = setTimeout(function () { only = ''; at = -1; step(1); go(); }, 60000); }
     function step(d) {
       var P = pool(); if (!P.length) { sp.hidden = true; return; } sp.hidden = false;
       at = ((at + d) % P.length + P.length) % P.length; var m = P[at];
@@ -3841,8 +3850,9 @@
       var St = ((x.streaming && x.streaming.list) || []).filter(function (v) { return v.img; }).slice(0, 10).map(function (v) { return { k: 's', kick: '📺 ' + (v.tag || 'New today') + ' · ' + v.service, title: v.show, sub: v.s ? 'Season ' + v.s + (v.n ? ', episode ' + v.n : '') + (v.ep ? ' · ' + v.ep : '') : (v.ep || ''), img: v.img, url: v.url, go: 'About the show ↗' }; });
       var Lv = ((x.live && x.live.events) || []).slice(0, 10).map(function (e) { return { k: 'l', kick: '🎤 Live · ' + (e.date ? new Date(e.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'soon'), title: e.name, sub: [e.venue, e.city].filter(Boolean).join(' · '), img: e.img, url: e.url, go: 'Tickets ↗' }; });
       var n = Math.max(T.length, St.length, Lv.length);
-      for (var i = 0; i < n; i++) [T[i], St[i], Lv[i]].forEach(function (m) { if (m) MIX.push(m); });   // take turns: theater, streaming, live
-      at = -1; step(1); go();
+      for (var i = 0; i < n; i++) [T[i], St[i], Lv[i]].forEach(function (m) { if (m) MIX.push(m); });
+      KINDS = ['m', 's', 'l'].filter(function (k) { return MIX.some(function (m) { return m.k === k; }); });
+      only = MIX.some(function (m) { return m.k === tab; }) ? tab : ''; at = -1; step(1); go();
     });
     draw();
   }
