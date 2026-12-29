@@ -2327,3 +2327,21 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 #pt-dlg.pt-vid .vd-player { margin: 0 auto; }
 .vd-yt { display: inline-block; margin: 8px 0 0; padding: 4px 10px; border-radius: 99px; background: #F1F5FB; color: #1E3F78; font: 700 12px/1.4 var(--body); text-decoration: none; }
 .vd-yt:hover { background: #E2EAF6; text-decoration: underline; }
+/* Dec 28: Movies: one theater at a time in the front */
+.mv-spot { margin: 2px 0 8px; }
+.mv-sp-card { position: relative; display: grid; gap: 3px; padding: 12px 14px 11px; border-radius: 14px; cursor: pointer; color: #fff; min-height: 108px; align-content: center;
+  background: radial-gradient(120% 140% at 100% 0%, #7C3AED 0%, #4C1D95 45%, #1F1147 100%); box-shadow: 0 8px 22px -10px rgba(76, 29, 149, .6); overflow: hidden; }
+.mv-sp-card::after { content: '🎞️'; position: absolute; right: 10px; bottom: 4px; font-size: 44px; opacity: .18; transform: rotate(-12deg); pointer-events: none; }
+.mv-sp-card.in { animation: mvIn .5s cubic-bezier(.2, .8, .2, 1); }
+@keyframes mvIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+.mv-sp-k { font: 800 10px/1.2 var(--body); letter-spacing: .08em; text-transform: uppercase; color: #E9D5FF; }
+.mv-sp-card b { font: 700 17px/1.2 var(--display); }
+.mv-sp-card small { font-size: 12px; color: #F3E8FF; }
+.mv-sp-card em { font-style: normal; font-size: 11.5px; color: #DDD6FE; }
+.mv-sp-go { justify-self: start; margin-top: 4px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .16); font: 700 11.5px/1.4 var(--body); }
+.mv-sp-card:hover .mv-sp-go { background: rgba(255, 255, 255, .28); }
+.mv-sp-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 5px; }
+.mv-sp-nav button { width: 24px; height: 24px; border: 1px solid #DDD3F7; border-radius: 99px; background: #fff; color: #6D28D9; font: 700 15px/1 var(--body); cursor: pointer; }
+.mv-sp-nav button:hover { background: #F3EEFF; }
+.mv-sp-n { font: 700 11px/1 var(--body); color: #7C6FA8; min-width: 38px; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .mv-sp-card.in { animation: none; } }

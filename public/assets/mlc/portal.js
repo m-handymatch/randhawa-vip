@@ -3724,12 +3724,35 @@
         }).join('') + '</div>';
       }).join('');
     }
+    // Dec 28: one theater at a time in the front (like Health & Fitness); every 6 s, paused on hover; tap it to open its times below
+    var spT = 0, spAt = 0;
+    function spotStart(x) {
+      clearInterval(spT);
+      var T = (x.movies && x.movies.theaters) || [], sp = body.querySelector('.mv-spot'); if (!sp || !T.length) return;
+      var card = sp.querySelector('.mv-sp-card'), num = sp.querySelector('.mv-sp-n');
+      function show(i) {
+        spAt = (i + T.length) % T.length; var t = T[spAt];
+        card.classList.remove('in'); void card.offsetWidth;
+        card.innerHTML = '<span class="mv-sp-k">🎬 Now showing near you</span><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi away' : '', t.rating ? '★ ' + t.rating + (t.reviews ? ' (' + Number(t.reviews).toLocaleString() + ')' : '') : ''].filter(Boolean).join(' · ')) + '</small>' +
+          (t.addr ? '<em>' + esc(t.addr) + '</em>' : '') + '<span class="mv-sp-go">Movies &amp; times ›</span>';
+        card.classList.add('in'); num.textContent = (spAt + 1) + ' / ' + T.length;
+      }
+      function go() { clearInterval(spT); spT = setInterval(function () { if (!sp.isConnected) return clearInterval(spT); if (!sp.matches(':hover') && !document.hidden) show(spAt + 1); }, 6000); }
+      sp.addEventListener('click', function (e) {
+        var nb = e.target.closest('[data-mvs]'); if (nb) { show(spAt + (+nb.dataset.mvs)); go(); return; }
+        if (!e.target.closest('.mv-sp-card')) return;
+        var dt = body.querySelector('details.mv-tt[data-mvi="' + spAt + '"]'); if (!dt) return;
+        dt.open = true; dt.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      });
+      show(spAt < T.length ? spAt : 0); go();
+    }
     function drawM(x) {
       var T = (x.movies && x.movies.theaters) || [];
       if (x.movies && x.movies.configured === false) return '<p class="mv-note">Showtimes aren’t set up yet.</p>';
       if (!T.length) return '<p class="mv-note">No theaters found within 15 miles.</p>';
       T.forEach(function (t) { if (t.days && !mvT[t.name]) mvT[t.name] = t.days; });
-      return '<p class="mv-day">' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
+      return '<div class="mv-spot" aria-live="polite"><div class="mv-sp-card"></div><div class="mv-sp-nav"><button type="button" data-mvs="-1" aria-label="Previous theater">‹</button><span class="mv-sp-n"></span><button type="button" data-mvs="1" aria-label="Next theater">›</button></div></div>' +
+        '<p class="mv-day">All ' + T.length + (T.length === 1 ? ' theater' : ' theaters') + ' within ' + ((x.movies && x.movies.radius) || 15) + ' miles · tap one for movies and times</p><div class="mv-list">' +
         T.map(function (t, i) {
           return '<details class="mv-tt" data-mvi="' + i + '"><summary><span class="mv-tn"><b>' + esc(t.name) + '</b><small>' + esc([t.mi != null ? t.mi + ' mi' : '', t.rating ? '★ ' + t.rating : '', t.addr ? t.addr.split(',')[0] : ''].filter(Boolean).join(' · ')) + '</small></span></summary><div class="mv-tb"></div></details>';
         }).join('') + '</div><p class="pc-src">Theaters from Google Maps · showtimes from Google (via SerpApi), checked once a day</p>';
@@ -3777,6 +3800,7 @@
       S.movies.then(function (x) {
         if (!x) { body.innerHTML = '<p class="mv-note">Movies and shows couldn’t load right now.</p>'; return; }
         body.innerHTML = tab === 'm' ? drawM(x) : tab === 'l' ? drawL(x) : drawS(x); body.scrollTop = 0;
+        if (tab === 'm') spotStart(x);
       });
     }
     b.querySelector('.mv-tabs').addEventListener('click', function (e) {
