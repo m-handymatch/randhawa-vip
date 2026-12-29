@@ -2401,3 +2401,43 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-movies, .pt-movies .mv-sp-card, .pt-movies .mv-tt summary, .pt-movies .mv-st { cursor: zoom-in; }
 .mv-list + .mv-day { margin-top: 14px; }
 .mv-st.mv-hit img { outline: 3px solid #6D28D9; outline-offset: 2px; }
+/* Dec 28: Movies and Shows, Hollywood look: red velvet, black and gold, marquee lights (replaces the purple) */
+.pt-movies { background: #FFFBF2; border-color: #E6D3A1; }
+.pt-movies .bd-h, .mv-bigdlg .pt-dlg-head { position: relative; border-bottom: 0; padding-bottom: 13px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, .35)), repeating-linear-gradient(90deg, #5E0A14 0, #A3121F 9px, #C81E2C 15px, #8E0F1B 22px, #5E0A14 30px); }
+.pt-movies .bd-h::after, .mv-bigdlg .pt-dlg-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 8px;
+  background: radial-gradient(circle at 6px 4px, #FFF6CF 0, #FFD45E 1.7px, rgba(255, 190, 60, .35) 2.6px, transparent 3.6px) 0 0 / 12px 8px repeat-x, #1A0F0A; }
+.pt-movies .bd-h h2, .mv-bigdlg #pt-dlg-h { color: #FFE7A3; text-shadow: 0 1px 2px rgba(0, 0, 0, .65); }
+.mv-bigdlg .pt-dlg-head p { color: #FFF3D6; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.pt-movies .mv-ico { background: linear-gradient(135deg, #2A1A12, #0C0705); box-shadow: 0 0 0 1px #E2B94B; }
+.mv-bigdlg .pt-dlg-head button { color: #1A0F0A; background: #FFE7A3; border-color: #E2B94B; }
+.mv-bigdlg .pt-dlg-body { background: #FFFBF2; }
+.pt-movies .mv-tabs button, .mv-bigdlg .mv-tabs button, .mv-days button { background: #fff; border-color: #E0CB92; color: #5A3A0A; }
+.pt-movies .mv-tabs button[aria-pressed="true"], .mv-bigdlg .mv-tabs button[aria-pressed="true"], .mv-days button[aria-pressed="true"] { background: #1A0F0A; border-color: #E2B94B; color: #FFD96B; }
+.pt-movies .mv-day, .mv-bigdlg .mv-day { color: #9B1220; }
+.mv-tt, .mv-ev, .mv-mv { border-color: #EFE3C4; }
+.mv-tt summary::before { color: #C8961E; }
+.mv-tn b, .mv-st b, .mv-ev b, .mv-mv > b { color: #1F1410; }
+.mv-tn small, .mv-st small, .mv-ev small, .pt-movies .mv-sp-n { color: #6E5A3C; }
+.mv-tt summary:hover .mv-tn b { color: #B01423; }
+.mv-times span { background: #FFF0C7; color: #5A3A0A; }
+.mv-times em { background: #1A0F0A; color: #FFD96B; }
+.mv-more, .mv-ev em { color: #9B1220; }
+.mv-st img, .mv-st .mv-ph, .mv-ev img, .mv-ev .mv-ph, .mv-ps { background: #EADBB5; }
+.mv-st.mv-hit img { outline-color: #E2B94B; }
+.mv-bigdlg .mv-bbody details.mv-tt[open] { background: #FFF6DE; }
+/* the big card: a velvet curtain in a frame of marquee bulbs */
+.pt-movies .mv-spot { padding: 0 10px; }
+.pt-movies .mv-sp-card { padding: 16px 18px 14px; border-radius: 10px; background-color: #1A0F0A; box-shadow: 0 0 0 1px #E2B94B, 0 6px 16px rgba(60, 10, 10, .28); }
+.pt-movies .mv-sp-card:not(.has-img) { background: radial-gradient(90% 120% at 50% 0%, rgba(255, 214, 110, .28), transparent 60%), linear-gradient(180deg, rgba(0, 0, 0, .12), rgba(0, 0, 0, .5)),
+  repeating-linear-gradient(90deg, #4E0810 0, #8F101C 12px, #B51927 20px, #7C0D18 29px, #4E0810 40px); }
+.pt-movies .mv-sp-card::before { content: ''; position: absolute; inset: 4px; border: 4px dotted #FFD45E; border-radius: 7px; filter: drop-shadow(0 0 3px rgba(255, 200, 80, .85)); pointer-events: none; animation: mvBulb 2.4s ease-in-out infinite; }
+@keyframes mvBulb { 50% { opacity: .55; } }
+.pt-movies .mv-sp-k { color: #FFD96B; }
+.pt-movies .mv-sp-card small { color: #FFF3D6; }
+.pt-movies .mv-sp-go { background: #FFD45E; color: #1A0F0A; }
+.pt-movies .mv-sp-card:hover .mv-sp-go { background: #FFE7A3; }
+.pt-movies .mv-sp-nav button { background: #fff; border-color: #E0CB92; color: #9B1220; }
+.pt-movies .mv-sp-nav button:hover { background: #FFF0C7; }
+.pt-movies .mo-b::after { background: rgba(26, 15, 10, .94); color: #FFD96B; }
+@media (prefers-reduced-motion: reduce) { .pt-movies .mv-sp-card::before { animation: none; } }
