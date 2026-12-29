@@ -1414,7 +1414,13 @@ body.more-open #show { max-width: 92% !important; }
       });
     });
     var many = {}; out.forEach(function (f) { many[f.properties.ck] = (many[f.properties.ck] || 0) + 1; });
-    out.forEach(function (f) { f.properties.top = -many[f.properties.ck]; });      // the fewer of a kind, the nearer the top of the pile
+    // the fewer of a kind, the nearer the top of the pile. In a crowded view (big cities) pins keep apart instead:
+    // the rarer kinds get their spot first, and the rest come out as you zoom in
+    var crowd = out.length > 220;
+    out.forEach(function (f) { var n = many[f.properties.ck]; f.properties.top = crowd ? n * 100 + Math.min(99, +f.properties.rank || 99) : -n; });
+    if (map.getLayer('clp-all') && map.getLayoutProperty('clp-all', 'icon-allow-overlap') === crowd) {
+      map.setLayoutProperty('clp-all', 'icon-allow-overlap', !crowd); map.setLayoutProperty('clp-all', 'icon-ignore-placement', !crowd);
+    }
     src.setData({ type: 'FeatureCollection', features: out });
   }
   function addCats() {
