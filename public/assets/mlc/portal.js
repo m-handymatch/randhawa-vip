@@ -2309,12 +2309,17 @@
 
   var S = { mode: 'zip', zip: null, name: null, page: null, key: null, widgets: [], links: [], editing: false, draft: null, data: {} };
 
+  // Dec 29: local stories from the newsrooms around a ZIP (town-news), scored by how near and how new; the older town search is the backup
+  function townNews(zip) {
+    return getJSON(SB + '/functions/v1/town-news?zip=' + zip).then(function (x) { if (!x || !(x.articles || []).length) throw new Error('none'); return x; })
+      .catch(function () { return getJSON('/__fn/local-news?zip=' + zip, SBH); });
+  }
   function fetchZipData(zip) {
     var d = S.data = { zip: zip };
     d.wx = getJSON('/api/mlc-wx?zip=' + zip);
     d.alerts = getJSON('/api/mlc-alerts?zip=' + zip + '&f=2');
     d.county = getJSON('/api/mlc-alerts?scope=county&zip=' + zip + '&f=2');
-    d.news = getJSON('/__fn/local-news?zip=' + zip, SBH);
+    d.news = townNews(zip);
     // Dec 24: free Ticketmaster events within 25 miles (events-near) plus any saved Google Events results
     d.events = Promise.all([getJSON(SB + '/functions/v1/events-near?zip=' + zip).catch(function () { return {}; }), getJSON('/__fn/local-events?zip=' + zip, SBH).catch(function () { return {}; })]).then(function (r) {
       var seen = {}, all = [].concat(r[0].events || [], r[1].events || []).filter(function (v) {
@@ -2702,13 +2707,20 @@
       if (src === 'local') fill(b, d.news, withSpot(localNewsHTML));
       else { if (!d.stories[src]) d.stories[src] = getJSON('/api/top-stories?edition=' + src); fill(b, d.stories[src], withSpot(storiesHTML)); }
       function localNewsHTML(x) {
-        var a = (x.articles || []).slice(0, 12);
+        var a = (x.articles || []).slice(0, 20);
         if (!a.length) return '<p class="pt-empty">No local stories found right now.</p>';
-        return '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + '</p><ul class="pt-list">' + a.map(function (n) {
+        return '<p class="pt-small pt-news-where">' + esc(x.location ? 'Around ' + x.location.city + ', ' + x.location.state : '') + (x.outlets && x.outlets.length ? ' · ' + x.outlets.length + ' local newsroom' + (x.outlets.length === 1 ? '' : 's') : '') + (x.at ? ' · checked ' + esc(new Date(x.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) : '') + '</p><ul class="pt-list">' + a.map(function (n) {
           var u = safeUrl(n.link);
-          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
+          return '<li>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener nofollow">' + esc(n.title) + '</a>' : '<b>' + esc(n.title) + '</b>') + '<span class="meta">' + (n.area ? '📍 ' + esc(n.area) + ' · ' : '') + esc(n.source || '') + (n.published ? ' · ' + esc(ago(n.published)) : '') + '</span></li>';
         }).join('') + '</ul>';
       }
+      // fresh stories every 15 minutes while the page stays open (not while someone is reading the panel)
+      clearInterval(el.__nwT); el.__nwT = setInterval(function () {
+        if (!el.isConnected) return clearInterval(el.__nwT);
+        if (document.hidden || el.matches(':hover') || el.contains(document.activeElement) || S.data !== d) return;
+        if (src === 'local') townNews(zip).then(function (x) { if (S.data === d && b.isConnected && (x.articles || []).length) { d.news = Promise.resolve(x); fill(b, d.news, withSpot(localNewsHTML)); } }).catch(function () { /* keep what's there */ });
+        else getJSON('/api/top-stories?edition=' + src).then(function (x) { if (S.data === d && b.isConnected && (x.stories || []).length) { d.stories[src] = Promise.resolve(x); fill(b, d.stories[src], withSpot(storiesHTML)); } }).catch(function () { /* keep */ });
+      }, 15 * 60e3);
     }
     else if (w.t === 'events') fill(b, d.events, function (x) {
       var e = (x.events || []).slice(0, 7);
