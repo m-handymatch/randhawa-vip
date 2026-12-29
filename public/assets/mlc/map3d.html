@@ -1330,7 +1330,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   var CATS = [
     { k: 'food', label: 'Food & coffee', what: 'Restaurant or café', color: '#C2410C', emo: '🍴', f: ['any', ['in', ['get', 'subclass'], ['literal', ['restaurant', 'cafe', 'bakery', 'fast_food', 'ice_cream', 'food_court', 'coffee']]], ['in', ['get', 'class'], ['literal', ['cafe', 'fast_food', 'ice_cream', 'bakery', 'restaurant']]]], ov: true },
     { k: 'groc', label: 'Groceries', what: 'Grocery', color: '#15803D', emo: '🛒', f: ['any', ['in', ['get', 'subclass'], ['literal', ['supermarket', 'convenience', 'greengrocer', 'grocery', 'deli', 'delicatessen', 'butcher', 'marketplace']]], ['all', ['==', ['get', 'class'], 'grocery'], ['in', ['get', 'name'], ['literal', ['Target', 'Walmart', 'Walmart Supercenter', 'Costco', 'Costco Wholesale', "Sam's Club", 'Meijer', 'Fred Meyer']]]]], ov: true },
-    { k: 'health', label: 'Health', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]], ov: true },
+    { k: 'health', label: 'Health, dental & vision', what: 'Health', color: '#DC2626', emo: '✚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['pharmacy', 'chemist', 'hospital', 'clinic', 'doctors', 'dentist', 'urgent_care', 'optician', 'optometrist']]], ['in', ['get', 'class'], ['literal', ['hospital', 'pharmacy']]]], ov: true },
     { k: 'school', label: 'Schools & libraries', what: 'School or library', color: '#7C3AED', emo: '📚', f: ['any', ['in', ['get', 'subclass'], ['literal', ['school', 'library', 'kindergarten']]], ['in', ['get', 'class'], ['literal', ['school', 'library']]]] },
     { k: 'transit', label: 'Transit', what: 'Transit stop', color: '#2563EB', emo: '🚌', f: ['any', ['in', ['get', 'class'], ['literal', ['bus', 'railway']]], ['in', ['get', 'subclass'], ['literal', ['bus_stop', 'station', 'halt', 'tram_stop', 'subway_entrance']]]] },
     { k: 'vet', label: 'Vets', what: 'Veterinarian', color: '#7C3AED', emo: '🐶', f: ['any', ['==', ['get', 'class'], 'veterinary'], ['==', ['get', 'subclass'], 'veterinary']], ov: true },   // Dec 21; Dec 29: with Overture Maps, since OpenStreetMap misses most vets
@@ -1348,6 +1348,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   // Dec 29: teardrop pins with a white symbol (drawn here, no icon files), in one clear colour per kind
   var PINC = { body: '#4D7C0F', food: '#E8710A', bar: '#B3327A', groc: '#1A73E8', health: '#D93025', school: '#5B6B8C', transit: '#1967D2', vet: '#7C3AED', play: '#188038', park: '#3F6FC4', errand: '#A05A00', ev: '#0B8457', atm: '#0F7C8A', civic: '#56657F', gym: '#C2410C', trail: '#166534', bank: '#1F7A5A' };
   var PING = {
+    dent: 'M12 5.200C10.400 3.800 8.800 3.200 7.200 3.600 4.600 4.200 3.600 7 4.400 10c.5 1.900 1.100 2.700 1.400 5 .3 2.400.8 5.500 2.400 5.500 1.700 0 1.300-5.500 3.800-5.500s2.100 5.500 3.800 5.500c1.600 0 2.100-3.100 2.400-5.500.3-2.300.9-3.100 1.400-5 .8-3-.2-5.800-2.800-6.400-1.600-.4-3.200.2-4.800 1.600z',
+    eye: 'M12 5C6.500 5 2.600 9.400 1.500 12c1.100 2.600 5 7 10.500 7s9.400-4.400 10.500-7C21.400 9.400 17.500 5 12 5zM12 16.200a4.200 4.200 0 1 1 0-8.400 4.200 4.200 0 0 1 0 8.400zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
     body: 'M5 11l1.6-4.7A2 2 0 0 1 8.5 5h7a2 2 0 0 1 1.9 1.3L19 11a2 2 0 0 1 2 2v5h-2v2h-2.6v-2H7.6v2H5v-2H3v-5a2 2 0 0 1 2-2zM7.3 11h9.4l-1.3-3.7H8.6zM6.6 15.9a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM17.4 15.9a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6z',
     food: 'M7 3v7a2 2 0 0 0 1.3 1.9V21h1.9v-9.1A2 2 0 0 0 11.5 10V3h-1.2v6h-.5V3H8.7v6h-.5V3zM17.3 3c-2 .6-3.2 3-3.2 6v4h1.4v8h1.8z',
     bar: 'M3.5 4h17l-7.4 8.6V19H17v2H7v-2h3.9v-6.4z',
@@ -1406,7 +1408,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         var n = ovName(v.n), X = Math.floor(v.lon * 500), Y = Math.floor(v.lat * 500), i, j;
         for (i = -1; i < 2; i++) for (j = -1; j < 2; j++) { if ((cell[(X + i) + ',' + (Y + j)] || []).some(function (o) {
           var d = Math.hypot((o[1] - v.lat) * 111000, (o[0] - v.lon) * 111000 * kx);
-          if (!o[3] && d < (c.k === 'vet' ? 90 : c.k === 'food' ? 5 : 12)) return true;
+          if (!o[3] && d < (c.k === 'vet' ? 90 : c.k === 'food' || c.k === 'health' ? 5 : 12)) return true;
           return d < (c.k === 'food' ? 110 : o[3] === 1 ? 320 : 180) && o[2] && n && (o[2] === n || o[2].indexOf(n) === 0 || n.indexOf(o[2]) === 0 || (c.k !== 'food' && o[2].split(' ')[0].length > 4 && o[2].split(' ')[0] === n.split(' ')[0]));
         })) return; }
         (cell[X + ',' + Y] = cell[X + ',' + Y] || []).push([v.lon, v.lat, n, 1]);
@@ -1427,7 +1429,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     need.forEach(function (t) { OV.tiles[t[0] + '/' + t[1]] = 'wait'; });
     var next = function () {
       var t = need.shift(); if (!t) return; var k = t[0] + '/' + t[1];
-      fetch(OV.url + '?v=6&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      fetch(OV.url + '?v=8&x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (d) { OV.tiles[k] = d.items || []; ovDraw(); }).catch(function () { setTimeout(function () { delete OV.tiles[k]; }, 20000); }).then(next);
     };
     for (x = 0; x < 6; x++) next();
@@ -1438,6 +1440,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var L = Object.keys(on).sort(), k = L.join('|'); if (k === CL.dots) return; CL.dots = k;
     map.setFilter('cld-all', ['!', ['in', ['get', 'kk'], ['literal', L]]]);
   }
+  function hIco(p) { var t = (p.subclass || '') + ' ' + (p.name || ''); return /dent|orthodon|endodon|periodon/i.test(t) ? 'dent' : /eye|optic|optom|vision/i.test(t) ? 'eye' : 'health'; }   // Dec 29: a tooth, an eye or the cross
   function clFeed(force) {
     var src = map.getSource('cl-all'); if (!src) return;
     clSync();
@@ -1450,7 +1453,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       catFeats(c).forEach(function (ft) {
         var co = ft.geometry && ft.geometry.coordinates; if (!co || typeof co[0] !== 'number') return;
         var kk = co[0].toFixed(5) + ',' + co[1].toFixed(5); if (seen[kk]) return; seen[kk] = 1;
-        var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + c.k, col: c.color, kk: kk });
+        var pr = Object.assign({}, ft.properties, { ck: c.k, ico: 'cat-ico-' + (c.k === 'health' ? hIco(ft.properties) : c.k), col: c.color, kk: kk });
         out.push({ type: 'Feature', geometry: { type: 'Point', coordinates: co }, properties: pr });
       });
     });
@@ -1470,6 +1473,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
         return;
       }
       if (!map.hasImage('cat-ico-' + c.k)) map.addImage('cat-ico-' + c.k, catIcon(c), { pixelRatio: 2 });
+      if (c.k === 'health') ['dent', 'eye'].forEach(function (v) { if (!map.hasImage('cat-ico-' + v)) map.addImage('cat-ico-' + v, catIcon({ k: v, color: c.color }), { pixelRatio: 2 }); });
       // Dec 26: every place pin shows at every zoom; its name sits to the right in the category's colour where there's room (Google-style)
       map.addLayer(Object.assign({ id: 'cat-' + c.k, type: 'symbol', minzoom: 13 }, { source: 'openmaptiles', 'source-layer': 'poi', filter: c.f }, {
         layout: { visibility: 'none', 'icon-image': 'cat-ico-' + c.k, 'icon-size': ['interpolate', ['linear'], ['zoom'], 13, 0.5, 15, 0.54, 16, 0.6, 17, 0.72, 19, 0.85], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], 'icon-pitch-alignment': 'viewport',
@@ -1698,7 +1702,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     kind = { 'sports centre': 'Gym or sports centre', 'fitness centre': 'Gym', yoga: 'Yoga studio', townhall: 'City hall', 'town hall': 'City hall', police: 'Police station', courthouse: 'Courthouse', 'community centre': 'Community centre', biergarten: 'Beer garden' }[kind] || kind;
     if (c.k === 'vet' || c.k === 'body') kind = '';
     hov.key = pinKey(ft);
-    here.setLngLat(cl).setHTML(placeCard(cname, c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
+    here.setLngLat(cl).setHTML(placeCard(cname, c.k === 'health' && kind ? kind.charAt(0).toUpperCase() + kind.slice(1) : c.what + (kind && kind.toLowerCase() !== c.what.toLowerCase() ? ' · ' + kind : ''))).addTo(map); roundOn();
     addressInto(here.getElement().querySelector('.ad'), cl[0], cl[1], cname);
     placeMore(here.getElement(), cl, cp.name || cname, here, cp.ov ? { phone: cp.phone, website: cp.web } : null);
   }

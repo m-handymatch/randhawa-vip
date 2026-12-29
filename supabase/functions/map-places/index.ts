@@ -37,14 +37,33 @@ const NOTVET = /thrift|pharmacy|grooming|groomer|kennel|supply|\btech(nician)?\b
 // What a place is: [kind, what to call it], or null when it isn't one of ours. The directory is noisy, so each kind has its own checks.
 const PERSON = /^(dr|mr|ms|mrs)\.? |\b(m\.? ?d|d\.? ?d\.? ?s|d\.? ?m\.? ?d|d\.? ?o|ph\.? ?d|o\.? ?d|n\.? ?p|r\.? ?n|l\.? ?ac|lcsw|facs|psy\.? ?d|p\.? ?a|d\.? ?c|d\.? ?p\.? ?m)\b\.?,?( |$)/i;
 const OFFICE = /\b(llc|l\.l\.c|inc|corp|corporation|consult\w*|billing|staffing|holdings|foundation|association|management|realty|insurance|supply|supplies|distribut\w*|wholesale|marketing|software|solutions|systems|advis\w*)\b\.?/i;
+const NOTMED = /\b(billing|staffing|insurance|consult\w*|foundation|management|suppl(y|ies)|software|solutions|transport\w*|leather|shoe|school|tattoo|lash|brow|spa|massage|weight loss|cannabis|television)\b|\.com$/i;
+const BYNAME: [RegExp, string][] = [[/pharmacy/i, "Pharmacy"], [/pediatric|children.?s (health|clinic)/i, "Pediatrics"], [/dermatolog/i, "Dermatology"], [/cardio|heart/i, "Cardiology"], [/orthop/i, "Orthopedics"], [/psychiatr|behavioral/i, "Clinic"], [/ob.?gyn|women.?s health/i, "Women's health"], [/podiat|foot (and|&) ankle/i, "Foot doctor"], [/urology/i, "Urology"], [/neurolog/i, "Neurology"], [/endocrin/i, "Endocrinology"], [/surgery center/i, "Surgery center"], [/family (medicine|practice)|primary care/i, "Family medicine"]];
+const SPEC: [string, string][] = [["pediatric_clinic", "Pediatrics"], ["family_practice", "Family medicine"], ["internal_medicine", "Internal medicine"], ["dermatology", "Dermatology"], ["obstetrics_and_gynecology", "Women's health"], ["cardiology", "Cardiology"], ["orthopedics", "Orthopedics"], ["orthopedic_surgery", "Orthopedics"], ["podiatry", "Foot doctor"],
+  ["ear_nose_and_throat", "Ear, nose and throat"], ["gastroenterology", "Gastroenterology"], ["urology", "Urology"], ["neurology", "Neurology"], ["endocrinology", "Endocrinology"], ["pulmonology", "Lung doctor"], ["nephrology", "Kidney doctor"], ["sports_medicine", "Sports medicine"], ["surgery_center", "Surgery center"], ["surgery", "Surgeon"]];
 // deno-lint-ignore no-explicit-any
 function what(p: any): [string, string] | null {
-  const tx = String(p.taxonomy ?? ""); if (!/automotive_service|animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy/.test(tx)) return null;
+  const tx = String(p.taxonomy ?? ""); if (!/automotive_service|animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy|eyewear_store/.test(tx)) return null;
   const t = js(tx) ?? {}, h: string[] = t.hierarchy ?? [], has = (...k: string[]) => k.some((x) => h.includes(x)), n = String(p["@name"] ?? ""), c = Number(p.confidence ?? 0);
   if (has("animal_or_pet_service")) return c >= 0.5 && !NOTVET.test(n) && (VET.has(t.primary) || VETNAME.test(n)) ? ["vet", ""] : null;
   if (has("automotive_service")) {   // auto body and collision repair only: by its label, or by its name when it is filed under repair or detailing
     if (c < 0.6 || /supply|supplies|parts|paint store|school|equipment|tattoo/i.test(n)) return null;
     return has("auto_body_shop") || /auto ?body|body ?(shop|works?)|collision|paint (and|&) body|body (and|&) paint|\bdent\b|caliber|maaco/i.test(n) ? ["body", ""] : null;
+  }
+  if (has("health_care", "eyewear_store")) {   // hospitals, clinics, doctors, dentists and eye care. Counselling, therapy and spas are left out
+    if (c < 0.76 || NOTMED.test(n)) return null;
+    const who = PERSON.test(n), med = /clinic|medic|health|care\b|doctor|physician|hospital|pediatric|associates|practice|surg|ortho|cardio|derma|family|women|obgyn|ob-gyn|urolog|podiat|foot|allergy|vein|heart|skin/i.test(n);
+    if (has("vision_or_eye_care_clinic")) return ["health", "Eye care"];
+    if (has("eyewear_store")) return !has("sunglasses_store") || /lenscrafters|optic|optom|vision|eye ?care/i.test(n) ? ["health", "Eye care"] : null;
+    if (has("dental_clinic", "oral_and_maxillofacial_surgery")) return who || /dent|smile|orthodon|endodon|periodon|teeth|tooth|oral/i.test(n) ? ["health", "Dentist"] : null;
+    if (!who) for (const [re, l] of BYNAME) if (re.test(n)) return ["health", l];      // the name is more reliable than the label
+    if (has("hospital")) return who ? ["health", "Doctor"] : /\bhospital\b|medical center$/i.test(n) ? ["health", "Hospital"] : med ? ["health", "Clinic"] : null;
+    if (has("ambulance_or_ems_service")) return null;
+    if (has("emergency_or_urgent_care_facility")) return ["health", /emergency (room|department)/i.test(n) ? "Emergency room" : /urgent/i.test(n) ? "Urgent care" : "Clinic"];   // never call a place an ER unless its own name does
+    if (has("nursing") || !(who || med)) return null;
+    for (const [k, l] of SPEC) if (has(k)) return ["health", l];
+    if (has("doctors_office", "primary_care_or_general_clinic", "specialized_health_care", "surgery")) return ["health", who ? "Doctor" : "Clinic"];
+    return null;
   }
   if (c < 0.76 || OFFICE.test(n) || /^rite ?aid\b|^[\w .'-]+, [A-Z]{2}$|^\d+$|nutrition/i.test(n)) return null;   // Rite Aid has closed its stores
   if (has("yoga_studio")) return ["gym", "Yoga studio"];
@@ -69,11 +88,6 @@ function what(p: any): [string, string] | null {
     const w = String(t.primary ?? "restaurant").replace(/_/g, " ").replace("restaurant shop", "restaurant");
     return ["food", w === "casual eatery" ? "Casual eatery" : w === "non alcoholic beverage venue" ? "Drinks" : w.charAt(0).toUpperCase() + w.slice(1)];
   }
-  if (!has("health_care") || PERSON.test(n)) return null;
-  if (has("hospital")) return /hospital|medical center|health/i.test(n) ? ["health", "Hospital"] : null;
-  if (has("emergency_or_urgent_care_facility") && !has("ambulance_or_ems_service")) return ["health", /emergency (room|department)/i.test(n) ? "Emergency room" : /urgent/i.test(n) ? "Urgent care" : "Clinic"];   // never call a place an ER unless its own name does
-  if (has("dental_clinic")) return /dent|smile|orthodon|endodon|periodon|teeth|tooth|oral/i.test(n) ? ["health", "Dentist"] : null;
-  if (has("primary_care_or_general_clinic", "pediatric_clinic")) return /clinic|medical|health|pediatric|urgent|doctors|physicians|family practice/i.test(n) ? ["health", "Clinic"] : null;
   return null;
 }
 
@@ -93,8 +107,9 @@ async function read(x: number, y: number): Promise<Item[]> {
   }
   // the same place listed twice (same phone or same name, a few doors apart) counts once
   const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, ""), out: Item[] = [], many: Record<string, number> = {};
-  for (const v of got.sort((a, b) => b.c - a.c)) {
-    if ((many[v.k] ?? 0) >= (v.k === "food" ? 500 : 150) || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < (v.k === "food" ? 90 : 250) && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
+  const w8 = (v: Item) => v.c - (v.k === "health" && PERSON.test(v.n) ? 1 : 0);   // the practice before the doctors who share its phone
+  for (const v of got.sort((a, b) => w8(b) - w8(a))) {
+    if ((many[v.k] ?? 0) >= (v.k === "food" ? 500 : v.k === "health" ? 400 : 150) || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < (v.k === "food" ? 90 : 250) && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
     many[v.k] = (many[v.k] ?? 0) + 1; out.push(v);
   }
   return out;
@@ -112,7 +127,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < l.length; i++) { const v = l.feature(i).properties; if (Number(v.confidence ?? 0) < 0.5) continue; const h = (js(v.taxonomy)?.hierarchy ?? []).join("/"); if (re.test(h)) { r[h] ??= [0, String(v["@name"])]; r[h][0]++; } }
     return reply({ r }, o, 200, 0);
   }
-  const id = `OV6:${x}/${y}`;
+  const id = `OV8:${x}/${y}`;
   const pick = (l: Item[]) => q.get("k") ? l.filter((v) => v.k === q.get("k")) : l;   // pages opened before Dec 29 ask for vets only
   if (memo.has(id)) return reply({ items: pick(memo.get(id)!) }, o);
   const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${id}`.catch(() => []);
