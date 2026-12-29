@@ -33,7 +33,6 @@ const KEYS: Key[] = [
   { name: "NYSDOT_KEY", label: "New York", group: ROAD, use: "Statewide road work", get: "https://docs.google.com/forms/d/e/1FAIpQLScnYcXUYMvsfsVw5pBs2l_oZCqczxaepFVlgEJAP4aP3aASjw/viewform", home: "here", soon: true },
   { name: "MASSDOT_KEY", label: "Massachusetts", group: ROAD, use: "Statewide road work", get: "https://api-app.massdot-swzm.com/", home: "here", soon: true },
   { name: "MDOT_MI_KEY", label: "Michigan", group: ROAD, use: "Statewide road work", get: "https://www.michigan.gov/mdot/travel/safety/efforts/its/its-data", home: "here", soon: true },
-  { name: "WYDOT_KEY", label: "Wyoming", group: ROAD, use: "Statewide road work", get: "https://sdx.trihydro.com/", home: "here", soon: true },
   { name: "SERPAPI_KEY", label: "SerpApi", group: LIVE, use: "Showtimes, theaters, local events, garage sales", get: "https://serpapi.com/manage-api-key", home: "supabase" },
   { name: "LEGISCAN_KEY", label: "LegiScan", group: LIVE, use: "State bills and new laws", get: "https://legiscan.com/legiscan", home: "supabase" },
   { name: "CONGRESS_KEY", label: "Congress.gov", group: LIVE, use: "Federal bills and laws", get: "https://api.congress.gov/sign-up/", home: "supabase" },
