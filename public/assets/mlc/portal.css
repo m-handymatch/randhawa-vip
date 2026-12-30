@@ -2579,7 +2579,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mk-live { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
 .mk-live button { border: 1px solid #D5DEEB; border-radius: 99px; padding: 7px 13px; background: #fff; color: #10203A; font: 700 13px/1.2 var(--body); cursor: pointer; } .mk-live button[aria-pressed="true"] { background: #10203A; border-color: #10203A; color: #fff; }
 .mk-live .bk { margin-left: auto; color: #1E5BB8; }
-.mk-tvh { margin: 16px 0 8px; font: 700 15px/1.3 var(--body); letter-spacing: 0; text-transform: none; color: #10203A; }
+.mk-tvh { display: flex; align-items: center; gap: 12px; margin: 16px 0 8px; } .mk-tvh h3 { margin: 0; font: 700 15px/1.3 var(--body); letter-spacing: 0; text-transform: none; color: #10203A; }
 .mk-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .mk-clips button { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 0 0 8px; border: 1px solid #E6ECF5; border-radius: 12px; background: #fff; text-align: left; overflow: hidden; cursor: pointer; }
 .mk-clips button:hover { border-color: #1E5BB8; } .mk-clips button[aria-pressed="true"] { border-color: #047857; box-shadow: 0 0 0 2px #047857; }
@@ -2606,3 +2606,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-money:has(.mk-scr iframe) .mo-b .mk-sum { padding: 4px 10px; } .pt-money:has(.mk-scr iframe) .mo-b .mk-tile em { display: none; }
 .pt-money:has(.mk-scr iframe) .mk-spot { gap: 4px; padding-bottom: 5px; } .pt-money:has(.mk-scr iframe) .mk-scr { min-height: 200px; }
 .mk-btns { flex: none; display: flex; gap: 6px; } .mk-btns .mk-clipb { flex: 1; white-space: nowrap; }
+/* Dec 29: News TV */
+.nw-tv { flex: none; border: 0; border-radius: 99px; padding: 6px 11px; background: #1E3A8A; color: #fff; font: 700 11.5px/1.2 var(--body); white-space: nowrap; cursor: pointer; } .nw-tv:hover { background: #162C69; }
+.mk-live a { border: 1px dashed #B9C7DC; border-radius: 99px; padding: 7px 13px; background: #fff; color: #1E3F78; font: 700 13px/1.2 var(--body); text-decoration: none; } .mk-live a:hover { background: #F1F5FB; }
