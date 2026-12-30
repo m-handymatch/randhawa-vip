@@ -25,7 +25,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -35,7 +35,7 @@ jobs:
       - name: Load queued member areas
         if: ${{ github.event_name == 'schedule' || inputs.bbox == '' }}
         env:
-          AREAS: "3"
+          AREAS: "120"   # Dec 30: all of California is queued (465 squares)
         run: python scripts/business_queue.py
       - name: Extract a bounding box
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.bbox != '' }}
