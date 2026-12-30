@@ -169,11 +169,32 @@
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
     var isVid = /class="vd-player/.test(html);
     // full screen must be switched off before the player loads; changing it afterwards has no effect
-    if (isVid) html = html.replace(/\s+allowfullscreen(="[^"]*")?/g, '').replace(/;\s*fullscreen/g, '').replace(/allow="fullscreen;?\s*/g, 'allow="');
+    if (isVid) html = html.replace(/\s+allowfullscreen(="[^"]*")?/g, '').replace(/;\s*fullscreen/g, '').replace(/allow="fullscreen;?\s*/g, 'allow="')
+      .replace(/(youtube-nocookie\.com\/embed\/[\w-]{11}\?)(?!enablejsapi)/g, '$1enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '&');
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
-    vidSize(d, isVid);
+    vidSize(d, isVid); if (isVid) endClose(d);
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
+  }
+  // Dec 29: when a video in the pop-up has played to the end, the pop-up closes by itself. Live channels never close it.
+  function endClose(d) {
+    var f = d.querySelector('.vd-player iframe'), v = d.querySelector('.vd-player video'), st = -1, played = '', heard = false;
+    if (v) v.addEventListener('ended', function () { if (!v.loop && v.isConnected && d.open) d.close(); });
+    if (!f) return;
+    function ask() { if (f.isConnected && f.contentWindow && /embed\/[\w-]{11}\?/.test(f.src)) f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); }
+    function hear(e) {
+      if (!f.isConnected) return removeEventListener('message', hear);
+      if (e.source !== f.contentWindow || !/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      heard = true;
+      var n = m && m.event === 'onStateChange' ? m.info : m && m.info && typeof m.info === 'object' ? m.info.playerState : null;
+      if (typeof n !== 'number') return;
+      st = n; if (n === 1) played = f.src;
+      if (n !== 0 || played !== f.src || /live_stream/.test(f.src)) return;
+      var was = f.src; setTimeout(function () { if (st === 0 && f.isConnected && f.src === was && d.open) d.close(); }, 700);   // not if it was started again
+    }
+    addEventListener('message', hear);
+    f.addEventListener('load', function () { heard = false; st = -1; ask(); setTimeout(function () { if (!heard) ask(); }, 1500); });
   }
   // Dec 28: video pop-ups open a little bigger. Full screen isn't offered inside the site: YouTube's own buttons (and our
   // link) open the video on youtube.com in a new tab, and the pop-up here closes so it stops playing.
@@ -3832,7 +3853,7 @@
   // A live channel that isn't streaming (or may not play on other sites) answers with an error: then its newest clip plays instead
   var TV_OFF = {};
   function tvSrc(ch) { return 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + ch + '&autoplay=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); }
-  function tvClipSrc(id) { return 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1'; }
+  function tvClipSrc(id) { return 'https://www.youtube-nocookie.com/embed/' + id + '?enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '&autoplay=1&rel=0&playsinline=1'; }
   function tvWatch(f, ch, fail) {
     function hear(e) {
       if (!f.isConnected || f.__ch !== ch) return removeEventListener('message', hear);
