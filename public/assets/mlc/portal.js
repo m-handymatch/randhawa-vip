@@ -2899,6 +2899,12 @@
       b3.hidden = false; b3.style.gridColumn = '4'; b3.style.gridRow = top2 + ' / span ' + Math.max(4, (mk ? +mk.dataset.vend : top2 + 8) - top2);
       // Dec 25: Health videos take Weather's top-row spot; Weather sits left of Local video (CSS order puts it just before Video)
       var he = g.querySelector('.pt-w.health'), vd = g.querySelector('.pt-w.video');
+      // Dec 29: News TV takes the left third of Local video's row
+      var nt = g.querySelector('.pt-ntv');
+      if (vd) {
+        if (!nt) { nt = document.createElement('section'); nt.className = 'pt-ntv'; nt.setAttribute('aria-label', 'News TV'); vd.before(nt); newsTvPanel(nt); }
+        nt.hidden = false; nt.style.gridColumn = '2'; nt.style.gridRow = 'span ' + (vd.dataset.rows || (vd.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1]); vd.style.gridColumn = '3 / -1';
+      }
       if (he && vd) {
         if (!he.dataset.hrows) he.dataset.hrows = (he.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
         he.style.gridColumn = '2'; he.style.gridRow = (span + 1) + ' / span ' + R2;
@@ -2917,6 +2923,7 @@
       [].forEach.call(g.querySelectorAll('.pt-r2'), function (b) { b.hidden = true; }); S.top2 = 0;
       var yp2 = g.querySelector('.pt-y27p'); if (yp2) yp2.hidden = true;
       var mo2 = g.querySelector('.pt-money'); if (mo2) mo2.hidden = true;
+      var nt2 = g.querySelector('.pt-ntv'), vd2 = g.querySelector('.pt-w.video'); if (nt2) nt2.hidden = true; if (vd2) vd2.style.gridColumn = '';
       var dy2 = g.querySelector('.pt-w.dyk'); if (dy2) { dy2.style.gridColumn = ''; dy2.style.gridRow = 'span 9'; }
       if (g.classList.contains('wxlow')) { g.classList.remove('wxlow'); [].forEach.call(g.children, function (c) { c.style.order = ''; }); if (S.topSpan) { wx.dataset.rows = S.topSpan; rowSpan(wx, S.topSpan); } }
       [wx, nw, g.querySelector('.pt-w.markets'), g.querySelector('.pt-w.homes')].forEach(function (e) { if (e && e.dataset.top) { delete e.dataset.top; rowSpan(e, e.dataset.rows || 8); } }); if (sp) sp.hidden = true; var pk2 = g.querySelector('.pt-pocket'); if (pk2) pk2.hidden = true; }
@@ -3811,13 +3818,14 @@
   // Dec 29: the TV window (Market TV, News TV): the networks' own free live streams and newest clips, in YouTube's player.
   // o: title, sub, live [[channel, name, linkOnly]], sets [[feed query, label]], back [label, fn], onlyClips (player hidden until one is picked), note
   function tvWindow(o) {
+    document.dispatchEvent(new Event('mlc-tv-stop'));      // one sound at a time: the players in the panels stop
     var src = function (v) { return v.live ? 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + v.live + '&autoplay=1' : 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0'; };
     var href = function (v) { return v.live ? 'https://www.youtube.com/channel/' + v.live + '/live' : 'https://www.youtube.com/watch?v=' + v.id; };
-    var v0 = { live: o.live[0][0], title: o.live[0][1] + ' live' }, clips = [], set = o.set || o.sets[0][0], turn = 0;
+    var n0 = o.start || 0, v0 = { live: o.live[n0][0], title: o.live[n0][1] + ' live' }, clips = [], set = o.set || o.sets[0][0], turn = 0;
     var d = openDlg('📺', o.title, o.sub,
       '<div class="mk-tvw"><div class="mk-live" role="group" aria-label="Live channels">' + o.live.map(function (l, i) {
         return l[2] ? '<a href="' + href({ live: l[0] }) + '" target="_blank" rel="noopener" title="Plays on YouTube, in a new tab">' + esc(l[1]) + ' ↗</a>'
-          : '<button type="button" data-tvl="' + i + '" aria-pressed="' + (i === 0 && !o.onlyClips) + '">🔴 ' + esc(l[1]) + ' live</button>'; }).join('') +
+          : '<button type="button" data-tvl="' + i + '" aria-pressed="' + (i === n0 && !o.onlyClips) + '">🔴 ' + esc(l[1]) + ' live</button>'; }).join('') +
       (o.back ? '<button type="button" class="bk" data-tvback>' + esc(o.back[0]) + '</button>' : '') + '</div>' +
       '<div class="mk-pl"' + (o.onlyClips ? ' hidden' : '') + '><div class="vd-player"><iframe src="' + (o.onlyClips ? 'about:blank' : src(v0)) + '" title="' + esc(v0.title) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
       '<a class="vd-yt" target="_blank" rel="noopener" href="' + href(v0) + '">⛶ Watch full screen on YouTube ↗</a></div>' +
@@ -3848,18 +3856,50 @@
     });
     load();
   }
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('[data-newstv]')) return;
+  var NEWS_LIVE = [['UCeY0bbntWzzVIaj2z3QigXg', 'NBC News'], ['UCknLrEdhRCp1aegoMqRaCZg', 'DW'], ['UCQfwfsi5VrQ8yKZ-UWmAEFg', 'France 24'], ['UCNye-wNBqNL5ZzHSJj3l8Bg', 'Al Jazeera'], ['UCBi2mrWuNuyYy4gbM6fU18Q', 'ABC live', 1], ['UCJg9wBPyKMNA5sRDnvzmkdg', 'LiveNOW from FOX', 1]];
+  function openNewsTV(start, onlyClips) {
     var wd = document.querySelector('.pt-w.news [data-src="world"][aria-pressed="true"]');
     tvWindow({ title: 'News TV', sub: 'Free live news channels and the newest clips from the big networks', set: wd ? '?set=news&edition=world' : '?set=news&edition=us', sets: [['?set=news&edition=us', 'USA'], ['?set=news&edition=world', 'World']],
-      live: [['UCeY0bbntWzzVIaj2z3QigXg', 'NBC News'], ['UCknLrEdhRCp1aegoMqRaCZg', 'DW'], ['UCQfwfsi5VrQ8yKZ-UWmAEFg', 'France 24'], ['UCNye-wNBqNL5ZzHSJj3l8Bg', 'Al Jazeera'], ['UCBi2mrWuNuyYy4gbM6fU18Q', 'ABC live', 1], ['UCJg9wBPyKMNA5sRDnvzmkdg', 'LiveNOW from FOX', 1]] });
-  });
+      live: NEWS_LIVE, start: start || 0, onlyClips: onlyClips });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-newstv]')) openNewsTV(); });
+  // a small player inside a panel: a poster until it's tapped, then the live channel; a click on the playing video opens it bigger
+  // (that click goes to YouTube's player, not to this page; what we can see is the player taking the focus)
+  function tvPoster(name) { return '<button type="button" class="mk-play" data-tvplay aria-label="Play ' + esc(name) + ' live"><span class="lv">🔴 LIVE</span><b>' + esc(name) + '</b><span class="pb" aria-hidden="true">▶</span><small>Tap to watch here</small></button>'; }
+  function tvInline(scr, ch, bigger) {
+    document.dispatchEvent(new Event('mlc-tv-stop'));
+    scr.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=' + ch[0] + '&autoplay=1&playsinline=1" title="' + esc(ch[1]) + ' live" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+    var fr = scr.querySelector('iframe'), touch = window.matchMedia && matchMedia('(hover: none)').matches;
+    var iv = setInterval(function () {
+      if (!fr.isConnected) return clearInterval(iv);
+      if (document.activeElement === fr && (touch || scr.matches(':hover'))) { clearInterval(iv); bigger(); }
+    }, 150);
+  }
+  // Dec 29: News TV panel, left of Local video: pick a channel, watch it here, or open it bigger
+  function newsTvPanel(sec) {
+    var L = NEWS_LIVE.filter(function (l) { return !l[2]; }), at = 0;
+    sec.innerHTML = '<div class="bd-h"><span class="bd-ico nt-ico" aria-hidden="true">📺</span><div class="bd-ht"><h2>News TV</h2></div><span class="nt-sub">Free · live</span></div><div class="nt-b"><div class="mk-scr"></div>' +
+      '<div class="nt-ch" role="group" aria-label="Live channels">' + L.map(function (l, i) { return '<button type="button" data-ntc="' + i + '" aria-pressed="' + (i === 0) + '">' + esc(l[1].replace(' News', '')) + '</button>'; }).join('') + '</div>' +
+      '<div class="mk-btns"><button type="button" class="mk-clipb" data-ntbig>⤢ Open bigger</button><button type="button" class="mk-clipb" data-ntclips>🎬 New clips →</button></div></div>';
+    var scr = sec.querySelector('.mk-scr');
+    function rest() { scr.innerHTML = tvPoster(L[at][1]); }
+    function play() { tvInline(scr, L[at], function () { openNewsTV(at); }); }
+    document.addEventListener('mlc-tv-stop', function () { if (scr.querySelector('iframe')) rest(); });
+    sec.addEventListener('click', function (e) {
+      var c = e.target.closest('[data-ntc]');
+      if (c) { at = +c.dataset.ntc; sec.querySelectorAll('[data-ntc]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); }); return play(); }
+      if (e.target.closest('[data-tvplay]')) return play();
+      if (e.target.closest('[data-ntbig]')) return openNewsTV(at);
+      if (e.target.closest('[data-ntclips]')) return openNewsTV(at, true);
+    });
+    rest();
+  }
   // Dec 26: Your money: US stocks, world markets, bonds and Treasury yields, commodities, crypto
   function moneyPanel(sec) {
     var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
-    var POSTER = '<button type="button" class="mk-play" data-tvplay aria-label="Play Bloomberg live"><span class="lv">🔴 LIVE</span><b>Bloomberg</b><span class="pb" aria-hidden="true">▶</span><small>Tap to watch here</small></button>';
+    var POSTER = tvPoster('Bloomberg');
     b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-btns"><button type="button" class="mk-clipb" data-mktv>⤢ Open bigger</button><button type="button" class="mk-clipb" data-mkclips aria-label="New clips from CNBC and experts">🎬 New clips →</button></div></div>';
     var sum = b.querySelector('.mk-sum'), scr = b.querySelector('.mk-scr'), data = null, flip = false, mvp = 'day';
     try { flip = localStorage.getItem('mlc-fxflip') === '1'; } catch (e) { /* storage off */ }
@@ -3943,7 +3983,6 @@
     // Dec 29: Market TV: the networks' own free live streams and newest clips, in YouTube's player
     var LIVE_TV = [['UCIALMKvObZNtJ6AmdCLP7Lg', 'Bloomberg'], ['UCEAZeUIeJs0IjQiqTCdVSIg', 'Yahoo Finance']];
     function openTV(onlyClips) {
-      scr.innerHTML = POSTER;         // one sound at a time: the panel's player stops
       tvWindow({ title: 'Market TV', sub: 'Free live streams and new clips from financial TV and market experts', live: LIVE_TV, sets: [['', '']], back: ['← Markets', openMoney], onlyClips: onlyClips,
         note: 'What guests say is their opinion, not advice.' });
     }
@@ -3951,19 +3990,11 @@
       var d = openDlg('💰', 'Your money', 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', '<div class="mk-big"></div>');
       $('#pt-dlg').classList.add('pt-wide'); bigBox = d.querySelector('.mk-big'); bigBox.addEventListener('click', onFlip); bigDraw();
     }
+    document.addEventListener('mlc-tv-stop', function () { if (scr.querySelector('iframe')) scr.innerHTML = POSTER; });
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-mktv]')) return openTV();
       if (e.target.closest('[data-mkclips]')) return openTV(true);
-      if (e.target.closest('[data-tvplay]')) {
-        scr.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=' + LIVE_TV[0][0] + '&autoplay=1&playsinline=1" title="Bloomberg live" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
-        // a click on the video goes to YouTube's player, not to this page; what we can see is the player taking the focus: open it bigger then
-        var fr = scr.querySelector('iframe'), touch = window.matchMedia && matchMedia('(hover: none)').matches;
-        var iv = setInterval(function () {
-          if (!fr.isConnected) return clearInterval(iv);
-          if (document.activeElement === fr && (touch || scr.matches(':hover'))) { clearInterval(iv); openTV(); }
-        }, 150);
-        return;
-      }
+      if (e.target.closest('[data-tvplay]')) return tvInline(scr, LIVE_TV[0], openTV.bind(null, false));
       if (e.target.closest('.mk-spot')) return;
       if (!data || e.target.closest('a, button')) return;
       openMoney();
