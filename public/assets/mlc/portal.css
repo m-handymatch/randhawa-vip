@@ -2602,3 +2602,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mk-play .pb { display: grid; place-items: center; width: 44px; height: 44px; padding-left: 3px; box-sizing: border-box; border-radius: 50%; background: #fff; color: #0B1A33; font-size: 17px; transition: transform .15s; } .mk-play:hover .pb { transform: scale(1.1); }
 .mk-clipb { flex: none; border: 1px solid #A7F3D0; border-radius: 99px; padding: 6px 10px; background: #ECFDF5; color: #065F46; font: 700 12px/1.2 var(--body); cursor: pointer; } .mk-clipb:hover { background: #047857; border-color: #047857; color: #fff; }
 .mk-pl[hidden] { display: none; }
+/* while Bloomberg plays the numbers slim down so the player is at least 200 px tall (YouTube's minimum) */
+.pt-money:has(.mk-scr iframe) .mo-b .mk-sum { padding: 4px 10px; } .pt-money:has(.mk-scr iframe) .mo-b .mk-tile em { display: none; }
+.pt-money:has(.mk-scr iframe) .mk-spot { gap: 4px; padding-bottom: 5px; } .pt-money:has(.mk-scr iframe) .mk-scr { min-height: 200px; }
