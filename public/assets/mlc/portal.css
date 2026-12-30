@@ -2626,3 +2626,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* Local video is narrower beside News TV: its name always shows in full; the small privacy note gives way */
 .pt-w.video .pt-w-h h2 { flex: none; overflow: visible; white-space: nowrap; }
 .pt-ntv:not([hidden]) ~ .pt-w.video .vd-priv { display: none; }
+/* Dec 29: Health · Fitness · Exercises: three names fit the heading; the heartbeat line sits faintly behind them */
+.pt-w.health .pt-w-h h2 { display: inline-flex; align-items: baseline; gap: 6px; font-size: 16.5px; }
+.pt-w.health .pt-w-h::after { opacity: .22; }

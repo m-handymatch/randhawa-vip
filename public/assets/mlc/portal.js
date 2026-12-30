@@ -2637,10 +2637,10 @@
       // Dec 26: by default it alternates Health and Fitness cards and the underline follows; clicking a tab keeps just that one, clicking it again goes back to alternating
       var hfMode = 'mix';   // Dec 26 (later): a picked tab is only for now: it always starts alternating, Health first
       var hfH = el.querySelector('.pt-w-h h2');
-      if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">&amp;</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button>';
-      var hfLine = function (kind) { el.classList.toggle('hf-fit', kind === 'fitness');   // underline the kind that's showing
+      if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">·</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button><span class="hf-amp" aria-hidden="true">·</span><button type="button" class="hf-tab" data-hf="exercises" aria-pressed="false" title="Our own exercise and yoga animations, and the 3D ones">Exercises</button>';
+      var hfLine = function (kind) { el.classList.toggle('hf-fit', kind !== 'health');   // underline the kind that's showing
         el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === kind ? 'true' : 'false'); });
-        sub.innerHTML = kind === 'fitness' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
+        sub.innerHTML = kind !== 'health' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
       };
       var hfSet = function (md) { el.setAttribute('data-hf', md); el.classList.toggle('hf-pin', md !== 'mix'); if (md !== 'mix') hfLine(md); };
       hfSet(hfMode); if (hfMode === 'mix') hfLine('health');
@@ -2654,8 +2654,8 @@
       // Dec 26 (later): after a minute with a tab picked, or after opening one of its cards and closing it, go back to alternating (Health, then Fitness)
       var hfT = 0, hfOpened = false;
       var hfBack = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') === 'mix') return; hfSet('mix'); hfLine('health'); b.dispatchEvent(new CustomEvent('mlc-hf', { detail: 'mix' })); };
-      var hfWait = function () { clearTimeout(hfT); if (el.getAttribute('data-hf') !== 'mix') hfT = setTimeout(function () { if (hfOpened && $('#pt-dlg').open) return; hfBack(); }, 60000); };
-      b.addEventListener('click', function () { if (el.getAttribute('data-hf') !== 'mix') hfOpened = true; }, true);
+      var hfWait = function () { clearTimeout(hfT); if (!/^(mix|exercises)$/.test(el.getAttribute('data-hf'))) hfT = setTimeout(function () { if (hfOpened && $('#pt-dlg').open) return; hfBack(); }, 60000); };
+      b.addEventListener('click', function () { if (!/^(mix|exercises)$/.test(el.getAttribute('data-hf'))) hfOpened = true; }, true);   // Dec 29: Exercises stays until you pick another tab
       $('#pt-dlg').addEventListener('close', function () { if (hfOpened) { hfOpened = false; setTimeout(function () { if (!$('#pt-dlg').open) hfBack(); }, 0); } });
       b.innerHTML = wdMediaCard() + '<div class="hp-cdc" role="region" aria-label="CDC warnings"><span class="hp-cdc-k">⚠ CDC</span><div class="hp-cdc-t" aria-live="polite"><span>Loading CDC warnings…</span></div><span class="hp-cdc-n"></span></div>';
       setTimeout(function () { wdMediaStart(b); cdcStart(b); }, 0);
@@ -3413,7 +3413,10 @@
       var FCARD = shuf(MOVES.concat(YOGA).map(function (mo) { return { t: 'move', m: mo }; }).concat(VITAL.map(function (vx) { return { t: 'vital', x: vx }; })));
       var FLIST = []; FCARD.forEach(function (c, k) { FLIST.push(c); if (k % 2 === 1 && FVID.length) FLIST.push(FVID.shift()); }); FLIST = FLIST.concat(FVID);
       var MLIST = []; for (var mi = 0; mi < Math.max(HLIST.length, FLIST.length); mi++) { if (HLIST[mi]) MLIST.push(HLIST[mi]); if (FLIST[mi]) MLIST.push(FLIST[mi]); }   // Dec 26: alternate
-      var pick = function (md) { return md === 'fitness' ? FLIST : md === 'health' ? HLIST : MLIST; };
+      // Dec 29: Exercises: only the animations made for this site (exercises, yoga, stretches) and the 3D clips, taking turns; no videos
+      var XA = shuf(MOVES.concat(YOGA)), XV = shuf(VITAL), XLIST = [];
+      for (var xi = 0; xi < Math.max(XA.length, XV.length); xi++) { if (XA[xi]) XLIST.push({ t: 'move', m: XA[xi] }); if (XV[xi]) XLIST.push({ t: 'vital', x: XV[xi] }); }
+      var pick = function (md) { return md === 'exercises' ? XLIST : md === 'fitness' ? FLIST : md === 'health' ? HLIST : MLIST; };
       var hfNow = function () { var w = root.closest('.pt-w'); return (w && w.getAttribute('data-hf')) || 'mix'; };
       list = pick(hfNow());
       if (!list.length) return;
@@ -3481,7 +3484,7 @@
           st.setAttribute('aria-label', 'Play: ' + it.v.title);
         }
         box.querySelector('.wdm-ctl small').textContent = (at + 1) + ' / ' + list.length;
-        root.dispatchEvent(new CustomEvent('mlc-hf-show', { detail: isFit(it) ? 'fitness' : 'health' }));   // Dec 26: move the underline
+        root.dispatchEvent(new CustomEvent('mlc-hf-show', { detail: it.t === 'move' || it.t === 'vital' ? 'exercises' : isFit(it) ? 'fitness' : 'health' }));   // Dec 26: move the underline
       }
       box.addEventListener('mouseenter', function () { paused = true; });
       box.addEventListener('mouseleave', function () { paused = false; });
