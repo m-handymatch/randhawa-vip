@@ -2708,10 +2708,21 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   });
 
   // Dec 21: "see on map" for the page's Road closures / Flooding buttons: their points, a banner with List and ✕
+  // Dec 29: an item clicked in the ticker under the map: fly to its dot and open its card
+  var ovFeats = [];
+  function ovGo(lng, lat) {
+    var best = null, bd = 1e9;
+    ovFeats.forEach(function (f) { var c = f.geometry.coordinates, d = Math.pow(c[0] - lng, 2) + Math.pow(c[1] - lat, 2); if (d < bd) { bd = d; best = f; } });
+    if (!best || bd > 1e-4) return;
+    if (ovOff[best.properties.k]) { ovOff[best.properties.k] = false; ovKinds(); }
+    map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(13.5, Math.min(15, map.getZoom())), duration: 1200 });
+    showOv(best);
+  }
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
   function overlay(d) {
     var pts = (d.points || []).filter(function (p) { return isFinite(p.lng) && isFinite(p.lat); });
     var fc = { type: 'FeatureCollection', features: pts.map(function (p, i) { return { type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { t: String(p.t || ''), s: String(p.s || ''), c: p.c || '#DC2626', k: String(p.k || ''), src: String(p.src || ''), note: String(p.note || '') } }; }) };
+    ovFeats = fc.features;
     if (!map.getSource('ov')) {
       map.addSource('ov', { type: 'geojson', data: fc });
       map.addLayer({ id: 'ov-halo', type: 'circle', source: 'ov', paint: { 'circle-radius': 13, 'circle-color': ['get', 'c'], 'circle-opacity': .22 } });
@@ -2793,6 +2804,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       var fb = document.querySelector('#base [data-facts]'); if (fb) fb.setAttribute('aria-pressed', e.data.on ? 'true' : 'false'); return;
     }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-overlay') { overlay(e.data); return; }
+    if (e.origin === location.origin && e.data && e.data.type === 'mlc-ov-go') { ovGo(+e.data.lng, +e.data.lat); return; }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-hike') { hike(e.data.on !== false); return; }
     if (e.origin === location.origin && e.data && e.data.type === 'mlc-cats') {      // Dec 22: Plan a trip switches place types on
       (e.data.on || []).forEach(function (k) {

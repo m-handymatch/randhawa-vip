@@ -1014,8 +1014,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 21: same shape for all three; hover (or focus) shows the details; DUI checkpoints is now "Police"
       // Dec 23: Police is now "Safety alerts" in the portal, under Markets, events & things to do; its status is worked out here
       // Dec 26: Roads and Flooding are one button, "Closures & flooding"; both checks still run (on hidden buttons) and feed it
-      row.innerHTML = btn('cf', 'cf', '🚧', 'Closures &amp; flooding') +
-        btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎟️', 'Local events') + btn('plan', 'pl', '🏡', 'House hunt');
+      // Dec 29: Closures & flooding left the map's buttons: it is a ticker under the map now
+      var tk = document.createElement('div'); tk.className = 'mlc-cft'; tk.setAttribute('role', 'region'); tk.setAttribute('aria-label', 'Closures and flooding near you');
+      tk.innerHTML = btn('cf', 'cf', '🚧', 'Closures &amp; flooding').replace('mlc-trf cf', 'cft-b') + '<div class="cft-v"><div class="cft-r"></div></div><button type="button" class="cft-p" aria-label="Pause the ticker" title="Pause">❚❚</button>';
+      trafficBtn.bar = tk; trafficBtn.cf = tk.querySelector('[data-w="cf"]');
+      row.innerHTML = btn('hike', 'hk', '🥾', 'Hike') + btn('events', 'ev', '🎟️', 'Local events') + btn('plan', 'pl', '🏡', 'House hunt');
       SAFE = document.createElement('div'); SAFE.innerHTML = btn('dui', 'du', '🚔', 'Safety alerts'); SAFE = trafficBtn.safe = SAFE.firstChild;
       var hd = document.createElement('div'); hd.innerHTML = btn('traffic', '', '🚧', 'Roads') + btn('flood', 'fl', '🌊', 'Flooding');
       trafficBtn.hid = { traffic: hd.children[0], flood: hd.children[1] };
@@ -1027,22 +1030,35 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 23: the three sit on the map itself, just above its place buttons (beside the text if there's no map)
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
       if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
+      var sp0 = document.querySelector('#home-lp .mlc-split'); if (sp0) sp0.appendChild(tk); else row.after(tk);
+      tk.addEventListener('click', function (e) {
+        var it = e.target.closest('[data-cfi]'), cb = trafficBtn.cf;
+        if (e.target.closest('.cft-p')) { var on = tk.classList.toggle('paused'), pb = tk.querySelector('.cft-p'); pb.textContent = on ? '▶' : '❚❚'; pb.title = on ? 'Play' : 'Pause'; pb.setAttribute('aria-label', on ? 'Play the ticker' : 'Pause the ticker'); return; }
+        if (it) {
+          var q = (trafficBtn.items || [])[+it.dataset.cfi]; if (!q) return;
+          if (q.lat == null) { openIn('flood'); return; }                                  // a flood alert covers an area: open its details
+          if (!cb.classList.contains('on-map') && !onMapCF(cb)) { openIn('traffic'); return; }
+          var mw = mapWin(); if (mw) mw.postMessage({ type: 'mlc-ov-go', lng: q.lng, lat: q.lat }, location.origin);
+          var mp = document.querySelector('.mlc-civ'); if (mp && mp.getBoundingClientRect().top < 0) mp.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return;
+        }
+        if (e.target.closest('[data-w="cf"]') && !onMapCF(cb)) openIn('traffic');
+      });
       row.addEventListener('click', function (e) {
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
         if (b.dataset.w === 'events') { openIn('events'); return; }   // Dec 25: Local events replaced Homes here
         if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip('house'); return; }
         if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
-        if (b.dataset.w === 'cf') { if (!onMapCF(b)) openIn('traffic'); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
       });
       window.addEventListener('message', function (e) {
         if (e.origin !== location.origin || !e.data) return;
         if (e.data.type === 'mlc-overlay-list' && e.data.kind) openIn(e.data.kind);
-        if (e.data.type === 'mlc-show-cf') { var cfb = row.querySelector('[data-w="cf"]'); if (cfb && !cfb.classList.contains('on-map')) { if (!onMapCF(cfb)) openIn('traffic'); } else { var mp2 = document.querySelector('.mlc-civ'); if (mp2) mp2.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }   // Dec 26: from Live traffic
+        if (e.data.type === 'mlc-show-cf') { var cfb = trafficBtn.cf; if (cfb && !cfb.classList.contains('on-map')) { if (!onMapCF(cfb)) openIn('traffic'); } else { var mp2 = document.querySelector('.mlc-civ'); if (mp2) mp2.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }   // Dec 26: from Live traffic
         if (e.data.type === 'mlc-dd') row.classList.toggle('dd-hide', !!e.data.open);
-        if (e.data.type === 'mlc-overlay-closed') [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+        if (e.data.type === 'mlc-overlay-closed') trafficBtn.cf.classList.remove('on-map'), [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       });
     }
     function set(w, txt, badge, hot, tip) {
@@ -1092,7 +1108,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     }
     // the combined button: a short status from both, their counts added up, both tooltips
     function cfSync() {
-      var H = trafficBtn.hid, b = row.querySelector('[data-w="cf"]'); if (!H || !b) return;
+      var H = trafficBtn.hid, b = trafficBtn.cf; if (!H || !b) return;
       var tr = H.traffic.querySelector('small').textContent, fl = H.flood.querySelector('small').textContent;
       var tq = tr.replace(/^(No closures|None now) · /, '').replace(/^(None nearby|None now|Not here yet|Couldn’t check|No closures)$/, '');
       var fq = fl.replace(/^(None now|Couldn’t check)$/, '');
@@ -1102,13 +1118,35 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var n = b.querySelector('.n'); b.querySelector('small').textContent = txt; n.hidden = !cnt; n.textContent = cnt || ''; n.classList.toggle('hot', hot);
       b.querySelector('.mlc-tip').innerHTML = cfTip(H, tr, fl);
       b.setAttribute('aria-label', 'Closures & flooding: ' + txt);
+      cfTick(txt);
+    }
+    // Dec 29: the ticker: what matters most first; each item shows itself on the map when it's clicked
+    function cfTick(txt) {
+      var D = trafficBtn.cfd || {}, r = D.r, f = D.f, V = trafficBtn.live || {}, A = [], mi = function (m) { return m != null ? Math.round(m * 10) / 10 + ' mi' : ''; };
+      var add = function (rank, c, ic, t, more, q) { A.push({ rank: rank, c: c, ic: ic, t: t, m: more.filter(Boolean).join(' · '), lng: q && q[0], lat: q ? q[1] : null }); };
+      ((f && f.alerts) || []).forEach(function (a) { var w = /warning|emergency/i.test(a.title); add(w ? 0 : 3, w ? 'red' : 'amb', '🌊', a.title || 'Flood alert', [cfEnd(a)]); });
+      ((r && r.closures) || []).filter(function (c) { return !c.ended && isFinite(c.lat); }).forEach(function (c) {
+        var full = /full/i.test(c.type), nm = [c.route, c.src ? '' : c.dir].filter(Boolean).join(' '), till = c.end ? 'until ' + new Date(c.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+        add(c.now ? (full ? 1 : 4) : 6, c.now && full ? 'red' : 'amb', '🚧', nm + (c.now ? (full ? ' closed' : c.type === 'Work' ? ' road work' : ' lanes closed') : full ? ' closing soon' : ' work planned'), [mi(c.mi), c.now ? till : 'starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' })], [c.lon, c.lat]);
+      });
+      (V.items || []).forEach(function (i) { add(i.mag >= 3 ? 2 : 5, i.mag >= 3 ? 'red' : 'amb', i.code === 1 ? '💥' : '🚗', i.cat + (i.roads ? ' on ' + i.roads : i.from ? ' at ' + i.from : ''), [i.delay ? Math.max(1, Math.round(i.delay / 60)) + ' min delay' : '', mi(i.mi)], [i.lon, i.lat]); });
+      ((f && f.gauges) || []).filter(function (g) { return (g.now || g.next) && isFinite(g.lat); }).forEach(function (g) { var fl = /major|moderate|minor/.test(g.now); add(fl ? 1 : 4, fl ? 'red' : 'amb', '💧', g.name + (fl ? ' flooding' : g.now ? ' near flood level' : g.next === 'action' ? ' forecast to rise' : ' forecast to flood'), [mi(g.mi)], [g.lon, g.lat]); });
+      A = A.map(function (a, i) { a.i = i; return a; }).sort(function (a, b) { return a.rank - b.rank || a.i - b.i; }).slice(0, 30);
+      var key = JSON.stringify(A.map(function (a) { return a.t + a.m; })) + txt, bar = trafficBtn.bar; if (!bar || bar.__k === key) return;
+      bar.__k = key; trafficBtn.items = A;
+      var view = bar.querySelector('.cft-v'), run = bar.querySelector('.cft-r');
+      if (!A.length) { bar.classList.remove('go'); run.innerHTML = '<span class="cft-0">' + esc(/Checking/.test(txt) ? 'Checking roads and flood alerts…' : txt === 'All clear' ? 'All clear: no closures or flood alerts nearby right now' : txt) + '</span>'; return; }
+      var html = function (dup) { return '<span class="cft-s"' + (dup ? ' aria-hidden="true"' : '') + '>' + A.map(function (a, i) { return '<button type="button" class="' + a.c + '" data-cfi="' + i + '"' + (dup ? ' tabindex="-1"' : '') + '><span aria-hidden="true">' + a.ic + '</span><b>' + esc(a.t) + '</b>' + (a.m ? '<small>' + esc(a.m) + '</small>' : '') + '</button>'; }).join('') + '</span>'; };
+      run.innerHTML = html(false); bar.classList.remove('go');
+      var wd = run.firstChild.offsetWidth || A.length * 260;      // not measurable while the page is still hidden
+      if (wd > view.clientWidth) { run.insertAdjacentHTML('beforeend', html(true)); run.style.setProperty('--cft-d', Math.round(wd / 55) + 's'); bar.classList.add('go'); }
     }
     function mapWin() { var f = document.querySelector('.mlc-civ .civ-pane-map iframe'); return f && f.contentWindow; }
     function onMap(w, b) {   // Dec 28: always the current ZIP's data (this handler is set up once and outlives a ZIP change)
       var MAPDATA = trafficBtn.md || {}, LIVE = trafficBtn.live || {};
       var mw = mapWin(), d = MAPDATA[w]; if (!mw || !d) return false;
       var on = !b.classList.contains('on-map');
-      [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+      trafficBtn.cf.classList.remove('on-map'); [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
       var pts = d.points.concat(w === 'traffic' && LIVE.pts ? LIVE.pts : []);
       if (!pts.length && !(w === 'traffic' && LIVE.on)) return false;      // nothing to place: show the list instead
@@ -1121,7 +1159,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var MAPDATA = trafficBtn.md || {}, LIVE = trafficBtn.live || {};
       var mw = mapWin(); if (!mw) return false;
       var on = !b.classList.contains('on-map');
-      [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
+      trafficBtn.cf.classList.remove('on-map'); [].slice.call(row.querySelectorAll('[data-w]')).forEach(function (x) { x.classList.remove('on-map'); });
       if (!on) { mw.postMessage({ type: 'mlc-overlay', clear: true }, location.origin); return true; }
       var t = MAPDATA.traffic, f = MAPDATA.flood;
       var tag = function (arr, k) { return (arr || []).map(function (q) { return Object.assign({ k: k }, q); }); };
@@ -1165,7 +1203,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     fetch('/api/mlc-tt?zip=' + zip).then(function (r) { return r.json(); }).then(function (t) {
       if (zip !== zipNow || !t || !t.configured || t.error) return;
       var COL = { 1: '#B91C1C', 6: '#EA580C', 8: '#111827', 9: '#CA8A04', 7: '#F59E0B' };
-      LIVE.on = true; LIVE.total = t.total || 0; LIVE.major = (t.incidents || []).some(function (i) { return i.mag >= 3; });
+      LIVE.on = true; LIVE.items = t.incidents || []; LIVE.total = t.total || 0; LIVE.major = (t.incidents || []).some(function (i) { return i.mag >= 3; });
       LIVE.summary = [t.crashes ? t.crashes + ' crash' + (t.crashes > 1 ? 'es' : '') : '', t.jams ? t.jams + ' jam' + (t.jams > 1 ? 's' : '') : '', t.closed ? t.closed + ' closed' : '', (t.total - t.crashes - t.jams - t.closed) > 0 ? (t.total - t.crashes - t.jams - t.closed) + ' other' : ''].filter(Boolean).join(' · ') || 'nothing right now';
       LIVE.pts = (t.incidents || []).map(function (i) { return { lng: i.lon, lat: i.lat, c: COL[i.code] || '#7C3AED', t: i.cat + (i.roads ? ' · ' + i.roads : ''), s: [i.from && i.to ? i.from + ' → ' + i.to : i.from, i.delay ? Math.round(i.delay / 60) + ' min delay' : '', i.sev].filter(Boolean).join(' · ') + ' · live' }; });
       trafficBtn.liveMerge = liveMerge; liveMerge();
@@ -1357,7 +1395,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
         var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
         var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
-        if (x[0] === 'road') { var rb = document.querySelector('.mlc-road [data-w="' + (/^(traffic|flood)$/.test(x[2]) ? 'cf' : x[2]) + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
+        if (x[0] === 'road') { var rb = document.querySelector(/^(traffic|flood)$/.test(x[2]) ? '.mlc-cft [data-w="cf"]' : '.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
         var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
           : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]
           : '/' + zip + '?embed=1&open=' + (OPEN[x[2]] || '');

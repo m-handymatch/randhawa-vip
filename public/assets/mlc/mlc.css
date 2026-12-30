@@ -1154,3 +1154,21 @@ html.mlc-member .tf-agree .tf-key, html.mlc-member .tf-agree input:checked + .tf
 #mlc-tip-cf .cf-r u { flex: none; text-decoration: none; color: #C9D6EA; font-size: 11.5px; }
 #mlc-tip-cf .cf-s { padding-left: 16px; margin-top: -3px; color: #B4C3DA; font-size: 11.5px; }
 #mlc-tip-cf i { margin-top: 5px; }
+
+/* Dec 29: the map sits higher, and Closures & flooding runs as a ticker under it */
+@media (min-width: 1000px) { .hlp .mlc-split { padding-top: 12px; row-gap: 10px; } }
+.mlc-cft { grid-column: 1 / -1; position: relative; z-index: 30; display: flex; align-items: stretch; height: 40px; min-width: 0; border-radius: 12px; background: #fff; border: 1px solid #D8E1EE; box-shadow: 0 2px 10px rgba(16, 32, 58, .08); }
+.cft-b { position: relative; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 11px 0 0 11px; background: #10203A; color: #fff; font: 700 13px/1.2 'Public Sans', Inter, system-ui, sans-serif; cursor: pointer; }
+.cft-b:hover { background: #1E3A6E; } .cft-b.on-map { background: #1E5BB8; } .cft-b .t small { display: none; } .cft-b .t b { font-weight: 700; white-space: nowrap; }
+.cft-b .n { padding: 2px 8px; border-radius: 99px; background: #F59E0B; color: #1F1300; font-size: 12px; } .cft-b .n.hot { background: #DC2626; color: #fff; } .cft-b .n[hidden] { display: none; }
+.cft-b .mlc-tip { top: auto; bottom: calc(100% + 10px); width: 290px; max-width: 290px; gap: 4px; text-align: left; } .cft-b .mlc-tip::before { top: auto; bottom: -5px; }
+.cft-b:hover .mlc-tip, .cft-b:focus-visible .mlc-tip { opacity: 1; visibility: visible; transform: none; } .cft-b .tt-name { font: 800 13px/1.2 'Fraunces', Georgia, serif; color: #fff; }
+.cft-v { flex: 1; min-width: 0; overflow: hidden; display: flex; align-items: center; }
+.cft-r { display: flex; width: max-content; } .cft-s { display: flex; } .cft-0 { padding: 0 14px; color: #33415C; font: 500 13.5px/1.3 'Public Sans', Inter, system-ui, sans-serif; }
+.mlc-cft.go .cft-r { animation: cftRun var(--cft-d, 60s) linear infinite; } .mlc-cft.go .cft-v:hover .cft-r, .mlc-cft.go .cft-v:focus-within .cft-r, .mlc-cft.paused .cft-r { animation-play-state: paused; }
+@keyframes cftRun { to { transform: translateX(-50%); } }
+.cft-s button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 0; border-right: 1px solid #E6ECF5; background: transparent; color: #10203A; font: 500 13.5px/1.2 'Public Sans', Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.cft-s button:hover, .cft-s button:focus-visible { background: #EEF4FF; } .cft-s b { font-weight: 600; } .cft-s .red b { color: #B91C1C; } .cft-s small { color: #5B6B82; font-size: 12.5px; }
+.cft-p { flex: none; display: none; width: 38px; border: 0; border-left: 1px solid #E6ECF5; border-radius: 0 11px 11px 0; background: #fff; color: #33415C; font-size: 11px; cursor: pointer; } .mlc-cft.go .cft-p { display: block; } .cft-p:hover { background: #EEF4FF; }
+@media (max-width: 760px) { .cft-b .t { display: none; } .cft-s button { padding: 0 11px; } }
+@media (prefers-reduced-motion: reduce) { .mlc-cft.go .cft-r { animation: none; } .cft-v { overflow-x: auto; } .cft-s + .cft-s { display: none; } .mlc-cft.go .cft-p { display: none; } }
