@@ -3828,7 +3828,7 @@
       var P = [['day', 'Day'], ['wk', 'Week'], ['mo', 'Month']], M = data.movers, X = M && M[mvp];
       var h = '<div class="mk-mv"><p class="mk-st mk-fxh"><span>Winners and losers</span><span class="mk-per" role="group" aria-label="Time period">' + P.map(function (q) { return '<button type="button" data-mvp="' + q[0] + '" aria-pressed="' + (q[0] === mvp) + '">' + q[1] + '</button>'; }).join('') + '</span></p>';
       if (!X || X.n < 400) return h + '<p class="mv-note">' + (M ? 'Checking all 500 companies. This fills in shortly.' : 'Winners and losers aren’t available right now.') + '</p></div>';
-      var col = function (t, L) { return '<div><h4>' + t + '</h4>' + (L.map(function (r) { return '<div class="mk-m" title="' + esc(r.name + ' · ' + money(r.price)) + '"><span><b>' + esc(r.sym) + '</b>' + pc(r.pct) + '</span><small>' + esc(r.name) + '</small></div>'; }).join('') || '<small>None</small>') + '</div>'; };
+      var col = function (t, L) { return '<div><h4>' + t + '</h4>' + (L.map(function (r) { return '<div class="mk-m" title="' + esc(r.name + ' · ' + money(r.price)) + '"><span><b>' + esc(r.sym) + '</b>' + pc(r.pct) + '</span><span><small>' + esc(r.name) + '</small><em>' + money(r.price) + '</em></span></div>'; }).join('') || '<small>None</small>') + '</div>'; };
       return h + '<div class="mk-mvs">' + col('Top 5 up', X.up) + col('Top 5 down', X.dn) + '</div><p class="mk-key">' + (mvp === 'day' ? 'Latest trading day' : mvp === 'wk' ? 'Last 5 trading days' : 'Since the start of the month') + ', S&P 500 companies' + (X.late ? '. Can run a day or two behind' : '') + '</p></div>';
     }
     function tabHTML(tab) {

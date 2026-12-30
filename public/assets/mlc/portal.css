@@ -2569,3 +2569,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mk-m { padding: 4px 0; border-bottom: 1px solid #F1F5F9; } .mk-m > span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
 .mk-m b { font-size: 12.5px; color: #10203A; } .mk-m small { display: block; font-size: 11px; color: #5B6B82; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mk-card .mk-m b { font-size: 13.5px; } .mk-card .mk-m small { font-size: 12px; }
+.mk-m small { flex: 1; min-width: 0; } .mk-m em { flex: none; font: 600 11.5px/1.35 var(--body); color: #10203A; } .mk-card .mk-m em { font-size: 12.5px; }
