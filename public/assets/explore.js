@@ -3,7 +3,9 @@
 // No filters on race, birthplace, age or families: agents use this page (fair housing).
 (function () {
   var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
-  var $ = function (s) { return document.querySelector(s); }, REG = { bay: 'San Francisco Bay Area', nyc: 'New York City', msp: 'Twin Cities' };
+  var $ = function (s) { return document.querySelector(s); }, REG = { bay: 'San Francisco Bay Area', la: 'Los Angeles, Orange and Ventura', ie: 'Inland Empire', sd: 'San Diego and Imperial', sac: 'Sacramento area', cv: 'Central Valley', cc: 'Central Coast', nca: 'Northern California', nyc: 'New York City', msp: 'Twin Cities' };
+  // areas with business counts so far, in words
+  function where() { var L = (S.meta ? S.meta.regions : []).map(function (r) { return REG[r[0]] || r[0]; }); return L.length > 1 ? L.slice(0, -1).join('; ') + '; and ' + L[L.length - 1] : L.join(''); }
   var ST = 'AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
   var S = { tab: 'market', meta: null, rows: [], pick: [], q: { market: { trade: 'plumb', region: 'bay', min_pop: 5000 }, places: { state: 'CA', min_pop: 5000, sort: 'pop' } } }, run = 0, map = null, pop = null;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -74,7 +76,7 @@
       if (my !== run) return; $('#xp-list').classList.remove('wait');
       if (x.error === 'zip') { S.rows = []; list(); dots(); say.textContent = 'We don’t know that ZIP code. Check it and try again.'; return; }
       S.rows = x.rows; list(); dots();
-      if (!x.total) say.innerHTML = S.tab === 'market' ? 'Nothing matches. ' + (q.near ? 'We may not have business counts near that ZIP yet: they cover the San Francisco Bay Area, New York City and the Twin Cities. ' : '') + 'Try fewer filters.' : 'No places match all of that. Try fewer filters.';
+      if (!x.total) say.innerHTML = S.tab === 'market' ? 'Nothing matches. ' + (q.near ? 'We may not have business counts near that ZIP yet: they cover ' + where() + '. ' : '') + 'Try fewer filters.' : 'No places match all of that. Try fewer filters.';
       else say.innerHTML = '<b>' + num(x.total) + (S.tab === 'market' ? ' ZIP' + (x.total > 1 ? 's' : '') + '</b> for ' + esc(lower(trade(q.trade)[1])) + ', fewest competitors per person first' : ' town' + (x.total > 1 ? 's' : '') + '</b>') + (x.total > x.rows.length ? '. Showing the first ' + x.rows.length + '.' : '.');
     }).catch(function () { if (my !== run) return; $('#xp-list').classList.remove('wait'); S.rows = []; list(); dots(); say.className = 'bad'; say.textContent = 'That search didn’t go through. Check your connection and try again.'; });
   }
@@ -129,7 +131,7 @@
           return '<tr><th scope="row">' + esc(t[1]) + '</th>' + R.map(function (r) {
             if (!r.per) return '<td class="na">No counts yet</td>'; if (r.edge) return '<td class="na">Partly covered</td>';
             var n = (r.near || {})[t[0]] || 0, ty = Math.round(r.pop_near / r.per[t[0]]), v = verdict({ n_near: n, typical: ty }); return '<td><b>' + num(n) + '</b> <em class="' + v[0] + '">' + v[1] + '</em><small>typical: ' + num(ty) + '</small></td>'; }).join('') + '</tr>'; }).join('');
-      } else H += '<tr class="sec"><td colspan="' + (R.length + 1) + '">Business counts aren’t available here yet. They cover the San Francisco Bay Area, New York City and the Twin Cities.</td></tr>';
+      } else H += '<tr class="sec"><td colspan="' + (R.length + 1) + '">Business counts aren’t available here yet. They cover ' + where() + '.</td></tr>';
       box.innerHTML = add + H + '</tbody></table></div>';
     }).catch(function () { if (my === run) box.innerHTML = add + '<p class="xp-empty bad">That didn’t load. Check your connection and try again.</p>'; });
   }
@@ -149,7 +151,7 @@
   function foot() {
     var by = S.meta && S.tab === 'market' && trade(S.q.market.trade)[2], d = S.meta && S.meta.counted ? new Date(S.meta.counted + 'T12:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
     $('#xp-foot').innerHTML = (S.tab === 'places' ? '' : '<p><b>Use the counts as a starting point.</b> They are open businesses in a public directory, as of ' + d + '. People who work from home or have no listing are missing' + (by ? ', and this trade is recognized by business name, so a name like “Smith & Sons” isn’t counted' : '') + '. “Typical” is the average for the same area. Few competitors can also mean little demand.</p>') +
-      '<p>People, homes, income, commute and internet: U.S. Census Bureau, 2020–24 estimates. Businesses: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>, in the San Francisco Bay Area, New York City and the Twin Cities so far. Not financial or legal advice.</p>';
+      '<p>People, homes, income, commute and internet: U.S. Census Bureau, 2020–24 estimates. Businesses: <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture Maps</a>; counts so far cover parts or all of: ' + where() + '. Not financial or legal advice.</p>';
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button, #xp-list li'); if (!b) return; var d = b.dataset;
@@ -164,5 +166,5 @@
   document.addEventListener('submit', function (e) { e.preventDefault(); if (e.target.id === 'xp-f') { if (take()) search(); } else { var f = $('#xp-hit [data-hit]'); if (f) f.click(); } });
   document.addEventListener('input', function (e) { if (e.target.id === 'xp-qq') find(e.target.value); });
   read();
-  rpc('market_meta').then(function (m) { S.meta = m; if (!m.trades.some(function (t) { return t[0] === S.q.market.trade; })) S.q.market.trade = 'plumb'; go(S.tab); }).catch(function () { $('#xp-say').className = 'bad'; $('#xp-say').textContent = 'Market Explorer couldn’t load. Refresh the page to try again.'; });
+  rpc('market_meta').then(function (m) { S.meta = m; m.regions.sort(function (a, b) { return b[2] - a[2]; }); if (!m.trades.some(function (t) { return t[0] === S.q.market.trade; })) S.q.market.trade = 'plumb'; go(S.tab); }).catch(function () { $('#xp-say').className = 'bad'; $('#xp-say').textContent = 'Market Explorer couldn’t load. Refresh the page to try again.'; });
 })();

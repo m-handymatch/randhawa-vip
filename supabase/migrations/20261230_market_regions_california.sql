@@ -1,0 +1,3 @@
+-- Market Explorer: California split into eight areas by county (private.market_region), and an hourly job that refreshes the
+-- numbers only when new squares were loaded (private.refresh_market_if_new, cron 'market-refresh'). Applied as migration market_regions_california.
+-- All California squares with people were queued in public.business_areas the same day, biggest populations first.
