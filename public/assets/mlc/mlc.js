@@ -993,12 +993,23 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     return /^\d{5}$/.test(z || '') ? z : null;
   }
   // Dec 20: three small buttons in one row: Traffic closures, Flooding, DUI checkpoints. Each opens its pop-up in the portal below.
+  // Dec 29: a pop-up opened from the map's buttons gives the page back where it was (the map) when it closes
+  var backTo = null;
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-dlg-closed' || !backTo || !frame || e.source !== frame.contentWindow) return;
+    var b = backTo, h = document.documentElement, sb = h.style.scrollBehavior; backTo = null;
+    if (Math.abs(window.scrollY - b.at) > window.innerHeight) return;            // they have moved on to another part of the page
+    h.style.scrollBehavior = 'auto'; window.scrollTo(0, b.y); h.style.scrollBehavior = sb; vis();
+    if (b.el && b.el.isConnected && b.el.focus) b.el.focus({ preventScroll: true });
+  });
   function openIn(what) {
     if (!frame || !frame.contentWindow) return;
+    var from = /^(homes|homemap|matcher|addr|events|traffic|flood|dui|waze)$/.test(what) ? { y: window.scrollY, el: document.activeElement === document.body ? null : document.activeElement } : null;
     var html = document.documentElement, sb = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';                       // jump, so the pop-up opens where the frame now is
     window.scrollTo(0, Math.max(0, frame.getBoundingClientRect().top + window.scrollY - 12));
     html.style.scrollBehavior = sb; vis();
+    backTo = from; if (from) from.at = window.scrollY;
     requestAnimationFrame(function () { vis(); frame.contentWindow.postMessage({ type: 'mlc-open', what: what }, location.origin); });
   }
   window.__mlcOpenIn = openIn;

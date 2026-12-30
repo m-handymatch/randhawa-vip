@@ -749,7 +749,7 @@
     g3Load.then(function () { if (root.isConnected && window.MLCG && window.MLCG[name]) window.MLCG[name](root); })
       .catch(function () { g3Load = null; root.innerHTML = '<p class="pt-small">This game didn’t load. Please try again.</p>'; });
   }
-  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('g3-wide'); });
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('g3-wide'); if (!this.open && window.parent !== window) parent.postMessage({ type: 'mlc-dlg-closed' }, location.origin); });   // Dec 29: the home page scrolls back to its map
   // Dec 26: well-known free, open-source games to download (they're full programs, so they can't run inside this page)
   function openMoreGames() {
     var L = [['Mindustry', 'https://mindustrygame.github.io/', 'Build factories and defend them in this tower-defense strategy game.', 'Windows · Mac · Linux · Android · iPhone'],
