@@ -2728,9 +2728,9 @@
       fill(b, Promise.all([d.homes, d.facts]), function (r) {
         var x = r[0], f = r[1], rows = homesRows(x);
         sub.textContent = f ? 'Around ' + f.name : '';
-        var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale near you</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
+        var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
           '<div class="pt-row pt-oh-row">' + (window.parent !== window ? '' : '<button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>') +
-          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher">Find your neighborhood</button>' : '') +
+          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher" title="Find your neighborhood">Discover</button>' : '') +
           '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-ar" data-open="addr">Address report</button></div>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
