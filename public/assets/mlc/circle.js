@@ -28,7 +28,7 @@
       shell(); document.body.classList.remove('loading'); go((location.hash || '#home').slice(1)); if (member) start(); town();
     });
   }).catch(function () { document.body.classList.remove('loading'); $('home').innerHTML = '<div class="card need"><h2>This didn’t load</h2><p>Please check your connection and try again.</p><button type="button" class="btn" onclick="location.reload()">Try again</button></div>'; });
-  db.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') location.replace('/mypage?signin=1'); });
+  db.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT' && !document.querySelector('#acc-delf:not([hidden])')) location.replace('/mypage?signin=1'); });
 
   function face() { return site && site.headshot ? '<img alt="" src="' + esc(pic(site.headshot)) + '">' : initial(firstName()); }
   function addr() { return site ? site.slug + '.mylocalcircle.us' : ''; }
@@ -189,17 +189,27 @@
   });
 
   // ---------- account ----------
+  function removeMe(f) {
+    var m = $('acc-dmsg'); if (f.w.value.trim() !== 'DELETE') { m.className = 'msg bad'; m.textContent = 'Type DELETE in capital letters to confirm.'; return; }
+    f.querySelectorAll('button').forEach(function (b) { b.disabled = true; }); m.className = 'msg'; m.textContent = 'Deleting…';
+    var files = function () { return db.from('mlc_media').select('path').eq('owner', me.id).limit(1000).then(function (r) { var P = (r.data || []).map(function (x) { return x.path; }); return P.length ? db.storage.from('mlc-media').remove(P) : null; }); };
+    files().catch(function () { /* the account still goes */ }).then(function () { return db.rpc('delete_my_account', { p_confirm: 'DELETE' }); }).then(function (r) {
+      if (r.error || r.data !== 'ok') throw 0; return db.auth.signOut().catch(function () {}).then(function () { try { localStorage.removeItem('mlc-auth'); } catch (e) { /* off */ } location.replace('/'); });
+    }).catch(function () { f.querySelectorAll('button').forEach(function (b) { b.disabled = false; }); m.className = 'msg bad'; m.textContent = 'Your account couldn’t be deleted. Please try again.'; });
+  }
   function account() {
     $('account').innerHTML = '<div class="acc"><div class="card"><h2>Your details</h2><p class="note">Your ZIP code sets which town you see here.</p><form class="form" id="acc-form"><div class="cols"><label>First name<input name="first" maxlength="60" required value="' + esc(prof.first_name || '') + '"></label><label>Last name<input name="last" maxlength="60" value="' + esc(prof.last_name || '') + '"></label></div><label class="short">ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" value="' + esc(prof.zip || '') + '"></label><button class="btn" type="submit">Save changes</button></form></div>' +
       '<div class="card"><h2>Sign-in</h2><dl><dt>Email</dt><dd>' + esc(me.email || '') + '</dd><dt>Password</dt><dd><button type="button" class="linkish" id="acc-pw">Email me a link to change it</button></dd></dl><p class="msg" id="acc-msg"></p></div>' +
       '<div class="card"><h2>Business page</h2>' + (biz ? '<p class="note">Your business page uses the same email and password.</p><a class="btn ghost" href="https://' + esc(biz) + '.localconnect.site/" target="_blank" rel="noopener">' + ic('open') + esc(biz) + '.localconnect.site</a>' : '<p class="note">Real estate agent, home services or a local business? Add a business page on localconnect.site with this same email and password. Your personal page, friends and photos stay here.</p><a class="btn ghost" href="https://localconnect.site/mypage" target="_blank" rel="noopener">Add a business page</a>') + '</div>' +
-      '<div class="card"><h2>Leaving?</h2><p class="note">Signing out keeps everything you’ve saved. <a href="/privacy">How we handle your data</a></p><button type="button" class="btn ghost" data-out>' + ic('out') + 'Sign out</button></div></div>';
+      '<div class="card"><h2>Leaving?</h2><p class="note">Signing out keeps everything you’ve saved. <a href="/privacy">How we handle your data</a></p><button type="button" class="btn ghost" data-out>' + ic('out') + 'Sign out</button></div>' +
+      '<div class="card danger"><h2>Delete my account</h2><p class="note">Removes your profile, your page' + (biz ? ', <b>your business page on localconnect.site</b>' : '') + ', your messages and your photos for good. This can’t be undone.</p><button type="button" class="btn red" id="acc-del">Delete my account…</button><form id="acc-delf" class="inline" hidden><input type="text" name="w" autocomplete="off" placeholder="Type DELETE" aria-label="Type DELETE to confirm"><button class="btn red" type="submit">Delete for good</button><button type="button" class="btn ghost" id="acc-keep">Keep my account</button></form><p class="msg" id="acc-dmsg"></p></div></div>';
   }
   $('account').addEventListener('submit', function (e) {
-    e.preventDefault(); var f = e.target, z = f.zip.value.trim(), c = { first_name: f.first.value.trim(), last_name: f.last.value.trim() || null, display_name: f.first.value.trim() }; if (!c.first_name) return; if (z && !/^\d{5}$/.test(z)) { toast('Enter a 5-digit ZIP code'); return; } if (z) c.zip = z;
+    e.preventDefault(); if (e.target.id === 'acc-delf') return removeMe(e.target); var f = e.target, z = f.zip.value.trim(), c = { first_name: f.first.value.trim(), last_name: f.last.value.trim() || null, display_name: f.first.value.trim() }; if (!c.first_name) return; if (z && !/^\d{5}$/.test(z)) { toast('Enter a 5-digit ZIP code'); return; } if (z) c.zip = z;
     var b = f.querySelector('button'); b.disabled = true; db.from('profiles').update(c).eq('id', me.id).then(function (r) { b.disabled = false; if (r.error) { toast('That didn’t save. Please try again.'); return; } Object.assign(prof, c); shell(); town(); toast('Saved'); });
   });
   $('account').addEventListener('click', function (e) {
+    if (e.target.closest('#acc-del') || e.target.closest('#acc-keep')) { var o = !!e.target.closest('#acc-del'); $('acc-delf').hidden = !o; $('acc-del').hidden = o; $('acc-dmsg').textContent = ''; if (o) $('acc-delf').w.focus(); return; }
     if (!e.target.closest('#acc-pw')) return; var m = $('acc-msg'), b = $('acc-pw'); b.disabled = true;
     db.auth.resetPasswordForEmail(me.email, { redirectTo: location.origin + '/mypage' }).then(function (r) { b.disabled = false; m.className = 'msg ' + (r.error ? 'bad' : 'ok'); m.textContent = r.error ? 'The email couldn’t be sent right now. Please try again in a few minutes.' : 'Check your email for a link. Open it on this device.'; });
   });

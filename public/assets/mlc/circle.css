@@ -78,3 +78,4 @@ input:not([type=file]), textarea { width: 100%; min-height: 42px; padding: 9px 1
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .form label input { display: block; margin-top: 6px; font-weight: 400; } .card.chat { padding: 0; } #h-steps[hidden] + .card { margin-top: 0 !important; }
+.danger .inline input { max-width: 170px; } .danger .btn { margin-top: 14px; } .danger .inline .btn { margin-top: 0; } .danger { border-color: #F0D5D6; }
