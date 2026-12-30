@@ -2360,8 +2360,13 @@
     }).catch(function () { return []; });
     d.stories = {};
     // Homes for sale: only listings a member's search already saved (visitors never start a paid search)
-    d.homes = fetch('/__fn/home-listings', { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, SBH), body: JSON.stringify({ zip: zip }) })
-      .then(function (r) { return r.json(); });
+    var hh = Object.assign({ 'content-type': 'application/json' }, SBH), mt = memberToken(); if (mt) hh['x-member-token'] = mt;
+    d.homes = fetch('/__fn/home-listings', { method: 'POST', headers: hh, body: JSON.stringify({ zip: zip }) })
+      .then(function (r) { return r.json(); }).then(function (x) {      // "days on market" was counted when the list was saved: add the days since
+        var add = x && x.fetched_at ? Math.max(0, Math.floor((Date.now() - Date.parse(x.fetched_at)) / 864e5)) : 0;
+        if (add) (x.listings || []).forEach(function (l) { if (l && l.days != null) l.days += add; });
+        return x;
+      });
     // Farmers markets near the ZIP's centre (USDA directory, saved in 1-degree tiles)
     d.markets = d.facts.then(function (f) {
       if (!f) return [];

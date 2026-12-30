@@ -2,6 +2,9 @@
 // 3 days so the plan's monthly request budget lasts (private.take_rentcast_request).
 // Stale-while-revalidate: old results are returned at once while a refresh runs in the background.
 // Needs the RENTCAST_API_KEY secret. Members get fresh results; visitors only see what's already saved.
+// Members' home ZIPs are also refreshed on a schedule every 4 days (private.refresh_home_listings).
+// Every field RentCast returns is also kept per listing in private.listing_details, with a daily
+// price log (private.listing_price_log), via private.save_listing_details. No extra RentCast calls.
 import postgres from 'npm:postgres@3.4.4';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -10,7 +13,7 @@ const auth = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_
 const KEY = Deno.env.get('RENTCAST_API_KEY') || '';
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
+  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-member-token',
   'access-control-allow-methods': 'POST, OPTIONS',
 };
 const FRESH_HOURS = 72;
@@ -38,25 +41,35 @@ async function fetchArea(lat: number, lon: number) {
   if (!r.ok) throw new Error(`RentCast ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const rows = await r.json();
   console.log('home-listings rows', Array.isArray(rows) ? rows.length : typeof rows, Date.now() - t0, 'ms');
-  return (Array.isArray(rows) ? rows : []).map(trim)
+  const raw = Array.isArray(rows) ? rows : [];
+  const listings = raw.map(trim)
     .sort((a, b) => String(b.listed || '').localeCompare(String(a.listed || '')));
+  return { listings, raw };
 }
 
 async function refresh(key: string, lat: number, lon: number) {
   const [{ ok }] = await sql`select private.take_rentcast_request() ok`;
   console.log('home-listings budget ok', ok);
   if (!ok) return { error: 'budget' };
-  let listings;
-  try { listings = await fetchArea(lat, lon); }
+  let got;
+  try { got = await fetchArea(lat, lon); }
   catch (e) {
     console.error('home-listings', String(e));
     // A failed call shouldn't use up the month's budget
     await sql`update private.rentcast_usage set requests = greatest(requests - 1, 0) where month = to_char(now() at time zone 'America/Los_Angeles', 'YYYY-MM')`;
     throw e;
   }
+  const { listings, raw } = got;
   await sql`insert into private.home_listings_cache (area_key, listings, total, fetched_at, updated_at)
     values (${key}, ${sql.json(listings)}, ${listings.length}, now(), now())
     on conflict (area_key) do update set listings = excluded.listings, total = excluded.total, fetched_at = now(), updated_at = now()`;
+  // Keep every field RentCast sent, plus today's price, for reports and price history.
+  try {
+    const [{ n }] = await sql`select private.save_listing_details(${sql.json(raw)}) n`;
+    console.log('home-listings details saved', n);
+  } catch (e) {
+    console.error('home-listings details', String(e)); // never block the listings themselves
+  }
   return { listings, fetched_at: new Date().toISOString() };
 }
 
@@ -83,6 +96,13 @@ Deno.serve(async (req) => {
       // Visitors (not signed in): saved results for their ZIP only, never a new paid request.
       zip = String((await req.json().catch(() => ({}))).zip || '');
       guest = true;
+      // mylocalcircle.us (Dec 29): a signed-in member looking at their own home ZIP can refresh it, like on localconnect.site
+      const mt = req.headers.get('x-member-token') || '';
+      const { data: m } = mt ? await auth.auth.getUser(mt) : { data: null };
+      if (m?.user) {
+        const [p] = await sql`select zip from public.profiles where id = ${m.user.id}`;
+        if (p?.zip && p.zip === zip) guest = false;
+      }
     }
   }
   if (!zip || !/^\d{5}$/.test(zip)) return json({ configured: true, listings: [], error: 'zip' });
