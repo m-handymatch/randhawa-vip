@@ -54,7 +54,7 @@
   // ---------- playing ----------
   function find(u) { var r = null; list('near').concat.apply(list('near'), G.map(function (g) { return list(g[0]); })).forEach(function (s) { if (s.u === u) r = r || s; }); return r; }
   function play(s) {
-    S.cur = s; S.state = 'wait'; delete S.bad[s.u]; keep('mlc-radio-last', s.u);
+    S.cur = s; S.state = 'wait'; delete S.bad[s.u]; keep('mlc-radio-last', s.u); document.dispatchEvent(new CustomEvent('mlc-audio', { detail: 'radio' }));
     var f = document.querySelector('.mlc-pt iframe, iframe.mlc-pt-frame'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-radio-on' }, location.origin);      // one sound at a time
     au.src = s.u; var p = au.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === 'AbortError') return; fail(s); });
     clearTimeout(wait); wait = setTimeout(function () { if (S.cur === s && S.state === 'wait') fail(s); }, 14000);
@@ -67,6 +67,9 @@
   au.addEventListener('waiting', function () { if (S.state === 'on') { S.state = 'wait'; draw(); } });
   au.addEventListener('error', function () { if (au.getAttribute('src') && S.cur) fail(S.cur); });
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-sound' && (S.state === 'on' || S.state === 'wait')) stop(); });      // a video started
+
+  document.addEventListener('mlc-audio', function (e) { if (e.detail !== 'radio' && (S.state === 'on' || S.state === 'wait')) stop(); });      // a podcast started
+  document.addEventListener('mlc-panel', function (e) { if (e.detail !== 'radio' && !pan.hidden) open(false); });
 
   // ---------- the tuner ----------
   function list(k) {
@@ -101,7 +104,7 @@
   }
   function open(on) {
     if (on && !pan.firstChild) pan.innerHTML = '<header><span class="rd-sign">📻 Local <em>Radio</em></span><button type="button" class="rd-x2" aria-label="Close">✕</button></header><div class="rd-now"></div><div class="rd-dw"></div><div class="rd-tabs" role="group" aria-label="Kind of station"></div><ul class="rd-grid"></ul><p class="rd-ft">Live from each station’s own stream, which may have ads. Closing this keeps the music on. Stations from the community directory radio-browser.info.</p>';
-    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (on) { near(); draw(); place(); }
+    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (on) { document.dispatchEvent(new CustomEvent('mlc-panel', { detail: 'radio' })); near(); draw(); place(); }
   }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('.rd-stop')) return stop(); if (e.target.closest('.rd-open')) open(pan.hidden); });
   pan.addEventListener('click', function (e) {
