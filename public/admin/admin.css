@@ -371,3 +371,8 @@ td input[type="date"] { width: 140px; text-align: left; }
 .key-acts { display: flex; gap: 8px; } .key-acts:empty { display: none; } .key-acts .btn-danger-quiet { padding: 5px 12px; font-size: 13px; }
 .key-out { text-decoration: none; }
 @media (max-width: 760px) { .key { grid-template-columns: 1fr; } .key-r { justify-content: flex-start; } }
+
+/* Business lists */
+.blists { margin-top: 18px; } .bl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; } .bl-tabs { display: flex; gap: 6px; } .bl-bar select, .bl-bar input[type=search] { min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 400 14px var(--body); } .bl-bar input[type=search] { flex: 1; min-width: 170px; max-width: 280px; } .bl-bar label { font-size: 14px; white-space: nowrap; }
+#bl-body .table-wrap { max-height: 560px; overflow: auto; } #bl-body th { position: sticky; top: 0; background: #fff; } .bl-s { display: block; color: var(--ink-soft); font-size: 13px; } a.bl-s { display: inline-block; margin-right: 10px; color: var(--forest); } .bl-w { white-space: nowrap; } .bl-t { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 700; white-space: nowrap; } .bl-n { font-weight: 700; font-size: 16px; } .bl-n.g { color: var(--forest); } .bl-n.m { color: var(--warn); } .bl-n.r { color: #B42318; }
+.blists td:first-child{min-width:150px}
