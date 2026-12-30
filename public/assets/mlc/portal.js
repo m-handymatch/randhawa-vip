@@ -175,10 +175,18 @@
     if (isVid) html = html.replace(/\s+allowfullscreen(="[^"]*")?/g, '').replace(/;\s*fullscreen/g, '').replace(/allow="fullscreen;?\s*/g, 'allow="')
       .replace(/(youtube-nocookie\.com\/embed\/[\w-]{11}\?)(?!enablejsapi)/g, '$1enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '&');
     $('#pt-dlg-body').innerHTML = html; $('#pt-dlg-body').scrollTop = 0;
-    vidSize(d, isVid); if (isVid) endClose(d);
+    vidSize(d, isVid); if (isVid) { endClose(d); hush(); }
     if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');
     return $('#pt-dlg-body');
   }
+  // Dec 30: one sound at a time: a video here stops the home page's radio, and the radio stops the players here
+  var fromRadio = false;
+  function hush() { if (!fromRadio && window.parent !== window) parent.postMessage({ type: 'mlc-sound' }, location.origin); }
+  document.addEventListener('mlc-tv-stop', hush);
+  addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-radio-on') return;
+    fromRadio = true; document.dispatchEvent(new Event('mlc-tv-stop')); fromRadio = false; var d = $('#pt-dlg'); if (d.open && d.classList.contains('pt-vid')) d.close();
+  });
   // Dec 29: when a video in the pop-up has played to the end, the pop-up closes by itself. Live channels never close it.
   function endClose(d) {
     var f = d.querySelector('.vd-player iframe'), v = d.querySelector('.vd-player video'), st = -1, played = '', heard = false;

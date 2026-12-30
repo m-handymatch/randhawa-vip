@@ -1045,6 +1045,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var pane = document.querySelector('.mlc-civ #civ-pane-map');
       if (pane) { pane.appendChild(row); row.classList.add('on-mapbar'); } else lead.parentNode.insertBefore(row, lead.nextSibling);
       var sp0 = document.querySelector('#home-lp .mlc-split'); if (sp0) sp0.appendChild(tk); else row.after(tk);
+      // Dec 30: Local radio: a button to the left of the ticker (its own files)
+      if (!document.getElementById('mlc-radio-js')) {
+        var rc = document.createElement('link'); rc.rel = 'stylesheet'; rc.href = '/assets/mlc/radio.css?v=20261230r1'; document.head.appendChild(rc);
+        var rj = document.createElement('script'); rj.id = 'mlc-radio-js'; rj.src = '/assets/mlc/radio.js?v=20261230r1'; rj.async = true; document.head.appendChild(rj);
+      }
       tk.addEventListener('click', function (e) {
         var it = e.target.closest('[data-cfi]'), cb = trafficBtn.cf;
         if (e.target.closest('.cft-p')) { var on = tk.classList.toggle('paused'), pb = tk.querySelector('.cft-p'); pb.textContent = on ? '▶' : '❚❚'; pb.title = on ? 'Play' : 'Pause'; pb.setAttribute('aria-label', on ? 'Play the ticker' : 'Pause the ticker'); return; }
