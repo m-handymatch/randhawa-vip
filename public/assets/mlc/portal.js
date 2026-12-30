@@ -2945,6 +2945,8 @@
         wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
       } else { wx.dataset.top = '1'; rowSpan(wx, wx.dataset.rows); wx.style.gridColumn = '3'; }
       pk.style.gridColumn = '1'; sp.style.gridColumn = '1 / span 2'; if (hm) hm.style.gridColumn = '1'; nw.style.gridColumn = '2 / span 2'; if (mk) mk.style.gridColumn = '1';
+      // Dec 29: News TV and Cooking trade places: News TV beside News, Cooking beside Local video
+      if (nt && vd) { pk.style.gridColumn = '2'; pk.style.gridRow = nt.style.gridRow; pk.style.order = nt.style.order; nt.style.gridColumn = '1'; nt.style.gridRow = (span + 1) + ' / span ' + R2; }
     } else { var he2 = g.querySelector('.pt-w.health'); if (he2 && he2.dataset.hrows) { he2.style.gridColumn = ''; he2.style.gridRow = 'span ' + he2.dataset.hrows; }
       var mk3 = g.querySelector('.pt-w.markets'); if (mk3 && mk3.dataset.base) { mk3.dataset.rows = mk3.dataset.base; delete mk3.dataset.base; delete mk3.dataset.vend; }
       var b4 = g.querySelector('.pt-r3'); if (b4) b4.hidden = true;
