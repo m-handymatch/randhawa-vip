@@ -3835,7 +3835,7 @@
     if (!e.target.closest || !e.target.closest('[data-newstv]')) return;
     var wd = document.querySelector('.pt-w.news [data-src="world"][aria-pressed="true"]');
     tvWindow({ title: 'News TV', sub: 'Free live news channels and the newest clips from the big networks', set: wd ? '?set=news&edition=world' : '?set=news&edition=us', sets: [['?set=news&edition=us', 'USA'], ['?set=news&edition=world', 'World']],
-      live: [['UCeY0bbntWzzVIaj2z3QigXg', 'NBC News'], ['UCknLrEdhRCp1aegoMqRaCZg', 'DW'], ['UCQfwfsi5VrQ8yKZ-UWmAEFg', 'France 24'], ['UCNye-wNBqNL5ZzHSJj3l8Bg', 'Al Jazeera'], ['UCBi2mrWuNuyYy4gbM6fU18Q', 'ABC', 1], ['UC8p1vwvWtl6T73JiExfWs1g', 'CBS', 1], ['UCJg9wBPyKMNA5sRDnvzmkdg', 'LiveNOW from FOX', 1]] });
+      live: [['UCeY0bbntWzzVIaj2z3QigXg', 'NBC News'], ['UCknLrEdhRCp1aegoMqRaCZg', 'DW'], ['UCQfwfsi5VrQ8yKZ-UWmAEFg', 'France 24'], ['UCNye-wNBqNL5ZzHSJj3l8Bg', 'Al Jazeera'], ['UCBi2mrWuNuyYy4gbM6fU18Q', 'ABC live', 1], ['UCJg9wBPyKMNA5sRDnvzmkdg', 'LiveNOW from FOX', 1]] });
   });
   // Dec 26: Your money: US stocks, world markets, bonds and Treasury yields, commodities, crypto
   function moneyPanel(sec) {
