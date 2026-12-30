@@ -27,7 +27,7 @@
       if (e.data.what === 'dui') openDui();
       if (e.data.what === 'homemap') openHomeMap();
       if (e.data.what === 'addr') openAddr();
-      if (e.data.what === 'matcher') { var mb = document.querySelector('.pt-w [data-open="matcher"]'); if (mb) mb.click(); else toast('Find your neighborhood covers California ZIPs for now.'); }
+      if (e.data.what === 'matcher') { var mb = document.querySelector('.pt-w [data-open="matcher"]'); if (mb) mb.click(); else openAddr(); }
       if (e.data.what === 'homes') (function go(n) { if (S.data && S.data.homes) openHomes(null); else if (n < 40) setTimeout(function () { go(n + 1); }, 150); })(0);
       if (e.data.what === 'events') openEvents();
       if (e.data.what === 'waze') openWaze();
@@ -330,8 +330,7 @@
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
       // Dec 29: the other house-hunting tools, one click away
       var tools = '<div class="hh-row" role="group" aria-label="More for house hunting">' + (all.length ? '<button type="button" class="pt-btn pt-btn-sm" data-open="homemap">🗺️ Open-house map</button>' : '') +
-        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Find your neighborhood</button>' : '') +
-        '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address report</button>' + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-hhmap>🏫 Schools & groceries</button>' : '') + '</div>';
+        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-hhmap>🏫 Schools & groceries</button>' : '') + '</div>';
       if (!rows.length) { b.innerHTML = tools + '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
       b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') + '<ul class="pt-homes">' + rows.slice(0, 80).map(function (h) {
         var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
@@ -1103,19 +1102,39 @@
   function addrSave(a) { try { var l = addrSaved().filter(function (x) { return x !== a; }); l.unshift(a); localStorage.setItem('mlc-addr-recent', JSON.stringify(l.slice(0, 6))); } catch (e) { /* storage off */ } }
   function miles(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 3958.8; }
   function mi(v) { return v < 0.1 ? Math.round(v * 5280 / 10) * 10 + ' ft' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' mi'; }
-  function openAddr(pre) {
-    var rec = addrSaved();
-    var b = openDlg('📍', 'Address report', 'Paste any U.S. address to see the area, risks, schools, what’s nearby and more, all in one place',
+  // Dec 29: Find your neighborhood and the Address report share one window: "Dream builder & address check".
+  // The neighborhood tool covers California only, so elsewhere the window is just the address check.
+  function openAddr(pre) { openDream('addr', pre); }
+  function openDream(tab, pre) {
+    var rec = addrSaved(), ca = tab === 'dream';
+    var SUB = { dream: 'Set your budget and priorities, and see which California areas fit · built by Riddhant · prototype', addr: 'Paste any U.S. address to see the area, risks, schools, what’s nearby and more, all in one place' };
+    var b = openDlg('🏡', 'Address check', SUB[tab],
+      '<div class="db-tabs" role="group" aria-label="Choose a tool" hidden><button type="button" data-db="dream">🧭 Dream builder</button><button type="button" data-db="addr">📍 Address check</button></div>' +
+      '<div data-dbp="dream" hidden></div><div data-dbp="addr" hidden>' +
       '<form class="ar-form" data-ar-form><label for="ar-q" class="pt-sr">Street address</label>' +
       '<input id="ar-q" autocomplete="street-address" placeholder="e.g. 200 E Santa Clara St, San Jose, CA 95113" value="' + esc(pre || '') + '">' +
-      '<button class="pt-btn ar-go">Get report</button></form>' +
+      '<button class="pt-btn ar-go">Check address</button></form>' +
       (rec.length ? '<p class="ar-rec"><span>Recent:</span>' + rec.map(function (a) { return '<button type="button" data-ar-again="' + esc(a) + '">' + esc(a.length > 42 ? a.slice(0, 40) + '…' : a) + '</button>'; }).join('') + '</p>' : '') +
-      '<div id="ar-out"></div>');
+      '<div id="ar-out"></div></div>');
     $('#pt-dlg').classList.add('pt-wide');
-    var f = b.querySelector('[data-ar-form]');
+    var tabs = b.querySelector('.db-tabs'), f = b.querySelector('[data-ar-form]');
+    function both() { if (!tabs.isConnected) return; tabs.hidden = false; $('#pt-dlg-h').textContent = 'Dream builder & address check'; }
+    function show(k) {
+      b.querySelectorAll('[data-dbp]').forEach(function (e) { e.hidden = e.dataset.dbp !== k; });
+      tabs.querySelectorAll('button').forEach(function (e) { e.setAttribute('aria-pressed', String(e.dataset.db === k)); });
+      $('#pt-dlg-sub').textContent = SUB[k]; b.scrollTop = 0;
+      var d = b.querySelector('[data-dbp="dream"]');
+      if (k === 'dream' && !d.firstChild) d.innerHTML = '<iframe class="pt-nm-frame" title="Dream builder: find your neighborhood" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>';
+      if (k === 'addr') setTimeout(function () { var q = $('#ar-q'); if (q) q.focus(); }, 50);
+    }
+    if (ca) both(); else if (S.data && S.data.facts) S.data.facts.then(function (x) { if (x && x.state === 'CA') both(); }).catch(function () { /* address check only */ });
+    show(tab);
     f.addEventListener('submit', function (e) { e.preventDefault(); addrRun($('#ar-q').value); });
-    dlgClick(b, 'addr', function (e) { var a = e.target.closest('[data-ar-again]'); if (a) { $('#ar-q').value = a.dataset.arAgain; addrRun(a.dataset.arAgain); } });
-    setTimeout(function () { $('#ar-q').focus(); }, 50);
+    dlgClick(b, 'addr', function (e) {
+      var a = e.target.closest('[data-ar-again]'), t = e.target.closest('[data-db]');
+      if (t) return show(t.dataset.db);
+      if (a) { $('#ar-q').value = a.dataset.arAgain; addrRun(a.dataset.arAgain); }
+    });
     if (pre) addrRun(pre);
   }
   function arCard(id, ico, title, html, wide) {
@@ -2737,8 +2756,8 @@
         sub.textContent = f ? 'Around ' + f.name : '';
         var head = '<button type="button" class="pt-hbtn" data-open="homes"><span class="e" aria-hidden="true">🏡</span><span><b>Homes for sale</b><small>' + (rows.length ? 'Click to view · ' + rows.length + ' listings' : 'Click to view') + '</small></span></button>' +
           '<div class="pt-row pt-oh-row">' + (window.parent !== window ? '' : '<button type="button" class="pt-btn pt-btn-sm pt-ohmap" data-open="homemap">Open-house map</button>') +
-          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-nm" data-open="matcher" title="Find your neighborhood">Discover</button>' : '') +
-          '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-ar" data-open="addr">Address report</button></div>';
+          (f && f.state === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-db" data-open="matcher" title="Find areas that fit your budget, or check any address">Dream builder &amp; address check</button>'
+            : '<button type="button" class="pt-btn pt-btn-sm pt-ohmap pt-ar" data-open="addr">Address check</button>') + '</div>';
         if (!rows.length) return head + '<p class="pt-empty">' + (x.guest ? 'No saved listings for this area yet.' : 'Market stats aren’t available for this area yet.') + '</p>';
         var by = {};
         rows.forEach(function (h) { var k = townOf(h); (by[k] = by[k] || []).push(h); });
@@ -4915,11 +4934,7 @@
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.open === 'addr') return openAddr();
-    if (t.dataset.open === 'matcher') {
-      openDlg('🧭', 'Find your neighborhood', 'Built by Riddhant · California ZIP areas ranked by your budget and priorities · prototype',
-        '<iframe class="pt-nm-frame" title="Neighborhood matcher" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>');
-      $('#pt-dlg').classList.add('pt-wide'); return;
-    }
+    if (t.dataset.open === 'matcher') return openDream('dream');
     if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
     if (t.dataset.guide) return openGuide(t.dataset.guide);
@@ -5065,7 +5080,7 @@
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       ['🚧', 'Traffic closures', 'traffic'], sj ? ['🚓', 'Police activity', 'police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Find your neighborhood', 'matcher'] : null, ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
+      ca ? ['🔎', 'Dream builder & address check', 'matcher'] : null, ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   // ---------- "What's happening round the corner": the same live line as the home page ----------

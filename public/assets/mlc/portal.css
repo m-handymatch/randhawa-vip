@@ -2634,3 +2634,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .hh-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 .hh-row .pt-btn { border-radius: 99px; font-weight: 700; color: #1E3F78; border-color: #C9D9F2; background: #F4F8FE; }
 .hh-row .pt-btn:hover { background: #E4EEFC; }
+
+/* Dec 29: Dream builder & address check: one button, one window with two tabs */
+.pt-db { background: linear-gradient(100deg, #1E3F78, #7C3A5A 58%, #9A3412); border: 0; }
+.pt-db:hover { background: linear-gradient(100deg, #2B5BA8, #96476C 58%, #B45309); }
+.db-tabs { display: flex; gap: 6px; width: max-content; max-width: 100%; margin: 0 0 12px; padding: 4px; border-radius: 99px; background: #EEF2F8; }
+.db-tabs[hidden] { display: none; }
+.db-tabs button { border: 0; border-radius: 99px; background: none; padding: 7px 16px; font: 700 13.5px/1.2 var(--body); color: #33415C; cursor: pointer; }
+.db-tabs button[aria-pressed="true"] { background: #1E3F78; color: #fff; }
+.pt-nm-frame { height: min(66vh, 720px); }
