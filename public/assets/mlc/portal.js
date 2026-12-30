@@ -2590,13 +2590,20 @@
   function isWxVid(v) { return WXV_RE.test(v.title || '') || /weather/i.test(v.by || ''); }
   // Dec 25: more weather details under the forecast: the Weather Service's own words for the next period, and from Open-Meteo
   // (free, no key) feels-like, humidity, gusts, UV, air quality, sunrise and sunset for the ZIP's centre
+  // Dec 30: Storm Gap (stormgap.app, by Freestyle Web Solutions): when to drive over the mountain passes. A link only: its terms allow
+  // links and say nothing about showing it inside other sites. Shown October 15 to May 15, in the states it covers.
+  function stormGap(st) {
+    var P = { CA: 'Donner, Echo, Carson, Mammoth', NV: 'Mt. Rose, Spooner, Donner', CO: 'Eisenhower, Vail, Berthoud', WA: 'Snoqualmie, Stevens, White', OR: 'Mt. Hood, Santiam, Willamette' }[st], d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    if (!P || (md > 515 && md < 1015)) return '';
+    return '<a class="wx-sg" href="https://stormgap.app/" target="_blank" rel="noopener" title="Storm Gap: a free forecast of the best time to cross the passes. Always check official road conditions too."><span aria-hidden="true">🏔️</span><b>Storm Gap</b><small>Best time to cross ' + esc(P) + '</small><i aria-hidden="true">↗</i></a>';
+  }
   function wxMore(b, x) {
     if (!b || !b.isConnected || b.querySelector('.wx-more')) return;
     var box = document.createElement('div'); box.className = 'wx-more'; b.appendChild(box);
     var p0 = (x.days || [])[0], det = p0 && p0.detail ? String(p0.detail) : '';
     var txt = det ? '<p class="wx-det" title="' + esc(det) + '"><b>' + esc(p0.name) + ':</b> ' + esc(det) + '</p>' : '';
     var cell = function (k, v, t) { return v == null || v === '' ? '' : '<div' + (t ? ' title="' + esc(t) + '"' : '') + '><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
-    box.innerHTML = txt + '<div class="wx-grid"></div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
+    box.innerHTML = txt + '<div class="wx-grid"></div>' + stormGap(x.state) + '<p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
     if (x.lat == null) return;
     var ll = 'latitude=' + (+x.lat).toFixed(3) + '&longitude=' + (+x.lon).toFixed(3);
     var f1 = getJSON('https://api.open-meteo.com/v1/forecast?' + ll + '&current=apparent_temperature,relative_humidity_2m,wind_gusts_10m,dew_point_2m,pressure_msl,visibility&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch').catch(function () { return null; });
