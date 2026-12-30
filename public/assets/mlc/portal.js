@@ -1400,7 +1400,7 @@
     var t = hmTier(h.price), pp = h.sqft && h.type !== 'Land' ? h.price / h.sqft : 0, tw = typ[townOf(h)], d = pp && tw ? Math.round((pp / tw - 1) * 100) : null, kind = hmKind(h);
     var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
     var big = [h.beds != null ? ['🛏️', h.beds, 'beds'] : 0, h.baths != null ? ['🛁', h.baths, 'baths'] : 0, h.sqft ? ['📐', num(h.sqft), 'sq ft'] : 0].filter(Boolean);
-    var rows = [['Price per sq ft', pp ? '$' + num(Math.round(pp)) + (d != null ? ' <em class="' + (d > 0 ? 'up' : 'dn') + '">' + (Math.abs(d) < 3 ? 'about typical' : Math.abs(d) + '% ' + (d > 0 ? 'above' : 'below') + ' typical') + '</em>' : '') : ''],
+    var rows = [['Price per sq ft', pp ? '$' + num(Math.round(pp)) + (d != null ? ' <em class="' + (d > 0 ? 'up' : 'dn') + '">' + (Math.abs(d) < 3 ? 'about usual' : Math.abs(d) + '% ' + (d > 0 ? 'above' : 'below') + ' the usual') + ' for ' + esc(townOf(h)) + '</em>' : '') : ''],
       ['Lot', esc(hmLot(h).replace(' lot', ''))], ['Built', h.year ? esc(h.year) : ''], ['HOA', h.hoa ? '$' + num(Math.round(h.hoa)) + ' a month' : ''], ['On the market', h.days != null ? num(h.days) + (h.days === 1 ? ' day' : ' days') : ''], ['Listed by', esc(h.office || '')]].filter(function (r) { return r[1]; });
     return '<div class="hm-card t' + t + '"><div class="hm-top"><span class="hm-ic" aria-hidden="true">' + (kind === 'land' ? '🌳' : kind === 'condo' ? '🏢' : '🏡') + '</span><span><b>' + esc(money(h.price)) + '</b><small>' + esc(h.type || 'Home') + '</small></span>' + (h.days != null && h.days <= 7 ? '<i>New</i>' : '') + '</div>' +
       '<div class="hm-in"><p class="hm-ad"><b>' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</b>' + esc([townOf(h), h.zip].filter(Boolean).join(' ')) + '</p>' +
@@ -1474,8 +1474,8 @@
           m.addLayer({ id: 'dim', type: 'fill', source: 'dim', paint: { 'fill-color': '#13294B', 'fill-opacity': .13 } });
           m.addLayer({ id: 'ring-g', type: 'line', source: 'ring', paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': .7 } });
           m.addLayer({ id: 'ring', type: 'line', source: 'ring', paint: { 'line-color': '#0E9384', 'line-width': 2.5 } });
-          m.addSource('ring-l', { type: 'geojson', data: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon, f.lat - ky] }, properties: { t: mi + ' miles from ' + S.zip } }] } });
-          m.addLayer({ id: 'ring-l', type: 'symbol', source: 'ring-l', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, -1] }, paint: { 'text-color': '#0B6E63', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
+          m.addSource('ring-l', { type: 'geojson', data: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [f.lon - kx, f.lat] }, properties: { t: mi + ' miles from ' + S.zip } }] } });
+          m.addLayer({ id: 'ring-l', type: 'symbol', source: 'ring-l', layout: { 'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-anchor': 'right', 'text-offset': [-.8, 0] }, paint: { 'text-color': '#0B6E63', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
           m.fitBounds([[f.lon - kx, f.lat - ky], [f.lon + kx, f.lat + ky]], { padding: 24, duration: 0 });
         } else if (rows.length) {
           var bb = new maplibregl.LngLatBounds(); rows.forEach(function (h) { bb.extend([h.lon, h.lat]); });
@@ -1483,11 +1483,11 @@
         }
         m.addSource('homes', { type: 'geojson', data: geo() });
         m.addLayer({ id: 'homes', type: 'symbol', source: 'homes', layout: { 'icon-image': ['concat', 'hm-pin', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, .42, 11.5, .62, 14, .95], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['-', 0, ['get', 'd']] } });
-        var P = [['get', 'p'], { 'font-scale': 1.12, 'text-color': ['get', 'c'] }], S2 = { 'font-scale': .86, 'text-color': '#33415C' };
+        var P = [['get', 'p'], { 'font-scale': 1.12, 'text-color': ['to-color', ['get', 'c']] }], S2 = { 'font-scale': .86, 'text-color': ['to-color', '#33415C'] };
         m.addLayer({ id: 'homes-tag', type: 'symbol', source: 'homes', minzoom: TOWN_Z, layout: {
-          'text-field': ['step', ['zoom'], ['format'].concat(P), 12.8, ['format'].concat(P, ['\n', {}, ['get', 'l2'], S2]), 14.2, ['format'].concat(P, ['\n', {}, ['get', 'l2'], S2, '\n', {}, ['get', 'l3'], S2, '\n', {}, ['get', 'l4'], { 'font-scale': .8, 'text-color': '#64748B' }])],
+          'text-field': ['step', ['zoom'], ['format'].concat(P), 12.8, ['format'].concat(P, ['\n', {}, ['get', 'l2'], S2]), 14.2, ['format'].concat(P, ['\n', {}, ['get', 'l2'], S2, '\n', {}, ['get', 'l3'], S2, '\n', {}, ['get', 'l4'], { 'font-scale': .8, 'text-color': ['to-color', '#64748B'] }])],
           'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-line-height': 1.25, 'text-max-width': 30, 'text-anchor': 'bottom', 'text-offset': [0, -1.35], 'symbol-sort-key': ['get', 'd'],
-          'icon-image': ['concat', 'hm-tag', ['get', 'k']], 'icon-text-fit': 'both', 'icon-text-fit-padding': [1, 3, 1, 3] } });
+          'icon-image': ['concat', 'hm-tag', ['get', 'k']], 'icon-text-fit': 'both', 'icon-text-fit-padding': [1, 3, 1, 3] }, paint: { 'text-color': ['to-color', ['get', 'c']] } });
         townCards(); m.on('move', place);
         ['homes', 'homes-tag'].forEach(function (l) {
           m.on('mouseenter', l, function () { m.getCanvas().style.cursor = 'pointer'; });
