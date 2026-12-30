@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
     if (!r?.ok || !/^image\//.test(r.headers.get("Content-Type") || "")) { await r?.body?.cancel(); return new Response(null, { status: 404 }); }
     return new Response(r.body, { headers: { "Content-Type": r.headers.get("Content-Type")!, "Cache-Control": "public, max-age=2592000, immutable" } });
   }
-  if (CATS[cat]) { const s = await saved("cat:" + cat, 24, () => top(cat)); return send(s && { shows: s }, 3600); }
+  if (CATS[cat]) { const s = await saved("top:" + cat, 24, () => top(cat)); return send(s && { shows: s }, 3600); }
   if (q.length >= 2) { const s = await saved("q:" + q.toLowerCase(), 12, () => search(q, 30), false); return send(s && { shows: s.slice(0, 24) }, 3600); }
   if (Number.isInteger(id) && id > 0 && id < 1e11) return send(await saved("id:" + id, 1, () => episodes(id), false), 900);
   const lat = parseFloat(p.get("lat") || ""), lon = parseFloat(p.get("lon") || "");
