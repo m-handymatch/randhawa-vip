@@ -2445,6 +2445,24 @@
     }).catch(function () { return []; });
     return S.data.wxnb;
   }
+  // Dec 29: Local video shows only TV stations near the visitor (national clips are in News TV). National ones fill in only where no station is known.
+  function localVids(d) {
+    if (S.data.lvid) return S.data.lvid;
+    if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
+    var near = Promise.resolve(d.wx || S.data.wx || getJSON('/api/mlc-wx?zip=' + S.zip)).then(function (w) {
+      return w && w.lat != null ? getJSON(SB + '/functions/v1/local-video?lat=' + (+w.lat).toFixed(2) + '&lon=' + (+w.lon).toFixed(2)).then(function (l) { l.place = w.place; return l; }) : null;
+    }).catch(function () { return null; });
+    S.data.lvid = Promise.all([S.data.video.catch(function () { return null; }), near]).then(function (r) {
+      var A = r[0], B = r[1]; if (!A && !B) throw new Error('no clips');
+      var seen = {}, by = {}, pl = (B && B.place) || (A && A.place) || '';
+      var L = ((A && A.items) || []).filter(function (v) { return v.scope === 'local'; }).concat(((B && B.items) || []).map(function (v) { v.scope = 'local'; return v; })).filter(function (v) { return !seen[v.id] && (seen[v.id] = 1); });
+      L.forEach(function (v) { by[v.by] = 1; v.here = pl.length > 3 && v.title.toLowerCase().indexOf(pl.toLowerCase()) >= 0; });
+      L.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
+      return { place: pl, at: (B && B.at) || (A && A.at), items: L.length ? L.slice(0, 90) : (A && A.items) || [], nst: Object.keys(by).length, natl: !L.length, far: B && !B.near && B.stations && B.stations[0] ? B.stations[0].mi : 0 };
+    });
+    S.data.lvid.catch(function () { S.data.lvid = null; });
+    return S.data.lvid;
+  }
   function wxVidList() {
     if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
     var hide = wxHidden();
@@ -2584,13 +2602,12 @@
       d.events.then(function (x) { var n = (x.events || []).length, s2 = b.querySelector('[data-ev-n]'); if (s2) s2.textContent = 'Click to view' + (n ? ' · ' + n + ' upcoming' : ''); }).catch(function () {});
     }
     else if (w.t === 'video') {
-      if (!S.data.video) S.data.video = getJSON('/api/mlc-video?zip=' + S.zip);
-      fill(b, S.data.video, function (x) {
+      fill(b, localVids(d), function (x) {
         var it = (x && x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id) && !isWxVid(v); });   // Dec 24: weather clips live in the Weather card
         var nl = it.filter(function (v) { return v.scope === 'local'; }).length, nu = it.length - nl;
         var hh = el.querySelector('.pt-w-h h2');
         if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep no data · videos play in YouTube’s player</span>');
-        var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = 'Live feed · ' + it.length + ' clips · updated ' + (x && x.at ? ago(x.at) : 'now');
+        var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = x.natl ? 'No local station here yet · showing national clips' : it.length + ' clips · ' + x.nst + (x.nst === 1 ? ' station' : ' stations') + (x.far ? ', nearest ' + x.far + ' miles away' : ' near ' + (x.place || 'you')) + ' · updated ' + (x.at ? ago(x.at) : 'now');
         sub.innerHTML = '';   // Dec 24: All / Bay Area / USA tabs removed
         if (false) sub.innerHTML = it.length && nl && nu ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
           [['all', 'All', it.length], ['local', x.local ? x.market : 'Local', nl], ['usa', 'USA', nu]].filter(function (k) { return k[0] === 'all' || k[2]; }).map(function (k) {

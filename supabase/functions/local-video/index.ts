@@ -58,7 +58,9 @@ const STATIONS: [string, number, number][] = [
   ["user=CBS6Albany", 42.65, -73.75], ["user=WGALTV", 40.04, -76.31], ["user=WHNTNews19", 34.73, -86.59],
   ["user=WAAYTV", 34.73, -86.59], ["user=WLBT3", 32.3, -90.18], ["user=WRTV6", 39.77, -86.16],
   ["user=WANE", 41.08, -85.14], ["user=WSBTTV", 41.68, -86.25], ["user=wptvnews", 26.71, -80.05],
-  ["user=WPBF", 26.71, -80.05], ["user=ky3news", 37.21, -93.29]
+  ["user=WPBF", 26.71, -80.05], ["user=ky3news", 37.21, -93.29],
+  ["user=WLKYTV", 38.25, -85.76], ["user=actionnews5", 35.15, -90.05], ["user=wvectv", 36.85, -76.28], ["user=kelolandnews", 43.55, -96.73], ["user=KTVQNews", 45.78, -108.5], ["user=abcnews4wciv", 32.78, -79.93], ["user=news19wltx", 34.0, -81.03], ["user=watetv", 35.96, -83.92], ["user=wyfftv", 34.85, -82.39], ["user=news10nbc", 43.16, -77.61], ["user=wdtntv", 39.76, -84.19], ["user=kdrv12", 42.33, -122.87], ["user=kmbctv", 39.1, -94.58], ["user=wfaa", 32.78, -96.8], ["user=channel2actionnews", 33.75, -84.39], ["user=kitvtv", 21.31, -157.86], ["user=wnyt13", 42.65, -73.75], ["channel_id=UCcT6w3xUyVshyR2_2vrMp1w", 38.9, -77.04],
+  ["channel_id=UCNjfNLnQYbjBEvnS8KFuyGQ", 33.45, -112.07]
 ];
 type Clip = { id: string; title: string; by: string; at: string };
 const memo = new Map<string, { t: number; by: string; items: Clip[] }>();
@@ -96,7 +98,8 @@ Deno.serve(async (req) => {
   const p = new URL(req.url).searchParams, lat = parseFloat(p.get("lat") || ""), lon = parseFloat(p.get("lon") || "");
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return new Response(JSON.stringify({ error: "place" }), { status: 400, headers: h });
   const all = STATIONS.map(([q, a, b]) => ({ q, mi: Math.round(miles(lat, lon, a, b)) })).sort((a, b) => a.mi - b.mi);
-  let pick = all.filter((s) => s.mi <= 75).slice(0, 8); const near = pick.length > 0;
+  const near = all[0].mi <= 75, reach = Math.min(75, Math.max(45, all[0].mi + 20));      // the closest TV city, not the next one over
+  let pick = near ? all.filter((s) => s.mi <= reach).slice(0, 8) : [];
   if (!near) pick = all.filter((s) => s.mi <= 200).slice(0, 3);      // out in the country: the closest TV cities
   const got = await Promise.all(pick.map(async (s) => ({ mi: s.mi, ...(await read(s.q)) }))), seen = new Set<string>();
   const items = got.flatMap((g) => g.items.slice(0, 15).map((v) => ({ ...v, mi: g.mi }))).filter((v) => !seen.has(v.id) && seen.add(v.id)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 80);
