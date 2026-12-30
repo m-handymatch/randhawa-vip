@@ -3702,7 +3702,7 @@
       '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
       '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by) + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.</p>');
   });
-  $('#pt-dlg').addEventListener('close', function () { var f = $('#pt-dlg-body iframe'); if (f) f.remove(); var vv = $('#pt-dlg-body video'); if (vv) { vv.pause(); vv.remove(); } });   // stop the clip when the dialog closes
+  $('#pt-dlg').addEventListener('close', function () { if (this.open) return; var f = $('#pt-dlg-body iframe'); if (f) f.remove(); var vv = $('#pt-dlg-body video'); if (vv) { vv.pause(); vv.remove(); } });   // stop the clip when the dialog closes
   // All / local / USA tabs on the video panel
   document.addEventListener('click', function (e) {
     var tb = e.target.closest && e.target.closest('[data-vt]'); if (!tb) return;
