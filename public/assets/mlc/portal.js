@@ -3844,13 +3844,24 @@
     return o;
   }
   // stations near the visitor as channels: [channel, name, 0, newest clip]
-  function localChans(l) {
-    return !l ? [] : (l.stations || []).filter(function (s) { return s.ch; }).map(function (s) { var c = (l.items || []).filter(function (v) { return v.by === s.by; })[0]; return [s.ch, tvShort(s.by), 0, c || null]; });
+  // stations seen streaming live around the clock (Dec 29) go first; stations known only by their clips go last ("clip:" instead of a channel)
+  var TV_247 = { 'UCVhtkN7-c8mA8GXEoxS4YQw': 1, UCinjnmQEwCddOudyCC1v7qA: 1, 'UC-BSVXejMFhhml4V_VyoGxg': 1 };
+  function localChans(l, x) {
+    var out = [], have = {};
+    ((l && l.stations) || []).filter(function (s) { return s.ch; }).forEach(function (s) {
+      have[s.by] = 1; out.push([s.ch, tvShort(s.by), 0, (l.items || []).filter(function (v) { return v.by === s.by; })[0] || null]);
+    });
+    out.sort(function (a, b) { return (TV_247[b[0]] || 0) - (TV_247[a[0]] || 0); });
+    ((x && x.items) || []).filter(function (v) { return v.scope === 'local' && !isWxVid(v); }).sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); }).forEach(function (v) {
+      if (have[v.by]) return; have[v.by] = 1; TV_OFF['clip:' + v.by] = 1; out.push(['clip:' + v.by, tvShort(v.by), 0, v]);
+    });
+    return out;
   }
+  function localTV() { return Promise.all([localRaw(), localVids(S.data).catch(function () { return null; })]).then(function (r) { return { l: r[0], ch: localChans(r[0], r[1]) }; }); }
   function tvWindow(o) {
     document.dispatchEvent(new Event('mlc-tv-stop'));      // one sound at a time: the players in the panels stop
     var src = function (v) { return v.live && TV_OFF[v.live] && v.clip ? tvClipSrc(v.clip.id) : v.live ? tvSrc(v.live) : tvClipSrc(v.id); };
-    var href = function (v) { return v.live ? 'https://www.youtube.com/channel/' + v.live + '/live' : 'https://www.youtube.com/watch?v=' + v.id; };
+    var href = function (v) { return v.live && TV_OFF[v.live] && v.clip ? 'https://www.youtube.com/watch?v=' + v.clip.id : v.live ? 'https://www.youtube.com/channel/' + v.live + '/live' : 'https://www.youtube.com/watch?v=' + v.id; };
     var n0 = o.start || 0, v0 = { live: o.live[n0][0], title: o.live[n0][1] + ' live', clip: o.live[n0][3] }, clips = [], set = o.set || o.sets[0][0], turn = 0;
     var d = openDlg('📺', o.title, o.sub,
       '<div class="mk-tvw"><div class="mk-live" role="group" aria-label="Live channels">' + o.live.map(function (l, i) {
@@ -3890,12 +3901,12 @@
   }
   var NEWS_LIVE = [['UCeY0bbntWzzVIaj2z3QigXg', 'NBC News'], ['UCknLrEdhRCp1aegoMqRaCZg', 'DW'], ['UCQfwfsi5VrQ8yKZ-UWmAEFg', 'France 24'], ['UCNye-wNBqNL5ZzHSJj3l8Bg', 'Al Jazeera'], ['UCBi2mrWuNuyYy4gbM6fU18Q', 'ABC live', 1], ['UCJg9wBPyKMNA5sRDnvzmkdg', 'LiveNOW from FOX', 1]];
   function openNewsTV(ch, onlyClips, local) {      // ch: which channel to start on (NBC News if none); local: start on the local clips
-    localRaw().then(function (l) {
-      var wd = document.querySelector('.pt-w.news [data-src="world"][aria-pressed="true"]'), loc = localChans(l), live = loc.concat(NEWS_LIVE), at = loc.length;
+    localTV().then(function (t) {
+      var l = t.l, wd = document.querySelector('.pt-w.news [data-src="world"][aria-pressed="true"]'), loc = t.ch, live = loc.concat(NEWS_LIVE), at = loc.length;
       live.forEach(function (c, i) { if (c[0] === ch) at = i; });
       tvWindow({ title: 'News TV', sub: 'Local stations, free live news channels and the newest clips',
-        sets: (loc.length ? [[l.q, 'Local']] : []).concat([['?set=news&edition=us', 'USA'], ['?set=news&edition=world', 'World']]),
-        set: local && loc.length ? l.q : wd ? '?set=news&edition=world' : '?set=news&edition=us', live: live, start: at, onlyClips: onlyClips,
+        sets: (l && l.items && l.items.length ? [[l.q, 'Local']] : []).concat([['?set=news&edition=us', 'USA'], ['?set=news&edition=world', 'World']]),
+        set: local && l && l.items && l.items.length ? l.q : wd ? '?set=news&edition=world' : '?set=news&edition=us', live: live, start: at, onlyClips: onlyClips,
         note: loc.length ? 'A local station (📍) plays live when it is streaming, otherwise its newest clip.' : '' });
     });
   }
@@ -3939,8 +3950,8 @@
       if (e.target.closest('[data-ntclips]')) return openNewsTV(cur()[at][0], true, mode === 'loc');
     });
     set('nat');
-    localRaw().then(function (l) {      // stations near the visitor come first when there are any
-      LOC = localChans(l).slice(0, 4); if (!LOC.length || !sec.isConnected) return;
+    localTV().then(function (t) {      // stations near the visitor come first when there are any
+      LOC = t.ch.slice(0, 5); if (!LOC.length || !sec.isConnected) return;
       sec.querySelector('.nt-tog').hidden = false; if (!scr.querySelector('iframe')) set('loc');
     });
   }
