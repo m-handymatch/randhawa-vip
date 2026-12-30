@@ -2623,3 +2623,6 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .nt-ch button { overflow: hidden; text-overflow: ellipsis; }
 .nt-tog { flex: none; margin-left: auto; display: inline-flex; padding: 2px; border-radius: 99px; background: rgba(255, 255, 255, .16); } .nt-tog[hidden] { display: none; }
 .nt-tog button { border: 0; border-radius: 99px; padding: 5px 10px; background: transparent; color: #E6ECF6; font: 700 11.5px/1.2 var(--body); cursor: pointer; } .nt-tog button[aria-pressed="true"] { background: #fff; color: #10203A; }
+/* Local video is narrower beside News TV: its name always shows in full; the small privacy note gives way */
+.pt-w.video .pt-w-h h2 { flex: none; overflow: visible; white-space: nowrap; }
+.pt-ntv:not([hidden]) ~ .pt-w.video .vd-priv { display: none; }
