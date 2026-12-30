@@ -999,8 +999,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-dlg-closed' || !backTo || !frame || e.source !== frame.contentWindow) return;
     var b = backTo, h = document.documentElement, sb = h.style.scrollBehavior; backTo = null;
     if (Math.abs(window.scrollY - b.at) > window.innerHeight) return;            // they have moved on to another part of the page
-    h.style.scrollBehavior = 'auto'; window.scrollTo(0, b.y); h.style.scrollBehavior = sb; vis();
-    if (b.el && b.el.isConnected && b.el.focus) b.el.focus({ preventScroll: true });
+    setTimeout(function () {      // after the panels have unlocked the page and put back their own scroll position
+      h.style.scrollBehavior = 'auto'; window.scrollTo(0, b.y); h.style.scrollBehavior = sb; vis();
+      if (b.el && b.el.isConnected && b.el.focus) b.el.focus({ preventScroll: true });
+    }, 40);
   });
   function openIn(what) {
     if (!frame || !frame.contentWindow) return;
