@@ -1441,11 +1441,14 @@
         towns.forEach(function (t) { t.mk.remove(); }); towns = [];
         var g = {}; rows.filter(on).forEach(function (h) { (g[townOf(h)] = g[townOf(h)] || []).push(h); });
         Object.keys(g).sort(function (p, q) { return g[q].length - g[p].length; }).slice(0, 14).forEach(function (k) {
-          var L = g[k], e = document.createElement('button'), bb = new maplibregl.LngLatBounds(); L.forEach(function (h) { bb.extend([h.lon, h.lat]); });
+          var L = g[k], e = document.createElement('button'), X = L.map(function (h) { return h.lon; }), Y = L.map(function (h) { return h.lat; }), mid = [median(X), median(Y)];
           e.type = 'button'; e.className = 'hm-town'; e.setAttribute('aria-label', k + ': ' + L.length + ' for sale. Zoom in');
           e.innerHTML = '<b>' + esc(k) + '</b><span><em>' + L.length + '</em> for sale · ' + esc(money(median(L.map(function (h) { return h.price; })))) + ' typical</span>';
-          e.addEventListener('click', function (ev) { ev.stopPropagation(); m.fitBounds(bb, { padding: 70, minZoom: TOWN_Z, maxZoom: 14, duration: 900 }); if (m.cameraForBounds(bb, { padding: 70 }).zoom < TOWN_Z + .1) setTimeout(function () { if (homeMap === m) m.easeTo({ zoom: TOWN_Z + .4, duration: 400 }); }, 950); });
-          towns.push({ el: e, mk: new maplibregl.Marker({ element: e, anchor: 'center' }).setLngLat([median(L.map(function (h) { return h.lon; })), median(L.map(function (h) { return h.lat; }))]).addTo(m) });
+          e.addEventListener('click', function (ev) {      // go to where most of the town's homes are, not halfway to a far-off one
+            ev.stopPropagation(); var c = m.cameraForBounds([[pct(X, .12), pct(Y, .12)], [pct(X, .88), pct(Y, .88)]], { padding: 70 });
+            m.easeTo({ center: mid, zoom: Math.max(TOWN_Z + .5, Math.min(13.4, (c && c.zoom) || 0)), duration: 900 });
+          });
+          towns.push({ el: e, mk: new maplibregl.Marker({ element: e, anchor: 'center' }).setLngLat(mid).addTo(m) });
         });
         place();
       }
