@@ -106,8 +106,10 @@ async function fx() {
   const r = await fetch(`https://api.frankfurter.dev/v2/rates?base=USD&from=${from}&quotes=${FX.map((f) => f[0]).join(",")}`, { signal: AbortSignal.timeout(10000) });
   const j = r.ok ? await r.json() : null;
   if (!Array.isArray(j)) return null;
+  // a new UTC day starts out as a copy of the day before; it counts from 15:00 UTC, once the central banks have published
+  const upTo = new Date(Date.now() - 15 * 3600e3).toISOString().slice(0, 10);
   const list = FX.map(([sym, name, sign]) => {
-    const L = j.filter((x) => x.quote === sym && +x.rate > 0 && ![0, 6].includes(new Date(x.date + "T12:00:00Z").getUTCDay())).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const L = j.filter((x) => x.quote === sym && x.date <= upTo && +x.rate > 0 && ![0, 6].includes(new Date(x.date + "T12:00:00Z").getUTCDay())).sort((a, b) => (a.date < b.date ? 1 : -1));
     return L.length ? { sym, name, sign, rate: +L[0].rate, date: L[0].date, pct: L[1] ? (L[0].rate / L[1].rate - 1) * 100 : null } : null;
   }).filter(Boolean);
   return list.length ? { date: list.map((x) => x!.date).sort().pop(), list } : null;
