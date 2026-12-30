@@ -61,7 +61,7 @@ const STATIONS: [string, number, number][] = [
   ["user=WPBF", 26.71, -80.05], ["user=ky3news", 37.21, -93.29],
   ["user=WLKYTV", 38.25, -85.76], ["user=actionnews5", 35.15, -90.05], ["user=wvectv", 36.85, -76.28], ["user=kelolandnews", 43.55, -96.73], ["user=KTVQNews", 45.78, -108.5], ["user=abcnews4wciv", 32.78, -79.93], ["user=news19wltx", 34.0, -81.03], ["user=watetv", 35.96, -83.92], ["user=wyfftv", 34.85, -82.39], ["user=news10nbc", 43.16, -77.61], ["user=wdtntv", 39.76, -84.19], ["user=kdrv12", 42.33, -122.87], ["user=kmbctv", 39.1, -94.58], ["user=wfaa", 32.78, -96.8], ["user=channel2actionnews", 33.75, -84.39], ["user=kitvtv", 21.31, -157.86], ["user=wnyt13", 42.65, -73.75], ["channel_id=UCcT6w3xUyVshyR2_2vrMp1w", 38.9, -77.04],
   ["channel_id=UCNjfNLnQYbjBEvnS8KFuyGQ", 33.45, -112.07],
-  ["channel_id=UCYUbNjkuE4lsr2v1Id2O1oA", 37.78, -122.42], ["user=nbcbayarea", 37.6, -122.1]
+  ["channel_id=UCYUbNjkuE4lsr2v1Id2O1oA", 37.78, -122.42], ["channel_id=UCmKKVuZrBfSGiuvtOuipoDA", 37.78, -122.42], ["channel_id=UCeC0IOo7i1P_61zVUWbJ4nw", 37.78, -122.42]
 ];
 type Clip = { id: string; title: string; by: string; at: string };
 const memo = new Map<string, { t: number; by: string; ch: string; items: Clip[] }>();
