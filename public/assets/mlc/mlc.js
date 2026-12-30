@@ -1721,7 +1721,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       (slug ? '<p class="addr">Your address: <a href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">' + slug + '.mylocalcircle.us</a></p>' : '<p class="addr">Pick your address and publish your page in the editor.</p>') +
       '<div class="btns"><button type="button" class="b1" data-hub="edit">✏️ ' + (slug ? 'Edit my page' : 'Make my page') + '</button>' +
       (slug ? '<a class="b2" href="https://' + slug + '.mylocalcircle.us/" target="_blank" rel="noopener">👁 View my page</a>' : '') +
-      (slug ? '<a class="b1" href="/assets/mlc/circle.html">💬 My circle</a>' : '') +
+      (slug ? '<a class="b1" href="/assets/mlc/circle.html">Member home</a>' : '') +
       '<a class="b2" href="/">🏠 mylocalcircle.us</a><button type="button" class="b3" data-hub="out">Sign out</button></div>' +
       (lookSite.lc ? '<p class="biz">🏢 Your business page: <a href="https://' + esc(lookSite.lc) + '.localconnect.site/" target="_blank" rel="noopener">' + esc(lookSite.lc) + '.localconnect.site</a></p>'
         : '<p class="biz">🏢 Real estate agent, home services or a local business? <a href="https://localconnect.site/mypage" target="_blank" rel="noopener">Add a business page on localconnect.site</a> with this same email and password. Only your login is shared; your personal page, friends and photos stay here.</p>') +
@@ -1737,6 +1737,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (b.dataset.hub === 'edit' && siteOf !== 'lc') document.dispatchEvent(new Event('pb:open'));
     if (b.dataset.hub === 'out') { try { localStorage.setItem('mlc-after-out', siteOf === 'lc' ? 'join' : ''); } catch (x) { /* ignore */ } var so = document.getElementById('signout'); if (so) so.click(); else { try { localStorage.removeItem('mlc-auth'); } catch (x) { /* ignore */ } location.replace('/'); } }
   });
+  if (/type=recovery/.test(location.hash + location.search)) window.__mlcRecover = true;
   var siteOf = null;          // 'lc' = the account's page is on localconnect.site; 'mlc' = here; '' = no page yet
   function lookSite(s) {
     if (siteOf !== null || lookSite.busy) return; lookSite.busy = true;
@@ -1764,6 +1765,11 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var ses = session();
       if (siteOf === null) { lookSite(ses); return; }
       hub();
+      // Dec 30: signing in opens the member area (home, messages, photos, calendar...). The page editor opens only when it's asked for (?edit=1),
+      // and closing it goes back there. A password reset link stays here so the new password can be set.
+      var wantEdit = /[?&](edit|join)=1/.test(location.search), pwOpen = window.__mlcRecover || [].some.call(document.querySelectorAll('dialog[open]'), function (d) { return d.id !== 'pb'; });
+      if (!wantEdit && !opened && !pwOpen) { opened = true; setTimeout(function () { if (![].some.call(document.querySelectorAll('dialog[open]'), function (d) { return d.id !== 'pb'; })) location.replace('/assets/mlc/circle.html'); }, 500); return; }
+      if (wantEdit && !check.back) { var pbx = document.getElementById('pb'); if (pbx) { check.back = 1; pbx.addEventListener('close', function () { location.href = '/assets/mlc/circle.html#page'; }); } }
       if (!opened) { opened = true; setTimeout(function () { var d = document.getElementById('pb'); if (d && !d.open) document.dispatchEvent(new Event('pb:open')); }, 250); }   // Dec 21: straight into the full editor, like localconnect
     }
   }
