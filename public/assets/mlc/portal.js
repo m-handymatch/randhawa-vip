@@ -4022,7 +4022,10 @@
   // o: title, sub, live [[channel, name, linkOnly]], sets [[feed query, label]], back [label, fn], onlyClips (player hidden until one is picked), note
   // A live channel that isn't streaming (or may not play on other sites) answers with an error: then its newest clip plays instead
   var TV_OFF = {};
-  function tvSrc(ch) { return 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + ch + '&autoplay=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); }
+  // Dec 30: a channel with several live shows at once is refused by YouTube's "whatever is live" link (error 150): play its round-the-clock stream by its own ID
+  var TV_STREAM = { UCEAZeUIeJs0IjQiqTCdVSIg: 'KQp-e_XQnDE' };
+  function tvPage(ch) { return 'https://www.youtube.com/' + (TV_STREAM[ch] ? 'watch?v=' + TV_STREAM[ch] : 'channel/' + ch + '/live'); }
+  function tvSrc(ch) { return 'https://www.youtube-nocookie.com/embed/' + (TV_STREAM[ch] ? TV_STREAM[ch] + '?from=live_stream' : 'live_stream?channel=' + ch) + '&autoplay=1&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin); }
   function tvClipSrc(id) { return 'https://www.youtube-nocookie.com/embed/' + id + '?enablejsapi=1&origin=' + encodeURIComponent(location.origin) + '&autoplay=1&rel=0&playsinline=1'; }
   function tvWatch(f, ch, fail) {
     function hear(e) {
@@ -4058,24 +4061,35 @@
   function tvWindow(o) {
     document.dispatchEvent(new Event('mlc-tv-stop'));      // one sound at a time: the players in the panels stop
     var src = function (v) { return v.live && TV_OFF[v.live] && v.clip ? tvClipSrc(v.clip.id) : v.live ? tvSrc(v.live) : tvClipSrc(v.id); };
-    var href = function (v) { return v.live && TV_OFF[v.live] && v.clip ? 'https://www.youtube.com/watch?v=' + v.clip.id : v.live ? 'https://www.youtube.com/channel/' + v.live + '/live' : 'https://www.youtube.com/watch?v=' + v.id; };
-    var n0 = o.start || 0, v0 = { live: o.live[n0][0], title: o.live[n0][1] + ' live', clip: o.live[n0][3] }, clips = [], set = o.set || o.sets[0][0], turn = 0;
+    var href = function (v) { return v.live && TV_OFF[v.live] && v.clip ? 'https://www.youtube.com/watch?v=' + v.clip.id : v.live ? tvPage(v.live) : 'https://www.youtube.com/watch?v=' + v.id; };
+    var n0 = o.start || 0, v0 = { live: o.live[n0][0], title: o.live[n0][1] + ' live', clip: o.live[n0][3] }, clips = [], set = o.set || o.sets[0][0], turn = 0, picked = 0;
     var d = openDlg('📺', o.title, o.sub,
       '<div class="mk-tvw"><div class="mk-live" role="group" aria-label="Live channels">' + o.live.map(function (l, i) {
         return l[2] ? '<a href="' + href({ live: l[0] }) + '" target="_blank" rel="noopener" title="Plays on YouTube, in a new tab">' + esc(l[1]) + ' ↗</a>'
           : '<button type="button" data-tvl="' + i + '" aria-pressed="' + (i === n0 && !o.onlyClips) + '">' + (l.length > 3 ? '📍 ' + esc(l[1]) : '🔴 ' + esc(l[1]) + ' live') + '</button>'; }).join('') +
       (o.back ? '<button type="button" class="bk" data-tvback>' + esc(o.back[0]) + '</button>' : '') + '</div>' +
       '<div class="mk-pl"' + (o.onlyClips ? ' hidden' : '') + '><div class="vd-player"><iframe src="' + (o.onlyClips ? 'about:blank' : src(v0)) + '" title="' + esc(v0.title) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
-      '<a class="vd-yt" target="_blank" rel="noopener" href="' + href(v0) + '">⛶ Watch full screen on YouTube ↗</a></div>' +
+      '<a class="vd-yt" target="_blank" rel="noopener" href="' + href(v0) + '">⛶ Watch full screen on YouTube ↗</a><p class="mv-note mk-off" role="status" hidden></p></div>' +
       '<div class="mk-tvh"><h3>New clips</h3>' + (o.sets.length > 1 ? '<span class="pt-seg" role="group" aria-label="Which clips">' + o.sets.map(function (x) { return '<button type="button" data-tvs="' + x[0] + '" aria-pressed="' + (x[0] === set) + '">' + esc(x[1]) + '</button>'; }).join('') + '</span>' : '') + '</div>' +
       '<div class="mk-clips"></div><p class="pc-src">Videos play from each channel on YouTube, which may show ads. ' + esc(o.note || '') + '</p></div>');
     $('#pt-dlg').classList.add('pt-wide');
     var w = d.querySelector('.mk-tvw'), f = w.querySelector('iframe'), yt = w.querySelector('.vd-yt'), box = w.querySelector('.mk-clips');
     function leave() { setTimeout(function () { $('#pt-dlg').close(); }, 50); }
-    function watch(v) { f.__ch = ''; if (v.live && v.clip && !TV_OFF[v.live]) tvWatch(f, v.live, function () { f.src = tvClipSrc(v.clip.id); f.title = v.clip.title; yt.href = href(v.clip); }); }
+    function watch(v) {
+      f.__ch = ''; var note = w.querySelector('.mk-off'); note.hidden = true;
+      if (v.live && !v.clip) tvWatch(f, v.live, function () {            // refused or off the air: its newest clip instead, and say so
+        var nm = v.title.replace(/ live$/, ''), tries = 0, mine = picked;
+        (function pick() {
+          if (!f.isConnected || picked !== mine) return;
+          var c = clips.filter(function (x) { return x.by && x.by.indexOf(nm) === 0; })[0]; if (!c && !clips.length && tries++ < 12) return setTimeout(pick, 500);
+          note.textContent = nm + '’s live stream isn’t playing here right now.' + (c ? ' This is its newest clip.' : ' Try the YouTube link above, or pick a clip below.'); note.hidden = false;
+          if (c) { f.src = tvClipSrc(c.id); f.title = c.title; yt.href = href(c); }
+        })();
+      });
+      if (v.live && v.clip && !TV_OFF[v.live]) tvWatch(f, v.live, function () { f.src = tvClipSrc(v.clip.id); f.title = v.clip.title; yt.href = href(v.clip); }); }
     if (!o.onlyClips) watch(v0);
     function play(v, el) {
-      w.querySelector('.mk-pl').hidden = false; watch(v); f.src = src(v); f.title = v.title; yt.href = href(v);
+      w.querySelector('.mk-pl').hidden = false; picked++; watch(v); f.src = src(v); f.title = v.title; yt.href = href(v);
       w.querySelectorAll('[data-tvl], [data-tvc]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === el)); });
       $('#pt-dlg-body').scrollTop = 0;
     }
