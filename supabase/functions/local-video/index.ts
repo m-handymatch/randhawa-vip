@@ -3,8 +3,9 @@
 // Reads the public YouTube upload feeds of the stations' own channels (no API key, no scraping). The station list comes from
 // Wikidata (CC0) and the stations' own YouTube names; every one was checked on Dec 29, 2026 to be the station and active.
 // GET ?lat=&lon= -> { near, stations: [{ by, mi, ch }], items: [{ id, title, by, at, mi }], at }. Clips play in YouTube's own player.
-// The place is only used to pick stations; nothing about visitors is kept. Each station is saved for 15 minutes.
+// The place is only used to pick stations; nothing about visitors is kept. Each station is saved for 30 minutes.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const STATIONS: [string, number, number][] = [
@@ -64,7 +65,6 @@ const STATIONS: [string, number, number][] = [
   ["channel_id=UCYUbNjkuE4lsr2v1Id2O1oA", 37.78, -122.42], ["channel_id=UCmKKVuZrBfSGiuvtOuipoDA", 37.78, -122.42], ["channel_id=UCeC0IOo7i1P_61zVUWbJ4nw", 37.78, -122.42]
 ];
 type Clip = { id: string; title: string; by: string; at: string };
-const memo = new Map<string, { t: number; by: string; ch: string; items: Clip[] }>();
 
 function cors(origin: string | null): Record<string, string> {
   return { "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : "https://mylocalcircle.us", "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -73,21 +73,42 @@ function cors(origin: string | null): Record<string, string> {
 function decode(s: string): string {
   return s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
-async function read(q: string) {
-  const m = memo.get(q); if (m && Date.now() - m.t < 15 * 60e3) return m;
-  const r = await fetch("https://www.youtube.com/feeds/videos.xml?" + q, { signal: AbortSignal.timeout(7000) }).catch(() => null);
-  if (!r || !r.ok) { await r?.body?.cancel(); return m || { t: 0, by: "", ch: "", items: [] as Clip[] }; }
-  const x = await r.text();
-  // "WKBW TV | Buffalo, NY" -> "WKBW TV"; an all-small-letters call sign is written in capitals
-  let by = decode((x.match(/<author>\s*<name>([^<]*)<\/name>/) || [])[1] || "").split(/ [|\/] /)[0].replace(/ - .*(Mo\.|Coast)$/, "").trim();
-  if (/^[kw][a-z]{2,3}$/.test(by)) by = by.toUpperCase();
-  const items = x.split("<entry>").slice(1).map((e) => ({
-    id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1], title: decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""), by,
-    at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || "", short: /\/shorts\//.test(e),
-  })).filter((v) => v.id && v.title && !v.short && Date.now() - Date.parse(v.at) < 3 * 864e5).map(({ short: _s, ...v }) => v);
-  const c = (x.match(/<yt:channelId>([\w-]+)</) || [])[1] || "", ch = c ? (/^UC/.test(c) && c.length === 24 ? c : "UC" + c) : "";
-  const o = { t: Date.now(), by, ch, items }; memo.set(q, o); return o;
+// One saved copy of each channel's feed for the whole site (private.legis_cache, "YT:<channel>"): asked again after 30 minutes at most.
+// YouTube sometimes answers a data centre with errors for a while; then the last good copy is used and that channel is left alone for 10 minutes.
+type Entry = { id: string; title: string; at: string; short: boolean };
+type Feed = { t: number; name: string; ch: string; list: Entry[] };
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
+const mem = new Map<string, Feed & { next: number }>();
+async function feeds(keys: string[]): Promise<Map<string, Feed>> {
+  const need = keys.filter((k) => (mem.get(k)?.next || 0) < Date.now());
+  if (need.length) {
+    const rows = await sql`select state, fetched_at, items from private.legis_cache where state = any(${need.map((k) => "YT:" + k)})`.catch(() => []);
+    for (const r of rows) { const v = r.items as Feed; if (v && Array.isArray(v.list)) { const t = +new Date(r.fetched_at); mem.set(String(r.state).slice(3), { ...v, t, next: t + 30 * 60e3 }); } }
+    const old = need.filter((k) => (mem.get(k)?.next || 0) < Date.now());
+    for (let i = 0; i < old.length; i += 4) await Promise.all(old.slice(i, i + 4).map(async (k) => {
+      const f = await ask(k);
+      if (f) { mem.set(k, { ...f, next: Date.now() + 30 * 60e3 }); await sql`insert into private.legis_cache (state, fetched_at, items) values (${"YT:" + k}, now(), ${sql.json(f as never)}) on conflict (state) do update set fetched_at = now(), items = excluded.items`.catch(() => {}); }
+      else mem.set(k, { ...(mem.get(k) || { t: 0, name: "", ch: "", list: [] }), next: Date.now() + 10 * 60e3 });
+    }));
+  }
+  return new Map(keys.map((k) => [k, mem.get(k) || { t: 0, name: "", ch: "", list: [] }]));
 }
+async function ask(k: string): Promise<Feed | null> {
+  for (let n = 0; n < 2; n++) {
+    const r = await fetch("https://www.youtube.com/feeds/videos.xml?" + k, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+    if (r && r.ok) {
+      const x = await r.text(), c = (x.match(/<yt:channelId>([\w-]+)</) || [])[1] || "";
+      return { t: Date.now(), name: decode((x.match(/<author>\s*<name>([^<]*)<\/name>/) || [])[1] || ""), ch: c ? (/^UC/.test(c) && c.length === 24 ? c : "UC" + c) : "",
+        list: x.split("<entry>").slice(1).map((e) => ({ id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1] || "", title: decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""),
+          at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || "", short: /\/shorts\//.test(e) || /#shorts?\b/i.test(e.slice(0, 600)) })).filter((v) => v.id && v.title) };
+    }
+    await r?.body?.cancel();
+    if (!n) await new Promise((z) => setTimeout(z, 400));
+  }
+  return null;
+}
+// "WKBW TV | Buffalo, NY" -> "WKBW TV"; an all-small-letters call sign is written in capitals
+function tidy(n: string): string { const by = n.split(/ [|\/] /)[0].replace(/ - .*(Mo\.|Coast)$/, "").trim(); return /^[kw][a-z]{2,3}$/.test(by) ? by.toUpperCase() : by; }
 function miles(a: number, b: number, c: number, d: number): number {
   const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 7918 * Math.asin(Math.sqrt(h));
@@ -103,8 +124,9 @@ Deno.serve(async (req) => {
   const near = all[0].mi <= 75, reach = Math.min(75, Math.max(45, all[0].mi + 20));      // the closest TV city, not the next one over
   let pick = near ? all.filter((s) => s.mi <= reach).slice(0, 8) : [];
   if (!near) pick = all.filter((s) => s.mi <= 200).slice(0, 3);      // out in the country: the closest TV cities
-  const got = await Promise.all(pick.map(async (s) => ({ mi: s.mi, ...(await read(s.q)) }))), seen = new Set<string>();
+  const F = await feeds(pick.map((s) => s.q)), seen = new Set<string>();
+  const got = pick.map((s) => { const f = F.get(s.q)!, by = tidy(f.name); return { mi: s.mi, t: f.t, by, ch: f.ch, items: f.list.filter((v) => !v.short && Date.now() - Date.parse(v.at) < 3 * 864e5).map((v): Clip => ({ id: v.id, title: v.title, by, at: v.at })) }; });
   const items = got.flatMap((g) => g.items.slice(0, 15).map((v) => ({ ...v, mi: g.mi }))).filter((v) => !seen.has(v.id) && seen.add(v.id)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 80);
-  return new Response(JSON.stringify({ near, stations: got.filter((g) => g.items.length).map((g) => ({ by: g.by, mi: g.mi, ch: g.ch })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
-    { headers: { ...h, "Cache-Control": "public, max-age=600" } });
+  return new Response(JSON.stringify({ near, down: pick.length > 0 && !items.length, stations: got.filter((g) => g.items.length).map((g) => ({ by: g.by, mi: g.mi, ch: g.ch })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
+    { headers: { ...h, "Cache-Control": items.length ? "public, max-age=600" : "no-store" } });
 });

@@ -2464,7 +2464,7 @@
       var L = ((A && A.items) || []).filter(function (v) { return v.scope === 'local'; }).concat(((B && B.items) || []).map(function (v) { v.scope = 'local'; return v; })).filter(function (v) { return !seen[v.id] && (seen[v.id] = 1); });
       L.forEach(function (v) { by[v.by] = 1; v.here = pl.length > 3 && v.title.toLowerCase().indexOf(pl.toLowerCase()) >= 0; });
       L.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); });
-      return { place: pl, at: (B && B.at) || (A && A.at), items: L.length ? L.slice(0, 90) : (A && A.items) || [], nst: Object.keys(by).length, natl: !L.length, far: B && !B.near && B.stations && B.stations[0] ? B.stations[0].mi : 0 };
+      return { place: pl, at: (B && B.at) || (A && A.at), items: L.length ? L.slice(0, 90) : (A && A.items) || [], nst: Object.keys(by).length, natl: !L.length, down: !!(B && B.down), far: B && !B.near && B.stations && B.stations[0] ? B.stations[0].mi : 0 };
     });
     S.data.lvid.catch(function () { S.data.lvid = null; });
     return S.data.lvid;
@@ -2613,7 +2613,7 @@
         var nl = it.filter(function (v) { return v.scope === 'local'; }).length, nu = it.length - nl;
         var hh = el.querySelector('.pt-w-h h2');
         if (hh && !el.querySelector('.vd-live')) hh.insertAdjacentHTML('afterend', '<span class="vd-live"><i aria-hidden="true"></i>Live feed</span><span class="vd-priv">We keep no data · videos play in YouTube’s player</span>');
-        var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = x.natl ? 'No local station here yet · showing national clips' : it.length + ' clips · ' + x.nst + (x.nst === 1 ? ' station' : ' stations') + (x.far ? ', nearest ' + x.far + ' miles away' : ' near ' + (x.place || 'you')) + ' · updated ' + (x.at ? ago(x.at) : 'now');
+        var lv = el.querySelector('.vd-live'); if (lv) lv.lastChild.textContent = x.natl ? (x.down ? 'Local stations aren’t loading right now' : 'No local station here yet') + ' · showing national clips' : it.length + ' clips · ' + x.nst + (x.nst === 1 ? ' station' : ' stations') + (x.far ? ', nearest ' + x.far + ' miles away' : ' near ' + (x.place || 'you')) + ' · updated ' + (x.at ? ago(x.at) : 'now');
         sub.innerHTML = '';   // Dec 24: All / Bay Area / USA tabs removed
         if (false) sub.innerHTML = it.length && nl && nu ? '<span class="vd-tabs" role="group" aria-label="Show clips from">' +
           [['all', 'All', it.length], ['local', x.local ? x.market : 'Local', nl], ['usa', 'USA', nu]].filter(function (k) { return k[0] === 'all' || k[2]; }).map(function (k) {

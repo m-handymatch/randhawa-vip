@@ -4,6 +4,7 @@
 // video ID, title, channel and date. Clips play in YouTube's own player. YouTube's oEmbed answers whether a clip may be
 // played on other sites; clips that may not are left out. Nothing about visitors is read or kept. Saved 15 minutes.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 type Src = { id: string; by: string; all?: boolean };
@@ -36,20 +37,53 @@ function cors(origin: string | null): Record<string, string> {
 function decode(s: string): string {
   return s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 }
-async function readFeed(s: Src, news = false) {
-  const r = await fetch("https://www.youtube.com/feeds/videos.xml?channel_id=" + s.id, { signal: AbortSignal.timeout(8000) });
-  if (!r.ok) return { name: null, items: [] };
-  const x = await r.text(), name = decode((x.match(/<author>\s*<name>([^<]*)<\/name>/) || [])[1] || "");
-  const all = x.split("<entry>").slice(1).map((e) => ({
-    id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1], title: decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""),
-    at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || "", by: s.by, short: /\/shorts\//.test(e) || /#shorts?\b/i.test(e.slice(0, 600)),
-  })).filter((v) => v.id && v.title && !v.short && !/\blive(stream)?\b|\blive:/i.test(v.title) && Date.now() - Date.parse(v.at) < (news ? 1.5 : s.all ? 21 : 4) * 864e5);
-  if (news) return { name, items: all.map(({ short: _s, ...v }) => v) };
-  return { name, items: (s.by === "Federal Reserve" ? all.filter((v) => /fomc|press conference|econom|outlook|inflation|chair\b/i.test(v.title) && !/supervision/i.test(v.title)).slice(0, 2) : s.all ? all : all.filter((v) => MONEY.test(v.title))).map(({ short: _s, ...v }) => v) };
+// One saved copy of each channel's feed for the whole site (private.legis_cache, "YT:<channel>"): asked again after 30 minutes at most.
+// YouTube sometimes answers a data centre with errors for a while; then the last good copy is used and that channel is left alone for 10 minutes.
+type Entry = { id: string; title: string; at: string; short: boolean };
+type Feed = { t: number; name: string; ch: string; list: Entry[] };
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
+const mem = new Map<string, Feed & { next: number }>();
+async function feeds(keys: string[]): Promise<Map<string, Feed>> {
+  const need = keys.filter((k) => (mem.get(k)?.next || 0) < Date.now());
+  if (need.length) {
+    const rows = await sql`select state, fetched_at, items from private.legis_cache where state = any(${need.map((k) => "YT:" + k)})`.catch(() => []);
+    for (const r of rows) { const v = r.items as Feed; if (v && Array.isArray(v.list)) { const t = +new Date(r.fetched_at); mem.set(String(r.state).slice(3), { ...v, t, next: t + 30 * 60e3 }); } }
+    const old = need.filter((k) => (mem.get(k)?.next || 0) < Date.now());
+    for (let i = 0; i < old.length; i += 4) await Promise.all(old.slice(i, i + 4).map(async (k) => {
+      const f = await ask(k);
+      if (f) { mem.set(k, { ...f, next: Date.now() + 30 * 60e3 }); await sql`insert into private.legis_cache (state, fetched_at, items) values (${"YT:" + k}, now(), ${sql.json(f as never)}) on conflict (state) do update set fetched_at = now(), items = excluded.items`.catch(() => {}); }
+      else mem.set(k, { ...(mem.get(k) || { t: 0, name: "", ch: "", list: [] }), next: Date.now() + 10 * 60e3 });
+    }));
+  }
+  return new Map(keys.map((k) => [k, mem.get(k) || { t: 0, name: "", ch: "", list: [] }]));
 }
+async function ask(k: string): Promise<Feed | null> {
+  for (let n = 0; n < 2; n++) {
+    const r = await fetch("https://www.youtube.com/feeds/videos.xml?" + k, { signal: AbortSignal.timeout(6000) }).catch(() => null);
+    if (r && r.ok) {
+      const x = await r.text(), c = (x.match(/<yt:channelId>([\w-]+)</) || [])[1] || "";
+      return { t: Date.now(), name: decode((x.match(/<author>\s*<name>([^<]*)<\/name>/) || [])[1] || ""), ch: c ? (/^UC/.test(c) && c.length === 24 ? c : "UC" + c) : "",
+        list: x.split("<entry>").slice(1).map((e) => ({ id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1] || "", title: decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""),
+          at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || "", short: /\/shorts\//.test(e) || /#shorts?\b/i.test(e.slice(0, 600)) })).filter((v) => v.id && v.title) };
+    }
+    await r?.body?.cancel();
+    if (!n) await new Promise((z) => setTimeout(z, 400));
+  }
+  return null;
+}
+async function readFeed(s: Src, news = false) {
+  const f = (await feeds(["channel_id=" + s.id])).get("channel_id=" + s.id)!;
+  const all = f.list.filter((v) => !v.short && !/\blive(stream)?\b|\blive:/i.test(v.title) && Date.now() - Date.parse(v.at) < (news ? 1.5 : s.all ? 21 : 4) * 864e5).map((v) => ({ id: v.id, title: v.title, at: v.at, by: s.by }));
+  if (news) return { name: f.name, items: all };
+  return { name: f.name, items: s.by === "Federal Reserve" ? all.filter((v) => /fomc|press conference|econom|outlook|inflation|chair\b/i.test(v.title) && !/supervision/i.test(v.title)).slice(0, 2) : s.all ? all : all.filter((v) => MONEY.test(v.title)) };
+}
+const played = new Map<string, boolean>();      // a clip's answer doesn't change: asked once
 async function plays(id: string): Promise<boolean> {
+  if (played.has(id)) return played.get(id)!;
   const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id), { signal: AbortSignal.timeout(6000) }).catch(() => null);
-  await r?.body?.cancel(); return !!r && r.ok;
+  await r?.body?.cancel();
+  if (!r || r.status === 429 || r.status >= 500) return true;      // YouTube is busy: don't drop a clip over it
+  played.set(id, r.ok); return r.ok;
 }
 
 Deno.serve(async (req) => {
