@@ -8,6 +8,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
+// Stations streaming live around the clock: always listed, even when YouTube's feeds (which give us the names) don't answer
+const LIVE: Record<string, string> = { "UCVhtkN7-c8mA8GXEoxS4YQw": "KTVU FOX 2 San Francisco", "UCinjnmQEwCddOudyCC1v7qA": "KTLA 5", "UC-BSVXejMFhhml4V_VyoGxg": "KCRA 3" };
 const STATIONS: [string, number, number][] = [
   ["channel_id=UCFmKaO0VdrP3rCO1mqp7veQ", 29.95, -90.07], ["channel_id=UCinjnmQEwCddOudyCC1v7qA", 34.05, -118.24], ["channel_id=UCIjSUWHWp6KohfnR5OQTXnQ", 40.71, -74.01],
   ["channel_id=UCrlIS7z20CnVaCrMvdkig_g", 40.71, -74.01], ["channel_id=UCxCfoSInadl-4i3F70zDt1A", 40.71, -74.01], ["channel_id=UCEs-K_xio8n6PKKbTCZpaSA", 36.78, -119.79],
@@ -125,8 +127,8 @@ Deno.serve(async (req) => {
   let pick = near ? all.filter((s) => s.mi <= reach).slice(0, 8) : [];
   if (!near) pick = all.filter((s) => s.mi <= 200).slice(0, 3);      // out in the country: the closest TV cities
   const F = await feeds(pick.map((s) => s.q)), seen = new Set<string>();
-  const got = pick.map((s) => { const f = F.get(s.q)!, by = tidy(f.name); return { mi: s.mi, t: f.t, by, ch: f.ch, items: f.list.filter((v) => !v.short && Date.now() - Date.parse(v.at) < 3 * 864e5).map((v): Clip => ({ id: v.id, title: v.title, by, at: v.at })) }; });
+  const got = pick.map((s) => { const f = F.get(s.q)!, id = s.q.replace("channel_id=", ""), by = tidy(f.name) || LIVE[id] || ""; return { mi: s.mi, t: f.t, by, ch: f.ch || (LIVE[id] ? id : ""), items: f.list.filter((v) => !v.short && Date.now() - Date.parse(v.at) < 3 * 864e5).map((v): Clip => ({ id: v.id, title: v.title, by, at: v.at })) }; });
   const items = got.flatMap((g) => g.items.slice(0, 15).map((v) => ({ ...v, mi: g.mi }))).filter((v) => !seen.has(v.id) && seen.add(v.id)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 80);
-  return new Response(JSON.stringify({ near, down: pick.length > 0 && !items.length, stations: got.filter((g) => g.items.length).map((g) => ({ by: g.by, mi: g.mi, ch: g.ch })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
+  return new Response(JSON.stringify({ near, down: pick.length > 0 && !items.length, stations: got.filter((g) => g.items.length || LIVE[g.ch]).map((g) => ({ by: g.by, mi: g.mi, ch: g.ch })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
     { headers: { ...h, "Cache-Control": items.length ? "public, max-age=600" : "no-store" } });
 });
