@@ -46,12 +46,16 @@
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-sound' && (S.state === 'on' || S.state === 'wait')) pause(); });
   function tick() { if (pan.hidden) return; var r = pan.querySelector('.pd-seek'); if (!r) return; var d = au.duration || (S.cur && S.cur.e.s) || 0; if (!r.__drag) { r.max = d || 1; r.value = au.currentTime || 0; } pan.querySelector('.pd-t1').textContent = clock(au.currentTime); pan.querySelector('.pd-t2').textContent = d ? clock(d) : ''; }
 
+  // the small player in the corner (radio.js draws it)
+  var MINI = { btn: btn, stop: pause, open: function () { open(true); }, flip: function () { if (S.state === 'on' || S.state === 'wait') pause(); else if (S.cur) play(S.cur.e, S.cur.s); else open(true); },
+    info: function () { var c = S.cur; return { w: 'Podcasts', st: S.state, t: c ? c.e.t : 'Podcasts', s: S.state === 'wait' ? 'Loading…' : S.state === 'bad' ? 'This episode couldn’t be played' : c ? (S.state === 'on' ? '' : 'Paused · ') + c.s.t : 'Open to pick a show', a: c && c.s.a ? '<img alt="" src="' + esc(art(c.s)) + '">' : '🎙️' }; } };
+
   // ---------- the window ----------
   function top() {
     var c = S.cur, live = S.state === 'on' || S.state === 'wait', st = !c ? '' : S.state === 'wait' ? 'Loading…' : S.state === 'on' ? 'Now playing' : S.state === 'bad' ? 'This episode couldn’t be played' : 'Paused';
     btn.classList.toggle('on', S.state === 'on'); btn.classList.toggle('wait', S.state === 'wait'); btn.querySelector('.rd-stop').hidden = !live;
     if (c) { btn.querySelector('.rd-t b').textContent = live ? c.s.t : 'Podcasts'; var sm = btn.querySelector('small'); sm.classList.remove('in'); sm.textContent = live ? c.e.t : 'Paused: ' + c.s.t; }
-    if (pan.hidden) return;
+    if (window.__mlcDock) window.__mlcDock.draw('pod'); if (pan.hidden) return;
     var w = pan.querySelector('.pd-now'); w.hidden = !c; if (!c) return;
     if (w.__u !== c.e.u) { w.__u = c.e.u; w.innerHTML = '<img alt="" src="' + esc(art(c.s)) + '"><div class="pd-mid"><small></small><b></b><span></span><div class="pd-bar"><i class="pd-t1">0:00</i><input class="pd-seek" type="range" min="0" max="1" step="1" value="0" aria-label="Position in the episode"><i class="pd-t2"></i></div></div><div class="pd-ctl"><button type="button" data-pj="-15" aria-label="Back 15 seconds">−15</button><button type="button" class="pd-pp" data-ppp></button><button type="button" data-pj="30" aria-label="Forward 30 seconds">+30</button><button type="button" class="pd-rate" data-prate aria-label="Speed"></button></div>'; }
     w.querySelector('.pd-mid small').textContent = st; w.querySelector('.pd-mid b').textContent = c.e.t; w.querySelector('.pd-mid span').textContent = c.s.t; var pp = w.querySelector('.pd-pp'); pp.textContent = live ? '❚❚' : '▶'; pp.setAttribute('aria-label', live ? 'Pause' : 'Play'); w.querySelector('.pd-rate').textContent = S.rate + '×'; tick();
@@ -84,14 +88,15 @@
   }
   function place() { var r = btn.getBoundingClientRect(), up = r.top > 480 || r.top > innerHeight - r.bottom; pan.classList.toggle('up', up); pan.style.height = Math.max(340, Math.min(620, (up ? r.top : innerHeight - r.bottom) - 14)) + 'px'; }
   function open(on) {
-    if (on && !pan.firstChild) pan.innerHTML = '<header><span class="rd-sign">🎙️ <em>Podcasts</em></span><form class="pd-q" role="search"><input type="search" maxlength="60" placeholder="Search any show" aria-label="Search podcasts"><button aria-label="Search">🔍</button></form><button type="button" class="rd-x2" aria-label="Close">✕</button></header><div class="pd-now" hidden></div><div class="rd-tabs" role="group" aria-label="Subjects"></div><div class="pd-body"></div><p class="rd-ft">Closing this keeps the episode playing. Shows and top lists from Apple Podcasts; episodes play straight from each show, which may have ads. Shows marked explicit are left out.</p>';
-    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (!on) return;
+    if (on && !pan.firstChild) pan.innerHTML = '<header><span class="rd-sign">🎙️ <em>Podcasts</em></span><form class="pd-q" role="search"><input type="search" maxlength="60" placeholder="Search any show" aria-label="Search podcasts"><button aria-label="Search">🔍</button></form><button type="button" class="rd-x2 rd-min" aria-label="Minimize" title="Minimize: keep a small player on screen">–</button><button type="button" class="rd-x2 rd-cl" aria-label="Close" title="Close">✕</button></header><div class="pd-now" hidden></div><div class="rd-tabs" role="group" aria-label="Subjects"></div><div class="pd-body"></div><p class="rd-ft">Closing this keeps the episode playing. Shows and top lists from Apple Podcasts; episodes play straight from each show, which may have ads. Shows marked explicit are left out.</p>';
+    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (!on) return; if (window.__mlcDock) window.__mlcDock.hide('pod');
     document.dispatchEvent(new CustomEvent('mlc-panel', { detail: 'pod' })); if (S.zip && S.zip !== window.__mlcZip) { delete S.lists.near; S.place = ''; } place(); top(); load();
   }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('.rd-stop')) return pause(); if (e.target.closest('.rd-open')) open(pan.hidden); });
   pan.addEventListener('submit', function (e) { e.preventDefault(); S.q = pan.querySelector('.pd-q input').value.trim(); S.show = null; turn++; load(); });
   pan.addEventListener('click', function (e) {
     e.stopPropagation(); var g = function (s) { return e.target.closest(s); }, t;
+    if (g('.rd-min')) { open(false); if (window.__mlcDock) window.__mlcDock.show('pod', MINI); return; }
     if (g('.rd-x2')) { open(false); btn.querySelector('.rd-open').focus(); return; }
     if ((t = g('[data-pt]'))) { S.tab = t.dataset.pt; S.q = ''; S.show = null; turn++; pan.querySelector('.pd-q input').value = ''; pan.querySelector('.pd-body').scrollTop = 0; return load(); }
     if ((t = g('[data-ps]'))) return openShow(+t.dataset.ps);

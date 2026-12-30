@@ -71,6 +71,30 @@
   document.addEventListener('mlc-audio', function (e) { if (e.detail !== 'radio' && (S.state === 'on' || S.state === 'wait')) stop(); });      // a podcast started
   document.addEventListener('mlc-panel', function (e) { if (e.detail !== 'radio' && !pan.hidden) open(false); });
 
+  function flip() { if (S.state === 'on' || S.state === 'wait') stop(); else { var l = S.cur || find(keep('mlc-radio-last')) || list(S.tab)[0]; if (l) play(l); } }
+
+  // ---------- minimized: a small player that stays in the corner while the page scrolls (shared with Podcasts, one at a time) ----------
+  var dock = (function () {
+    var box = el('<section class="rd-mini" aria-label="Small player" hidden><button type="button" class="rm-pp"></button><button type="button" class="rm-open"><span class="rm-art" aria-hidden="true"></span><span class="rm-t"><b></b><small></small></span>' + EQ + '</button><button type="button" class="rm-b rm-up" title="Open the full window">⤢</button><button type="button" class="rm-b rm-x" title="Stop and close">✕</button></section>'), kind = '', o = null;
+    document.body.appendChild(box); var q = function (s) { return box.querySelector(s); };
+    function draw(k) {
+      if (!o || k !== kind) return; var i = o.info(), live = i.st === 'on' || i.st === 'wait';
+      box.className = 'rd-mini ' + kind + (live ? ' ' + i.st : ''); q('.rm-t b').textContent = i.t; q('.rm-t small').textContent = i.s; if (q('.rm-art').__h !== i.a) q('.rm-art').innerHTML = q('.rm-art').__h = i.a;
+      q('.rm-pp').textContent = live ? '❚❚' : '▶'; q('.rm-pp').setAttribute('aria-label', live ? 'Pause' : 'Play'); q('.rm-open').setAttribute('aria-label', 'Open ' + i.w + ': ' + i.t); q('.rm-up').setAttribute('aria-label', 'Open ' + i.w); q('.rm-x').setAttribute('aria-label', 'Stop and close ' + i.w);
+    }
+    function hide(k) { if (k === kind) { box.hidden = true; kind = ''; o = null; } }
+    box.addEventListener('click', function (e) {
+      e.stopPropagation(); if (!o) return; var m = o, k = kind;
+      if (e.target.closest('.rm-pp')) return m.flip();
+      if (e.target.closest('.rm-x')) { hide(k); m.stop(); return; }
+      var r = m.btn.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 20) m.btn.scrollIntoView({ block: 'center', behavior: 'instant' }); m.open();
+    });
+    document.addEventListener('mlc-audio', function (e) { if (kind && e.detail !== kind) hide(kind); });      // the other one started
+    return { show: function (k, m) { kind = k; o = m; box.hidden = false; draw(k); q('.rm-up').focus({ preventScroll: true }); }, draw: draw, hide: hide };
+  })();
+  window.__mlcDock = dock;
+  var MINI = { btn: btn, flip: flip, stop: stop, open: function () { open(true); }, info: function () { var c = S.cur; return { w: 'Local radio', st: S.state, t: c ? c.n : 'Local radio', s: S.state === 'wait' ? 'Tuning in…' : S.state === 'on' ? 'Live now' + (c.g ? ' · ' + c.g : '') : S.state === 'bad' ? 'Not answering. Try another station.' : c ? 'Stopped' : 'Press play to start', a: c ? '<span class="rd-art ' + look(c.n) + '">' + art(c) + '</span>' : '📻' }; } };
+
   // ---------- the tuner ----------
   function list(k) {
     if (k === 'near') return S.near || [];
@@ -86,7 +110,7 @@
     var c = S.cur, on = S.state === 'on', w = S.state === 'wait', live = on || w;
     btn.classList.toggle('on', on); btn.classList.toggle('wait', w); btn.querySelector('.rd-stop').hidden = !live;
     if (c) { btn.querySelector('.rd-t b').textContent = live ? c.n : 'Local radio'; var sm = btn.querySelector('small'); sm.classList.remove('in'); sm.textContent = live ? (w ? 'Tuning in…' : 'Live now · ' + (c.g || '')) : 'Last: ' + c.n; }
-    if (pan.hidden) return;
+    dock.draw('radio'); if (pan.hidden) return;
     var L = list(S.tab), st = !c ? 'Pick a station to start' : w ? 'Tuning in…' : on ? 'Live now' : S.state === 'bad' ? 'This station isn’t answering. Try another one.' : 'Stopped';
     pan.querySelector('.rd-now').innerHTML = '<button type="button" class="rd-pp" data-rdpp aria-label="' + (live ? 'Stop' : 'Play') + '"' + (c || L.length ? '' : ' disabled') + '>' + (live ? '❚❚' : '▶') + '</button><div class="rd-nm"><small>' + esc(st) + '</small><b>' + esc(c ? c.n : 'Local radio') + '</b><span>' + esc(c ? [c.f ? (c.f > 200 ? c.f + ' AM' : c.f.toFixed(1) + ' FM') : '', c.g].filter(Boolean).join(' · ') : 'Live stations near you, and music for every mood') + '</span></div>' + EQ +
       '<label class="rd-vol"><span aria-hidden="true">🔊</span><input type="range" min="0" max="1" step="0.02" value="' + au.volume + '" aria-label="Volume"></label>';
@@ -100,19 +124,19 @@
   }
   function place() {      // above the button when there is room, else below it; on small screens it fills the width
     var r = btn.getBoundingClientRect(), h = pan.offsetHeight, up = r.top > h + 14 || r.top > innerHeight - r.bottom;
-    pan.classList.toggle('up', up); pan.style.maxHeight = ''; var room = up ? r.top - 14 : innerHeight - r.bottom - 14; if (h > room && room > 320) pan.style.maxHeight = room + 'px';
+    pan.classList.toggle('up', up); pan.style.maxHeight = ''; var room = up ? r.top - 14 : innerHeight - r.bottom - 14; if (room > 320 && room < 600) pan.style.maxHeight = room + 'px';      // the list can still grow after this
   }
   function open(on) {
-    if (on && !pan.firstChild) pan.innerHTML = '<header><span class="rd-sign">📻 Local <em>Radio</em></span><button type="button" class="rd-x2" aria-label="Close">✕</button></header><div class="rd-now"></div><div class="rd-dw"></div><div class="rd-tabs" role="group" aria-label="Kind of station"></div><ul class="rd-grid"></ul><p class="rd-ft">Live from each station’s own stream, which may have ads. Closing this keeps the music on. Stations from the community directory radio-browser.info.</p>';
-    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (on) { document.dispatchEvent(new CustomEvent('mlc-panel', { detail: 'radio' })); near(); draw(); place(); }
+    if (on && !pan.firstChild) pan.innerHTML = '<header><span class="rd-sign">📻 Local <em>Radio</em></span><button type="button" class="rd-x2 rd-min" aria-label="Minimize" title="Minimize: keep a small player on screen">–</button><button type="button" class="rd-x2 rd-cl" aria-label="Close" title="Close">✕</button></header><div class="rd-now"></div><div class="rd-dw"></div><div class="rd-tabs" role="group" aria-label="Kind of station"></div><ul class="rd-grid"></ul><p class="rd-ft">Live from each station’s own stream, which may have ads. Closing this keeps the music on. Stations from the community directory radio-browser.info.</p>';
+    pan.hidden = !on; btn.querySelector('.rd-open').setAttribute('aria-expanded', String(on)); if (on) { dock.hide('radio'); document.dispatchEvent(new CustomEvent('mlc-panel', { detail: 'radio' })); near(); draw(); place(); }
   }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (e.target.closest('.rd-stop')) return stop(); if (e.target.closest('.rd-open')) open(pan.hidden); });
   pan.addEventListener('click', function (e) {
-    e.stopPropagation(); if (e.target.closest('.rd-x2')) { open(false); btn.querySelector('.rd-open').focus(); return; }
+    e.stopPropagation(); if (e.target.closest('.rd-min')) { open(false); dock.show('radio', MINI); return; } if (e.target.closest('.rd-x2')) { open(false); btn.querySelector('.rd-open').focus(); return; }
     var t = e.target.closest('[data-rdt]'), u = e.target.closest('[data-rdu]');
     if (t) { S.tab = t.dataset.rdt; draw(); pan.querySelector('.rd-grid').scrollTop = 0; return; }
     if (u) { var s = find(u.dataset.rdu); if (!s) return; if (S.cur && S.cur.u === s.u && (S.state === 'on' || S.state === 'wait')) stop(); else play(s); return; }
-    if (e.target.closest('[data-rdpp]')) { if (S.state === 'on' || S.state === 'wait') stop(); else { var l = S.cur || find(keep('mlc-radio-last')) || list(S.tab)[0]; if (l) play(l); } }
+    if (e.target.closest('[data-rdpp]')) flip();
   });
   pan.addEventListener('input', function (e) { if (e.target.type === 'range') { au.volume = +e.target.value; keep('mlc-radio-vol', String(au.volume)); } });
   document.addEventListener('click', function () { if (!pan.hidden) open(false); });
