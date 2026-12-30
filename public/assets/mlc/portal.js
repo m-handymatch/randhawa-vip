@@ -2886,7 +2886,7 @@
       if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div><button type="button" class="mk-tv" data-mktv>\ud83d\udcfa Market TV</button></div><div class="mo-b"></div>'; pk.after(mo); moneyPanel(mo); }   // Dec 26: markets
       mo.hidden = false; mo.style.gridColumn = '4'; mo.style.gridRow = (span + 1) + ' / span ' + R2;
       S.top2 = top2;
-      [[mk, top2], [hm, top2], [nw, top2]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
+      [[mk, top2], [hm, top2], [nw, span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
       // Dec 26: Around town is now just Quirky culture, so it sits above Open houses (column 1); the line it used to set is kept in data-vend
       if (mk) { mk.dataset.vend = String(top2 + (+mk.dataset.rows || 8)); mk.dataset.rows = '3'; rowSpan(mk, 3); }   // Dec 26: just tall enough for its one button
       // Dec 26 (later): Around town is hidden (code kept); Games takes its spot above Open houses and a blank panel holds Games' old bottom-row spot
@@ -2913,7 +2913,7 @@
       }
       if (he && vd) {
         if (!he.dataset.hrows) he.dataset.hrows = (he.style.gridRow.match(/(\d+)\s*$/) || [0, 9])[1];
-        he.style.gridColumn = '2'; he.style.gridRow = (span + 1) + ' / span ' + R2;
+        he.style.gridColumn = '2'; he.style.gridRow = top2 + ' / span ' + R2;   // Dec 29: News took this row; Health & Fitness and Weather sit under it
         delete wx.dataset.top; wx.dataset.rows = he.dataset.hrows; rowSpan(wx, he.dataset.hrows); wx.style.gridColumn = '1';
         [].forEach.call(g.children, function (c, i) { c.style.order = String(i * 2); });
         wx.style.order = String(+vd.style.order - 1); g.classList.add('wxlow');
@@ -2947,7 +2947,10 @@
     var wr = Math.max(4, hr - 4), end = V + hr;
     var t2 = S.top2 || span + 1;
     if (S.top2) {                   // Dec 25: Weather sits in the second row, second from the right; Open houses takes its old spot
-      wx.style.gridColumn = '3'; wx.style.gridRow = (span + 1) + ' / span ' + (t2 - span - 1);
+      // Dec 29: News in the second row, Health & Fitness and Weather side by side under it
+      var nw = g.querySelector('.pt-w.news'), low = Math.max(4, V - t2);
+      if (nw) nw.style.gridRow = (span + 1) + ' / span ' + (t2 - span - 1);
+      wx.style.gridColumn = '3'; wx.style.gridRow = t2 + ' / span ' + low; if (he) he.style.gridRow = t2 + ' / span ' + low;
       hm.style.gridRow = (t2 + mkUp) + ' / span ' + Math.max(4, end - t2 - mkUp);
       return;
     }
@@ -2970,7 +2973,7 @@
     var mk = g.querySelector('.pt-w.markets'), mr = mk && mk.getBoundingClientRect();
     if (mk && mk.dataset.vend) {   // Dec 26: Around town sits above Open houses; columns still end on its old line
       Object.keys(cols).forEach(function (k) {
-        var c = cols[k]; if (c.el === mk || c.el.classList.contains('explore') || c.el.classList.contains('weather') || c.el.classList.contains('homes') || !c.el.dataset.top) return;
+        var c = cols[k]; if (c.el === mk || /\b(explore|weather|homes|news)\b/.test(c.el.className) || !c.el.dataset.top) return;
         rowSpan(c.el, Math.max(4, +mk.dataset.vend - +c.el.dataset.top));
       });
       wxLowPlace(g);
