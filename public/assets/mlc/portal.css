@@ -2690,3 +2690,11 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .hc-go { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: auto !important; } .hc-go > * { padding: 8px 4px; border: 1px solid #1E3F78; border-radius: 10px; text-align: center; text-decoration: none; font: 700 12px/1.2 var(--body); cursor: pointer; } .hc-go a { background: #1E3F78; color: #fff; } .hc-go button { background: #fff; color: #1E3F78; }
 .hc-more { margin: 16px 0 6px; text-align: center; }
 .hm-pic { position: relative; height: 130px; background: #DCE6F0; } .hm-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Dec 29: Open houses: slim town rows */
+.tn-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 8px; width: 100%; padding: 6px 4px 7px; border: 0; border-bottom: 1px solid #EEF2F8; background: none; text-align: left; cursor: pointer; color: var(--ink); }
+.tn-row:hover { background: var(--blue-soft); }
+.tn-n { font: 700 14.5px/1.25 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tn-p { font: 800 14px/1.3 var(--body); color: var(--blue); }
+.tn-m { align-self: center; font: 500 11.5px/1.3 var(--body); color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-row .bar { position: relative; align-self: center; width: 62px; height: 4px; border-radius: 4px; background: #D6E4FA; } .tn-row .bar i { position: absolute; top: 0; bottom: 0; border-radius: 4px; background: #1E3F78; }
+.pt-w.homes .pt-hbtn { padding: 8px 14px; } .pt-w.homes .pt-hbtn .e { font-size: 23px; } .pt-w.homes .pt-oh-row { margin: 7px 0 3px; } .pt-w.homes .pt-oh-row .pt-ohmap { min-height: 32px; padding: 5px 8px; }
