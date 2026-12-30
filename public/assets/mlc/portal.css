@@ -2605,3 +2605,4 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* while Bloomberg plays the numbers slim down so the player is at least 200 px tall (YouTube's minimum) */
 .pt-money:has(.mk-scr iframe) .mo-b .mk-sum { padding: 4px 10px; } .pt-money:has(.mk-scr iframe) .mo-b .mk-tile em { display: none; }
 .pt-money:has(.mk-scr iframe) .mk-spot { gap: 4px; padding-bottom: 5px; } .pt-money:has(.mk-scr iframe) .mk-scr { min-height: 200px; }
+.mk-btns { flex: none; display: flex; gap: 6px; } .mk-btns .mk-clipb { flex: 1; white-space: nowrap; }

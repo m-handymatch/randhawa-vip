@@ -3797,7 +3797,7 @@
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
     var POSTER = '<button type="button" class="mk-play" data-tvplay aria-label="Play Bloomberg live"><span class="lv">🔴 LIVE</span><b>Bloomberg</b><span class="pb" aria-hidden="true">▶</span><small>Tap to watch here</small></button>';
-    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><button type="button" class="mk-clipb" data-mkclips>🎬 New clips from CNBC and experts →</button></div>';
+    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-btns"><button type="button" class="mk-clipb" data-mktv>⤢ Open bigger</button><button type="button" class="mk-clipb" data-mkclips aria-label="New clips from CNBC and experts">🎬 New clips →</button></div></div>';
     var sum = b.querySelector('.mk-sum'), scr = b.querySelector('.mk-scr'), data = null, flip = false, mvp = 'day';
     try { flip = localStorage.getItem('mlc-fxflip') === '1'; } catch (e) { /* storage off */ }
     var money = function (v) { return v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); };
@@ -3917,6 +3917,12 @@
       if (e.target.closest('[data-mkclips]')) return openTV(true);
       if (e.target.closest('[data-tvplay]')) {
         scr.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=' + LIVE_TV[0][0] + '&autoplay=1&playsinline=1" title="Bloomberg live" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+        // a click on the video goes to YouTube's player, not to this page; what we can see is the player taking the focus: open it bigger then
+        var fr = scr.querySelector('iframe'), touch = window.matchMedia && matchMedia('(hover: none)').matches;
+        var iv = setInterval(function () {
+          if (!fr.isConnected) return clearInterval(iv);
+          if (document.activeElement === fr && (touch || scr.matches(':hover'))) { clearInterval(iv); openTV(); }
+        }, 150);
         return;
       }
       if (e.target.closest('.mk-spot')) return;
