@@ -2,7 +2,6 @@
 // 3 days so the plan's monthly request budget lasts (private.take_rentcast_request).
 // Stale-while-revalidate: old results are returned at once while a refresh runs in the background.
 // Needs the RENTCAST_API_KEY secret. Members get fresh results; visitors only see what's already saved.
-// Members' home ZIPs are also refreshed on a schedule every 4 days (private.refresh_home_listings).
 // Every field RentCast returns is also kept per listing in private.listing_details, with a daily
 // price log (private.listing_price_log), via private.save_listing_details. No extra RentCast calls.
 import postgres from 'npm:postgres@3.4.4';
@@ -13,7 +12,7 @@ const auth = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_
 const KEY = Deno.env.get('RENTCAST_API_KEY') || '';
 const CORS = {
   'access-control-allow-origin': '*',
-  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, x-member-token',
+  'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info',
   'access-control-allow-methods': 'POST, OPTIONS',
 };
 const FRESH_HOURS = 72;
@@ -96,13 +95,6 @@ Deno.serve(async (req) => {
       // Visitors (not signed in): saved results for their ZIP only, never a new paid request.
       zip = String((await req.json().catch(() => ({}))).zip || '');
       guest = true;
-      // mylocalcircle.us (Dec 29): a signed-in member looking at their own home ZIP can refresh it, like on localconnect.site
-      const mt = req.headers.get('x-member-token') || '';
-      const { data: m } = mt ? await auth.auth.getUser(mt) : { data: null };
-      if (m?.user) {
-        const [p] = await sql`select zip from public.profiles where id = ${m.user.id}`;
-        if (p?.zip && p.zip === zip) guest = false;
-      }
     }
   }
   if (!zip || !/^\d{5}$/.test(zip)) return json({ configured: true, listings: [], error: 'zip' });
