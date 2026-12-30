@@ -2543,7 +2543,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* Dec 29: Your money opens bigger on a click, with the same hint as Politics */
 .pt-money { position: relative; cursor: zoom-in; }
 .pt-money .mk-body { transition: background .18s; } .pt-money:hover .mk-body { background: #F6FEFA; }
-.pt-money::after { content: '⤢ Click to open'; position: absolute; right: 26px; bottom: 8px; padding: 2px 9px; border-radius: 99px; background: rgba(4, 120, 87, .94); color: #fff;
+.pt-money::after { content: '⤢ Click to open'; position: absolute; right: 12px; top: 100px; padding: 2px 9px; border-radius: 99px; background: rgba(4, 120, 87, .94); color: #fff;
   font: 700 10.5px/1.6 var(--body); opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s; pointer-events: none; z-index: 2; }
 #pt-grid .pt-money:hover::after, .pt-money:hover::after { opacity: 1; transform: none; }
 .pt-money:has(.mk-tabs:hover)::after { opacity: 0 !important; }
@@ -2585,3 +2585,20 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .mk-clips button:hover { border-color: #1E5BB8; } .mk-clips button[aria-pressed="true"] { border-color: #047857; box-shadow: 0 0 0 2px #047857; }
 .mk-clips img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #10203A; }
 .mk-clips b { padding: 2px 10px 0; font: 600 13px/1.35 var(--body); color: #10203A; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .mk-clips small { margin-top: auto; padding: 0 10px; font-size: 12px; color: #5B6B82; }
+
+/* Dec 29: Your money panel: numbers above, Bloomberg live below */
+.pt-money .mo-b .mk-sum { gap: 5px; padding: 7px 10px; }
+.pt-money .mo-b .mk-tile { grid-template-columns: 1fr auto; align-items: baseline; gap: 0 6px; padding: 4px 8px; }
+.pt-money .mo-b .mk-tile small { font-size: 10.5px; letter-spacing: 0; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-money .mo-b .mk-tile .mk-p { font-size: 13px; } .pt-money .mo-b .mk-tile em { grid-column: 1 / -1; font-size: 11px; line-height: 1.25; }
+.pt-money:has(.mk-spot:hover)::after { opacity: 0 !important; }
+.mk-spot { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 10px 8px; cursor: default; }
+.mk-scr { position: relative; flex: 1; min-height: 0; border-radius: 10px; overflow: hidden; background: #000; }
+.mk-scr iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mk-play { position: absolute; inset: 0; width: 100%; display: grid; place-content: center; justify-items: center; gap: 5px; border: 0; color: #fff; cursor: pointer; font: 500 12px/1.2 var(--body);
+  background: radial-gradient(120% 90% at 80% 0%, #1D4E89 0%, transparent 60%), linear-gradient(160deg, #0B1A33, #050B17); }
+.mk-play .lv { position: absolute; left: 9px; top: 9px; padding: 3px 8px; border-radius: 6px; background: rgba(0, 0, 0, .5); font: 800 10.5px/1.2 var(--body); }
+.mk-play b { font: 800 19px/1.1 var(--body); } .mk-play small { font-size: 12px; color: #D5E1F2; }
+.mk-play .pb { display: grid; place-items: center; width: 44px; height: 44px; padding-left: 3px; box-sizing: border-box; border-radius: 50%; background: #fff; color: #0B1A33; font-size: 17px; transition: transform .15s; } .mk-play:hover .pb { transform: scale(1.1); }
+.mk-clipb { flex: none; border: 1px solid #A7F3D0; border-radius: 99px; padding: 6px 10px; background: #ECFDF5; color: #065F46; font: 700 12px/1.2 var(--body); cursor: pointer; } .mk-clipb:hover { background: #047857; border-color: #047857; color: #fff; }
+.mk-pl[hidden] { display: none; }

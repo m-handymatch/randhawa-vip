@@ -3794,10 +3794,11 @@
   // Dec 26: Your money: US stocks, world markets, bonds and Treasury yields, commodities, crypto
   function moneyPanel(sec) {
     var b = sec.querySelector('.mo-b'); if (!b || b.dataset.on) return; b.dataset.on = '1';
-    var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']], tab = 'us';
-    b.innerHTML = '<div class="mk-sum"></div><div class="mk-tabs" role="tablist">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') +
-      '</div><div class="mk-body"><p class="mv-note">Loading markets…</p></div>';
-    var sum = b.querySelector('.mk-sum'), body = b.querySelector('.mk-body'), data = null, flip = false, mvp = 'day';
+    var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
+    // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
+    var POSTER = '<button type="button" class="mk-play" data-tvplay aria-label="Play Bloomberg live"><span class="lv">🔴 LIVE</span><b>Bloomberg</b><span class="pb" aria-hidden="true">▶</span><small>Tap to watch here</small></button>';
+    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><button type="button" class="mk-clipb" data-mkclips>🎬 New clips from CNBC and experts →</button></div>';
+    var sum = b.querySelector('.mk-sum'), scr = b.querySelector('.mk-scr'), data = null, flip = false, mvp = 'day';
     try { flip = localStorage.getItem('mlc-fxflip') === '1'; } catch (e) { /* storage off */ }
     var money = function (v) { return v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); };
     var pc = function (p) { return '<span class="mk-p ' + (p > 0.004 ? 'up' : p < -0.004 ? 'dn' : '') + '">' + (p > 0 ? '▲' : p < 0 ? '▼' : '') + Math.abs(p).toFixed(2) + '%</span>'; };
@@ -3868,31 +3869,31 @@
       flip = !flip; try { localStorage.setItem('mlc-fxflip', flip ? '1' : '0'); } catch (x) { /* storage off */ }
       draw(); var f = box.querySelector('[data-fxflip]'); if (f) f.focus({ preventScroll: true });
     }
-    body.addEventListener('click', onFlip);
     function bigDraw() {
       bigBox.innerHTML = '<div class="mk-sum">' + sumHTML() + '</div><button type="button" class="mk-tvrow" data-mktv><span aria-hidden="true">📺</span><b>Market TV</b><span>Bloomberg and Yahoo Finance live, plus new clips from CNBC and market experts</span><i>Watch →</i></button><div class="mk-cols">' + TABS.map(function (t) { return '<section class="mk-card"><h3>' + t[1] + '</h3>' + tabHTML(t[0]) + '</section>'; }).join('') + '</div>';
     }
     function draw() {
       if (!data) return;
-      sum.innerHTML = sumHTML(); body.innerHTML = tabHTML(tab);
+      sum.innerHTML = sumHTML();
       if (bigBox && bigBox.isConnected && $('#pt-dlg').open) bigDraw();
     }
     // Dec 29: Market TV: the networks' own free live streams and newest clips, in YouTube's player
     var LIVE_TV = [['UCIALMKvObZNtJ6AmdCLP7Lg', 'Bloomberg'], ['UCEAZeUIeJs0IjQiqTCdVSIg', 'Yahoo Finance']], clips = null;
-    function openTV() {
+    function openTV(onlyClips) {      // onlyClips: the clips first; the player appears once one is picked
+      scr.innerHTML = POSTER;         // one sound at a time: the panel's player stops
       var src = function (v) { return v.live ? 'https://www.youtube-nocookie.com/embed/live_stream?channel=' + v.live + '&autoplay=1' : 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0'; };
       var href = function (v) { return v.live ? 'https://www.youtube.com/channel/' + v.live + '/live' : 'https://www.youtube.com/watch?v=' + v.id; };
       var v0 = { live: LIVE_TV[0][0], title: LIVE_TV[0][1] + ' live' };
       var d = openDlg('📺', 'Market TV', 'Free live streams and new clips from financial TV and market experts',
-        '<div class="mk-tvw"><div class="mk-live" role="group" aria-label="Live channels">' + LIVE_TV.map(function (l, i) { return '<button type="button" data-tvl="' + i + '" aria-pressed="' + (i === 0) + '">🔴 ' + esc(l[1]) + ' live</button>'; }).join('') + '<button type="button" class="bk" data-tvback>← Markets</button></div>' +
-        '<div class="vd-player"><iframe src="' + src(v0) + '" title="' + esc(v0.title) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
-        '<a class="vd-yt" target="_blank" rel="noopener" href="' + href(v0) + '">⛶ Watch full screen on YouTube ↗</a><h3 class="mk-tvh">New clips</h3><div class="mk-clips"><p class="mv-note">Loading clips…</p></div>' +
+        '<div class="mk-tvw"><div class="mk-live" role="group" aria-label="Live channels">' + LIVE_TV.map(function (l, i) { return '<button type="button" data-tvl="' + i + '" aria-pressed="' + (i === 0 && !onlyClips) + '">🔴 ' + esc(l[1]) + ' live</button>'; }).join('') + '<button type="button" class="bk" data-tvback>← Markets</button></div>' +
+        '<div class="mk-pl"' + (onlyClips ? ' hidden' : '') + '><div class="vd-player"><iframe src="' + (onlyClips ? 'about:blank' : src(v0)) + '" title="' + esc(v0.title) + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+        '<a class="vd-yt" target="_blank" rel="noopener" href="' + href(v0) + '">⛶ Watch full screen on YouTube ↗</a></div><h3 class="mk-tvh">New clips</h3><div class="mk-clips"><p class="mv-note">Loading clips…</p></div>' +
         '<p class="pc-src">Videos play from each channel on YouTube, which may show ads. What guests say is their opinion, not advice.</p></div>');
       $('#pt-dlg').classList.add('pt-wide');
       var w = d.querySelector('.mk-tvw'), f = w.querySelector('iframe'), yt = w.querySelector('.vd-yt');
       yt.addEventListener('click', function () { setTimeout(function () { $('#pt-dlg').close(); }, 50); });
       function play(v, el) {
-        f.src = src(v); f.title = v.title; yt.href = href(v);
+        w.querySelector('.mk-pl').hidden = false; f.src = src(v); f.title = v.title; yt.href = href(v);
         w.querySelectorAll('[data-tvl], [data-tvc]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === el)); });
         $('#pt-dlg-body').scrollTop = 0;
       }
@@ -3913,15 +3914,17 @@
     }
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-mktv]')) return openTV();
+      if (e.target.closest('[data-mkclips]')) return openTV(true);
+      if (e.target.closest('[data-tvplay]')) {
+        scr.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/live_stream?channel=' + LIVE_TV[0][0] + '&autoplay=1&playsinline=1" title="Bloomberg live" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+        return;
+      }
+      if (e.target.closest('.mk-spot')) return;
       if (!data || e.target.closest('a, button')) return;
       openMoney();
     });
-    b.querySelector('.mk-tabs').addEventListener('click', function (e) {
-      var t = e.target.closest('[data-mkt]'); if (!t) return; tab = t.dataset.mkt;
-      b.querySelectorAll('[data-mkt]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); }); body.scrollTop = 0; draw();
-    });
     function load() {
-      Promise.all([getJSON(SB + '/functions/v1/markets'), getJSON(SB + '/functions/v1/stock-movers').catch(function () { return null; })]).then(function (r) { var x = r[0]; if (x) { x.movers = r[1] && r[1].day ? r[1] : data && data.movers; data = x; draw(); } }).catch(function () { if (!data) body.innerHTML = '<p class="mv-note">Markets couldn’t load right now.</p>'; });
+      Promise.all([getJSON(SB + '/functions/v1/markets'), getJSON(SB + '/functions/v1/stock-movers').catch(function () { return null; })]).then(function (r) { var x = r[0]; if (x) { x.movers = r[1] && r[1].day ? r[1] : data && data.movers; data = x; draw(); } }).catch(function () { if (!data) sum.innerHTML = '<p class="mv-note">Markets couldn’t load right now.</p>'; });
     }
     load(); setInterval(function () { if (!document.hidden && sec.isConnected) load(); }, 5 * 60000);
   }
