@@ -1083,6 +1083,15 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '');
       return 'until ' + (days <= 0 ? t : days === 1 ? t + ' tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
     }
+    // a closed ramp is not a closed road: "US-101 South off-ramp to South Novato Blvd"
+    function cfRamp(c) { return /ramp|connector/i.test(c.facility || ''); }
+    function cfName(c) {
+      var n = [c.route, c.src ? '' : /\//.test(c.dir || '') ? '' : c.dir].filter(Boolean).join(' '), f = c.facility || '', same = function (v) { return !v || /^route \d+$/i.test(v); };
+      if (/off/i.test(f)) return n + ' off-ramp' + (same(c.to) ? '' : ' to ' + c.to);
+      if (/on ramp/i.test(f)) return n + ' on-ramp' + (same(c.from) ? '' : ' from ' + c.from);
+      if (/connector/i.test(f)) return n + ' connector' + (same(c.to) ? '' : ' to ' + c.to);
+      return n;
+    }
     function cfTip(H, tr, fl) {
       var D = trafficBtn.cfd || {}, r = D.r, f = D.f, V = trafficBtn.live || {};
       var row = function (c, a, v) { return '<span class="cf-r ' + c + '"><em>' + esc(a) + '</em>' + (v ? '<u>' + esc(v) + '</u>' : '') + '</span>'; };
@@ -1093,7 +1102,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var near = (now.length ? now : cs).slice().sort(function (a, b) { return a.mi - b.mi; })[0];
         h += r.active ? row(r.full ? 'red' : 'amb', r.active + (r.active > 1 ? ' closures' : ' closure') + ' now', r.full ? r.full + ' fully closed' : '')
           : row(soon ? 'amb' : 'ok', soon ? soon + ' planned in the next 2 days' : 'No closures within ' + r.radius + ' miles');
-        if (near) h += sub('Nearest: ' + [near.route, near.src ? '' : near.dir].filter(Boolean).join(' ') + ', ' + near.mi + ' mi');
+        if (near) h += sub('Nearest: ' + cfName(near) + ', ' + near.mi + ' mi');
       } else { var base = H.traffic.querySelector('small').dataset.base || tr; h += row('', base === 'Not here yet' ? 'No official closure feed here yet' : base); }
       if (V.on) h += row(V.major ? 'red' : V.total ? 'amb' : 'ok', V.total ? V.total + ' live incident' + (V.total > 1 ? 's' : '') : 'No live incidents', '') + (V.total ? sub(V.summary) : '');
       h += '<span class="cf-h">Flooding</span>';
@@ -1123,15 +1132,26 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     // Dec 29: the ticker: what matters most first; each item shows itself on the map when it's clicked
     function cfTick(txt) {
       var D = trafficBtn.cfd || {}, r = D.r, f = D.f, V = trafficBtn.live || {}, A = [], mi = function (m) { return m != null ? Math.round(m * 10) / 10 + ' mi' : ''; };
-      var add = function (rank, c, ic, t, more, q) { A.push({ rank: rank, c: c, ic: ic, t: t, m: more.filter(Boolean).join(' · '), lng: q && q[0], lat: q ? q[1] : null }); };
+      var add = function (rank, c, ic, t, more, q, d) { A.push({ rank: rank, d: d == null ? 0 : d, c: c, ic: ic, t: t, m: more.filter(Boolean).join(' · '), lng: q && q[0], lat: q ? q[1] : null }); };
       ((f && f.alerts) || []).forEach(function (a) { var w = /warning|emergency/i.test(a.title); add(w ? 0 : 3, w ? 'red' : 'amb', '🌊', a.title || 'Flood alert', [cfEnd(a)]); });
+      var offi = {};
       ((r && r.closures) || []).filter(function (c) { return !c.ended && isFinite(c.lat); }).forEach(function (c) {
-        var full = /full/i.test(c.type), nm = [c.route, c.src ? '' : c.dir].filter(Boolean).join(' '), till = c.end ? 'until ' + new Date(c.end).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-        add(c.now ? (full ? 1 : 4) : 6, c.now && full ? 'red' : 'amb', '🚧', nm + (c.now ? (full ? ' closed' : c.type === 'Work' ? ' road work' : ' lanes closed') : full ? ' closing soon' : ' work planned'), [mi(c.mi), c.now ? till : 'starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' })], [c.lon, c.lat]);
+        var full = /full/i.test(c.type), ramp = cfRamp(c), e = c.end && new Date(c.end), till = !e ? '' : 'until ' + (e.toDateString() === new Date().toDateString() ? e.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(':00', '') : e.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+        var why = /flood|slide|fire|crash|snow|storm|debris|tree/i.exec(c.work || c.why || ''), nm = cfName(c) + (!ramp && !c.src && c.from && !/^route \d+$/i.test(c.from) ? ' near ' + c.from : '');
+        if (c.now && full && !ramp && /\d+/.test(c.route || '')) offi[/\d+/.exec(c.route)[0]] = 1;
+        add(c.now ? (full ? (ramp ? 3 : 1) : 4) : 6, c.now && full && !ramp ? 'red' : 'amb', '🚧', nm + (c.now ? (full ? ' closed' : c.type === 'Work' ? ': road work' : ': some lanes closed') : full ? ' closing soon' : ': work planned'), [why ? why[0].toLowerCase().replace(/^flood$/, 'flooding') : '', mi(c.mi), c.now ? till : 'starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric' })], [c.lon, c.lat], c.mi);
       });
-      (V.items || []).forEach(function (i) { add(i.mag >= 3 ? 2 : 5, i.mag >= 3 ? 'red' : 'amb', i.code === 1 ? '💥' : '🚗', i.cat + (i.roads ? ' on ' + i.roads : i.from ? ' at ' + i.from : ''), [i.delay ? Math.max(1, Math.round(i.delay / 60)) + ' min delay' : '', mi(i.mi)], [i.lon, i.lat]); });
-      ((f && f.gauges) || []).filter(function (g) { return (g.now || g.next) && isFinite(g.lat); }).forEach(function (g) { var fl = /major|moderate|minor/.test(g.now); add(fl ? 1 : 4, fl ? 'red' : 'amb', '💧', g.name + (fl ? ' flooding' : g.now ? ' near flood level' : g.next === 'action' ? ' forecast to rise' : ' forecast to flood'), [mi(g.mi)], [g.lon, g.lat]); });
-      A = A.map(function (a, i) { a.i = i; return a; }).sort(function (a, b) { return a.rank - b.rank || a.i - b.i; }).slice(0, 30);
+      // live incidents: one entry per road and kind; a closed road already listed above isn't repeated
+      var G = {};
+      (V.items || []).forEach(function (i) {
+        var rs = String(i.roads || '').split(/,\s*/).filter(Boolean), rd = rs.filter(function (x) { return /^[A-Z]{1,3}-\d+/.test(x); })[0] || rs[0] || '';
+        if (i.code === 8 && rs.some(function (x) { var m = /-(\d+)/.exec(x); return m && offi[m[1]]; })) return;
+        var k = i.cat + '|' + (rd || i.from || Math.random()), g = G[k] || (G[k] = { n: 0, i: i, rd: rd, d: 0, mag: 0 });
+        g.n++; g.d = Math.max(g.d, i.delay || 0); g.mag = Math.max(g.mag, i.mag || 0); if (i.mi < g.i.mi) g.i = i;
+      });
+      Object.keys(G).forEach(function (k) { var g = G[k], i = g.i; add(g.mag >= 3 ? 2 : 5, g.mag >= 3 ? 'red' : 'amb', i.code === 1 ? '💥' : '🚗', i.cat + (g.rd ? ' on ' + g.rd : i.from ? ' at ' + i.from : ''), [g.n > 1 ? g.n + ' spots' : '', g.d ? (g.n > 1 ? 'up to ' : '') + Math.max(1, Math.round(g.d / 60)) + ' min delay' : '', (g.n > 1 && mi(i.mi) ? 'nearest ' : '') + mi(i.mi)], [i.lon, i.lat], i.mi); });
+      ((f && f.gauges) || []).filter(function (g) { return (g.now || g.next) && isFinite(g.lat); }).forEach(function (g) { var fl = /major|moderate|minor/.test(g.now); add(fl ? 1 : 4, fl ? 'red' : 'amb', '💧', g.name + (fl ? ' flooding' : g.now ? ' near flood level' : g.next === 'action' ? ' forecast to rise' : ' forecast to flood'), [mi(g.mi)], [g.lon, g.lat], g.mi); });
+      A = A.map(function (a, i) { a.i = i; return a; }).sort(function (a, b) { return a.rank - b.rank || a.d - b.d || a.i - b.i; }).slice(0, 30);
       var key = JSON.stringify(A.map(function (a) { return a.t + a.m; })) + txt, bar = trafficBtn.bar; if (!bar || bar.__k === key) return;
       bar.__k = key; trafficBtn.items = A;
       var view = bar.querySelector('.cft-v'), run = bar.querySelector('.cft-r');
@@ -1214,7 +1234,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       trafficBtn.cfd.r = x;
       var soon = x.total - x.active, first = (x.closures || [])[0];
       MAPDATA.traffic = { title: '🚧 ' + x.total + (x.states && x.states.length ? ' closures and road work' : ' road closure' + (x.total === 1 ? '' : 's')) + ' · ' + x.active + ' now', lines: (x.closures || []).filter(function (c) { return c.path; }).map(function (c) { return { path: c.path, c: !c.now ? '#F59E0B' : c.type === 'Full' ? '#B91C1C' : '#EA580C' }; }), points: (x.closures || []).filter(function (c) { return !c.ended && c.lat; }).map(function (c) {
-        return { lng: c.lon, lat: c.lat, c: c.now ? (/full/i.test(c.type) ? '#B91C1C' : '#EA580C') : '#F59E0B', t: [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : ''),
+        return { lng: c.lon, lat: c.lat, c: c.now ? (/full/i.test(c.type) ? '#B91C1C' : '#EA580C') : '#F59E0B', t: cfRamp(c) ? cfName(c) : [c.route, c.dir].filter(Boolean).join(' ') + (c.from ? ' at ' + c.from : ''),
           s: (c.now ? 'Now' : 'Starts ' + new Date(c.start).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' })) + ' · ' + (c.src ? (c.type === 'Full' ? 'Road closed' : c.type === 'Work' ? 'Road work' : 'Some lanes closed') + (c.end ? ' · until ' + new Date(c.end).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') + (c.why ? ' · ' + c.why : '') : (c.type || 'Closure') + (c.lanes ? ' · ' + c.lanes : '')), src: c.src || '', note: c.src ? [c.note, c.alt ? 'Other route: ' + c.alt : ''].filter(Boolean).join(' ') : '' };
       }) };
       set('traffic', x.total ? (x.active ? x.active + ' now' : 'None now') + (soon ? ' · ' + soon + ' soon' : '') : 'None nearby', x.total ? String(x.total) : '', x.full > 0 && x.active > 0,
