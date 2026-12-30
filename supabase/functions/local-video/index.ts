@@ -2,7 +2,7 @@
 //
 // Reads the public YouTube upload feeds of the stations' own channels (no API key, no scraping). The station list comes from
 // Wikidata (CC0) and the stations' own YouTube names; every one was checked on Dec 29, 2026 to be the station and active.
-// GET ?lat=&lon= -> { near, stations: [{ by, mi }], items: [{ id, title, by, at, mi }], at }. Clips play in YouTube's own player.
+// GET ?lat=&lon= -> { near, stations: [{ by, mi, ch }], items: [{ id, title, by, at, mi }], at }. Clips play in YouTube's own player.
 // The place is only used to pick stations; nothing about visitors is kept. Each station is saved for 15 minutes.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -60,10 +60,11 @@ const STATIONS: [string, number, number][] = [
   ["user=WANE", 41.08, -85.14], ["user=WSBTTV", 41.68, -86.25], ["user=wptvnews", 26.71, -80.05],
   ["user=WPBF", 26.71, -80.05], ["user=ky3news", 37.21, -93.29],
   ["user=WLKYTV", 38.25, -85.76], ["user=actionnews5", 35.15, -90.05], ["user=wvectv", 36.85, -76.28], ["user=kelolandnews", 43.55, -96.73], ["user=KTVQNews", 45.78, -108.5], ["user=abcnews4wciv", 32.78, -79.93], ["user=news19wltx", 34.0, -81.03], ["user=watetv", 35.96, -83.92], ["user=wyfftv", 34.85, -82.39], ["user=news10nbc", 43.16, -77.61], ["user=wdtntv", 39.76, -84.19], ["user=kdrv12", 42.33, -122.87], ["user=kmbctv", 39.1, -94.58], ["user=wfaa", 32.78, -96.8], ["user=channel2actionnews", 33.75, -84.39], ["user=kitvtv", 21.31, -157.86], ["user=wnyt13", 42.65, -73.75], ["channel_id=UCcT6w3xUyVshyR2_2vrMp1w", 38.9, -77.04],
-  ["channel_id=UCNjfNLnQYbjBEvnS8KFuyGQ", 33.45, -112.07]
+  ["channel_id=UCNjfNLnQYbjBEvnS8KFuyGQ", 33.45, -112.07],
+  ["channel_id=UCYUbNjkuE4lsr2v1Id2O1oA", 37.78, -122.42], ["user=nbcbayarea", 37.6, -122.1]
 ];
 type Clip = { id: string; title: string; by: string; at: string };
-const memo = new Map<string, { t: number; by: string; items: Clip[] }>();
+const memo = new Map<string, { t: number; by: string; ch: string; items: Clip[] }>();
 
 function cors(origin: string | null): Record<string, string> {
   return { "Access-Control-Allow-Origin": origin && ALLOWED.has(origin) ? origin : "https://mylocalcircle.us", "Access-Control-Allow-Methods": "GET, OPTIONS",
@@ -75,7 +76,7 @@ function decode(s: string): string {
 async function read(q: string) {
   const m = memo.get(q); if (m && Date.now() - m.t < 15 * 60e3) return m;
   const r = await fetch("https://www.youtube.com/feeds/videos.xml?" + q, { signal: AbortSignal.timeout(7000) }).catch(() => null);
-  if (!r || !r.ok) { await r?.body?.cancel(); return m || { t: 0, by: "", items: [] as Clip[] }; }
+  if (!r || !r.ok) { await r?.body?.cancel(); return m || { t: 0, by: "", ch: "", items: [] as Clip[] }; }
   const x = await r.text();
   // "WKBW TV | Buffalo, NY" -> "WKBW TV"; an all-small-letters call sign is written in capitals
   let by = decode((x.match(/<author>\s*<name>([^<]*)<\/name>/) || [])[1] || "").split(/ [|\/] /)[0].replace(/ - .*(Mo\.|Coast)$/, "").trim();
@@ -84,7 +85,8 @@ async function read(q: string) {
     id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1], title: decode((e.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || ""), by,
     at: (e.match(/<published>([^<]+)<\/published>/) || [])[1] || "", short: /\/shorts\//.test(e),
   })).filter((v) => v.id && v.title && !v.short && Date.now() - Date.parse(v.at) < 3 * 864e5).map(({ short: _s, ...v }) => v);
-  const o = { t: Date.now(), by, items }; memo.set(q, o); return o;
+  const c = (x.match(/<yt:channelId>([\w-]+)</) || [])[1] || "", ch = c ? (/^UC/.test(c) && c.length === 24 ? c : "UC" + c) : "";
+  const o = { t: Date.now(), by, ch, items }; memo.set(q, o); return o;
 }
 function miles(a: number, b: number, c: number, d: number): number {
   const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
@@ -103,6 +105,6 @@ Deno.serve(async (req) => {
   if (!near) pick = all.filter((s) => s.mi <= 200).slice(0, 3);      // out in the country: the closest TV cities
   const got = await Promise.all(pick.map(async (s) => ({ mi: s.mi, ...(await read(s.q)) }))), seen = new Set<string>();
   const items = got.flatMap((g) => g.items.slice(0, 15).map((v) => ({ ...v, mi: g.mi }))).filter((v) => !seen.has(v.id) && seen.add(v.id)).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 80);
-  return new Response(JSON.stringify({ near, stations: got.filter((g) => g.items.length).map((g) => ({ by: g.by, mi: g.mi })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
+  return new Response(JSON.stringify({ near, stations: got.filter((g) => g.items.length).map((g) => ({ by: g.by, mi: g.mi, ch: g.ch })), items, at: new Date(Math.min(Date.now(), ...got.filter((g) => g.t).map((g) => g.t))).toISOString() }),
     { headers: { ...h, "Cache-Control": "public, max-age=600" } });
 });

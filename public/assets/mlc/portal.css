@@ -2616,7 +2616,10 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-ntv .nt-ico { background: #fff; } .nt-sub { flex: none; margin-left: auto; padding: 3px 9px; border-radius: 99px; background: rgba(255, 255, 255, .16); color: #E6ECF6; font: 600 11.5px/1.3 var(--body); }
 .nt-b { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
 .nt-b .mk-scr { min-height: 200px; }
-.nt-ch { flex: none; display: grid; grid-template-columns: repeat(4, auto); gap: 4px; }
+.nt-ch { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); gap: 4px; }
 .nt-ch button { border: 1px solid #D5DEEB; border-radius: 99px; padding: 5px 4px; background: #fff; color: #10203A; font: 700 11.5px/1.2 var(--body); white-space: nowrap; cursor: pointer; }
 .nt-ch button:hover { border-color: #1E3A8A; } .nt-ch button[aria-pressed="true"] { background: #1E3A8A; border-color: #1E3A8A; color: #fff; }
 .pt-ntv .mk-clipb { border-color: #C7D6F2; background: #EEF3FC; color: #1E3A8A; } .pt-ntv .mk-clipb:hover { background: #1E3A8A; border-color: #1E3A8A; color: #fff; }
+.nt-ch button { overflow: hidden; text-overflow: ellipsis; }
+.nt-tog { flex: none; margin-left: auto; display: inline-flex; padding: 2px; border-radius: 99px; background: rgba(255, 255, 255, .16); } .nt-tog[hidden] { display: none; }
+.nt-tog button { border: 0; border-radius: 99px; padding: 5px 10px; background: transparent; color: #E6ECF6; font: 700 11.5px/1.2 var(--body); cursor: pointer; } .nt-tog button[aria-pressed="true"] { background: #fff; color: #10203A; }
