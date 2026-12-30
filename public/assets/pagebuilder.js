@@ -105,7 +105,7 @@
         var placeTxt = where.city ? where.city + (where.state ? ', ' + where.state : '') : '';
         d.sections.forEach(function (x) {
           if (x.type === 'about') x.text = 'Hi, I’m ' + firstName + '! ' + (placeTxt ? 'I live in ' + placeTxt + ' and ' : 'I ') +
-            'love getting to know the people and places around me. This is my page on localconnect.site: say hello with the chat button.';
+            'love getting to know the people and places around me. This is my page on ' + BASE + ': say hello with the chat button.';
           if (x.type === 'links' && where.city && where.state) x.items = [{ label: 'What’s happening in ' + where.city, url: 'https://' + BASE + '/town/' + cleanSlug(where.city.replace(/\s+/g, '-')) + '-' + where.state.toLowerCase() }];
         });
         // Around my town: local headlines and events, right after the weather.
@@ -118,13 +118,36 @@
     });
   }
 
+  // ---------- mylocalcircle.us (Dec 30): the editor in the member area's style (editor.css) ----------
+  var MLC = window.MLC_MEMBER === 'edit', leaveAfter = false;
+  function svg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+  var I = { back: svg('M14.5 6l-6 6 6 6'), eye: svg('M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.300a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400'), pen: svg('M5 19l.8-3.800L16 5a2 2 0 0 1 3 3L8.800 18.200z') };
+  if (MLC) {
+    var hd = document.querySelector('.pb-head'), cb = $('pb-close');
+    cb.innerHTML = I.back + '<span>Member home</span>'; cb.setAttribute('aria-label', 'Back to member home'); hd.insertBefore(cb, hd.firstChild);
+    hd.insertBefore(document.querySelector('.pb-devices'), $('pb-headbtns')); $('pb-photos').textContent = 'Photos';
+    if (window.matchMedia('(max-width: 900px)').matches) hd.appendChild($('pb-newaddr'));   // phones: the address gets its own row
+    document.querySelector('.pb-newslug-row span').textContent = '.' + BASE; $('pb-discard').textContent = 'Discard';
+    // Leaving with unpublished changes asks first
+    var ask = el('dialog', 'pb-leave'); ask.id = 'pb-leave'; ask.setAttribute('aria-labelledby', 'pb-leave-h');
+    ask.innerHTML = '<h2 id="pb-leave-h"></h2><p></p><div><button type="button" class="pbl-1" data-l="pub"></button><button type="button" data-l="stay">Keep editing</button><button type="button" class="pbl-x" data-l="go">Leave without publishing</button></div>';
+    document.body.appendChild(ask);
+    ask.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-l]'); if (!b) return; ask.close();
+      if (b.dataset.l === 'go') { dirty = false; isNew = false; $('pb').close(); }
+      if (b.dataset.l === 'pub') { leaveAfter = true; $('pb-save').click(); }
+    });
+    $('pb').addEventListener('cancel', function (e) { if (e.target === $('pb')) { e.preventDefault(); close(); } });
+    window.addEventListener('beforeunload', function (e) { if (open && dirty) { e.preventDefault(); e.returnValue = ''; } });
+  }
+
   // ---------- Open / close ----------
   // My Page opens on the page itself; "Edit" shows the settings next to it.
   var editing = false;
   function setEditing(on) {
     editing = on;
     $('pb').classList.toggle('pb-viewing', !on);
-    $('pb-mode').textContent = on ? '👁 Done editing' : '✏️ Edit';
+    if (MLC) $('pb-mode').innerHTML = (on ? I.eye : I.pen) + '<span>' + (on ? 'Preview' : 'Edit') + '</span>'; else $('pb-mode').textContent = on ? '👁 Done editing' : '✏️ Edit';
     $('pb-mode').setAttribute('aria-pressed', String(on));
     if (isNew) hint(on ? 'Change anything you like, pick your address above, then Publish my page.' : 'This is your page. Only you can see it until you press Publish my page.', 'ok');
     else if (!on) hint('');
@@ -139,7 +162,7 @@
     open = true;
     document.body.classList.add('pb-open');
     hint('');
-    setEditing(false);
+    setEditing(MLC);
     (draft && site ? Promise.resolve(site) : load()).then(function () {
       if (!site) { showClaim(); return; }
       showEditor();
@@ -147,7 +170,13 @@
     });
   }
   function close() {
-    var d = $('pb'); if (d.open) d.close();
+    var d = $('pb');
+    if (MLC && d.open && dirty && draft && site) {
+      $('pb-leave-h').textContent = isNew ? 'Your page isn’t published yet' : 'You have unpublished changes';
+      document.querySelector('#pb-leave p').textContent = isNew ? 'Publish it so neighbors can see it, or keep working on it. If you leave now, what you changed is lost.' : 'Neighbors still see the old version. If you leave now, what you changed is lost.';
+      document.querySelector('#pb-leave .pbl-1').textContent = isNew ? 'Publish my page' : 'Publish changes'; $('pb-leave').showModal(); return;
+    }
+    if (d.open) d.close();
   }
   $('pb').addEventListener('close', function () { open = false; document.body.classList.remove('pb-open'); });
   $('pb-close').addEventListener('click', close);
@@ -299,8 +328,9 @@
     b.textContent = (trade ? trade.icon : t.icon) + ' Template: ' + (trade ? trade.name : t.name);
     b.hidden = false;
     // Email customers is for business pages, not the personal (about-me) page.
-    var noCust = draft.page_type === 'personal' && K.wide();
+    var noCust = draft.page_type === 'personal' && (MLC || K.wide());
     $('pb-cust').hidden = !!isNew || noCust;
+    if (MLC) document.querySelector('.pb-tab[data-tab="customers"]').hidden = $('pb-cust').hidden;
     if (noCust && editing && tab === 'customers') { setEditing(false); markTabBtns(); }
   }
   // Click once to open that part of the editor, click again to close it.
@@ -595,7 +625,7 @@
     var box = $('pb-rail');
     if (!box) { box = el('nav', 'pb-rail'); box.id = 'pb-rail'; box.setAttribute('aria-label', 'Sections'); $('pb-stage').appendChild(box); }
     box.innerHTML = '';
-    if (editing || !draft || !K.wide()) { box.hidden = true; return; }
+    if (MLC || editing || !draft || !K.wide()) { box.hidden = true; return; }
     box.hidden = false;
     box.appendChild(el('p', 'pb-rail-ribbon', 'Choose the sections that appear on your page'));
     var list = el('div', 'pb-rail-list'); box.appendChild(list);
@@ -629,7 +659,7 @@
 
   // ----- Sections tab -----
   function paneSections(pane) {
-    pane.appendChild(head('Sections', 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
+    pane.appendChild(head(MLC ? 'What’s on your page' : 'Sections', MLC ? 'Click a section to edit it. Drag to move it, or switch it off to hide it.' : 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
     var ul = el('ul', 'pb-secs');
     var secs = draft.design.sections;
     ul.appendChild(headerRow());
@@ -737,7 +767,7 @@
     var li = el('li', 'pb-sec pb-sec-header' + (expanded === '__header' ? ' is-open' : ''));
     var row = el('div', 'pb-sec-row');
     var name = el('button', 'pb-sec-name'); name.type = 'button';
-    name.append(el('span', 'pb-sec-ico', '🪪'), el('span', 'pb-sec-title', 'Header'), el('span', 'pb-sec-kind', 'Name on your page, phone' + (draft.page_type === 'agent' ? ', brokerage' : '')));
+    name.append(el('span', 'pb-sec-ico', '🪪'), el('span', 'pb-sec-title', MLC ? 'Name and phone' : 'Header'), el('span', 'pb-sec-kind', 'Name on your page, phone' + (draft.page_type === 'agent' ? ', brokerage' : '')));
     name.setAttribute('aria-expanded', String(expanded === '__header'));
     name.addEventListener('click', function () { expanded = expanded === '__header' ? null : '__header'; showTab('sections'); });
     row.appendChild(name); li.appendChild(row);
@@ -1225,7 +1255,7 @@
     if (d.hero.layout === 'cover') {
       var covers = el('div', 'pb-covers');
       covers.appendChild(el('span', 'pb-label', 'Cover photo'));
-      if (!photos.length) covers.appendChild(el('p', 'pb-help', 'Add photos with “Photos & messages”, then pick one here.'));
+      if (!photos.length) covers.appendChild(el('p', 'pb-help', MLC ? 'Add photos with the Photos button, then pick one here.' : 'Add photos with “Photos & messages”, then pick one here.'));
       var grid = el('div', 'pb-cover-grid');
       [{ path: '' }].concat(photos).forEach(function (p) {
         var b = el('button', 'pb-cover' + ((d.hero.cover || '') === p.path ? ' is-on' : '')); b.type = 'button';
@@ -1283,7 +1313,7 @@
 
   // ---------- Publish ----------
   $('pb-save').addEventListener('click', function () {
-    if (!draft.title.trim()) { setEditing(true); showTab('details'); return hint('Add the name to show on your page.', 'bad'); }
+    if (!draft.title.trim()) { leaveAfter = false; setEditing(true); showTab('details'); return hint('Add the name to show on your page.', 'bad'); }
     if (isNew) return publishNew(this);
     if (draft.page_type === 'agent' && (!draft.brokerage.trim() || !draft.license_no.trim())) {
       showTab('details'); return hint('Agent pages need your brokerage and license number.', 'bad');
@@ -1306,14 +1336,15 @@
       markDirty(false);
       announce();
       hint('Published. Your page at ' + site.slug + '.' + BASE + ' is up to date.', 'ok');
+      if (leaveAfter) { leaveAfter = false; close(); }
     }).catch(function (err) {
-      btn.disabled = false;
+      btn.disabled = false; leaveAfter = false;
       hint(errText(err, 'Couldn’t publish. Try again.'), 'bad');
     });
   });
   function publishNew(btn) {
     var slug = cleanSlug($('pb-newslug').value);
-    if (slugProblem(slug) || !newSlugOk) { $('pb-newslug').focus(); return hint('Pick an address for your page that’s available.', 'bad'); }
+    if (slugProblem(slug) || !newSlugOk) { leaveAfter = false; $('pb-newslug').focus(); return hint('Pick an address for your page that’s available.', 'bad'); }
     var about = draft.design.sections.filter(function (s) { return s.type === 'about'; })[0];
     btn.disabled = true; hint('Publishing…');
     db.from('member_sites').insert({ site: BASE === 'mylocalcircle.us' ? 'mlc' : 'lc', slug: slug, title: draft.title.trim(), about: about && about.text ? about.text.slice(0, 1000) : '',
@@ -1326,8 +1357,9 @@
       }).then(function () {
         isNew = false; markDirty(false); announce(); showEditor();
         hint('Your page is live at ' + site.slug + '.' + BASE + '. Share it with neighbors!', 'ok');
+        if (leaveAfter) { leaveAfter = false; close(); }
       }).catch(function (err) {
-        btn.disabled = false;
+        btn.disabled = false; leaveAfter = false;
         hint(errText(err, 'Couldn’t publish your page. Try again.'), 'bad');
       });
   }
