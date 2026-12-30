@@ -26,6 +26,9 @@
       if (e.data.what === 'flood') openFlood();
       if (e.data.what === 'dui') openDui();
       if (e.data.what === 'homemap') openHomeMap();
+      if (e.data.what === 'addr') openAddr();
+      if (e.data.what === 'matcher') { var mb = document.querySelector('.pt-w [data-open="matcher"]'); if (mb) mb.click(); else toast('Find your neighborhood covers California ZIPs for now.'); }
+      if (e.data.what === 'homes') (function go(n) { if (S.data && S.data.homes) openHomes(null); else if (n < 40) setTimeout(function () { go(n + 1); }, 150); })(0);
       if (e.data.what === 'events') openEvents();
       if (e.data.what === 'waze') openWaze();
       var sel = { claim: '[data-claim]', discover: '[data-discover]', edit: '[data-edit]' }[e.data.what];
@@ -325,8 +328,12 @@
       var rows = town ? all.filter(function (h) { return townOf(h).toLowerCase() === town.toLowerCase(); }) : all;
       rows = rows.slice().sort(function (a, c) { return (a.days == null ? 1e9 : a.days) - (c.days == null ? 1e9 : c.days); });
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
-      if (!rows.length) { b.innerHTML = '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
-      b.innerHTML = (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') + '<ul class="pt-homes">' + rows.slice(0, 80).map(function (h) {
+      // Dec 29: the other house-hunting tools, one click away
+      var tools = '<div class="hh-row" role="group" aria-label="More for house hunting">' + (all.length ? '<button type="button" class="pt-btn pt-btn-sm" data-open="homemap">🗺️ Open-house map</button>' : '') +
+        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Find your neighborhood</button>' : '') +
+        '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address report</button>' + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-hhmap>🏫 Schools & groceries</button>' : '') + '</div>';
+      if (!rows.length) { b.innerHTML = tools + '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
+      b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') + '<ul class="pt-homes">' + rows.slice(0, 80).map(function (h) {
         var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
         return '<li><a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow" title="Photos and details on Zillow">' +
           '<span class="hp">' + esc(money(h.price)) + '</span><span class="ha">' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</span>' +
@@ -4904,6 +4911,7 @@
     if (t.dataset.open === 'laws') return openLaws();
     if (t.dataset.open === 'garage') return openSales('garage');
     if (t.dataset.open === 'estate') return openSales('estate');
+    if (t.hasAttribute('data-hhmap')) { $('#pt-dlg').close(); parent.postMessage({ type: 'mlc-hh-map' }, location.origin); return; }
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.open === 'addr') return openAddr();

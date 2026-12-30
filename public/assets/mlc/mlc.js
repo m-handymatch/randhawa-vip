@@ -1001,6 +1001,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     html.style.scrollBehavior = sb; vis();
     requestAnimationFrame(function () { vis(); frame.contentWindow.postMessage({ type: 'mlc-open', what: what }, location.origin); });
   }
+  window.__mlcOpenIn = openIn;
   function trafficBtn(zip) {
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     var lead = document.querySelector('.mlc-left .hl-lead'); if (!lead) return;
@@ -1048,7 +1049,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var b = e.target.closest('[data-w]'); if (!b) return;
         // Dec 23: Open-house map and Plan a trip moved here from the portal and the buttons beside the map
         if (b.dataset.w === 'events') { openIn('events'); return; }   // Dec 25: Local events replaced Homes here
-        if (b.dataset.w === 'plan') { if (window.__mlcTrip) window.__mlcTrip('house'); return; }
+        if (b.dataset.w === 'plan') { openIn('homes'); return; }   // Dec 29: straight to the homes for sale; the other house tools are buttons in that window
         if (b.dataset.w === 'hike') { if (window.__mlcHike) window.__mlcHike(); return; }
         // Dec 21: Road closures and Flooding open on the map above (with a List button for the details); Police opens its list
         if (b.dataset.w === 'dui' || !onMap(b.dataset.w, b)) openIn(b.dataset.w);
@@ -1199,7 +1200,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       set('events', n ? n + ' coming up' : 'What’s on nearby', '', false, '<b>Local events</b><span>Concerts, shows and community events in and around ' + esc(zip) + ', plus farmers markets, garage sales and estate sales</span><i>Click to see them</i>');
     };
     window.__mlcEvCount(window.__mlcEvN || 0);
-    set('plan', 'Plan your search', '', false, '<b>House hunting</b><span>Homes for sale, the open-house map, find your neighborhood and the address report</span><i>Click to plan</i>');
+    set('plan', 'Homes for sale', '', false, '<b>House hunting</b><span>Homes for sale near you, with the open-house map, neighborhoods, schools and the address report</span><i>Click to see homes</i>');
     set('hike', 'Trails · 50 mi', '', false, '<b>Plan a hike</b><span>Every trail within 50 miles: pick one from the list, or draw your route along the trails for distance, climb and time</span><i>Click to open the trail map</i>');
     if (false && !trafficBtn.rot && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
       var TR = ['House hunt', 'Out & about'], tri = 0;
@@ -1357,6 +1358,12 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
   window.__mlcTrip = function (k) { tripPlanner(k); };
+  // Dec 29: "Schools & groceries" in the Homes window: the map with those places on
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-hh-map') return;
+    var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), m = mf ? mf.getAttribute('src') || mf.src : ''; if (!m) return;
+    tripView(m + '&cats=school,groc,transit&z=14.4', '🏫 Schools, groceries & transit', true); document.getElementById('mlc-tripview').dataset.back = 'homes';
+  });
   // Dec 23: Around town (in the portal) opens the Out and about planner
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-plan') { if (e.data.town) window.__mlcTown = e.data.town; tripPlanner(e.data.kind || 'out'); } });
   // Dec 23: Hike has its own button on the map: straight to the trail map in a pop-up
@@ -1417,6 +1424,8 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
         var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
         if (x[0] === 'road') { var rb = document.querySelector(/^(traffic|flood)$/.test(x[2]) ? '.mlc-cft [data-w="cf"]' : '.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
+        // Dec 29: tools that live on this page open in one window here, not in a second copy of the page
+        if (x[0] === 'frame' && /^(events|homes|homemap|matcher|addr)$/.test(OPEN[x[2]] || '') && window.__mlcOpenIn) { window.__mlcOpenIn(OPEN[x[2]]); return; }
         var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
           : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]
           : '/' + zip + '?embed=1&open=' + (OPEN[x[2]] || '');
@@ -1433,13 +1442,13 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       document.body.appendChild(v);
       v.addEventListener('click', function (e) {
         if (e.target === v || e.target.closest('.tv-x')) v.close();
-        if (e.target.closest('.tv-back')) { v.close(); tripPlanner(); }
+        if (e.target.closest('.tv-back')) { v.close(); if (v.dataset.back === 'homes') window.__mlcOpenIn('homes'); else tripPlanner(); }
       });
       v.addEventListener('close', function () { if (v.open) return; var f = v.querySelector('iframe'); f.src = 'about:blank'; });   // not when it has just been reopened
       window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-hike-closed' && v.open) v.close(); });
     }
     v.querySelector('#mlc-tv-h').textContent = title;
-    v.classList.toggle('is-map', !!isMap);
+    v.classList.toggle('is-map', !!isMap); v.dataset.back = '';
     v.querySelector('iframe').src = src;
     v.showModal();
   }

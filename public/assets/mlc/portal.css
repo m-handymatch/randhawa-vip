@@ -2629,3 +2629,8 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 /* Dec 29: Health · Fitness · Exercises: three names fit the heading; the heartbeat line sits faintly behind them */
 .pt-w.health .pt-w-h h2 { display: inline-flex; align-items: baseline; gap: 6px; font-size: 16.5px; }
 .pt-w.health .pt-w-h::after { opacity: .22; }
+
+/* Dec 29: house-hunting tools on top of Homes for sale */
+.hh-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.hh-row .pt-btn { border-radius: 99px; font-weight: 700; color: #1E3F78; border-color: #C9D9F2; background: #F4F8FE; }
+.hh-row .pt-btn:hover { background: #E4EEFC; }
