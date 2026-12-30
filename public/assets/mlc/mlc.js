@@ -1145,6 +1145,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       var G = {};
       (V.items || []).forEach(function (i) {
         var rs = String(i.roads || '').split(/,\s*/).filter(Boolean), rd = rs.filter(function (x) { return /^[A-Z]{1,3}-\d+/.test(x); })[0] || rs[0] || '';
+        if (/^(rain|wind|cloud)/i.test(i.cat || '') && !(i.delay >= 300)) return;      // plain rain is not news
         if (i.code === 8 && rs.some(function (x) { var m = /-(\d+)/.exec(x); return m && offi[m[1]]; })) return;
         var k = i.cat + '|' + (rd || i.from || Math.random()), g = G[k] || (G[k] = { n: 0, i: i, rd: rd, d: 0, mag: 0 });
         g.n++; g.d = Math.max(g.d, i.delay || 0); g.mag = Math.max(g.mag, i.mag || 0); if (i.mi < g.i.mi) g.i = i;

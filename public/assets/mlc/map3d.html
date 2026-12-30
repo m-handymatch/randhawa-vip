@@ -2715,7 +2715,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     ovFeats.forEach(function (f) { var c = f.geometry.coordinates, d = Math.pow(c[0] - lng, 2) + Math.pow(c[1] - lat, 2); if (d < bd) { bd = d; best = f; } });
     if (!best || bd > 1e-4) return;
     if (ovOff[best.properties.k]) { ovOff[best.properties.k] = false; ovKinds(); }
-    map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(13.5, Math.min(15, map.getZoom())), duration: 1200 });
+    map.flyTo({ center: best.geometry.coordinates, zoom: Math.max(13.5, Math.min(15, map.getZoom())), offset: [0, 110], duration: 1200 });
     showOv(best);
   }
   var ovBack = 0, ovCam = null, ovPop = new maplibregl.Popup({ maxWidth: '260px', className: 'pin-pop' }), ovKind = '';
