@@ -321,24 +321,56 @@
   function homesRows(x) {
     return (x.listings || []).filter(function (h) { return h && h.price; });
   }
+  // Dec 29: photo cards. Listing photos belong to the listing sites, so each card shows the spot from above (USDA aerial photos, public domain)
+  function homePic(h) { return h.lat != null && h.lon != null ? SB + '/functions/v1/home-aerial?lat=' + (+h.lat).toFixed(5) + '&lon=' + (+h.lon).toFixed(5) : ''; }
+  function homeWhere(h, st) { return [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' '); }
+  // the usual price per square foot in each town with at least five homes to go by
+  function homeUsual(rows) {
+    var g = {}, out = {}; rows.forEach(function (h) { if (h.sqft && h.type !== 'Land') (g[townOf(h)] = g[townOf(h)] || []).push(h.price / h.sqft); });
+    Object.keys(g).forEach(function (k) { if (g[k].length >= 5) out[k] = median(g[k]); }); return out;
+  }
+  var HOMES_SORT = { new: ['Newest first', function (a, c) { return (a.days == null ? 1e9 : a.days) - (c.days == null ? 1e9 : c.days); }], low: ['Lowest price', function (a, c) { return a.price - c.price; }], high: ['Highest price', function (a, c) { return c.price - a.price; }],
+    big: ['Most space', function (a, c) { return (c.sqft || 0) - (a.sqft || 0); }], val: ['Lowest price per sq ft', function (a, c) { return (a.sqft && a.type !== 'Land' ? a.price / a.sqft : 1e9) - (c.sqft && c.type !== 'Land' ? c.price / c.sqft : 1e9); }] };
+  function homeTile(h, st, usual) {
+    var kind = hmKind(h), pp = h.sqft && kind !== 'land' ? h.price / h.sqft : 0, u = usual[townOf(h)], d = pp && u ? Math.round((pp / u - 1) * 100) : null, where = homeWhere(h, st), pic = homePic(h);
+    var z = 'https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/';
+    var facts = [h.beds != null ? ['🛏️', h.beds + (h.beds === 1 ? ' bed' : ' beds')] : 0, h.baths != null ? ['🛁', h.baths + (h.baths === 1 ? ' bath' : ' baths')] : 0, h.sqft ? ['📐', num(h.sqft) + ' sq ft'] : hmLot(h) ? ['🌳', hmLot(h)] : 0].filter(Boolean);
+    return '<li class="hc t' + hmTier(h.price) + '"><a class="hc-pic ' + kind + '" href="' + z + '" target="_blank" rel="noopener nofollow" title="Photos and details on Zillow"><span class="hc-ph" aria-hidden="true">' + (kind === 'land' ? '🌳' : kind === 'condo' ? '🏢' : '🏡') + '</span>' +
+      (pic ? '<img src="' + pic + '" alt="" loading="lazy" decoding="async" width="480" height="300"><i class="hc-pin" aria-hidden="true"></i>' : '') +
+      '<span class="hc-tag">' + esc(h.type || 'Home') + '</span>' + (h.days != null && h.days <= 7 ? '<span class="hc-new">New</span>' : '') + '<b class="hc-pr">' + esc(money(h.price)) + '</b></a>' +
+      '<div class="hc-b"><p class="hc-ad"><b>' + esc([h.address, h.unit].filter(Boolean).join(' ') || 'Address not given') + '</b>' + esc([townOf(h), h.zip].filter(Boolean).join(' ')) + '</p>' +
+      (facts.length ? '<p class="hc-f">' + facts.map(function (f) { return '<span><i aria-hidden="true">' + f[0] + '</i>' + esc(f[1]) + '</span>'; }).join('') + '</p>' : '') +
+      '<p class="hc-m">' + [pp ? '$' + num(Math.round(pp)) + '/sq ft' + (d != null && Math.abs(d) >= 3 ? ' <em class="' + (d > 0 ? 'up' : 'dn') + '" title="Compared with the usual price per square foot of homes for sale in ' + esc(townOf(h)) + '">' + Math.abs(d) + '% ' + (d > 0 ? 'above' : 'below') + ' usual</em>' : '') : '', h.days != null ? num(h.days) + (h.days === 1 ? ' day' : ' days') + ' on market' : ''].filter(Boolean).join(' · ') + '</p>' +
+      '<p class="hc-go"><a href="' + z + '" target="_blank" rel="noopener nofollow">📷 See photos ↗</a><button type="button" data-hcaddr="' + esc(where) + '">Address check</button></p></div></li>';
+  }
   function openHomes(town) {
     var b = openDlg('🏡', 'Homes for sale near you', '', '<p class="pt-empty">Loading…</p>');
+    $('#pt-dlg').classList.add('pt-wide');
     Promise.all([S.data.homes, S.data.facts]).then(function (r) {
-      var x = r[0], f = r[1], all = homesRows(x), st = f ? f.state : '';
+      var x = r[0], f = r[1], all = homesRows(x), st = f ? f.state : '', usual = homeUsual(all), kind = 'all', sort = 'new', show = 24;
       var rows = town ? all.filter(function (h) { return townOf(h).toLowerCase() === town.toLowerCase(); }) : all;
-      rows = rows.slice().sort(function (a, c) { return (a.days == null ? 1e9 : a.days) - (c.days == null ? 1e9 : c.days); });
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
       // Dec 29: the other house-hunting tools, one click away
       var tools = '<div class="hh-row" role="group" aria-label="More for house hunting">' + (all.length ? '<button type="button" class="pt-btn pt-btn-sm" data-open="homemap">🗺️ Open-house map</button>' : '') +
         (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-hhmap>🏫 Schools & groceries</button>' : '') + '</div>';
       if (!rows.length) { b.innerHTML = tools + '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
-      b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') + '<ul class="pt-homes">' + rows.slice(0, 80).map(function (h) {
-        var where = [h.address, h.unit, h.city, st, h.zip].filter(Boolean).join(' ');
-        return '<li><a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow" title="Photos and details on Zillow">' +
-          '<span class="hp">' + esc(money(h.price)) + '</span><span class="ha">' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</span>' +
-          '<span class="meta">' + esc([townOf(h), [h.beds != null ? h.beds + ' bd' : '', h.baths != null ? h.baths + ' ba' : '', h.sqft ? num(h.sqft) + ' sq ft' : ''].filter(Boolean).join(' · '), h.type, h.days != null ? h.days + ' days on market' : ''].filter(Boolean).join(' · ')) + '</span></a></li>';
-      }).join('') + '</ul>' + (rows.length > 80 ? '<p class="pt-small">Showing the 80 newest of ' + rows.length + '.</p>' : '') +
-        '<p class="pt-small">Listings from RentCast. Each opens on Zillow in a new tab.</p>';
+      var n = { all: rows.length, house: 0, condo: 0, land: 0 }; rows.forEach(function (h) { n[hmKind(h)]++; });
+      b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') +
+        '<div class="hc-bar"><div class="hm-bar" role="group" aria-label="Kind of home"></div><label>Sort <select>' + Object.keys(HOMES_SORT).map(function (k) { return '<option value="' + k + '">' + HOMES_SORT[k][0] + '</option>'; }).join('') + '</select></label></div>' +
+        '<ul class="hc-grid"></ul><p class="hc-more"></p><p class="pt-small">Pictures show each spot from above (USDA aerial photos, public domain); the pin is the listing’s map position, and newer homes may not be in the picture yet. “See photos” opens the listing on Zillow. Listings from RentCast.</p>';
+      function paint() {
+        var L = rows.filter(function (h) { return kind === 'all' || hmKind(h) === kind; }).sort(HOMES_SORT[sort][1]);
+        b.querySelector('.hm-bar').innerHTML = [['all', 'All homes'], ['house', '🏡 Houses'], ['condo', '🏢 Condos & townhomes'], ['land', '🌳 Land']].filter(function (k) { return n[k[0]]; }).map(function (k) { return '<button type="button" data-hck="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '">' + esc(k[1]) + '<small>' + n[k[0]] + '</small></button>'; }).join('');
+        b.querySelector('.hc-grid').innerHTML = L.slice(0, show).map(function (h) { return homeTile(h, st, usual); }).join('');
+        b.querySelectorAll('.hc-pic img').forEach(function (i) { i.onload = function () { i.classList.add('ok'); }; i.onerror = function () { var p = i.parentNode.querySelector('.hc-pin'); if (p) p.remove(); i.remove(); }; });
+        b.querySelector('.hc-more').innerHTML = L.length > show ? '<button type="button" class="pt-btn" data-hcmore>Show more homes (' + (L.length - show) + ' left)</button>' : '';
+      }
+      b.querySelector('.hc-bar select').onchange = function () { sort = this.value; show = 24; paint(); };
+      dlgClick(b, 'homes', function (e) {
+        var k = e.target.closest('[data-hck]'), a = e.target.closest('[data-hcaddr]');
+        if (k) { kind = k.dataset.hck; show = 24; paint(); } else if (a) openAddr(a.dataset.hcaddr); else if (e.target.closest('[data-hcmore]')) { show += 24; paint(); }
+      });
+      paint();
     }, function () { b.innerHTML = '<p class="pt-empty">This couldn’t be loaded right now.</p>'; });
   }
   // ---------- Dec 22: Address report: paste an address, see everything we know about that spot in one place ----------
@@ -1402,7 +1434,7 @@
     var big = [h.beds != null ? ['🛏️', h.beds, 'beds'] : 0, h.baths != null ? ['🛁', h.baths, 'baths'] : 0, h.sqft ? ['📐', num(h.sqft), 'sq ft'] : 0].filter(Boolean);
     var rows = [['Price per sq ft', pp ? '$' + num(Math.round(pp)) + (d != null ? ' <em class="' + (d > 0 ? 'up' : 'dn') + '">' + (Math.abs(d) < 3 ? 'about usual' : Math.abs(d) + '% ' + (d > 0 ? 'above' : 'below') + ' the usual') + ' for ' + esc(townOf(h)) + '</em>' : '') : ''],
       ['Lot', esc(hmLot(h).replace(' lot', ''))], ['Built', h.year ? esc(h.year) : ''], ['HOA', h.hoa ? '$' + num(Math.round(h.hoa)) + ' a month' : ''], ['On the market', h.days != null ? num(h.days) + (h.days === 1 ? ' day' : ' days') : ''], ['Listed by', esc(h.office || '')]].filter(function (r) { return r[1]; });
-    return '<div class="hm-card t' + t + '"><div class="hm-top"><span class="hm-ic" aria-hidden="true">' + (kind === 'land' ? '🌳' : kind === 'condo' ? '🏢' : '🏡') + '</span><span><b>' + esc(money(h.price)) + '</b><small>' + esc(h.type || 'Home') + '</small></span>' + (h.days != null && h.days <= 7 ? '<i>New</i>' : '') + '</div>' +
+    return '<div class="hm-card t' + t + '">' + (homePic(h) ? '<div class="hm-pic"><img src="' + homePic(h) + '" alt="The spot from above" onerror="this.parentNode.remove()"><i class="hc-pin" aria-hidden="true"></i></div>' : '') + '<div class="hm-top"><span class="hm-ic" aria-hidden="true">' + (kind === 'land' ? '🌳' : kind === 'condo' ? '🏢' : '🏡') + '</span><span><b>' + esc(money(h.price)) + '</b><small>' + esc(h.type || 'Home') + '</small></span>' + (h.days != null && h.days <= 7 ? '<i>New</i>' : '') + '</div>' +
       '<div class="hm-in"><p class="hm-ad"><b>' + esc([h.address, h.unit].filter(Boolean).join(' ')) + '</b>' + esc([townOf(h), h.zip].filter(Boolean).join(' ')) + '</p>' +
       (big.length ? '<div class="hm-big">' + big.map(function (g) { return '<span><b>' + esc(g[1]) + '</b>' + g[2] + '</span>'; }).join('') + '</div>' : '') +
       '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' +
@@ -1422,8 +1454,7 @@
       var m = homeMap = new maplibregl.Map({ container: 'pt-hmap', style: 'https://tiles.openfreemap.org/styles/liberty', center: center, zoom: 11.5, attributionControl: { compact: true } });
       m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
       // the usual price per square foot in each town, to compare a home with
-      var typ = {}, grp = {}; rows.forEach(function (h) { if (h.sqft && h.type !== 'Land') (grp[townOf(h)] = grp[townOf(h)] || []).push(h.price / h.sqft); });
-      Object.keys(grp).forEach(function (k) { if (grp[k].length >= 5) typ[k] = median(grp[k]); });
+      var typ = homeUsual(rows);
       var kind = 'all', off = {}, towns = [], pop = null, TOWN_Z = 11.6;
       function on(h) { return (kind === 'all' || hmKind(h) === kind) && !off[hmTier(h.price)]; }
       function geo() {

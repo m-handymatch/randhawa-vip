@@ -2669,3 +2669,24 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .hm-go { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .hm-go > * { padding: 8px 6px; border-radius: 10px; border: 1px solid #1E3F78; text-align: center; text-decoration: none; font: 700 12px/1.2 var(--body); cursor: pointer; } .hm-go a { background: #1E3F78; color: #fff; } .hm-go button { background: #fff; color: #1E3F78; }
 .hm-pg { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 9px; font-size: 12px; color: var(--ink-soft); } .hm-pg button { width: 26px; height: 26px; border: 1px solid #C9D9F2; border-radius: 50%; background: #fff; color: #1E3F78; font: 700 15px/1 var(--body); cursor: pointer; }
 @media (max-width: 640px) { .hm-key .tip { margin-left: 0; } }
+
+/* Dec 29: Homes for sale: photo cards */
+.hc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 12px; } .hc-bar .hm-bar { margin: 0; }
+.hc-bar label { display: inline-flex; align-items: center; gap: 7px; font: 600 12.5px/1 var(--body); color: var(--ink-soft); } .hc-bar select { padding: 7px 10px; border: 1px solid #C9D9F2; border-radius: 10px; background: #fff; font: 700 12.5px/1.2 var(--body); color: #1E3F78; }
+.hc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.hc { display: flex; flex-direction: column; border: 1px solid #E1E8F4; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 4px 14px rgba(20, 40, 75, .09); transition: transform .16s, box-shadow .16s; }
+.hc:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(20, 40, 75, .18); }
+.hc-pic { position: relative; display: block; aspect-ratio: 8 / 5; overflow: hidden; background: linear-gradient(150deg, #CFE3FA, #E7F3E4 60%, #BFDDB6); color: #fff; } .hc-pic.condo { background: linear-gradient(150deg, #D5DDF3, #E9E4F5 60%, #C5CDE8); } .hc-pic.land { background: linear-gradient(150deg, #D8EDC9, #BFDDA5); }
+.hc-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46px; }
+.hc-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s, transform .5s; } .hc-pic img.ok { opacity: 1; } .hc:hover .hc-pic img { transform: scale(1.06); }
+.hc-pic::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, rgba(10, 20, 40, .72)); pointer-events: none; }
+.hc-pin { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -20px 0 0 -8px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #E11D48; border: 2.5px solid #fff; box-sizing: border-box; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); } .hc-pic img:not(.ok) + .hc-pin { display: none; }
+.hc-pr { position: absolute; z-index: 1; left: 13px; bottom: 9px; font: 700 25px/1 var(--display); text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+.hc-tag, .hc-new { position: absolute; z-index: 1; top: 10px; padding: 4px 10px; border-radius: 99px; font: 700 11px/1.2 var(--body); } .hc-tag { left: 10px; background: #15803D; } .hc.t1 .hc-tag { background: #1D4ED8; } .hc.t2 .hc-tag { background: #7E22CE; } .hc-new { right: 10px; background: #F5B301; color: #3B2A00; }
+.hc-b { display: flex; flex-direction: column; gap: 8px; flex: 1; padding: 12px 13px 13px; } .hc-b p { margin: 0; }
+.hc-ad { font-size: 12.5px; color: var(--ink-soft); } .hc-ad b { display: block; font: 700 15px/1.3 var(--body); color: var(--ink); }
+.hc-f { display: flex; flex-wrap: wrap; gap: 6px; } .hc-f span { padding: 4px 9px; border-radius: 8px; background: #F1F5FB; font: 700 12px/1.3 var(--body); color: #33415C; } .hc-f i { font-style: normal; margin-right: 4px; }
+.hc-m { font-size: 12px; line-height: 1.4; color: var(--ink-soft); } .hc-m em { font-style: normal; font-weight: 700; } .hc-m em.dn { color: #15803D; } .hc-m em.up { color: #B45309; }
+.hc-go { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: auto !important; } .hc-go > * { padding: 8px 4px; border: 1px solid #1E3F78; border-radius: 10px; text-align: center; text-decoration: none; font: 700 12px/1.2 var(--body); cursor: pointer; } .hc-go a { background: #1E3F78; color: #fff; } .hc-go button { background: #fff; color: #1E3F78; }
+.hc-more { margin: 16px 0 6px; text-align: center; }
+.hm-pic { position: relative; height: 130px; background: #DCE6F0; } .hm-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
