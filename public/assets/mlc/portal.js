@@ -2593,9 +2593,9 @@
   // Dec 30: Storm Gap (stormgap.app, by Freestyle Web Solutions): when to drive over the mountain passes. A link only: its terms allow
   // links and say nothing about showing it inside other sites. Shown October 15 to May 15, in the states it covers.
   function stormGap(st) {
-    var P = { CA: 'the Sierra to Tahoe', NV: 'the Sierra to Tahoe', CO: 'the I-70 passes', WA: 'the Cascades', OR: 'the Cascades' }[st], d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+    var P = { CA: 'to Tahoe', NV: 'to Tahoe', CO: 'the I-70 passes', WA: 'the Cascades', OR: 'the Cascades' }[st], d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
     if (!P || (md > 515 && md < 1015)) return '';
-    return '<a class="wx-sg" href="https://stormgap.app/" target="_blank" rel="noopener" title="Storm Gap: a free forecast of the best time to cross the passes. Always check official road conditions too."><span aria-hidden="true">🏔️</span><b>Storm Gap</b><small>When to cross ' + esc(P) + '</small><i aria-hidden="true">↗</i></a>';
+    return '<a class="wx-sg" href="https://stormgap.app/" target="_blank" rel="noopener" title="Storm Gap: a free forecast of the best time to cross the passes. Always check official road conditions too."><span aria-hidden="true">🏔️</span><b>Storm Gap</b><small>Best time to cross ' + esc(P) + '</small><i aria-hidden="true">↗</i></a>';
   }
   function wxMore(b, x) {
     if (!b || !b.isConnected || b.querySelector('.wx-more')) return;
