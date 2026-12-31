@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=20">
+  <link rel="stylesheet" href="/admin/admin.css?v=21">
   <link rel="icon" href="/assets/favicon-64.png" type="image/png">
 </head>
 <body>
@@ -181,6 +181,36 @@
         <p class="muted acc-empty" id="acc-ips-empty" hidden>No visits recorded in this period.</p>
       </div>
       <p class="hint" id="acc-hint" role="status"></p>
+    </section>
+
+    <section class="card hh" aria-labelledby="hh-title" data-open>
+      <div class="card-head"><h2 id="hh-title">Home value history</h2></div>
+      <p class="muted">What homes were worth, year by year since 1990, by state, county, city or ZIP. Private to you.</p>
+      <form id="hh-f" role="search" autocomplete="off"><label for="hh-q">Address, ZIP, city, county or state</label>
+      <div><input id="hh-q" type="search" maxlength="120" placeholder="Try Novato, CA or 94947" role="combobox" aria-expanded="false" aria-controls="hh-hit" aria-autocomplete="list"><button class="btn" type="submit">Show history</button><ul id="hh-hit" role="listbox" aria-label="Places" hidden></ul></div></form>
+      <p id="hh-say" role="status" aria-live="polite">Loading…</p>
+      <div id="hh-out" hidden>
+      <div class="hh-top"><h3 id="hh-name"></h3><p id="hh-lead"></p><dl id="hh-facts"></dl></div>
+      <section class="hh-card" aria-labelledby="hh-ct">
+      <div class="hh-bar"><h4 id="hh-ct">Typical home value</h4><div class="hh-seg" role="group" aria-label="Dollars"><button type="button" data-real="0" aria-pressed="true">Prices at the time</button><button type="button" data-real="1" aria-pressed="false">In today’s dollars</button></div></div>
+      <div id="hh-key" class="hh-key" role="group" aria-label="Lines on the chart"></div>
+      <div id="hh-chart"></div>
+      <p id="hh-note" class="hh-note"></p>
+      <details><summary>See every year as a table</summary><div class="table-wrap" id="hh-table"></div></details>
+      </section>
+      <section class="hh-card" aria-labelledby="hh-ht">
+      <h4 id="hh-ht">Estimate one home</h4>
+      <p class="hh-note">Know what a home sold for, or what it’s worth now? This moves that price to another year, using how prices changed in <b id="hh-in"></b>.</p>
+      <form id="hh-h" class="hh-home" autocomplete="off">
+      <label><span>Price you know</span><input name="price" inputmode="numeric" placeholder="$650,000" maxlength="14"></label>
+      <label><span>In</span><select name="from"></select></label>
+      <label><span>Show its value in</span><select name="to"></select></label>
+      <label><span>Remodeling cost in between <i>(optional)</i></span><input name="work" inputmode="numeric" placeholder="$0" maxlength="14"></label>
+      </form>
+      <div id="hh-est" class="hh-est" role="status" aria-live="polite"></div>
+      </section>
+      </div>
+      <details class="hh-src"><summary>Where the numbers come from</summary><p>From 2000 on, values are the <a href="https://www.zillow.com/research/data/" target="_blank" rel="noopener">Zillow Home Value Index</a>, from Zillow Research. Some places start later.</p><p>Earlier years are our own estimates, from the FHFA House Price Index® and the 1990 and 2000 Census. We checked them against San Francisco homes sold in the early 1990s: ZIP estimates missed by 2.5% on average. We haven’t been able to check most other places, so treat the 1990s as approximate.</p><p>Inflation is the Consumer Price Index from the Bureau of Labor Statistics. A typical value is not the price of any one home, and nothing here is an appraisal. FHFA, Zillow and the Census Bureau don’t endorse this page.</p></details>
     </section>
 
     <section class="card blists" aria-labelledby="bl-title" data-open>
@@ -392,5 +422,6 @@
 <script src="/admin/kit.js?v=3"></script>
 <script src="/admin/keys.js?v=1"></script>
 <script src="/admin/lists.js?v=2"></script>
+<script src="/admin/homes.js?v=1"></script>
 </body>
 </html>
