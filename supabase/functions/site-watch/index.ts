@@ -1,11 +1,11 @@
-// mylocalcircle.us: site-watch (Dec 30): checks the site, its feeds, live TV and Google set-up every 30 minutes and emails
+// mylocalcircle.us and localconnect.site: site-watch (Dec 30): checks both sites, their feeds, live TV and Google set-up every 30 minutes and emails
 // the site owner when something stays broken (two checks in a row) and again when it works. Called by the database
 // (private.kick_site_watch) with header x-watch-key. The address it writes to is in private.app_settings (watch_to).
 // Only free or saved feeds are asked: nothing here starts a paid search. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
 
-const SITE = "https://mylocalcircle.us", FN = Deno.env.get("SUPABASE_URL")! + "/functions/v1/", YT = Deno.env.get("YOUTUBE_KEY") || "";
+const SITE = "https://mylocalcircle.us", LC = "https://localconnect.site", PUB = Deno.env.get("SUPABASE_ANON_KEY") || "", FN = Deno.env.get("SUPABASE_URL")! + "/functions/v1/", YT = Deno.env.get("YOUTUBE_KEY") || "";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 });
 type Res = { ok: boolean | null; why?: string };      // null: couldn't tell this time, so nothing changes
 type Check = { id: string; name: string; run: () => Promise<Res> };
@@ -13,7 +13,16 @@ type Check = { id: string; name: string; run: () => Promise<Res> };
 type J = any;
 const len = (x: unknown) => Array.isArray(x) ? x.length : 0;
 
-async function get(u: string): Promise<Response> { return await fetch(u, { signal: AbortSignal.timeout(25000), headers: { "User-Agent": "mylocalcircle-site-watch" } }); }
+async function get(u: string): Promise<Response> { return await fetch(u, { signal: AbortSignal.timeout(25000), headers: { "User-Agent": "mylocalcircle-site-watch", ...(u.startsWith(FN) && PUB ? { apikey: PUB } : {}) } }); }
+// a database lookup, asked the way a visitor's page asks it (same key, same time limit)
+const lookup = (id: string, name: string, fn: string, args: J, good: (j: J) => boolean): Check => ({ id, name, run: async () => {
+  if (!PUB) return { ok: null }; const r = await fetch(Deno.env.get("SUPABASE_URL")! + "/rest/v1/rpc/" + fn, { method: "POST", signal: AbortSignal.timeout(25000), headers: { apikey: PUB, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  const j = await r.json().catch(() => null); if (!r.ok) return { ok: false, why: j?.code === "57014" ? "takes too long, so visitors get an error" : `answered with error ${r.status}` };
+  return good(j) ? { ok: true } : { ok: false, why: "answered, but with nothing to show" };
+} });
+const page = (id: string, name: string, path: string, title: RegExp): Check => ({ id, name, run: async () => {
+  const r = await get(LC + path), t = await r.text(); return !r.ok ? { ok: false, why: `answered with error ${r.status}` } : title.test(t) ? { ok: true } : { ok: false, why: "opened, but the page looks wrong" };
+} });
 const feed = (id: string, name: string, url: string, good: (j: J) => boolean): Check => ({ id, name, run: async () => {
   const r = await get(url); if (!r.ok) { await r.body?.cancel(); return { ok: false, why: `answered with error ${r.status}` }; }
   const j = await r.json().catch(() => null); return j && good(j) ? { ok: true } : { ok: false, why: "answered, but with nothing to show" };
@@ -76,6 +85,26 @@ function checks(): Check[] {
     { id: "jobs", name: "Timed jobs", run: async () => {
       const bad = await sql`select j.jobname from cron.job j join lateral (select status from cron.job_run_details d where d.jobid = j.jobid and d.status in ('succeeded','failed') order by start_time desc limit 1) r on true where j.active and r.status = 'failed'`;
       return bad.length ? { ok: false, why: "last run failed: " + bad.map((b) => b.jobname).join(", ") } : { ok: true }; } },
+    // localconnect.site
+    page("lc-home", "LocalConnect home page", "/", /<title>LocalConnect/), page("lc-explore", "LocalConnect Market Explorer page", "/explore", /<title>Market Explorer/), page("lc-doctors", "LocalConnect doctors page", "/doctors", /<title>Find a doctor/),
+    feed("lc-top", "LocalConnect top stories", LC + "/api/top-stories?edition=us", (j) => len(j.stories) > 0),
+    feed("lc-news", "LocalConnect local news", FN + "local-news?zip=94947", (j) => len(j.articles) > 0),
+    feed("lc-health", "LocalConnect health headlines", FN + "health-news", (j) => len(j.items) > 0),
+    lookup("lc-market", "LocalConnect Market Explorer numbers", "market_explore", { p: { trade: "plumb", region: "bay" } }, (j) => len(j?.rows) > 0),
+    lookup("lc-market-start", "LocalConnect Market Explorer start-up", "market_meta", {}, (j) => len(j?.regions) > 0),
+    lookup("lc-town", "LocalConnect town pages", "town_page", { p_city: "Novato", p_state: "CA" }, (j) => !!j?.known),
+    { id: "lc-signin", name: "Sign-in", run: async () => { if (!PUB) return { ok: null }; const r = await fetch(Deno.env.get("SUPABASE_URL")! + "/auth/v1/settings", { signal: AbortSignal.timeout(25000), headers: { apikey: PUB } }); await r.body?.cancel(); return r.ok ? { ok: true } : { ok: false, why: `answered with error ${r.status}` }; } },
+    // read from the database, never by asking for one: writing a digest is paid
+    { id: "lc-wellness", name: "LocalConnect wellness digest", run: async () => {
+      if (!Deno.env.get("ANTHROPIC_API_KEY")) return { ok: false, why: "has no Anthropic key in Supabase" };
+      const [d] = await sql`select status from public.wellness_digest order by day desc limit 1`;
+      return !d || !["ready", "failed"].includes(d.status) ? { ok: null } : d.status === "ready" ? { ok: true } : { ok: false, why: "couldn't be written. Check the Anthropic key and its balance" }; } },
+    { id: "lc-weekly", name: "LocalConnect weekly email", run: async () => {
+      const [d] = await sql`select count(*) filter (where last_error is not null)::int bad, count(*)::int n from private.digest_subs where on_`;
+      return d.bad ? { ok: false, why: `the last one didn't go out to ${d.bad} of ${d.n} members` } : { ok: true }; } },
+    { id: "data-loads", name: "Business and contractor data", run: async () => {
+      const [d] = await sql`select (select count(*)::int from public.business_areas where status = 'failed') areas, (select string_agg(label, ', ') from private.thumb_sources where note like 'failed%' or note like 'not loaded%' or note = 'asked' and requested_at < now() - interval '1 hour') lists`;
+      return d.areas || d.lists ? { ok: false, why: [d.areas ? `${d.areas} business area${d.areas > 1 ? "s" : ""} didn't load` : "", d.lists ? "the update failed for: " + d.lists : ""].filter(Boolean).join("; ") } : { ok: true }; } },
     ...TV.map(([ch, name]) => ({ id: "tv-" + name.toLowerCase().replace(/\W+/g, ""), name: name + " live", run: async () => (await (t ||= tv())).get(ch)! })),
   ];
 }
@@ -85,7 +114,7 @@ const when = (d: Date) => d.toLocaleString("en-US", { timeZone: "America/Los_Ang
 type Row = { id: string; name: string; fails: number; since: Date | null; alerted: boolean; why: string | null; last_ok: Date | null };
 async function mail(to: string, subject: string, inner: string): Promise<{ ok: boolean; note: string }> {
   const key = Deno.env.get("RESEND_API_KEY"); if (!key) return { ok: false, note: "no mail key" };
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#15213B;font-size:16px;line-height:1.5;max-width:560px">${inner}<p style="font-size:13px;color:#5E6C84;margin-top:24px">Sent by the mylocalcircle.us site check, which runs every 30 minutes. You get one email when something breaks and one when it works again.</p></div>`;
+  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#15213B;font-size:16px;line-height:1.5;max-width:560px">${inner}<p style="font-size:13px;color:#5E6C84;margin-top:24px">Sent by the site check for mylocalcircle.us and localconnect.site, which runs every 30 minutes. You get one email when something breaks and one when it works again.</p></div>`;
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({ from: (Deno.env.get("DIGEST_FROM") ?? "x <hello@localconnect.site>").replace(/^[^<]*</, "My Local Circle <"), to: [to], subject, html }) }).catch(() => null);
   const note = r ? `${r.status} ${(await r.text().catch(() => "")).slice(0, 160)}` : "no answer"; if (!r?.ok) console.log("site-watch mail:", note);
@@ -113,10 +142,10 @@ Deno.serve(async (req) => {
   if ((broke.length || fixed.length) && set.watch_to) {
     const names = (a: Row[]) => a.length > 2 ? `${a.length} things` : a.map((r) => r.name).join(" and ");
     sent = await mail(set.watch_to, "My Local Circle: " + [broke.length ? names(broke) + " stopped working" : "", fixed.length ? names(fixed) + " working again" : ""].filter(Boolean).join("; "),
-      (broke.length ? `<p>These stopped working on mylocalcircle.us:</p><ul>${broke.map((r) => li(r, ": " + esc(r.why || "not working") + ". Since " + when(new Date(r.since!)) + " Pacific.")).join("")}</ul>` : "") +
+      (broke.length ? `<p>These stopped working:</p><ul>${broke.map((r) => li(r, ": " + esc(r.why || "not working") + ". Since " + when(new Date(r.since!)) + " Pacific.")).join("")}</ul>` : "") +
       (fixed.length ? `<p>These are working again:</p><ul>${fixed.map((r) => li(r, r.since ? ". It was down from " + when(new Date(r.since)) + " Pacific." : ".")).join("")}</ul>` : ""));
     if (sent.ok) { if (broke.length) await sql`update private.site_watch set alerted = true where id in ${sql(broke.map((r) => r.id))}`; if (fixed.length) await sql`update private.site_watch set alerted = false, since = null where id in ${sql(fixed.map((r) => r.id))}`; }
   }
-  if (body.test && set.watch_to) sent = await mail(set.watch_to, "My Local Circle: alerts are on (test)", `<p>This is a test. Alerts for mylocalcircle.us will come to this address.</p><p>Just checked ${known.length} things: ${known.length - bad} working${bad ? ", " + bad + " not" : ""}.</p>`);
+  if (body.test && set.watch_to) sent = await mail(set.watch_to, "My Local Circle: alerts are on (test)", `<p>This is a test. Alerts for mylocalcircle.us and localconnect.site will come to this address.</p><p>Just checked ${known.length} things: ${known.length - bad} working${bad ? ", " + bad + " not" : ""}.</p>`);
   return send({ checked: L.length, bad: L.filter((c) => got.get(c.id)!.ok !== true).map((c) => [c.id, got.get(c.id)]), broke: broke.map((r) => r.id), fixed: fixed.map((r) => r.id), sent });
 });
