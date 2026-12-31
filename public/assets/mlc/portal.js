@@ -360,7 +360,7 @@
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
       // Dec 29: the other house-hunting tools, one click away
       var tools = '<div class="hh-row" role="group" aria-label="More for house hunting">' + (all.length ? '<button type="button" class="pt-btn pt-btn-sm" data-open="homemap">🗺️ Open-house map</button>' : '') +
-        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + (window.parent !== window ? '<button type="button" class="pt-btn pt-btn-sm" data-hhmap>🏫 Schools & groceries</button>' : '') + '</div>';
+        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + '</div>';
       if (!rows.length) { b.innerHTML = tools + '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
       var n = { all: rows.length, house: 0, condo: 0, land: 0 }; rows.forEach(function (h) { n[hmKind(h)]++; });
       b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') +
@@ -5081,7 +5081,6 @@
     if (t.dataset.open === 'laws') return openLaws();
     if (t.dataset.open === 'garage') return openSales('garage');
     if (t.dataset.open === 'estate') return openSales('estate');
-    if (t.hasAttribute('data-hhmap')) { $('#pt-dlg').close(); parent.postMessage({ type: 'mlc-hh-map' }, location.origin); return; }
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.open === 'addr') return openAddr();

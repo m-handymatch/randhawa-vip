@@ -1377,12 +1377,6 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   document.addEventListener('mlc-zip-own', function (e) { typed = null; put(e.detail.zip, e.detail.place); });
   // Dec 22: the trip planner: Hike / House hunting / Out and about, each with a few one-click steps on this page
   window.__mlcTrip = function (k) { tripPlanner(k); };
-  // Dec 29: "Schools & groceries" in the Homes window: the map with those places on
-  window.addEventListener('message', function (e) {
-    if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-hh-map') return;
-    var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), m = mf ? mf.getAttribute('src') || mf.src : ''; if (!m) return;
-    tripView(m + '&cats=school,groc,transit&z=14.4', '🏫 Schools, groceries & transit', true); document.getElementById('mlc-tripview').dataset.back = 'homes';
-  });
   // Dec 23: Around town (in the portal) opens the Out and about planner
   window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.type === 'mlc-plan') { if (e.data.town) window.__mlcTown = e.data.town; tripPlanner(e.data.kind || 'out'); } });
   // Dec 23: Hike has its own button on the map: straight to the trail map in a pop-up
@@ -1422,7 +1416,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!d) {
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h'); d.dataset.kind = TRIP_KIND;
       var T = [
-        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['map', 'Show schools, groceries & transit', ['school', 'groc', 'transit'], 14.4]] },
+        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]']] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
       T = T.filter(function (t) { return t.k === TRIP_KIND; });
