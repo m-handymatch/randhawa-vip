@@ -36,7 +36,7 @@
     b.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); go(inp.value); });
     if (/^\d{5}$/.test(zip || '')) { inp.value = zip; go(zip); } else inp.focus();
 
-    function fail(t) { out.innerHTML = '<p class="pt-empty">' + esc(t) + '</p>'; }
+    function fail(t) { document.getElementById('pt-dlg-sub').textContent = 'Any ZIP code or address in the U.S.'; out.innerHTML = '<p class="pt-empty">' + esc(t) + '</p>'; }
     function go(q) {
       q = String(q || '').trim(); var me = ++run, live = function () { return me === run && out.isConnected; };
       if (map) { try { map.remove(); } catch (e) { /* gone */ } map = null; }
@@ -86,7 +86,7 @@
           (ca && (p.ela != null || p.math != null) ? '<span class="sz-sc">' + pill('Reading', p.ela, d.state_ela) + pill('Math', p.math, d.state_math) + '</span>' : '');
       }
       function paint() {
-        kb.innerHTML = KINDS.map(function (k) { var L = P[k[0]]; return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '"><span aria-hidden="true">' + k[1] + '</span>' + k[2] + '<small>' + (L ? (L.length >= 90 && k[0] === 'school' ? '90+' : L.length) : '…') + '</small></button>'; }).join('');
+        kb.innerHTML = KINDS.map(function (k) { var L = P[k[0]]; return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '"><span aria-hidden="true">' + k[1] + '</span>' + k[2] + '<small>' + (L ? (L.length > 99 ? '99+' : L.length >= 90 && k[0] === 'school' ? '90+' : L.length) : '…') + '</small></button>'; }).join('');
         sb.innerHTML = (SUBS[kind] || []).map(function (s) { return '<button type="button" data-s="' + s[0] + '" aria-pressed="' + (s[0] === sub) + '">' + s[1] + '</button>'; }).join('');
         var L = list();
         ol.innerHTML = !L ? '<li class="sz-e">Finding places nearby…</li>' : !L.length ? '<li class="sz-e">None found nearby.</li>' : L.slice(0, 80).map(function (p, i) {
@@ -156,7 +156,7 @@
         need.sort(function (a, c) { return a[2] - c[2]; }); need = need.slice(0, 90);
         var bad = 0, next = function () {
           var t = need.shift(); if (!t || !live()) return Promise.resolve();
-          return fetch(x.SB + '/functions/v1/map-places?x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (r) { (r.items || []).forEach(function (v) { if (v.k === 'groc' || v.k === 'food' || v.k === 'health') all.push({ k: v.k, t: v.t, n: v.n, a: v.a, p: v.p, w: v.w, lat: v.lat, lon: v.lon, mi: miles(d.lat, d.lon, v.lat, v.lon) }); }); }).catch(function () { bad++; }).then(next);
+          return fetch(x.SB + '/functions/v1/map-places?x=' + t[0] + '&y=' + t[1]).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (r) { (r.items || []).forEach(function (v) { if (/drug delivery|pharmaceuticals?\b/i.test(v.n)) return; if (v.k === 'groc' || v.k === 'food' || v.k === 'health') all.push({ k: v.k, t: v.t, n: v.n, a: v.a, p: v.p, w: v.w, lat: v.lat, lon: v.lon, mi: miles(d.lat, d.lon, v.lat, v.lon) }); }); }).catch(function () { bad++; }).then(next);
         };
         return Promise.all([1, 2, 3, 4, 5, 6].map(next)).then(function () { return bad; });
       }
