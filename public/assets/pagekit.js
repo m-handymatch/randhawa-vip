@@ -279,8 +279,11 @@
     lawn: 'Mowing, edging, weeding and plant care on a weekly or every-two-weeks schedule.',
     landscaping: 'New planting beds, mulching, pruning and seasonal garden makeovers.'
   };
+  // residents' pages: a saved link to an old town page (either site) opens the member's town on My Local Circle
+  function ownTown(u, site) { return u && BASE === 'mylocalcircle.us' && site && /^\d{5}$/.test(site.zip || '') && /^https?:\/\/(www\.)?(localconnect\.site|mylocalcircle\.us)\/town\//i.test(u) ? 'https://mylocalcircle.us/' + site.zip : u; }
   function townLink(site) {
     if (!site.city || !site.state) return null;
+    if (BASE === 'mylocalcircle.us') return /^\d{5}$/.test(site.zip || '') ? { label: 'What’s happening in ' + site.city, url: 'https://mylocalcircle.us/' + site.zip } : null;
     return { label: 'What’s happening in ' + site.city, url: 'https://' + BASE + '/town/' + String(site.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(site.state).toLowerCase() };
   }
   function place(site) { return site.city ? site.city + (site.state ? ', ' + site.state : '') : ''; }
@@ -847,7 +850,7 @@
         return w;
       case 'links':
         w = box(s);
-        var ln = (s.items || []).map(function (x) { return x && { label: x.label || x.url, url: safeUrl(x.url) }; }).filter(function (x) { return x && x.url; });
+        var ln = (s.items || []).map(function (x) { return x && { label: x.label || x.url, url: ownTown(safeUrl(x.url), site) }; }).filter(function (x) { return x && x.url; });
         if (!ln.length) return placeholder(w, 'Add links in the editor.', opts);
         list = el('ul', 'pg-links');
         ln.forEach(function (x) {

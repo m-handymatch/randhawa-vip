@@ -1282,7 +1282,7 @@
   }
   function drawHappenings(w, s) {
     if (!s.city || !s.state) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show markets, events and sales here.')); return; }
-    var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
+    var townUrl = BASE === 'mylocalcircle.us' && /^\d{5}$/.test(s.zip || '') ? 'https://mylocalcircle.us/' + s.zip : 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var grid = el('div', 'pg-hap'); w.appendChild(grid);
     var defs = [
       { key: 'mk', ico: '🥕', name: 'Farmers markets' },
@@ -1361,7 +1361,7 @@
   // Around my town: a few local headlines and upcoming events (public town data), with a link to the town page.
   function drawTown(w, s) {
     if (!s.city || !s.state) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show your town here.')); return; }
-    var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
+    var townUrl = BASE === 'mylocalcircle.us' && /^\d{5}$/.test(s.zip || '') ? 'https://mylocalcircle.us/' + s.zip : 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();
     var line = el('p', 'pg-wx', 'Loading what’s happening…'); w.appendChild(line);
     getTown(s).then(function (d) {
       line.remove();

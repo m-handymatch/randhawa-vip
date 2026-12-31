@@ -106,7 +106,7 @@
         d.sections.forEach(function (x) {
           if (x.type === 'about') x.text = 'Hi, I’m ' + firstName + '! ' + (placeTxt ? 'I live in ' + placeTxt + ' and ' : 'I ') +
             'love getting to know the people and places around me. This is my page on ' + BASE + ': say hello with the Messages button.';
-          if (x.type === 'links' && where.city && where.state) x.items = [{ label: 'What’s happening in ' + where.city, url: 'https://' + BASE + '/town/' + cleanSlug(where.city.replace(/\s+/g, '-')) + '-' + where.state.toLowerCase() }];
+          if (x.type === 'links' && where.city && where.state) x.items = [{ label: 'What’s happening in ' + where.city, url: BASE === 'mylocalcircle.us' && /^\d{5}$/.test(where.zip || '') ? 'https://mylocalcircle.us/' + where.zip : 'https://' + BASE + '/town/' + cleanSlug(where.city.replace(/\s+/g, '-')) + '-' + where.state.toLowerCase() }];
         });
         // Around my town: local headlines and events, right after the weather.
         var wi = d.sections.map(function (x) { return x.type; }).indexOf('weather');
