@@ -27,6 +27,7 @@
       if (e.data.what === 'dui') openDui();
       if (e.data.what === 'homemap') openHomeMap();
       if (e.data.what === 'addr') openAddr();
+      if (e.data.what === 'schools') openSchools();
       if (e.data.what === 'matcher') { var mb = document.querySelector('.pt-w [data-open="matcher"]'); if (mb) mb.click(); else openAddr(); }
       if (e.data.what === 'homes') (function go(n) { if (S.data && S.data.homes) openHomes(null); else if (n < 40) setTimeout(function () { go(n + 1); }, 150); })(0);
       if (e.data.what === 'events') openEvents();
@@ -360,7 +361,7 @@
       $('#pt-dlg-sub').textContent = (town ? town + ' · ' : '') + rows.length + ' for sale within ' + (x.miles || 10) + ' miles' + (x.fetched_at ? ' · updated ' + ago(x.fetched_at) : '');
       // Dec 29: the other house-hunting tools, one click away
       var tools = '<div class="hh-row" role="group" aria-label="More for house hunting">' + (all.length ? '<button type="button" class="pt-btn pt-btn-sm" data-open="homemap">🗺️ Open-house map</button>' : '') +
-        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + '</div>';
+        (st === 'CA' ? '<button type="button" class="pt-btn pt-btn-sm" data-open="matcher">🧭 Dream builder &amp; address check</button>' : '<button type="button" class="pt-btn pt-btn-sm" data-open="addr">📍 Address check</button>') + '<button type="button" class="pt-btn pt-btn-sm" data-open="schools">🏫 Schools &amp; essentials by ZIP</button></div>';
       if (!rows.length) { b.innerHTML = tools + '<p class="pt-empty">No saved listings for this area yet.</p>'; return; }
       var n = { all: rows.length, house: 0, condo: 0, land: 0 }; rows.forEach(function (h) { n[hmKind(h)]++; });
       b.innerHTML = tools + (town ? '<p><button type="button" class="pt-btn pt-btn-sm" data-homes-all>← All towns</button></p>' : '') +
@@ -1448,6 +1449,13 @@
       '<dl>' + rows.map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>'; }).join('') + '</dl>' +
       '<div class="hm-go"><a href="https://www.zillow.com/homes/' + encodeURIComponent(where) + '_rb/" target="_blank" rel="noopener nofollow">Photos on Zillow ↗</a><button type="button" data-hmaddr="' + esc(where) + '">Address check</button></div>' +
       (n > 1 ? '<div class="hm-pg"><button type="button" data-hmgo="-1" aria-label="Previous home here">‹</button>' + (at + 1) + ' of ' + n + ' homes here<button type="button" data-hmgo="1" aria-label="Next home here">›</button></div>' : '') + '</div></div>';
+  }
+  // Dec 30: school district, schools and everyday places for any ZIP code or address (its own file, loaded when first opened)
+  function openSchools() {
+    var go = function () { window.MLCSchools.open({ openDlg: openDlg, esc: esc, num: num, mi: mi, miles: miles, getJSON: getJSON, loadMapLibre: loadMapLibre, SB: SB, SBH: SBH }, S.zip); };
+    if (window.MLCSchools) return go();
+    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20261230a'; sc.onload = go;
+    sc.onerror = function () { openDlg('🏫', 'Schools & essentials by ZIP', '', '<p class="pt-empty">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
   }
   function openHomeMap() {
     var b = openDlg('🗺️', 'Open-house map', 'Loading…', '<div class="hm-bar" role="group" aria-label="Kind of home"></div><div class="pt-hmap" id="pt-hmap" role="region" aria-label="Map of homes for sale"></div>' +
@@ -5084,6 +5092,7 @@
     if (t.dataset.open === 'homes') return openHomes(null);
     if (t.dataset.open === 'homemap') return openHomeMap();
     if (t.dataset.open === 'addr') return openAddr();
+    if (t.dataset.open === 'schools') return openSchools();
     if (t.dataset.open === 'matcher') return openDream('dream');
     if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
@@ -5297,6 +5306,7 @@
     if (k === 'garage' || k === 'estate') return openSales(k);
     if (k === 'homemap') return openHomeMap();
     if (k === 'addr') return openAddr();
+    if (k === 'schools') return openSchools();
     if (k === 'claim') return openClaim();
     if (k === 'discover') return openDiscover();
     if (k === 'guide-see') return openGuide('see');

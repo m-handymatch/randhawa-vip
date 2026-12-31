@@ -1006,7 +1006,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
   });
   function openIn(what) {
     if (!frame || !frame.contentWindow) return;
-    var from = /^(homes|homemap|matcher|addr|events|traffic|flood|dui|waze)$/.test(what) ? { y: window.scrollY, el: document.activeElement === document.body ? null : document.activeElement } : null;
+    var from = /^(homes|homemap|matcher|addr|schools|events|traffic|flood|dui|waze)$/.test(what) ? { y: window.scrollY, el: document.activeElement === document.body ? null : document.activeElement } : null;
     var html = document.documentElement, sb = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';                       // jump, so the pop-up opens where the frame now is
     window.scrollTo(0, Math.max(0, frame.getBoundingClientRect().top + window.scrollY - 12));
@@ -1416,7 +1416,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!d) {
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h'); d.dataset.kind = TRIP_KIND;
       var T = [
-        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]']] },
+        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['frame', 'Schools & essentials by ZIP', '[data-open="schools"]']] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
       T = T.filter(function (t) { return t.k === TRIP_KIND; });
@@ -1435,10 +1435,10 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
         // Dec 22: everything opens in a large pop-up right here, not further down the page
         var mf = document.querySelector('.mlc-civ .civ-pane-map iframe'), msrc = mf ? mf.getAttribute('src') || mf.src : '';
         var zip = (/[?&]zip=(\d{5})/.exec(msrc) || [])[1] || window.__mlcZip || '';
-        var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
+        var OPEN = { '[data-open="eat"]': 'eat', '[data-open="events"]': 'events', '[data-open="homes"]': 'homes', '[data-open="homemap"]': 'homemap', '[data-open="matcher"]': 'matcher', '[data-open="addr"]': 'addr', '[data-open="schools"]': 'schools', '[data-guide="see"]': 'see', '.pt-w.weather': 'weather' };
         if (x[0] === 'road') { var rb = document.querySelector(/^(traffic|flood)$/.test(x[2]) ? '.mlc-cft [data-w="cf"]' : '.mlc-road [data-w="' + x[2] + '"]'); if (rb) { window.scrollTo({ top: 0, behavior: 'smooth' }); rb.click(); } return; }
         // Dec 29: tools that live on this page open in one window here, not in a second copy of the page
-        if (x[0] === 'frame' && /^(events|homes|homemap|matcher|addr)$/.test(OPEN[x[2]] || '') && window.__mlcOpenIn) { window.__mlcOpenIn(OPEN[x[2]]); return; }
+        if (x[0] === 'frame' && /^(events|homes|homemap|matcher|addr|schools)$/.test(OPEN[x[2]] || '') && window.__mlcOpenIn) { window.__mlcOpenIn(OPEN[x[2]]); return; }
         var src = x[0] === 'hike' ? msrc.replace(/([?&])hike=1&?/, '$1') + '&hike=1'
           : x[0] === 'map' ? msrc + '&cats=' + x[2].join(',') + '&z=' + x[3]
           : '/' + zip + '?embed=1&open=' + (OPEN[x[2]] || '');

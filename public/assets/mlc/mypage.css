@@ -1,0 +1,51 @@
+/* mylocalcircle.us: a member's public page, in the same look as the member area (Dec 30).
+   Only the standard colors and heading font are swapped; a member who picked other colors or another font keeps them. */
+.pg.pg-personal { --l: #E3E8F1; --t: #EDF3FF; --i: #15213B; --m: #5E6C84; --pg-bg: #F5F7FB !important; background: #F5F7FB; }
+.pg.pg-personal[style*="#2F8F4E" i] { --pg-accent: #2257C4 !important; }
+.pg.pg-personal[style*="Newsreader"] { --pg-head: 'Fraunces', Georgia, serif !important; }
+.lc-chat[style*="#2F8F4E" i] { --pg-accent: #2257C4 !important; }
+body.pg-body { background: #F5F7FB; } .pg-collage { display: none !important; }
+
+/* owner bar: the member menu's navy */
+.owner-bar { background: #0F1E3C !important; border-color: rgba(255, 255, 255, .1) !important; }
+.owner-tabs { background: rgba(255, 255, 255, .07) !important; border-color: transparent !important; border-radius: 10px !important; }
+.owner-tab.is-active { background: rgba(120, 163, 255, .24) !important; color: #fff !important; box-shadow: none !important; }
+.owner-share { border-radius: 9px !important; border-color: rgba(255, 255, 255, .28) !important; }
+
+/* name and picture: navy fading into the town photo */
+.pg-personal .pg-hero { position: relative; background-color: #0F1E3C; }
+.pg-personal.pg-pal-navy .pg-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0F1E3C 0%, rgba(15, 30, 60, .93) 34%, rgba(15, 30, 60, .5) 100%); }
+.pg-personal .pg-hero-in { position: relative; z-index: 1; }
+.pg-personal .pg-title { letter-spacing: -.015em; text-shadow: none; }
+.pg-personal .pg-facts li { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; font-weight: 600; backdrop-filter: none; }
+.pg-personal .pg-hero-wx { border-radius: 10px !important; background: rgba(255, 255, 255, .1) !important; border: 1px solid rgba(255, 255, 255, .16) !important; box-shadow: none !important; backdrop-filter: none; }
+.pg-personal .pg-hero .pg-btn.pg-share { border-radius: 9px; background: #fff; border: 1px solid #fff; color: #15213B; font-weight: 600; }
+.pg-personal .pg-hero .pg-btn.pg-share:hover { background: #EDF3FF; }
+.pg-personal .pg-photo-credit { left: auto !important; right: 14px !important; bottom: 6px !important; top: auto !important; z-index: 1; font-size: 11px; opacity: .8; }
+
+/* cards */
+.pg-personal .pg-sec { border: 1px solid var(--l); border-radius: 14px; box-shadow: none; background: #fff; }
+.pg-personal .pg-h2 { padding-left: 0 !important; color: var(--i); font-weight: 600; letter-spacing: -.005em; }
+.pg-personal .pg-h2::before, .pg-personal .pg-h2::after { content: none !important; display: none !important; }
+.pg-personal .pg-text, .pg-personal .pg-note { color: #33415C; }
+.pg-personal .pg-btn { border-radius: 9px; font-weight: 600; box-shadow: none; }
+.pg-personal .pg-main .pg-btn-ghost { background: #fff; border: 1px solid #CFD8E6; color: var(--i); }
+.pg-personal .pg-main .pg-btn-ghost:hover { background: #F3F6FB; border-color: #B7C4D8; }
+.pg-personal .pg-links a { border: 1px solid #CFD8E6 !important; border-radius: 9px !important; background: #fff !important; color: #1A469F !important; font-weight: 600; }
+.pg-personal .pg-links a:hover { background: var(--t) !important; border-color: #A9C1EE !important; }
+.pg-personal .pg-links a::after { content: '›'; margin-left: auto; font-size: 18px; line-height: 1; color: #7F92B6; }
+.pg-personal .pg-links a { display: flex; align-items: center; }
+.pg-personal :is(.pg-form, .pg-formwrap) :is(input:not([type=checkbox]):not([type=radio]), textarea, select) { border: 1px solid #CFD8E6; border-radius: 9px; }
+.pg-personal :is(.pg-form, .pg-formwrap) :is(input, textarea, select):focus { border-color: #2257C4; outline: 3px solid #DCE7FB; outline-offset: 0; }
+.pg-personal .pg-chips li { background: var(--t); color: #1A469F; border: 0; font-weight: 600; }
+
+/* markets, events and sales: like the member area's counters */
+.pg-personal .pg-hap-btn { background: #fff !important; border: 1px solid var(--l) !important; border-radius: 12px !important; box-shadow: none !important; color: var(--i) !important; text-shadow: none !important; transform: none !important; }
+.pg-personal .pg-hap-btn::before, .pg-personal .pg-hap-btn::after { content: none !important; }
+.pg-personal .pg-hap-btn:hover { border-color: #A9C1EE !important; background: #FAFCFF !important; }
+.pg-personal .pg-hap-ico { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 10px; background: var(--t); font-size: 21px !important; filter: none !important; }
+.pg-personal .pg-hap-txt b { color: var(--i) !important; font: 600 15px/1.3 var(--pg-body) !important; } .pg-personal .pg-hap-txt small { color: var(--m) !important; opacity: 1 !important; background: none !important; padding: 0 !important; }
+
+/* booking */
+.pg-personal .pg-bk-day { border-color: var(--l); border-radius: 10px; } .pg-personal .pg-bk-day.is-on { background: #2257C4; border-color: #2257C4; color: #fff; }
+.lc-chat .lc-chat-fab { box-shadow: 0 8px 22px rgba(15, 30, 60, .24); border-radius: 12px; font-weight: 600; } .lc-chat .lc-chat-top { background: #0F1E3C; }
