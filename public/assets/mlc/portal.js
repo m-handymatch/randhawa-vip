@@ -2097,9 +2097,11 @@
       var mix = function (a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
         return a.filter(function (o) { return ckSeen.indexOf(ckKey(o)) < 0; }).concat(a.filter(function (o) { return ckSeen.indexOf(ckKey(o)) >= 0; })); };
       V = mix(V.slice()); RC = mix(RC.slice());
-      V = V.slice(0, Math.max(0, 100 - RC.length)); var ri = 0;
-      V.forEach(function (v, i) { L.push(v); while (RC.length && ri < RC.length && ri < Math.floor((i + 1) * RC.length / V.length)) L.push({ recipe: RC[ri++] }); });
-      if (!V.length) RC.forEach(function (r) { L.push({ recipe: r }); });
+      // Dec 31: three recipes, then a video, up to 100 items; if one kind runs out the other carries on
+      for (var ri = 0, vi = 0; L.length < 100 && (ri < RC.length || (!RC.length && vi < V.length));) {
+        for (var k3 = 0; k3 < 3 && ri < RC.length; k3++) L.push({ recipe: RC[ri++] });
+        if (vi < V.length) L.push(V[vi++]);
+      }
       var st = box.querySelector('.ck-stage'), cap = box.querySelector('.ck-cap');
       if (!L.length) { st.innerHTML = '<span class="ck-kind">No cooking videos right now.</span>'; box.querySelector('.ck-ctl').hidden = true; return; }
       var paint = function () {

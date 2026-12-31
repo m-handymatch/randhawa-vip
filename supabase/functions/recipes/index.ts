@@ -127,8 +127,8 @@ Deno.serve(async (req) => {
   if (q.has("mix")) {
     const U0 = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
     // Dec 31: mostly today's cooking, with a few classics from the old cookbooks
-    const wiki = (await sql`(select data from private.recipe_pool where not (data->>'source' = any(${OLD}::text[])) order by random() limit 18) union all (select data from private.recipe_pool where data->>'source' = any(${OLD}::text[]) order by random() limit 6)`).map((r) => r.data);
-    const us = [...U0.keys()].sort(() => Math.random() - 0.5).slice(0, 14).map((i) => { const x = U0[i]; return { source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
+    const wiki = (await sql`(select data from private.recipe_pool where not (data->>'source' = any(${OLD}::text[])) order by random() limit 50) union all (select data from private.recipe_pool where data->>'source' = any(${OLD}::text[]) order by random() limit 15)`).map((r) => r.data);
+    const us = [...U0.keys()].sort(() => Math.random() - 0.5).slice(0, 10).map((i) => { const x = U0[i]; return { source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
       url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null }; });
     const deck = [...wiki, ...us].sort(() => Math.random() - 0.5);
     return new Response(JSON.stringify({ deck, pool: wiki.length }), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
