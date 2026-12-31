@@ -79,8 +79,8 @@ function checks(): Check[] {
     feed("pods", "Podcasts", FN + "podcasts?cat=news", (j) => len(j.shows) > 0),
     feed("laws", "New laws", FN + "legis-new?laws=1&st=CA&zip=94947", (j) => len(j.state?.items) > 0 && len(j.congress?.items) > 0),
     feed("cams", "Webcams", FN + "webcams?zip=94947", (j) => len(j.windy) > 0 || len(j.nps) > 0),
-    feed("cooking", "Cooking videos", FN + "cooking-videos", (j) => len(j.items) > 0),
-    feed("health", "Health videos", FN + "health-videos", (j) => len(j.items) > 0),
+    feed("cooking", "Cooking videos", FN + "cooking-videos", (j) => len(j.items) > 0 && !j.saved),
+    feed("health", "Health videos", FN + "health-videos", (j) => len(j.items) > 0 && !j.saved),
     feed("recipes", "Recipes", FN + "recipes?mix=1", (j) => len(j.deck) > 0),
     { id: "jobs", name: "Timed jobs", run: async () => {
       const bad = await sql`select j.jobname from cron.job j join lateral (select status from cron.job_run_details d where d.jobid = j.jobid and d.status in ('succeeded','failed') order by start_time desc limit 1) r on true where j.active and r.status = 'failed'`;

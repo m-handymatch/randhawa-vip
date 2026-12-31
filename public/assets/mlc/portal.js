@@ -2065,7 +2065,9 @@
     if (!S.cook) S.cook = getJSON(SB + '/functions/v1/cooking-videos').catch(function () { return { items: [] }; });
     // Dec 26: a fresh random draw of recipes on every visit (from a pool that keeps growing), not the same list all day
     if (!S.recipes) S.recipes = getJSON(SB + '/functions/v1/recipes?mix=1').catch(function () { return getJSON(SB + '/functions/v1/recipes').catch(function () { return { recipes: [] }; }); });
-    Promise.all([S.cook, S.recipes]).then(function (xr) {
+    // Dec 31: videos that are slow or down never hold up the panel: after 6 seconds it starts with recipes alone
+    var late = new Promise(function (ok) { setTimeout(function () { ok({ items: [] }); }, 6000); });
+    Promise.all([Promise.race([S.cook, late]), S.recipes]).then(function (xr) {
       var x = xr[0], RC = (xr[1] && (xr[1].deck && xr[1].deck.length ? xr[1].deck : xr[1].recipes)) || [];   // Dec 25: a deck of the day's recipes, so they don't repeat
       var V = (x.items || []).filter(function (v) { return /^[\w-]{11}$/.test(v.id); }), L = [], at = 0, hold = false;
       // Dec 25: today's recipes take turns with the videos (a recipe after every two videos)

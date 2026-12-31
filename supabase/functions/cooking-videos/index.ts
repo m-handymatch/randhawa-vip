@@ -76,10 +76,12 @@ Deno.serve(async (req) => {
       try { await sql`insert into private.health_local (k, body, fetched_at) values (${KEY}, ${sql.json(memo.body as never)}, now()) on conflict (k) do update set body = excluded.body, fetched_at = now()`; } catch (e) { console.error("save", String(e)); }
     } else {
       console.error("no channel answered");
-      if (!memo) { try { const [o] = await sql`select body from private.health_local where k = ${KEY} and fetched_at > now() - interval '14 days'`; if (o) memo = { at: 0, body: o.body }; } catch (e) { console.error("read", String(e)); } }
-      if (!memo) return new Response(JSON.stringify({ at: null, items: [] }), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
-      memo.at = Date.now() - 55 * 60e3;
+      // show the last good list for up to a day (saved: true tells the site monitor YouTube is still down); after that no videos, and the panel shows recipes
+      let last = memo?.body as { at: string | null; items: unknown[] } | undefined;
+      if (!last?.items.length) { try { const [o] = await sql`select body from private.health_local where k = ${KEY}`; last = o?.body; } catch (e) { console.error("read", String(e)); } }
+      const fresh = last?.at && Date.now() - Date.parse(last.at) < 24 * 3600e3;
+      memo = { at: Date.now() - 55 * 60e3, body: { at: fresh ? last!.at : null, items: fresh ? last!.items : [], saved: true } };
     }
   }
-  return new Response(JSON.stringify(memo.body), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
+  return new Response(JSON.stringify(memo.body), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": (memo.body as { saved?: boolean }).saved ? "public, max-age=120" : "public, max-age=1800" } });
 });

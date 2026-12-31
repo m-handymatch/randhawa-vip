@@ -160,9 +160,11 @@ Deno.serve(async (req) => {
       try { await sql`insert into private.health_local (k, body, fetched_at) values (${SAVED}, ${sql.json(memo.body as never)}, now()) on conflict (k) do update set body = excluded.body, fetched_at = now()`; } catch (e) { console.error("save", String(e)); }
     } else {
       console.error("no channel answered");
-      if (!memo) { try { const [o] = await sql`select body from private.health_local where k = ${SAVED} and fetched_at > now() - interval '14 days'`; if (o) memo = { at: 0, body: { ...o.body, warnings } }; } catch (e) { console.error("read", String(e)); } }
-      if (!memo) memo = { at: 0, body: { at: null, items: [], warnings } };
-      memo.at = Date.now() - 25 * 60e3;      // ask YouTube again in 5 minutes
+      // show the last good list for up to a day; saved: true tells the site monitor YouTube is still down
+      let last = memo?.body as { at: string | null; items: unknown[] } | undefined;
+      if (!last?.items.length) { try { const [o] = await sql`select body from private.health_local where k = ${SAVED}`; last = o?.body; } catch (e) { console.error("read", String(e)); } }
+      const fresh = last?.at && Date.now() - Date.parse(last.at) < 24 * 3600e3;
+      memo = { at: Date.now() - 25 * 60e3, body: { at: fresh ? last!.at : null, items: fresh ? last!.items : [], warnings, saved: true } };      // ask YouTube again in 5 minutes
     }
   }
   return new Response(JSON.stringify(memo.body), {
