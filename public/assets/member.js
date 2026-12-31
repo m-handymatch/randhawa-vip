@@ -57,7 +57,7 @@
     if (!EDIT) resumeChat();
     if (!tradePics()) townPhoto();
     collage();
-    areaMap();
+    areaMap(); spotMap();
     wireTaps();
     shareButton();
     alignSoon();
@@ -546,6 +546,18 @@
       });
       if (bounds.length === 1) map.setView(bounds[0], 11); else map.fitBounds(bounds, { padding: [34, 34] });
     }).catch(function () { holder.remove(); });
+  }
+  // Dec 31: a general point the member picked: a shaded circle and a dot, never an address (the saved point is rounded to about half a mile)
+  function spotMap() {
+    [].forEach.call(document.querySelectorAll('#pg-root .pg-spot[data-lat]'), function (h) {
+      if (h.dataset.on) return; h.dataset.on = 1; var lat = +h.dataset.lat, lon = +h.dataset.lon, mi = +h.dataset.mi || 1;
+      loadLeaflet().then(function (L) {
+        if (!h.isConnected) return; var map = L.map(h, { zoomControl: false, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false }), ac = getComputedStyle(document.getElementById('pg-root')).getPropertyValue('--pg-accent').trim() || '#2257C4';
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 15, attribution: '© OpenStreetMap' }).addTo(map);
+        var c = L.circle([lat, lon], { radius: mi * 1609, color: ac, weight: 2, fillColor: ac, fillOpacity: .18 }); map.setView([lat, lon], 12); c.addTo(map); map.fitBounds(c.getBounds(), { padding: [16, 16], maxZoom: 14 });
+        L.circleMarker([lat, lon], { radius: 9, color: '#fff', weight: 3, fillColor: '#E11D48', fillOpacity: 1 }).addTo(map);
+      }).catch(function () { h.remove(); });
+    });
   }
   function collage() {
     var root = document.getElementById('pg-root');
@@ -1293,9 +1305,9 @@
   function drawPanels(w, s, sec) {
     var L = (Array.isArray(sec.show) ? sec.show : []).filter(function (k) { return PANELS[k]; });
     if (!L.length || !/^\d{5}$/.test(s.zip || '')) { if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Pick what to share from your member home.')); else w.remove(); return; }
-    var g = el('div', 'pg-hap'); w.appendChild(g);
+    var g = el('div', 'pg-views'); w.appendChild(g);
     L.forEach(function (k) {
-      var p = PANELS[k], b = el('a', 'pg-hap-btn'), t = el('span', 'pg-hap-txt'), i = el('span', 'pg-hap-ico', p[0]); i.setAttribute('aria-hidden', 'true'); t.append(el('b', null, p[1]), el('small', null, p[2])); b.append(i, t); g.appendChild(b);
+      var p = PANELS[k], b = K.viewCard(k, p[1], p[2], p[0]); g.appendChild(b);   // Dec 31: big cards with a picture of the page that opens behind them
       b.href = 'https://mylocalcircle.us/' + s.zip + '?embed=1&only=' + k + '&from=' + s.slug; if (EDIT) b.target = '_blank';
     });
   }

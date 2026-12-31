@@ -437,6 +437,12 @@
     return forResidents(d);
   }
 
+  function goodSpot(p) { return p && isFinite(p.lat) && isFinite(p.lon) && Math.abs(p.lat) <= 85 && Math.abs(p.lon) <= 180 && (p.lat || p.lon) ? { lat: Math.round(p.lat * 100) / 100, lon: Math.round(p.lon * 100) / 100, mi: [.5, 1, 2, 5].indexOf(+p.mi) >= 0 ? +p.mi : 1 } : null; }
+  // a card with a picture of the page it opens (public/assets/mlc/views)
+  function viewCard(k, name, line, ico) {
+    var a = el('a', 'pg-view v-' + k), im = el('img'), t = el('span', 'pg-view-t'), i = el('span', 'pg-view-i', ico), x = el('span', 'pg-view-x'); im.src = '/assets/mlc/views/' + k + '.webp?v=1'; im.alt = ''; im.loading = 'lazy'; i.setAttribute('aria-hidden', 'true');
+    x.append(el('b', null, name), el('small', null, line)); var go = el('span', 'pg-view-g', '→'); go.setAttribute('aria-hidden', 'true'); t.append(i, x, go); a.append(im, t); return a;
+  }
   // ---------- Rendering ----------
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function safeUrl(u) {
@@ -694,7 +700,7 @@
       case 'links': return none(s.items, function (x) { return x && x.url; });
       case 'reviews': return none(s.items, function (x) { return x && x.quote; });
       case 'hours': return none(s.rows, function (r) { return r && r.hours; });
-      case 'location': return !s.address;
+      case 'location': return !s.address && !goodSpot(s.spot);
       case 'area': return !s.text && !site.service_area;
     }
     return false;
@@ -760,8 +766,14 @@
         return w;
       case 'location':
         w = box(s);
-        if (!s.address) return placeholder(w, 'Add your address in the editor.', opts);
-        w.appendChild(el('p', 'pg-address', s.address));
+        var spot = goodSpot(s.spot);
+        if (!s.address && !spot) return placeholder(w, 'Add your address in the editor.', opts);
+        if (s.address) w.appendChild(el('p', 'pg-address', s.address));
+        if (spot) {
+          var sm = el('div', 'pg-spot'); sm.dataset.lat = spot.lat; sm.dataset.lon = spot.lon; sm.dataset.mi = spot.mi; sm.setAttribute('role', 'img'); sm.setAttribute('aria-label', 'Map of my general area');
+          w.append(sm, el('p', 'pg-spot-n', 'My general area, not an exact address'));
+          if (!s.address) { if (s.note) w.appendChild(paras(s.note)); return w; }
+        }
         if (s.note) w.appendChild(paras(s.note));
         var go = el('a', 'pg-btn', 'Get directions');
         go.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.address); go.target = '_blank'; go.rel = 'noopener';
@@ -854,7 +866,9 @@
         if (!ln.length) return placeholder(w, 'Add links in the editor.', opts);
         list = el('ul', 'pg-links');
         ln.forEach(function (x) {
-          var li = el('li'), a = el('a', 'pg-btn pg-btn-ghost', x.label); a.href = x.url; a.target = '_blank'; a.rel = 'noopener nofollow';
+          // Dec 31: the town page's link is a big card with that page behind it
+          var own = BASE === 'mylocalcircle.us' && /^https:\/\/(www\.)?mylocalcircle\.us(\/\d{5})?\/?$/.test(x.url);
+          var li = el('li', own ? 'pg-view-li' : ''), a = own ? viewCard('town', x.label, 'News, weather, events and more', '📍') : el('a', 'pg-btn pg-btn-ghost', x.label); a.href = x.url; a.target = '_blank'; a.rel = 'noopener nofollow';
           li.appendChild(a); list.appendChild(li);
         });
         w.appendChild(list);
@@ -895,5 +909,5 @@
   }
 
   root.PageKit = { TOPICS: TOPICS, LOOKS: LOOKS, AVATARS: AVATARS, avatarEl: avatarEl, BASE: BASE, TYPES: TYPES, PALETTES: PALETTES, FONTS: FONTS, LAYOUTS: LAYOUTS, SECTIONS: SECTIONS, DAYS: DAYS, TRADES: TRADES,
-    template: template, starter: starter, emptySec: emptySec, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el };
+    template: template, starter: starter, emptySec: emptySec, tradeOf: tradeOf, wide: wide, COMPUTER_ONLY: COMPUTER_ONLY, normalize: normalize, render: render, safeUrl: safeUrl, el: el, viewCard: viewCard, goodSpot: goodSpot };
 })(window);

@@ -42,7 +42,7 @@
   }
 
   // ---------- moving between screens ----------
-  var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], account: ['Account', 'Your details and sign-in'] };
+  var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], place: ['Select general area', 'A general point on a map for your page, never your exact address'], account: ['Account', 'Your details and sign-in'] };
   // Dec 30: the town page's panels, one at a time. All but Your money and Dream builder can be shared on the member's public page (hidden until they share it).
   var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
     ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
@@ -50,30 +50,31 @@
   FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
   T.schools = ['Schools & essentials', 'School districts, schools, groceries, food, libraries and medical care for any ZIP code or address'];
   T.alerts = ['Alerts', 'Weather, fire, earthquake and safety alerts for your town, county, state and the USA'];
-  var SHARE = [['alerts', 'bell', 'Alerts', ''], ['book', 'cal', 'Public calendar', 'Your public events, and times neighbors can ask for']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
+  var SHARE = [['alerts', 'bell', 'Alerts', ''], ['book', 'cal', 'Public calendar', 'Your public events, and times neighbors can ask for'], ['place', 'town', 'Select general area', '']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
   FEEDS.push(['schools', 'town', 'Schools & essentials', '']);   // opened from the Homes panel; not one of the panels to share
   function secs() { var d = site && site.design; return d && Array.isArray(d.sections) ? d.sections : []; }
   function secOf(t) { return secs().filter(function (x) { return x && x.type === t; })[0]; }
-  function shared(k) { if (k === 'alerts') return !!site && !(site.design && site.design.alerts === false); if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
+  function shared(k) { if (k === 'alerts') return !!site && !(site.design && site.design.alerts === false); if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } if (k === 'place') { var lo = secOf('location'); return !!(lo && lo.on && (lo.address || lo.spot)); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
   function pill(k, name, eye) { var on = shared(k); return '<button type="button" class="sh' + (on ? ' on' : '') + '" data-share="' + k + '" aria-pressed="' + on + '"' + (BUSY[k] ? ' disabled' : '') + ' aria-label="' + esc(name) + ': ' + (on ? 'shared on your public page. Hide it' : 'hidden from your public page. Share it') + '" title="' + (on ? 'On your public page. Click to hide' : 'Not on your public page. Click to share') + '">' + (eye ? ic(on ? 'eye' : 'eyeoff') : on ? 'Shared' : 'Hidden') + '</button>'; }
   function feedMenu() {
     $('feeds').innerHTML = SHARE.map(function (f) { return '<div class="mi"><button type="button" data-tab="' + f[0] + '"' + (tab === f[0] ? ' aria-current="page"' : '') + '>' + ic(f[1]) + '<span>' + f[2] + '</span></button>' + pill(f[0], f[2], true) + '</div>'; }).join('');
     var h = $('h-share'); if (h) h.innerHTML = '<div class="cardhead"><h2><span class="ci c-share">' + ic('eye') + '</span>Choose what neighbors see</h2><p class="note">Click to share or hide it on your page</p></div><ul>' + SHARE.map(function (f) { return '<li>' + ic(f[1]) + '<a href="#' + f[0] + '">' + f[2] + '</a>' + pill(f[0], f[2]) + '</li>'; }).join('') + '</ul>';
   }
-  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261231a'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
+  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261231c'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
   // share or hide one thing: always works on the page as saved right now, so nothing edited elsewhere is lost
   function share(k) {
-    if (!site) { toast('Make your page first, then you can share this on it.'); return; } if (BUSY[k]) return; var on = !shared(k), nm = SHARE.filter(function (f) { return f[0] === k; })[0][2]; BUSY[k] = 1; feedMenu();
+    if (!site) { toast('Make your page first, then you can share this on it.'); return; } if (BUSY[k]) return; if (k === 'place' && !shared(k)) { var l0 = secOf('location'); if (!(l0 && (l0.address || l0.spot))) { go('place'); toast('Tap the map to choose your area first.'); return; } } var on = !shared(k), nm = SHARE.filter(function (f) { return f[0] === k; })[0][2]; BUSY[k] = 1; feedMenu();
     share.q = (share.q || Promise.resolve()).then(function () { return Promise.all([kit(), db.from('member_sites').select('design, page_type, is_agent, title, about, city, state, zip').eq('slug', site.slug).maybeSingle()]); }).then(function (r) {
       if (r[1].error || !r[1].data) throw 0; var d = r[0].normalize(r[1].data.design, r[1].data), L = d.sections, at = function (t) { for (var i = 0; i < L.length; i++) if (L[i].type === t) return i; return -1; };
       if (k === 'alerts') d.alerts = on;
       else if (k === 'book') { if (at('booking') < 0) throw 0; L[at('booking')].on = on; }
+      else if (k === 'place') { if (at('location') < 0) throw 0; L[at('location')].on = on; }
       else {
         var p = L[at('panels')]; if (!p) { p = { id: 'panels', type: 'panels', on: true, title: 'From my town', show: [] }; var i = at('happenings') >= 0 ? at('happenings') + 1 : at('contact'); L.splice(i < 0 ? L.length : i, 0, p); }
         var S = (p.on && Array.isArray(p.show) ? p.show : []).filter(function (x) { return x !== k; }); if (on) S.push(k);
         p.show = SHARE.map(function (f) { return f[0]; }).filter(function (x) { return S.indexOf(x) >= 0; }); p.on = p.show.length > 0;
       }
-      return db.from('member_sites').update({ design: d }).eq('slug', site.slug).select('design').maybeSingle().then(function (u) { if (u.error || !u.data) throw 0; site.design = u.data.design; toast(nm + (/^(alerts|laws|homes|games)$/.test(k) ? ' are ' : ' is ') + (on ? 'now on your public page' : 'hidden from your public page')); var f = document.querySelector('#home .view iframe'); if (f) f.src = f.src; });
+      return db.from('member_sites').update({ design: d }).eq('slug', site.slug).select('design').maybeSingle().then(function (u) { if (u.error || !u.data) throw 0; site.design = u.data.design; toast((k === 'place' ? 'Your location' : nm) + (/^(alerts|laws|homes|games)$/.test(k) ? ' are ' : ' is ') + (on ? 'now on your public page' : 'hidden from your public page')); var f = document.querySelector('#home .view iframe'); if (f) f.src = f.src; });
     }).catch(function () { toast('That didn’t save. Please try again.'); }).then(function () { delete BUSY[k]; feedMenu(); if (tab === 'book') book(); if (k === 'book' && tab === 'home') homeCal(); });
   }
   // the same alert boxes as the town page, for the member's ZIP; the local list opens by itself
@@ -93,6 +94,23 @@
     var on = shared('book'), b = $('book').querySelector('.pubbar') || $('book').insertBefore(document.createElement('p'), $('book').firstChild); b.className = 'pubbar' + (on ? ' on' : '');
     b.innerHTML = ic(on ? 'eye' : 'eyeoff') + '<span>' + (on ? (site.is_hidden ? '<b>Shared, but your whole page is hidden.</b> Neighbors can’t see it yet.' : '<b>On your page.</b> Neighbors see the events you add here.') : '<b>Not on your page yet.</b> Share it when you’re ready for neighbors to see it.') + '</span>' + pill('book', 'Public calendar');
     showCal(true);
+  }
+  // the general area: saved in the page's Location section, on a fresh copy of the page so nothing edited elsewhere is lost
+  function placePane() {
+    if (!site) { $('place').innerHTML = '<div class="card need">' + ic('town') + '<h2>Make your page first</h2><p>Your general area shows on your page.</p><a class="btn" href="/mypage?edit=1">Make my page</a></div>'; return; }
+    window.MLCPlace.show($('place'), {
+      toast: toast, spot: function () { var l = secOf('location'), p = l && l.spot; return p && isFinite(p.lat) && isFinite(p.lon) ? { lat: +p.lat, lon: +p.lon, mi: +p.mi || 1 } : null; },
+      near: function () { var z = zipNow(); return /^\d{5}$/.test(z) ? db.rpc('town_points', { p_zip: z, p_names: [] }).then(function (r) { var h = (r.data || []).filter(function (x) { return x.home; })[0] || (r.data || [])[0]; return h ? [h.lat, h.lon] : null; }, function () { return null; }) : Promise.resolve(null); },
+      save: function (p) {
+        var w = (share.q || Promise.resolve()).then(function () { return Promise.all([kit(), db.from('member_sites').select('design, page_type, is_agent, title, about, city, state, zip').eq('slug', site.slug).maybeSingle()]); }).then(function (r) {
+          if (r[1].error || !r[1].data) throw 0; var d = r[0].normalize(r[1].data.design, r[1].data), L = d.sections, l = L.filter(function (x) { return x.type === 'location'; })[0];
+          if (!l) { if (!p) return; l = { id: 'location', type: 'location', on: true, title: 'Location', address: '', note: '' }; var c = L.map(function (x) { return x.type; }).indexOf('contact'); L.splice(c < 0 ? L.length : c, 0, l); }
+          if (p) { l.spot = p; l.on = true; } else { delete l.spot; if (!l.address) l.on = false; }
+          return db.from('member_sites').update({ design: d }).eq('slug', site.slug).select('design').maybeSingle().then(function (u) { if (u.error || !u.data) throw 0; site.design = u.data.design; feedMenu(); var f = document.querySelector('#home .view iframe'); if (f) f.src = f.src; });
+        });
+        share.q = w.catch(function () { /* told by the screen itself */ }); return w;
+      }
+    });
   }
   function hours() {
     var b = secOf('booking'), R = b && b.rows || [];
@@ -127,7 +145,7 @@
     $('subtitle').textContent = t === 'home' ? new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (site && site.city ? ' · ' + site.city + (site.state ? ', ' + site.state : '') : '') : T[t][1];
     document.title = T[t][0] + ' · My Local Circle'; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); scrollTo(0, 0);
     if (need) return;
-    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (t === 'alerts') alertPane(); if (isFeed(t)) feed(t);
+    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (t === 'place') placePane(); if (t === 'alerts') alertPane(); if (isFeed(t)) feed(t);
   }
   document.addEventListener('click', function (e) {
     var w = e.target.closest('[data-share]'); if (w) { share(w.dataset.share); return; }
