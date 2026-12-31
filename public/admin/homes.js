@@ -1,11 +1,11 @@
-// localconnect.site/home-history: typical home values back to 1990 (Dec 30). Two read-only lookups on our own database:
-// home_history_find (places by name or ZIP) and home_history (one place, its county and state). No paid searches, no AI.
+// Home value history on the admin page: typical home values back to 1990. Two read-only lookups on our own database, answered
+// for signed-in admins: home_history_find (places by name or ZIP) and home_history (one place, its county and state).
 // An address is used only here in the page, to read its ZIP: it is never sent or saved.
 (function () {
-  var SB = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN';
-  var $ = function (s) { return document.querySelector(s); }, INK = ['#1E7A45', '#D9822B', '#3E63C4'], NS = 'http://www.w3.org/2000/svg';
+  var $ = function (s) { return document.querySelector(s); }, db = window.__adminDb, app = $('#app'); if (!db || !$('#hh-out')) return;
+  var INK = ['#1E7A45', '#D9822B', '#3E63C4'], NS = 'http://www.w3.org/2000/svg';
   var S = { d: null, real: false, on: [true, true, false], hits: [], at: -1 }, run = 0, look = 0, timer = 0;
-  function rpc(fn, b) { return fetch(SB + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function rpc(fn, b) { return db.rpc(fn, b).then(function (r) { if (r.error) throw r.error; return r.data; }); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function usd(n) { return n >= 999500 ? '$' + (n / 1e6).toFixed(n >= 9995000 ? 1 : 2) + 'M' : '$' + Math.round(n / 1000) + 'k'; }
   function full(n) { return '$' + (Math.round(n / 1000) * 1000).toLocaleString('en-US'); }
@@ -27,7 +27,7 @@
     u.hidden = false; $('#hh-q').setAttribute('aria-expanded', 'true');
   }
   function mark(i) { var L = $('#hh-hit').querySelectorAll('[role=option]'); if (!L.length) return; S.at = (i + L.length) % L.length; L.forEach(function (x, k) { x.setAttribute('aria-selected', String(k === S.at)); }); $('#hh-q').setAttribute('aria-activedescendant', 'hh-o' + S.at); }
-  function pick(h) { clearTimeout(timer); look++; shut(); $('#hh-q').value = name(h); open(h.kind, h.id, true); }
+  function pick(h) { clearTimeout(timer); look++; shut(); $('#hh-q').value = name(h); open(h.kind, h.id); }
   $('#hh-q').addEventListener('input', function () { clearTimeout(timer); var v = this.value, my = ++look; if (term(v).length < 2) return shut(); timer = setTimeout(function () { find(v).then(function (L) { if (my === look) hits(L); }).catch(function () {}); }, 220); });
   $('#hh-q').addEventListener('keydown', function (e) { if ($('#hh-hit').hidden) return; if (e.key === 'ArrowDown') { e.preventDefault(); mark(S.at + 1); } else if (e.key === 'ArrowUp') { e.preventDefault(); mark(S.at < 0 ? -1 : S.at - 1); } else if (e.key === 'Escape') shut(); });
   $('#hh-q').addEventListener('focus', function () { this.select(); });
@@ -39,12 +39,12 @@
   });
 
   // ---------- one place ----------
-  function open(kind, id, push) {
+  function open(kind, id) {
     var my = ++run; $('#hh-out').classList.add('wait');
     rpc('home_history', { p_kind: kind, p_id: id }).then(function (d) {
       if (my !== run) return; $('#hh-out').classList.remove('wait'); if (!d) { say('We don’t have a history for that place. Try its county.', true); $('#hh-out').hidden = !S.d; return; }
-      S.d = d; S.L = [d.place].concat(d.up); say(''); $('#hh-out').hidden = false; if (push) history.pushState(null, '', '?place=' + kind + ':' + encodeURIComponent(id)); document.title = name(d.place) + ' home values since 1990 · LocalConnect'; draw(); years();
-    }).catch(function () { if (my === run) { $('#hh-out').classList.remove('wait'); say('The history didn’t load. Refresh the page to try again.', true); } });
+      S.d = d; S.L = [d.place].concat(d.up); say(''); $('#hh-out').hidden = false; draw(); years();
+    }).catch(function () { if (my === run) { $('#hh-out').classList.remove('wait'); say('The history didn’t load. Try again in a minute.', true); } });
   }
   function last() { return 1989 + S.d.place.v.length; }
   // value of a line in a year, in the dollars being shown
@@ -121,6 +121,8 @@
   F.addEventListener('input', est); F.addEventListener('submit', function (e) { e.preventDefault(); est(); });
   ['price', 'work'].forEach(function (n) { F[n].addEventListener('blur', function () { var v = cash(this); this.value = v ? '$' + Math.round(v).toLocaleString('en-US') : ''; }); });
 
-  function go() { var m = (new URLSearchParams(location.search).get('place') || 'state:California').match(/^(zip|city|county|state):([\w .'-]{1,40})$/); if (m) open(m[1], m[2]); else open('state', 'California'); }
-  addEventListener('popstate', go); go();
+  // loads once an admin is signed in, clears on sign-out
+  var up = false;
+  function ready() { if (!app.hidden && !up) { up = true; say('Loading…'); open('state', 'California'); } if (app.hidden && up) { up = false; run++; S.d = null; $('#hh-out').hidden = true; $('#hh-q').value = ''; } }
+  new MutationObserver(ready).observe(app, { attributes: true, attributeFilter: ['hidden'] }); ready();
 })();
