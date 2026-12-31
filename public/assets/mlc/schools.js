@@ -154,12 +154,14 @@
           m.addLayer({ id: 'sz-ico', type: 'symbol', source: 'sz-p', layout: { 'icon-image': ['concat', 'sz-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['==', ['get', 's'], 1], 0.85, 0.65], 14, ['case', ['==', ['get', 's'], 1], 1.15, 0.95]], 'symbol-sort-key': ['get', 'r'], 'icon-padding': 0,
             'text-field': ['step', ['zoom'], '', 12.8, ['case', ['==', ['get', 's'], 1], ['get', 'n'], ''], 14.5, ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#14284B', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
           if (d.addr) new maplibregl.Marker({ color: '#C02626' }).setLngLat([d.lon, d.lat]).addTo(m);
+          if (x.mini) { m.getCanvas().style.cursor = 'pointer'; m.getCanvas().title = 'Click for a larger view'; if (x.onMap) x.onMap(m); }
           m.on('click', function (e) {
+            if (x.mini) { x.grow(); return; }      // the small map opens the large one
             var f = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['sz-ico', 'sz-pin'] })[0]; if (f) { var q0 = pts[+f.properties.i]; if (q0) card(q0[0], q0[1]); return; }
             var g = {}, L = m.queryRenderedFeatures(e.point, { layers: ['sz-fill'] }).filter(function (q) { return g[q.properties.n] ? false : (g[q.properties.n] = 1); }); if (!L.length) return;
             if (pop) pop.remove(); pop = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(e.lngLat).setHTML('<div class="sz-pop">' + L.map(function (q) { return '<b>' + esc(q.properties.n) + '</b>' + esc(q.properties.g); }).join('<br>') + '</div>').addTo(m);
           });
-          ['sz-pin', 'sz-ico'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
+          if (!x.mini) ['sz-pin', 'sz-ico'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
           if (x.mini) { var at = box.querySelector('.maplibregl-ctrl-attrib'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } }   // small map: the credit folds behind its i button
           ready = true; pins(); near();
         });

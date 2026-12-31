@@ -1189,9 +1189,13 @@
       $('#pt-dlg-sub').textContent = SUB[k]; b.scrollTop = 0;
       var d = b.querySelector('[data-dbp="dream"]');
       if (k === 'dream' && !d.firstChild) d.innerHTML = '<iframe class="pt-nm-frame" title="Dream builder: find your neighborhood" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>';
-      // before an address is typed: the same map, on the visitor's town
+      // before an address is typed: an example address in this ZIP, with all its data (sample-home); the plain map when there is none
       var o = $('#ar-out'), hz = S.zip || '';
-      if (k === 'addr' && !pre && o && !o.firstChild && /^\d{5}$/.test(hz)) o.innerHTML = '<section class="ar-c ar-mapc"><div id="ar-map"><iframe title="Map of your area" allow="fullscreen" src="/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + hz + '&lens=own&zoom=outside&r=3&v=' + encodeURIComponent(VER) + '"></iframe></div></section>';
+      if (k === 'addr' && !pre && o && !o.firstChild && /^\d{5}$/.test(hz)) {
+        var plain = function () { if (o.isConnected && o.dataset.ex) o.innerHTML = '<section class="ar-c ar-mapc"><div id="ar-map"><iframe title="Map of your area" allow="fullscreen" src="/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + hz + '&lens=own&zoom=outside&r=3&v=' + encodeURIComponent(VER) + '"></iframe></div></section>'; };
+        o.dataset.ex = '1'; o.innerHTML = '<p class="ar-wait big">Finding an example address in ZIP ' + hz + '…</p>'; var n0 = ADDR.n;
+        getJSON('/__fn/sample-home?zip=' + hz).then(function (x) { if (ADDR.n !== n0 || !o.isConnected) return; if (x && x.home) addrRun(x.home.address, { zip: hz, sale: x.home.kind === 'sale' }); else plain(); }).catch(function () { if (ADDR.n === n0) plain(); });
+      }
       if (k === 'addr') setTimeout(function () { var q = $('#ar-q'); if (q) q.focus(); }, 50);
     }
     both();
@@ -1212,16 +1216,16 @@
     rows = rows.filter(function (r) { return r && r[1] != null && r[1] !== '' && r[1] !== '—'; });
     return rows.length ? '<dl class="ar-dl">' + rows.map(function (r) { return '<dt>' + esc(r[0]) + '</dt><dd>' + r[1] + (r[2] ? '<small>' + r[2] + '</small>' : '') + '</dd>'; }).join('') + '</dl>' : '<p class="ar-none">Nothing found.</p>';
   }
-  function addrRun(q) {
+  function addrRun(q, ex) {   // ex: an example shown before anyone typed an address
     q = String(q || '').trim(); if (q.length < 5) { $('#ar-q').focus(); return; }
     var run = ++ADDR.n, out = $('#ar-out');
     out.innerHTML = '<p class="ar-wait big">Looking up the address…</p>';
     getJSON('/api/mlc-addr?q=' + encodeURIComponent(q)).then(function (A) {
       if (run !== ADDR.n) return;
       if (A.error) { out.innerHTML = '<p class="pt-empty">' + esc(A.error) + '</p>'; return; }
-      addrSave(q);
+      if (ex) A.ex = ex; else addrSave(q);
       var ll = A.lat.toFixed(6) + ',' + A.lon.toFixed(6), full = A.address;
-      out.innerHTML = '<div class="ar-head"><div><b>' + esc(full) + '</b><span>' + esc([A.place || A.city, A.county && A.county.name, A.zip && 'ZIP ' + A.zip].filter(Boolean).join(' · ')) + '</span>' +
+      out.innerHTML = (ex ? '<p class="ar-ex"><b>Example</b> A sample address in ZIP ' + esc(ex.zip) + ', so you can see what a report looks like. Type any address above to check your own.</p>' : '') + '<div class="ar-head"><div><b>' + esc(full) + '</b><span>' + esc([A.place || A.city, A.county && A.county.name, A.zip && 'ZIP ' + A.zip].filter(Boolean).join(' · ')) + '</span>' +
         (A.source === 'osm' ? '<small>Matched by OpenStreetMap, so the spot may be approximate.</small>' : '') + '</div>' +
         '<div class="ar-links"><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(full) + '" target="_blank" rel="noopener">Google Maps</a>' +
         '<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + ll + '" target="_blank" rel="noopener">Street View</a>' +
@@ -1344,13 +1348,14 @@
   // so only signed-in members can start one. Owner names are never shown.
   function memberToken() { try { var v = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); return v && v.user && v.access_token ? v.access_token : ''; } catch (e) { return ''; } }
   // Dec 24: estimated value with comparable homes (RentCast value estimate). Members start new lookups; then everyone sees it for 30 days.
-  function addrValue(A, live) {
-    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
+  function addrValue(A, live, ask) {
+    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = A.ex && !ask ? '' : memberToken();
     var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
     var $$ = function (n) { return n == null ? '—' : '$' + num(Math.round(n)); };
     fetch('/__fn/property-record', { method: 'POST', headers: h, body: JSON.stringify({ address: addr, kind: 'value' }) }).then(function (r) { return r.json(); }).then(function (x) {
       if (!live()) return;
       if (!x.configured) { arSet('val', '<p class="ar-none">Value estimates aren’t set up yet.</p>'); return; }
+      if (x.member_only && !x.value && A.ex && memberToken()) { arSet('val', '<p class="ar-none">Not looked up yet for this example.</p><p class="ar-more"><button type="button" class="pt-btn" data-ar-ask>See its estimated value</button></p>'); $('#ar-val [data-ar-ask]').onclick = function () { this.disabled = true; addrValue(A, live, true); }; return; }
       if (x.member_only && !x.value) { arSet('val', '<p class="ar-none">This home’s value hasn’t been estimated yet. <a href="/mypage?signin=1">Sign in</a> as a member to estimate it; after that it shows for everyone for 30 days. No phone number, no agent calls.</p>'); return; }
       if (x.error === 'budget') { arSet('val', '<p class="ar-none">This month’s value estimates are used up. Try again next month.</p>'); return; }
       if (x.error) { arSet('val', '<p class="ar-none">The value estimate isn’t answering right now. Try again in a minute.</p>'); return; }
@@ -1378,8 +1383,8 @@
     ADDR.sale = ADDR.onSale = null; if (window.MLCHome) return go();
     var sc = document.createElement('script'); sc.src = '/assets/mlc/homevalue.js?v=20261230a'; sc.onload = go; sc.onerror = function () { put('hv', '<p class="ar-none">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
   }
-  function addrProp(A, live) {
-    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
+  function addrProp(A, live, ask) {
+    var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = A.ex && !ask ? '' : memberToken();
     var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
     var cty = A.county ? A.county.name : 'county';
     var links = '<p class="ar-more"><a href="https://www.google.com/search?q=' + encodeURIComponent(cty + ' ' + A.state + ' assessor parcel search') + '" target="_blank" rel="noopener">' + esc(cty) + ' assessor</a> · ' +
@@ -1388,6 +1393,7 @@
     fetch('/__fn/property-record', { method: 'POST', headers: h, body: JSON.stringify({ address: addr }) }).then(function (r) { return r.json(); }).then(function (x) {
       if (!live()) return;
       if (!x.configured) { arSet('prop', '<p class="ar-none">Property records aren’t set up yet.</p>' + links); return; }
+      if (x.member_only && !x.record && A.ex && memberToken()) { arSet('prop', '<p class="ar-none">Not looked up yet for this example.</p><p class="ar-more"><button type="button" class="pt-btn" data-ar-ask>See its tax and sale history</button></p>' + links); $('#ar-prop [data-ar-ask]').onclick = function () { this.disabled = true; addrProp(A, live, true); }; return; }
       if (x.member_only && !x.record) {
         arSet('prop', '<p class="ar-none">Tax and sale history for this home hasn’t been looked up yet. <a href="/mypage?signin=1">Sign in</a> as a member to look it up; after that it shows for everyone.</p>' + links); return;
       }
@@ -1473,7 +1479,7 @@
   function openSchools() {
     var go = function () { window.MLCSchools.open({ openDlg: openDlg, esc: esc, num: num, mi: mi, miles: miles, getJSON: getJSON, loadMapLibre: loadMapLibre, SB: SB, SBH: SBH }, S.zip); };
     if (window.MLCSchools) return go();
-    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20261230i'; sc.onload = go;
+    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20261230j'; sc.onload = go;
     sc.onerror = function () { openDlg('🏫', 'Schools & essentials by ZIP', '', '<p class="pt-empty">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
   }
   function openHomeMap() {

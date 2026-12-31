@@ -98,7 +98,7 @@
   function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
   // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
-  var REL = '20261230w';
+  var REL = '20261230x';
   function fresh(u) { return fresh.p = fresh.p || fresh1(u); }
   function fresh1(u) {
     try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
@@ -148,7 +148,7 @@
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
         '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2>Homes</h2><span class="hact"><a class="hdream" href="#dream">' + ic('dream') + 'Dream builder</a><a href="#dream" data-homemap>Open map</a></span></div>' +
           '<form data-haddr><label class="sr" for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Check any address: street, city, state" required minlength="5"><button class="btn">Check</button></div></form>' +
-          '<div class="hsz" id="h-sz" role="group" aria-label="Schools and essentials near you" hidden><div class="hszb"></div><a class="hsza" href="#schools">See all</a></div></div>' +
+          '<div class="hsz" id="h-sz" role="group" aria-label="Schools and essentials near you" hidden><div class="hszb"></div><button type="button" class="hex" id="h-ex" hidden></button><a class="hsza" href="#schools">See all</a></div></div>' +
           '<div class="card" id="h-blank" aria-hidden="true"></div><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs(); homeSchools();
       // the other panels are at least as tall as Recent messages, and grow with what is in them
@@ -162,12 +162,19 @@
   function homeSchools() {
     var w = $('h-sz'), z = zipNow(); if (!w || !/^\d{5}$/.test(z)) return; w.hidden = false;
     var K = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', js = function (u) { return new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = u; c.onload = ok; c.onerror = bad; document.head.appendChild(c); }); }, gl = null;
-    var X = { mini: true, esc: esc, num: function (n) { return Number(n).toLocaleString('en-US'); }, SB: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', SBH: { apikey: K, Authorization: 'Bearer ' + K },
+    // an example address in this ZIP, pinned on the map, with a line of its data; a click opens its full report
+    var hx = null, hm = null, pinIt = function () { if (!hx || !hm || !window.maplibregl) return; var e = document.createElement('div'); e.className = 'hpin'; e.textContent = '🏠'; new maplibregl.Marker({ element: e }).setLngLat([hx.lon, hx.lat]).addTo(hm); };
+    fetch('/__fn/sample-home?zip=' + z).then(function (r) { return r.json(); }).then(function (r) {
+      hx = r && r.home; var b = $('h-ex'); if (!hx || !b) return; var nm = hx.address.split(',')[0].toLowerCase().replace(/\b[a-z]/g, function (m) { return m.toUpperCase(); }), v = hx.value;
+      b.innerHTML = '<b>🏠 Example: ' + esc(nm) + '</b><small>' + esc([hx.facts && hx.facts.flood, v ? 'typical home here ' + (v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : '$' + Math.round(v / 1000) + 'K') : ''].filter(Boolean).join(' · ')) + '</small>'; b.title = 'See the full report'; b.hidden = false;
+      b.onclick = function () { homeAddr = ''; go('dream'); }; pinIt();
+    }).catch(function () { /* the map is fine without it */ });
+    var X = { mini: true, grow: function () { go('schools'); }, onMap: function (m) { hm = m; pinIt(); }, esc: esc, num: function (n) { return Number(n).toLocaleString('en-US'); }, SB: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', SBH: { apikey: K, Authorization: 'Bearer ' + K },
       miles: function (a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2); return 7917.6 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)); },
       getJSON: function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); },
       openDlg: function (i, t, s, h) { var b = w.querySelector('.hszb'); b.innerHTML = h; return b; },
       loadMapLibre: function () { if (window.maplibregl) return Promise.resolve(); if (!gl) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); gl = js('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'); } return gl; } };
-    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230i')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
+    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230j')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
   function homeMsgs() {
