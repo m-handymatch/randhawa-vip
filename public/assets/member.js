@@ -935,7 +935,24 @@
   }
 
   // Book a time: the public calendar. Visitors pick an open day and time; the request arrives as a chat.
+  // Dec 31: the member's public events come first, then the times a neighbor can ask for.
   function drawBooking(w, st, sec) {
+    var evs = el('div', 'pg-bk-evs'); evs.hidden = true; w.appendChild(evs);
+    var got = db.rpc('member_public_calendar', { p_slug: st.slug || slug }).then(function (r) {
+      var L = (r && r.data) || [], t = ymd(new Date()); L = L.filter(function (x) { return x.day >= t; }); if (!L.length) return 0;
+      var from = function (x) { var m = /^(\d{1,2}):(\d\d)/.exec(x.at_time || ''); return m ? +m[1] * 60 + +m[2] : null; }, more = null;
+      evs.appendChild(el('p', 'pg-bk-h', 'Coming up'));
+      L.forEach(function (x, i) {
+        var p = x.day.split('-'), d = new Date(+p[0], p[1] - 1, +p[2]), a = from(x), b = el('div', 'pg-bk-ev'), box = el('div', 'pg-bk-evt'); b.hidden = i > 4;
+        var dt = el('div', 'pg-bk-evd'); dt.append(el('span', '', d.toLocaleDateString('en-US', { month: 'short' })), el('b', '', String(d.getDate())));
+        box.append(el('b', '', x.title), el('span', '', d.toLocaleDateString('en-US', { weekday: 'long' }) + (a == null ? (x.at_time ? ' · ' + x.at_time : ' · all day') : ' · ' + hm(a) + ' – ' + hm((a + (x.mins || 60)) % 1440)) + (x.place ? ' · ' + x.place : '')));
+        if (x.note) box.append(el('span', 'nt', x.note));
+        if (/^https?:\/\//i.test(x.link || '')) { var k = el('a', '', 'Open link'); k.href = x.link; k.target = '_blank'; k.rel = 'noopener noreferrer nofollow'; box.append(k); }
+        b.append(dt, box); evs.appendChild(b);
+      });
+      if (L.length > 5) { more = el('button', 'pg-bk-more', 'Show all ' + L.length); more.type = 'button'; more.addEventListener('click', function () { [].forEach.call(evs.children, function (c) { c.hidden = false; }); more.remove(); }); evs.appendChild(more); }
+      evs.hidden = false; return L.length;
+    }, function () { return 0; });
     var slot = Math.min(240, Math.max(15, parseInt(sec.slot, 10) || 30));
     var rows = sec.rows || [];
     var hoursFor = function (d) { var name = K.DAYS[(d.getDay() + 6) % 7]; var r = rows.filter(function (x) { return x.day === name; })[0]; return r ? parseHours(r.hours) : null; };
@@ -949,10 +966,11 @@
       days.push({ d: d, key: ymd(d), times: times });
     }
     if (!days.some(function (x) { return x.times.length; })) {
-      if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Set the days and hours you take bookings in the editor.')); else w.remove();
+      if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Set the days and hours you take bookings in the editor.')); else { w.hidden = true; got.then(function (n) { if (!n) return w.remove(); var h = w.querySelector('.pg-h2'); if (h) h.textContent = 'Calendar'; w.hidden = false; }); }
       return;
     }
     if (sec.intro) w.appendChild(el('p', 'pg-note', sec.intro));
+    got.then(function (n) { if (!n || !strip.parentNode) return; var h = w.querySelector('.pg-h2'); if (h && h.firstChild && h.firstChild.nodeType === 3 && /^book a time$/i.test(h.firstChild.data.trim())) h.firstChild.data = 'Calendar '; strip.before(el('p', 'pg-bk-h', 'Ask for a time')); });
     var strip = el('div', 'pg-bk-days'); strip.setAttribute('role', 'listbox'); strip.setAttribute('aria-label', 'Pick a day');
     var timesBox = el('div', 'pg-bk-times'), form = el('form', 'pg-form pg-bk-form'); form.noValidate = true; form.hidden = true;
     var first = (st.title || '').split(/\s+/)[0];

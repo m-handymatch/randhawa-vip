@@ -1,8 +1,9 @@
 // My calendar (Dec 31): month, week, day and list views, and things to add from messages, booking requests and emails.
-// Private: rows in member_calendar, which only their owner can read. Emails are read in this browser and never uploaded; only the event is saved.
+// Two calendars, one look (Dec 31): private (only the owner can read it) and public (pub = true; shown on the member's page while Public calendar is shared).
+// Rows live in member_calendar, which only their owner can read; a visitor gets the public ones through member_public_calendar(). Emails are read in this browser and never uploaded; only the event is saved.
 (function () {
   'use strict';
-  var C, host, dlg, ev = [], replies = {}, chats = [], view = 'month', cur = new Date(), mini = new Date(), hide = {}, drag = null, seq = 0, moved = false;
+  var C, host, dlg, all = [], ev = [], P = false, replies = {}, chats = [], view = 'month', cur = new Date(), mini = new Date(), hide = {}, drag = null, seq = 0, moved = false;
   var VIEWS = [['month', 'Month'], ['week', 'Week'], ['day', 'Day'], ['list', 'List']], PX = 48;   // PX: height of an hour
   var KIND = { me: ['My events', 'cal'], appt: ['Appointments', 'people'], msg: ['From messages', 'chat'], email: ['From email', 'mail'] };
   var TYPES = [['Quick chat', 15], ['Meet up', 30], ['Appointment', 60], ['All day', 0]];
@@ -98,14 +99,15 @@
   function skip(k) { try { localStorage.setItem('mlc-cal-skip', JSON.stringify(skips().concat(k).slice(-300))); } catch (e) { /* storage off */ } }
   var REQ = /^\u{1F4C5} Booking request: /u, NO = 'Sorry, that time doesn’t work for me';
   function waiting() {
-    var have = {}, S = skips(), t = ymd(new Date()), L = []; ev.forEach(function (x) { if (x.src && x.src.id) have[x.src.t + x.src.id] = 1; });
+    var have = {}, S = skips(), t = ymd(new Date()), L = []; all.forEach(function (x) { if (x.src && x.src.id) have[x.src.t + x.src.id] = 1; });
     C.notes().forEach(function (n) {
       var req = REQ.test(n.message || ''), k = 'note' + n.id, line = String(n.message || '').replace(REQ, ''), w; if (have[k] || S.indexOf(k) >= 0 || (req && (replies[n.id] || []).some(function (r) { return r.indexOf(NO) === 0; }))) return;
       w = when(req ? line.split('\n')[0] : line, n.created_at); if (!w || w.day < t) return;
       L.push({ k: k, req: req, who: n.name, text: req ? line.split('\n').slice(1).join(' ') : line, w: w, kind: req ? 'appt' : 'msg', src: { t: 'note', id: String(n.id), who: n.name, email: n.email || '', phone: n.phone || '' } });
     });
+    if (P) L = L.filter(function (q) { return q.req; });   // the public calendar only asks about booking requests
     var F = {}; C.friends().forEach(function (f) { F[f.other] = f.title || f.slug; });
-    chats.forEach(function (m) {
+    if (!P) chats.forEach(function (m) {
       var o = m.sender === C.me().id ? m.recipient : m.sender, k = 'chat' + m.id, w; if (!F[o] || have[k] || S.indexOf(k) >= 0) return; w = when(m.body, m.created_at); if (!w || w.day < t) return;
       L.push({ k: k, who: F[o], text: m.body, w: w, kind: 'msg', src: { t: 'chat', id: String(m.id), other: o, who: F[o] } });
     });
@@ -141,7 +143,7 @@
   }
   function list() {
     var a = ymd(cur), days = {}, K; ev.forEach(function (x) { if (x.day >= a && !hide[x.kind || 'me']) days[x.day] = 1; }); K = Object.keys(days).sort().slice(0, 60);
-    if (!K.length) return '<div class="cl-none">' + ic('cal') + '<b>Nothing coming up</b><p>Add an event, or pick something from your messages above.</p><button type="button" class="btn sm" data-new>New event</button></div>';
+    if (!K.length) return '<div class="cl-none">' + ic('cal') + '<b>Nothing coming up</b><p>' + (P ? 'Add an event, and neighbors see it on your page.' : 'Add an event, or pick something from your messages above.') + '</p><button type="button" class="btn sm" data-new>New event</button></div>';
     return '<div class="cl-li">' + K.map(function (k) { return '<section><h3>' + (rel(k) ? '<b>' + rel(k) + '</b> ' : '') + C.esc(long(k)) + '</h3>' + on(k).map(function (x) { var q = x.src || {}; return '<button type="button" data-ev="' + x.id + '" class="k-' + (x.kind || 'me') + '"><i></i><time>' + span(x) + '</time><span><b>' + C.esc(x.title) + '</b><small>' + C.esc([q.who ? 'With ' + q.who : '', x.place, x.link ? 'Has a link' : ''].filter(Boolean).join(' · ') || KIND[x.kind || 'me'][0]) + '</small></span>' + C.ic('right') + '</button>'; }).join('') + '</section>'; }).join('') + '</div>';
   }
   function miniHTML() {
@@ -153,22 +155,22 @@
     if (!host || drag) return; var W = waiting(), s = host.querySelector('.cl-ts'), top = s && s.scrollTop, cnt = {}, st = host.querySelector('.cl-in ul'), sl = st && st.scrollLeft; ev.forEach(function (x) { cnt[x.kind || 'me'] = (cnt[x.kind || 'me'] || 0) + 1; });
     host.innerHTML = (W.length ? '<div class="cl-in"><h2>Ready to add <em>' + W.length + '</em></h2><ul>' + W.map(function (q) { return '<li class="k-' + q.kind + '" data-k="' + q.k + '"><span class="wh">' + ic(q.req ? 'people' : 'chat') + '<b>' + C.esc(q.who) + '</b>' + (q.req ? '<em>Asked for a time</em>' : '') + '<button type="button" class="x" data-skip="' + q.k + '" aria-label="Dismiss">✕</button></span><strong>' + C.esc((rel(q.w.day) || fmt(pd(q.w.day), { weekday: 'short', month: 'short', day: 'numeric' })) + (q.w.at != null ? ', ' + say(q.w.at) : '')) + (q.w.mins ? ' <small>' + q.w.mins + ' min</small>' : '') + '</strong><p>' + C.esc(q.text || 'No note') + '</p><span class="ac">' + (q.req ? '<button type="button" class="btn sm" data-yes="' + q.k + '">Accept</button><button type="button" class="btn ghost sm" data-no="' + q.k + '">Decline</button>' : '<button type="button" class="btn sm" data-add="' + q.k + '">Add</button>') + '<button type="button" class="btn ghost sm" data-open="' + q.k + '">Open</button></span></li>'; }).join('') + '</ul></div>' : '') +
       '<div class="cl"><aside><button type="button" class="btn cl-new" data-new>' + C.ic('plus') + 'New event</button><div class="card cl-mini">' + miniHTML() + '</div><div class="card"><h3>Event types</h3><p class="note">Click one, or drag it onto a day.</p><div class="cl-ty">' + TYPES.map(function (y, i) { return '<button type="button" data-type="' + i + '"><b>' + y[0] + '</b><small>' + (y[1] ? y[1] + ' min' : 'No set time') + '</small></button>'; }).join('') + '</div></div>' +
-      '<div class="card"><h3>Show</h3><div class="cl-sh">' + Object.keys(KIND).map(function (k) { return '<label class="k-' + k + '"><input type="checkbox" data-hide="' + k + '"' + (hide[k] ? '' : ' checked') + '><i></i>' + KIND[k][0] + '<small>' + (cnt[k] || '') + '</small></label>'; }).join('') + '</div></div>' +
-      '<div class="card cl-bk0"><h3>Your booking page</h3>' + (C.bookable() ? '<p class="note">Neighbors pick a time on your page. Requests land here.</p><button type="button" class="btn ghost sm" data-copybook>' + C.ic('copy') + 'Copy link</button>' : '<p class="note">Let neighbors pick a time that works for you.</p>') + '<button type="button" class="btn ghost sm" data-tab="book">' + (C.bookable() ? 'Open hours' : 'Set it up') + '</button></div></aside>' +
+      (P ? C.hours() : '<div class="card"><h3>Show</h3><div class="cl-sh">' + Object.keys(KIND).map(function (k) { return '<label class="k-' + k + '"><input type="checkbox" data-hide="' + k + '"' + (hide[k] ? '' : ' checked') + '><i></i>' + KIND[k][0] + '<small>' + (cnt[k] || '') + '</small></label>'; }).join('') + '</div></div>') + '</aside>' +
       '<div class="card cl-main"><div class="cl-bar"><button type="button" class="btn ghost sm" data-nav="0">Today</button><button type="button" class="ib" data-nav="-1" aria-label="Earlier">' + C.ic('left') + '</button><button type="button" class="ib" data-nav="1" aria-label="Later">' + C.ic('right') + '</button><h2 aria-live="polite">' + title() + '</h2><button type="button" class="btn sm cl-new2" data-new>' + C.ic('plus') + 'New</button><button type="button" class="btn ghost sm" data-mail>' + ic('mail') + 'Add from email</button><div class="seg" role="group" aria-label="View">' + VIEWS.map(function (v) { return '<button type="button" data-view="' + v[0] + '" aria-pressed="' + (v[0] === view) + '">' + v[1] + '</button>'; }).join('') + '</div></div><div class="cl-v">' + (view === 'month' ? month(W) : view === 'list' ? list() : grid(W)) + '</div></div></div>';
     s = host.querySelector('.cl-ts'); if (s) { var first = Math.min.apply(null, [480].concat(range().map(function (d) { return on(ymd(d)); }).reduce(function (a, b) { return a.concat(b); }, []).map(function (x) { var m = mins(x.at_time); return m == null ? 480 : m; }))); s.scrollTop = top != null ? top : Math.max(0, first / 60 * PX - 20); }
     st = host.querySelector('.cl-in ul'); if (st && sl) st.scrollLeft = sl;
   }
+  function mine() { ev = all.filter(function (x) { return !!x.pub === P; }); }
   var ready = Promise.resolve();
   function load() { return ready = load1(); }
   function load1() {
     var n = ++seq, from = ymd(add(new Date(Math.min(cur, new Date(), mini)), -62)); draw();
     return Promise.all([
-      C.db.from('member_calendar').select('id, day, at_time, title, note, mins, kind, place, link, src').gte('day', from).order('day').limit(1000),
+      C.db.from('member_calendar').select('id, day, at_time, title, note, mins, kind, place, link, src, pub').gte('day', from).order('day').limit(1000),
       C.db.from('mlc_messages').select('id, sender, recipient, body, created_at').order('created_at', { ascending: false }).limit(80),
       C.loadNotes()
     ]).then(function (r) {
-      if (n !== seq) return; if (r[0].error) { C.toast('Your calendar didn’t load. Try again in a minute.'); return; } ev = r[0].data || []; chats = r[1].data || []; draw();
+      if (n !== seq) return; if (r[0].error) { C.toast('Your calendar didn’t load. Try again in a minute.'); return; } all = r[0].data || []; mine(); chats = r[1].data || []; draw();
       var ids = C.notes().filter(function (x) { return REQ.test(x.message || ''); }).map(function (x) { return x.id; }).slice(0, 50); if (!ids.length) return;
       return C.db.from('lead_replies').select('lead_id, sender, body').in('lead_id', ids).then(function (q) { if (n !== seq) return; replies = {}; (q.data || []).forEach(function (m) { if (m.sender === 'owner') (replies[m.lead_id] = replies[m.lead_id] || []).push(m.body); }); draw(); });
     });
@@ -176,7 +178,8 @@
 
   // ---------- one event ----------
   function save(x, id) {
-    var row = { day: x.day, at_time: x.at == null ? null : hm(x.at), title: x.title.slice(0, 120), note: x.note || null, mins: x.at == null ? null : x.mins || 60, kind: x.kind || 'me', place: x.place || null, link: /^https?:\/\//i.test(x.link || '') ? x.link : null, src: x.src || null };
+    if (x.pub) { x.kind = 'me'; x.src = null; }   // a public event never carries who or which email it came from
+    var row = { pub: !!x.pub, day: x.day, at_time: x.at == null ? null : hm(x.at), title: x.title.slice(0, 120), note: x.note || null, mins: x.at == null ? null : x.mins || 60, kind: x.kind || 'me', place: x.place || null, link: /^https?:\/\//i.test(x.link || '') ? x.link : null, src: x.src || null };
     return (id ? C.db.from('member_calendar').update(row).eq('id', id) : C.db.from('member_calendar').insert(row)).then(function (r) { if (r.error) { C.toast('That didn’t save. Please try again.'); throw r.error; } return load(); });
   }
   function move(x, day, at, len) { var old = { day: x.day, at_time: x.at_time, mins: x.mins }; x.day = day; x.at_time = at == null ? null : hm(at); x.mins = at == null ? null : len; draw(); C.db.from('member_calendar').update({ day: x.day, at_time: x.at_time, mins: x.mins }).eq('id', x.id).then(function (r) { if (r.error) { Object.assign(x, old); draw(); C.toast('That didn’t save. Please try again.'); } else C.toast('Moved to ' + fmt(pd(day), { weekday: 'long', month: 'short', day: 'numeric' }) + (at == null ? '' : ', ' + say(at))); }); }
@@ -194,7 +197,7 @@
     if (q.t === 'email' && q.subject && gm) from += '<a class="lk" target="_blank" rel="noopener" href="https://mail.google.com/mail/u/0/#search/' + encodeURIComponent('subject:"' + q.subject.replace(/"/g, '') + '"') + '">' + ic('mail') + '<span><b>Find the email</b><small>' + C.esc(q.subject) + '</small></span></a>';
     var em = q.email || q.from; if (em) from += '<a class="lk" href="mailto:' + encodeURIComponent(em).replace('%40', '@') + '?subject=' + encodeURIComponent('About ' + x.title + ', ' + fmt(pd(x.day), { month: 'short', day: 'numeric' })) + '">' + ic('mail') + '<span><b>Email ' + C.esc(q.who || em) + '</b><small>' + C.esc(em) + '</small></span></a>';
     if (q.phone) from += '<a class="lk" href="tel:' + C.esc(q.phone.replace(/[^0-9+]/g, '')) + '">' + C.ic('chat') + '<span><b>Call ' + C.esc(q.who || '') + '</b><small>' + C.esc(q.phone) + '</small></span></a>';
-    show('<header class="k-' + k + '"><i></i><div><small>' + KIND[k][0] + '</small><h2>' + C.esc(x.title) + '</h2><p>' + C.esc(long(x.day)) + '<br>' + span(x) + '</p></div><button type="button" class="ib" data-close aria-label="Close">✕</button></header><div class="bd">' +
+    show('<header class="k-' + k + '"><i></i><div><small>' + (x.pub ? 'Public: neighbors can see this' : KIND[k][0] + ' · only you') + '</small><h2>' + C.esc(x.title) + '</h2><p>' + C.esc(long(x.day)) + '<br>' + span(x) + '</p></div><button type="button" class="ib" data-close aria-label="Close">✕</button></header><div class="bd">' +
       (x.link ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + C.esc(x.link) + '">' + C.ic('open') + (meetLink(x.link) ? 'Join the call' : 'Open the link') + '</a>' : '') + (x.place ? '<a class="lk" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(x.place) + '">' + C.ic('town') + '<span><b>' + C.esc(x.place) + '</b><small>Directions</small></span></a>' : '') + (x.note ? '<p class="nt">' + C.esc(x.note) + '</p>' : '') + from +
       '<details><summary>Send or copy it</summary><div class="gt"><a class="btn ghost sm" target="_blank" rel="noopener" href="' + C.esc(o.g) + '">Google Calendar</a><a class="btn ghost sm" target="_blank" rel="noopener" href="' + C.esc(o.o) + '">Outlook</a><button type="button" class="btn ghost sm" data-ics>Apple or other (.ics)</button><a class="btn ghost sm" href="mailto:?subject=' + encodeURIComponent(x.title) + '&body=' + encodeURIComponent(o.say) + '">Email it</a></div>' + (F.length ? '<label class="sf">Send to a friend<select data-friend><option value="">Choose…</option>' + F.map(function (f) { return '<option value="' + C.esc(f.other) + '">' + C.esc(f.title || f.slug) + '</option>'; }).join('') + '</select></label>' : '') + '</details></div><footer><button type="button" class="btn ghost red" data-del>' + C.ic('trash') + 'Delete</button><button type="button" class="btn" data-edit>' + C.ic('edit') + 'Edit</button></footer>');
     dlg.onclick = function (e) {
@@ -206,15 +209,15 @@
     var s = dlg.querySelector('[data-friend]'); if (s) s.onchange = function () { if (s.value) { dlg.close(); C.openSrc({ t: 'chat', other: s.value }, '📅 ' + o.say); } };
   }
   function edit(x, id, then) {
-    var L = [15, 30, 45, 60, 90, 120, 180], n = x.mins || 60, all = x.at == null; if (L.indexOf(n) < 0) L.push(n); L.sort(function (a, b) { return a - b; });
+    var L = [15, 30, 45, 60, 90, 120, 180], n = x.mins || 60, whole = x.at == null, q0 = x.src || {}, lock = q0.t === 'note' || q0.t === 'chat' || !!then, pub = !lock && (x.pub != null ? !!x.pub : P && !x.src); if (L.indexOf(n) < 0) L.push(n); L.sort(function (a, b) { return a - b; });
     show('<form method="dialog"><header class="k-' + (x.kind || 'me') + '"><i></i><div><h2>' + (id ? 'Edit event' : then ? 'Accept this time' : 'New event') + '</h2>' + (x.src && x.src.who ? '<p>From ' + C.esc(x.src.who) + '</p>' : '') + '</div><button type="button" class="ib" data-close aria-label="Close">✕</button></header><div class="bd">' + (x.repeats ? '<p class="nt">This invite repeats. Only the first date is added.</p>' : '') + (x.day || id ? '' : '<p class="nt">I couldn’t find a date in that. Pick one below.</p>') +
-      '<label>What<input name="t" maxlength="120" required value="' + C.esc(x.title || '') + '"></label><div class="r"><label>Day<input type="date" name="d" required value="' + C.esc(x.day || '') + '"></label><label class="ck"><input type="checkbox" name="all"' + (all ? ' checked' : '') + '> All day</label></div><div class="r" data-tm' + (all ? ' hidden' : '') + '><label>Starts<input type="time" name="at" value="' + (all ? '09:00' : hm(x.at)) + '"></label><label>Length<select name="n">' + L.map(function (m) { return '<option value="' + m + '"' + (m === n ? ' selected' : '') + '>' + (m < 60 ? m + ' min' : m % 60 ? (m / 60).toFixed(1).replace('.0', '') + ' hours' : m / 60 + (m === 60 ? ' hour' : ' hours')) + '</option>'; }).join('') + '</select></label></div>' +
-      '<p class="hit" hidden></p><label>Where <i>optional</i><input name="p" maxlength="200" placeholder="Address or place" value="' + C.esc(x.place || '') + '"></label><label>Link <i>optional</i><input name="l" type="url" maxlength="500" placeholder="Zoom, Google Meet or a web page" value="' + C.esc(x.link || '') + '"></label><label>Note <i>optional</i><textarea name="o" maxlength="500" rows="3">' + C.esc(x.note || '') + '</textarea></label></div><footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" type="submit">' + (id ? 'Save' : then ? then.label : 'Add') + '</button></footer></form>');
-    var f = dlg.querySelector('form'), clash = function () { var h = dlg.querySelector('.hit'), a = mins(f.at.value), E = f.all.checked || a == null ? [] : ev.filter(function (y) { var b = mins(y.at_time); return y.id !== id && y.day === f.d.value && b != null && a < b + (y.mins || 60) && b < a + +f.n.value; }); h.hidden = !E.length; h.textContent = E.length ? 'You already have “' + E[0].title + '” then (' + span(E[0]) + ').' : ''; };
-    dlg.onclick = null; f.addEventListener('input', function () { dlg.querySelector('[data-tm]').hidden = f.all.checked; clash(); }); clash(); if (!x.title) f.t.focus();
+      '<label>What<input name="t" maxlength="120" required value="' + C.esc(x.title || '') + '"></label><div class="r"><label>Day<input type="date" name="d" required value="' + C.esc(x.day || '') + '"></label><label class="ck"><input type="checkbox" name="all"' + (whole ? ' checked' : '') + '> All day</label></div><div class="r" data-tm' + (whole ? ' hidden' : '') + '><label>Starts<input type="time" name="at" value="' + (whole ? '09:00' : hm(x.at)) + '"></label><label>Length<select name="n">' + L.map(function (m) { return '<option value="' + m + '"' + (m === n ? ' selected' : '') + '>' + (m < 60 ? m + ' min' : m % 60 ? (m / 60).toFixed(1).replace('.0', '') + ' hours' : m / 60 + (m === 60 ? ' hour' : ' hours')) + '</option>'; }).join('') + '</select></label></div>' +
+      '<p class="hit" hidden></p>' + (lock ? '<p class="nt">Goes on your private calendar.</p>' : '<label>Who can see it<select name="v"><option value="">Only me (private calendar)</option><option value="1"' + (pub ? ' selected' : '') + '>Neighbors (public calendar)</option></select></label><p class="cl-pub" data-pub' + (pub ? '' : ' hidden') + '>Neighbors see everything here: what, when, where, link and note.</p>') + '<label>Where <i>optional</i><input name="p" maxlength="200" placeholder="Address or place" value="' + C.esc(x.place || '') + '"></label><label>Link <i>optional</i><input name="l" type="url" maxlength="500" placeholder="Zoom, Google Meet or a web page" value="' + C.esc(x.link || '') + '"></label><label>Note <i>optional</i><textarea name="o" maxlength="500" rows="3">' + C.esc(x.note || '') + '</textarea></label></div><footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" type="submit">' + (id ? 'Save' : then ? then.label : 'Add') + '</button></footer></form>');
+    var f = dlg.querySelector('form'), clash = function () { var h = dlg.querySelector('.hit'), a = mins(f.at.value), E = f.all.checked || a == null ? [] : all.filter(function (y) { var b = mins(y.at_time); return y.id !== id && y.day === f.d.value && b != null && a < b + (y.mins || 60) && b < a + +f.n.value; }); h.hidden = !E.length; h.textContent = E.length ? 'You already have “' + E[0].title + '” then (' + span(E[0]) + ').' : ''; };
+    dlg.onclick = null; f.addEventListener('input', function () { dlg.querySelector('[data-tm]').hidden = f.all.checked; var v = dlg.querySelector('[data-pub]'); if (v) v.hidden = !f.v.value; clash(); }); clash(); if (!x.title) f.t.focus();
     f.addEventListener('submit', function (e) {
       e.preventDefault(); if (!f.t.value.trim() || !f.d.value) return; var b = f.querySelector('[type=submit]'); b.disabled = true;
-      save({ title: f.t.value.trim(), day: f.d.value, at: f.all.checked ? null : mins(f.at.value), mins: +f.n.value, place: f.p.value.trim(), link: f.l.value.trim(), note: f.o.value.trim(), kind: x.kind, src: x.src }, id).then(function () { dlg.close(); if (then) then.go(); else C.toast(id ? 'Saved' : 'Added to your calendar'); }).catch(function () { b.disabled = false; });
+      save({ title: f.t.value.trim(), day: f.d.value, at: f.all.checked ? null : mins(f.at.value), mins: +f.n.value, place: f.p.value.trim(), link: f.l.value.trim(), note: f.o.value.trim(), kind: x.kind, src: x.src, pub: !lock && !!f.v.value }, id).then(function () { dlg.close(); if (then) then.go(); else C.toast((id ? 'Saved in your ' : 'Added to your ') + (!lock && f.v.value ? 'public calendar' + (C.bookable() ? '' : '. Share it to show it on your page') : 'private calendar')); }).catch(function () { b.disabled = false; });
     });
   }
   function mail() {
@@ -229,7 +232,7 @@
   function find(k) { return waiting().filter(function (q) { return q.k === k; })[0]; }
   function answer(q, yes) {
     var t = long(q.w.day) + (q.w.at != null ? ' at ' + say(q.w.at) : ''), body = yes ? 'You’re confirmed for ' + t + '. See you then!' : NO + ' (' + t + '). Could you pick another?';
-    return C.db.rpc('chat_reply', { p_chat: q.src.id, p_body: body }).then(function (r) { if (r.error || r.data !== 'ok') { C.toast(yes ? 'It’s on your calendar, but the reply didn’t send. Open the message to tell them.' : 'That didn’t send. Please try again.'); return false; } C.toast(yes ? 'Added, and ' + q.who + ' has been told' : q.who + ' has been told'); return true; });
+    return C.db.rpc('chat_reply', { p_chat: q.src.id, p_body: body }).then(function (r) { if (r.error || r.data !== 'ok') { C.toast(yes ? 'It’s on your private calendar, but the reply didn’t send. Open the message to tell them.' : 'That didn’t send. Please try again.'); return false; } C.toast(yes ? 'On your private calendar, and ' + q.who + ' has been told' : q.who + ' has been told'); return true; });
   }
   function click(e) {
     if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; }
@@ -278,9 +281,9 @@
 
   window.MLCCal = {
     when: when, fromEmail: fromEmail,
-    // ctx: db, esc, ic, toast, me(), notes(), friends(), loadNotes(), openSrc(src, text), bookable(), bookLink()
-    show: function (el, ctx, day) {
-      C = ctx; if (host !== el) {
+    // ctx: db, esc, ic, toast, me(), notes(), friends(), loadNotes(), openSrc(src, text), bookable(), bookLink(), hours() (the public calendar's side card)
+    show: function (el, ctx, day, pub) {
+      if (P !== !!pub) { hide = {}; seq++; } P = !!pub; mine(); C = ctx; if (host !== el) {
         host = el; try { view = localStorage.getItem('mlc-cal-view') || ''; } catch (e) { view = ''; } if (!VIEWS.some(function (v) { return v[0] === view; })) view = innerWidth < 700 ? 'list' : 'month';
         dlg = document.createElement('dialog'); document.body.appendChild(dlg); dlg.addEventListener('click', function (e) { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
         el.addEventListener('click', click); el.addEventListener('pointerdown', down); el.addEventListener('change', function (e) { var k = e.target.dataset.hide; if (k) { hide[k] = !e.target.checked; draw(); } });
@@ -289,6 +292,6 @@
       if (day) { cur = pd(day); mini = new Date(cur); if (view === 'month') view = 'day'; } return load();
     },
     // from a message: opens the event if this message is on the calendar already
-    draft: function (x) { ready.then(function () { var h = x.src && x.src.id && ev.filter(function (y) { return y.src && y.src.t === x.src.t && y.src.id === x.src.id; })[0]; if (h) details(h); else edit(x); }); }, make: draftOf, redraw: draw
+    draft: function (x) { ready.then(function () { var h = x.src && x.src.id && all.filter(function (y) { return y.src && y.src.t === x.src.t && y.src.id === x.src.id; })[0]; if (h) details(h); else edit(x); }); }, make: draftOf, redraw: draw
   };
 })();

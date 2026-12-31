@@ -949,3 +949,5 @@ body.has-owner-bar { padding-top: 0; }
 .pg-cal-title-btn:hover { background: #F1F5F9; }
 .pg-cal-close { font-size: 20px; font-weight: 700; }
 .pg-cal-close:hover { border-color: #B91C1C; color: #B91C1C; }
+/* Dec 31: public events above the booking times */
+.pg-bk-evs { margin-bottom: 14px; } .pg-bk-ev { display: flex; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(100, 116, 139, .18); } .pg-bk-ev[hidden] { display: none; } .pg-bk-evd { flex: none; display: grid; justify-items: center; align-content: center; width: 46px; height: 46px; border: 1px solid rgba(100, 116, 139, .3); border-radius: 10px; } .pg-bk-evd span { font-size: 11px; font-weight: 600; } .pg-bk-evd b { font-size: 17px; line-height: 1.1; } .pg-bk-evt { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; font-size: 14px; } .pg-bk-evt span { font-size: 13px; opacity: .85; } .pg-bk-evt .nt { white-space: pre-line; } .pg-bk-evt a { font-size: 13px; font-weight: 600; } .pg-bk-more { margin-top: 6px; padding: 6px 0; border: 0; background: none; color: inherit; font-family: inherit; font-weight: 600; font-size: 13px; text-decoration: underline; cursor: pointer; }
