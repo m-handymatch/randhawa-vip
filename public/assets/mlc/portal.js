@@ -5255,11 +5255,11 @@
 
   // ---------- the moving ticker under the town name: the names of everything the portal offers ----------
   function marqueeItems() {
-    var ca = S.place && /, CA$/.test(S.place), sj = S.place && /^San Jose, CA$/.test(S.place);
+    var sj = S.place && /^San Jose, CA$/.test(S.place);
     return [['🌤️', 'Weather', 'weather'], ['⚠️', 'Local alerts', 'alerts'], ['📰', 'Local news', 'news-local'], ['🦅', 'USA news', 'news-us'], ['🌐', 'World news', 'news-world'],
       ['🚧', 'Traffic closures', 'traffic'], sj ? ['🚓', 'Police activity', 'police'] : null, ['🥕', 'Farmers markets', 'markets'], ['🎉', 'Local events', 'events'], ['🏷️', 'Garage sales', 'garage'], ['🛋️', 'Estate sales', 'estate'],
       ['🧭', 'Top things to do', 'guide-see'], ['🍽️', 'Places to eat', 'eat'], ['🎭', 'Quirky culture', 'guide-quirky'], ['🏡', 'Open houses', 'homes'], ['🗺️', 'Open-house map', 'homemap'],
-      ca ? ['🔎', 'Dream builder & address check', 'matcher'] : null, ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
+      ['🔗', 'Your personal bookmarks', 'links'], ['🏠', 'Your own page', 'claim'], ['🧭', 'Discover other places in USA', 'discover'],
       ['🚨', 'County, state, USA & global alerts', 'alertbar']].filter(Boolean);
   }
   // ---------- "What's happening round the corner": the same live line as the home page ----------

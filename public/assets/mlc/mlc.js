@@ -1416,7 +1416,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
     if (!d) {
       d = document.createElement('dialog'); d.id = 'mlc-trip'; d.setAttribute('aria-labelledby', 'mlc-trip-h'); d.dataset.kind = TRIP_KIND;
       var T = [
-        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Find your neighborhood', '[data-open="matcher"]'], ['frame', 'Address report', '[data-open="addr"]'], ['frame', 'Schools & essentials by ZIP', '[data-open="schools"]']] },
+        { k: 'house', ic: '🏡', t: 'House hunting', s: 'Homes for sale, open houses, neighborhoods', c: 'hh', a: [['frame', 'Homes for sale near you', '[data-open="homes"]'], ['frame', 'Open-house map', '[data-open="homemap"]'], ['frame', 'Schools & essentials by ZIP', '[data-open="schools"]']] },
         { k: 'out', ic: '🎉', t: 'Out and about', s: 'Food, events and getting around', c: 'oa', a: [['frame', 'Places to eat', '[data-open="eat"]'], ['frame', 'Local events', '[data-open="events"]'], ['map', 'Show food, ATMs & parking on the map', ['food', 'atm', 'park'], 15.2], ['road', 'Road closures nearby', 'traffic']] }
       ];
       T = T.filter(function (t) { return t.k === TRIP_KIND; });

@@ -76,7 +76,7 @@ input:not([type=file]), textarea { width: 100%; min-height: 42px; padding: 9px 1
 .danger .inline input { max-width: 170px; } .danger .btn { margin-top: 14px; } .danger .inline .btn { margin-top: 0; } .danger { border-color: #F0D5D6; }
 
 /* Dec 30: panels from the town page, and the switches that choose them */
-#feeds { display: contents; } @media (max-height: 900px) { .nav nav button:not(.sh) { padding-block: 6.5px; } .nav p { margin-top: 12px; } .brand { padding-bottom: 14px; } } .nav nav { min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; } .nav .foot { flex: none; }
+#feeds { display: contents; } @media (max-height: 900px) { .nav nav button:not(.sh) { padding-block: 5px; } .nav p { margin-top: 12px; } .brand { padding-bottom: 14px; } } .nav nav { min-height: 0; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .22) transparent; } .nav .foot { flex: none; }
 iframe.feed { display: block; width: 100%; height: calc(100vh - 128px); min-height: 480px; border: 0; border-radius: 14px; background: transparent; }
 @media (max-width: 820px) { iframe.feed { height: calc(100vh - 190px); } }
 
@@ -98,3 +98,4 @@ iframe.feed { display: block; width: 100%; height: calc(100vh - 128px); min-heig
 .nav p.mineline { display: flex; align-items: center; gap: 7px; margin: 14px 4px 6px; padding: 13px 6px 0; border-top: 2px solid rgba(255, 255, 255, .28); } .mineline svg { width: 15px; height: 15px; }
 #h-share { margin-top: 18px; } #h-share .cardhead { margin-bottom: 8px; } #h-share ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); gap: 9px; list-style: none; margin: 0; padding: 0; } #h-share li { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; } #h-share li > svg { color: var(--blue); } #h-share a { flex: 1; min-width: 0; color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; } #h-share a:hover { color: var(--blue); }
 .hrs + .note { margin-top: 14px; }
+a.card.tool { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 15px 20px; color: #fff; text-decoration: none; border: 0; background: linear-gradient(100deg, #1E3F78, #7C3A5A 58%, #9A3412); } .tool > svg:first-child { width: 40px; height: 40px; padding: 9px; border-radius: 10px; background: rgba(255, 255, 255, .16); } .tool b { font-size: 15.5px; white-space: normal; } .tool small { color: rgba(255, 255, 255, .86); font-size: 13.5px; white-space: normal; } a.card.tool:hover { filter: brightness(1.08); }

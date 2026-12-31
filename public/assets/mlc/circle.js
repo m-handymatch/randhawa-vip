@@ -118,6 +118,7 @@
         (site ? '<div class="card" id="h-share"></div>' : '') +
         // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
+        '<a class="card tool" href="#dream">' + ic('dream') + '<span class="nm"><b>Dream builder &amp; address check</b><small>Find areas that fit your budget, or check any address: risks, schools, what’s nearby</small></span>' + ic('right') + '</a>' +
         '<div class="mine"><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs();
     }
