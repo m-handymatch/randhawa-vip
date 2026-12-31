@@ -2716,3 +2716,4 @@ html.pt-solo, html.pt-solo body { background: #F5F7FB !important; } html.pt-solo
 @media (min-width: 761px) { html.pt-solo #pt-grid > .pt-on { height: calc(100vh - 76px); } }
 /* Dream builder & address check fills the member area's screen instead of popping up */
 html.pt-tools #pt-dlg[open] { width: 100% !important; max-width: none !important; height: 100vh !important; max-height: none !important; margin: 0 !important; border-radius: 14px; box-shadow: none; } html.pt-tools #pt-dlg::backdrop { background: #F5F7FB; } html.pt-tools #pt-dlg [data-dlg-close] { display: none !important; } html.pt-tools .pt-nm-frame { height: calc(100vh - 190px); }
+#ar-pmw { grid-column: 1 / -1; align-items: start; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; } #ar-pmw[hidden] { display: none; } #ar-pmw > :only-child { grid-column: 1 / -1; } @media (max-width: 760px) { #ar-pmw { grid-template-columns: minmax(0, 1fr); } }

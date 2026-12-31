@@ -1227,6 +1227,7 @@
         '<div class="ar-grid">' +
         '<section class="ar-c ar-mapc"><div id="ar-map" role="region" aria-label="Map of the address and what’s nearby"></div><p class="ar-key"><i class="me"></i>this address <i class="k1"></i>groceries <i class="k2"></i>schools <i class="k3"></i>parks <i class="k4"></i>transit <i class="k5"></i>health</p></section>' +
         arCard('risk', '⚠️', 'Risks at this spot') + arCard('where', '🏛️', 'Districts and schools') +
+        arCard('hv', '📈', 'Home values here since 1990', '', true) + '<div id="ar-pmw" class="wide" hidden></div>' +
         arCard('near', '🚶', 'Within a mile') + arCard('zip', '👥', 'The neighborhood (ZIP ' + (A.zip || '') + ')') +
         arCard('val', '💲', 'Estimated value', '', true) + arCard('prop', '🧾', 'Property tax and sale history', '', true) + arCard('now', '🌤️', 'Right now') + arCard('homes', '🏡', 'Homes for sale nearby') + arCard('county', '💼', (A.county ? A.county.name : 'County') + ': jobs and history') +
         '</div><p class="pt-small ar-src">Sources: U.S. Census Bureau (geocoder, ACS 2020–24), FEMA flood maps, USGS elevation' + (A.state === 'CA' ? ', CAL FIRE fire hazard zones' : '') +
@@ -1282,7 +1283,7 @@
         ['Federal disasters since 2000', dis.length ? dis.slice(0, 4).map(function (d) { return esc(d.incident_type) + ' ' + d.declarations; }).join(' · ') : 'None', dis[0] ? 'last ' + new Date(dis.reduce(function (a, d) { return d.last_declared > a ? d.last_declared : a; }, '') + 'T12:00:00').getFullYear() : ''],
         [A.state + '’s costliest hazards', hz.length ? hz.map(function (h) { return esc(h.hazard); }).join(' · ') : null, 'billion-dollar disasters since 1980']]));
     });
-    addrValue(A, live); addrProp(A, live);
+    addrValue(A, live); addrProp(A, live); addrHome(A, live);
     // ---- right now: weather, alerts, road closures, rivers ----
     if (zip) Promise.all([getJSON('/api/mlc-wx?zip=' + zip).catch(function () { return null; }), getJSON('/api/mlc-alerts?zip=' + zip + '&f=2').catch(function () { return null; }),
       getJSON('/api/mlc-traffic?zip=' + zip + '&v=2').then(function (x) { return import('/assets/mlc/county.js').then(function (m) { return m.add(x, zip); }).catch(function () { return x; }); }).catch(function () { return null; }), getJSON('/api/mlc-flood?zip=' + zip + '&v=2').catch(function () { return null; })]).then(function (r) {
@@ -1374,6 +1375,16 @@
         '<p class="pt-small">An automated estimate from RentCast, based on nearby listings and sales' + (x.value_at ? ', made ' + esc(ago(x.value_at)) : '') + '. It doesn’t know the home’s condition or upgrades, so treat it as a starting point, not an appraisal.</p>');
     }).catch(function () { if (live()) arSet('val', '<p class="ar-none">The value estimate isn’t answering right now.</p>'); });
   }
+  // Dec 30: our own housing records (homevalue.js): values since 1990 everywhere; permits and assessor facts in San Francisco and Marin
+  function addrHome(A, live) {
+    var put = function (k, h) {
+      if (k !== 'hv' && !document.getElementById('ar-' + k)) { var w = document.getElementById('ar-pmw'); if (!w) return; w.hidden = false; w.insertAdjacentHTML('beforeend', k === 'pm' ? arCard('pm', '🔨', 'Building permits') : arCard('sf', '🏛️', 'Assessor’s record')); }
+      arSet(k, h);
+    };
+    var go = function () { if (live()) window.MLCHome.run({ SB: SB, SBK: SBK, esc: esc, token: memberToken, sale: function (fn) { if (ADDR.sale) fn(ADDR.sale); ADDR.onSale = fn; } }, A, put, live); };
+    ADDR.sale = ADDR.onSale = null; if (window.MLCHome) return go();
+    var sc = document.createElement('script'); sc.src = '/assets/mlc/homevalue.js?v=20261230a'; sc.onload = go; sc.onerror = function () { put('hv', '<p class="ar-none">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
+  }
   function addrProp(A, live) {
     var addr = String(A.address).replace(/,\s*(\d{5})$/, ' $1'), tok = memberToken();
     var h = Object.assign({ 'content-type': 'application/json' }, SBH); if (tok) h['x-member-token'] = tok;
@@ -1391,6 +1402,7 @@
       if (x.error) { arSet('prop', '<p class="ar-none">The property lookup isn’t answering right now. Try again in a minute.</p>' + links); return; }
       var p = x.record;
       if (!x.found || !p) { arSet('prop', '<p class="ar-none">No property record was found for this address. It may be new, a unit in a larger building, or written differently in county records.</p>' + links); return; }
+      if (p.last_sale_price) { ADDR.sale = { price: p.last_sale_price, date: p.last_sale_date }; if (ADDR.onSale) ADDR.onSale(ADDR.sale); }
       var d = function (s) { return s ? new Date(String(s).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''; };
       var $$ = function (n) { return n == null ? '—' : '$' + num(Math.round(n)); };
       var facts = arRows([['Last sold', p.last_sale_price ? $$(p.last_sale_price) : (p.last_sale_date ? 'Price not recorded' : null), d(p.last_sale_date)],
