@@ -157,7 +157,7 @@
     var b = $('h-links'); if (!b) return;
     db.from('mlc_links').select('id, url, title, note').order('created_at', { ascending: false }).limit(6).then(function (r) {
       var L = (r.data || []).filter(function (l) { return /^https?:\/\//i.test(l.url); }), site1 = function (u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
-      b.innerHTML = '<div class="cardhead"><h2>Saved links</h2><a href="#links">' + (L.length ? 'See all' : 'Add a link') + '</a></div>' + (L.length ? '<ul class="hlinks">' + L.map(function (l) { var h = site1(l.url); return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span class="av">' + initial(h) + '</span><span class="nm"><b>' + esc(l.title || h) + '</b><small>' + esc(l.note || h) + '</small></span>' + ic('open') + '</a></li>'; }).join('') + '</ul>' : empty('link', 'Keep the sites you use often here.', '<a class="btn ghost sm" href="#links">Save a link</a>'));
+      b.innerHTML = '<div class="cardhead"><h2>Saved links</h2><a href="#links">' + (L.length ? 'See all' : 'Add a link') + '</a></div>' + (L.length ? '<ul class="hlinks">' + L.map(function (l) { var h = site1(l.url); return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span class="av">' + initial(h) + '</span><span class="nm"><b>' + esc(l.title || h) + '</b><small>' + esc(l.note || h) + '</small></span>' + ic('open') + '</a></li>'; }).join('') + '</ul>' : empty('link', 'Drag a link here to keep it.', '<a class="btn ghost sm" href="#links">Save a link</a>'));
     });
   }
   var MK = null;
@@ -476,6 +476,28 @@
       }).join('') : '<li class="empty">No saved links yet.</li>';
     });
   }
+  // Dec 30: drag a link, a bookmark, or the icon beside the web address onto Saved links (or its card on the home screen) to keep it
+  var LD = { own: false, n: 0 };
+  function dropSpot() { return tab === 'links' ? $('link-drop') : tab === 'home' ? $('h-links') : null; }
+  function linkDrag(e) { return !LD.own && e.dataTransfer && [].indexOf.call(e.dataTransfer.types || [], 'text/uri-list') >= 0 && [].indexOf.call(e.dataTransfer.types, 'Files') < 0 && dropSpot(); }
+  function dragMark(on) { document.querySelectorAll('.linkover').forEach(function (x) { x.classList.remove('linkover'); }); var s = on && dropSpot(); if (s) s.classList.add('linkover'); }
+  function dropped(d) {   // the addresses that were dropped, each with a name when the browser gives one
+    var get = function (t) { try { return d.getData(t) || ''; } catch (e) { return ''; } }, N = {}, moz = get('text/x-moz-url').split('\n'), i, seen = {};
+    for (i = 0; i + 1 < moz.length; i += 2) N[moz[i].trim()] = moz[i + 1].trim();
+    new DOMParser().parseFromString(get('text/html'), 'text/html').querySelectorAll('a[href]').forEach(function (a) { var t = a.textContent.replace(/\s+/g, ' ').trim(); if (t && !N[a.getAttribute('href')]) N[a.getAttribute('href')] = t; });
+    return (get('text/uri-list') || get('text/plain')).split(/\r?\n/).map(function (u) { return u.trim(); }).filter(function (u) { return /^https?:\/\/[^\s]+$/i.test(u) && u.length <= 2000 && !seen[u] && (seen[u] = 1); }).slice(0, 25)
+      .map(function (u) { var t = N[u] || ''; return { url: u, title: t && t !== u && !/^https?:\/\//i.test(t) ? t.slice(0, 200) : null }; });
+  }
+  function keepLinks(L) {
+    if (!L.length) { toast('That isn’t a web link. Links start with https://'); return; }
+    db.from('mlc_links').select('url').in('url', L.map(function (l) { return l.url; })).then(function (r) {
+      var have = {}; (r.data || []).forEach(function (x) { have[x.url] = 1; }); var add = L.filter(function (l) { return !have[l.url]; }); if (!add.length) { toast(L.length === 1 ? 'You already saved that link' : 'You already saved those links'); return; }
+      return db.from('mlc_links').insert(add).then(function (q) { if (q.error) throw q.error; toast(add.length === 1 ? 'Saved ' + (add[0].title || add[0].url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]) : add.length + ' links saved'); if (tab === 'links') loadLinks(); else homeLinks(); });
+    }).catch(function () { toast('That didn’t save. Please try again.'); });
+  }
+  document.addEventListener('dragstart', function () { LD.own = true; }); document.addEventListener('dragend', function () { LD.own = false; });   // moving something within this page isn't saving it
+  document.addEventListener('dragover', function (e) { if (!linkDrag(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = /copy/i.test(e.dataTransfer.effectAllowed) || e.dataTransfer.effectAllowed === 'all' ? 'copy' : 'link'; dragMark(true); clearTimeout(LD.t); LD.t = setTimeout(dragMark, 400); });
+  document.addEventListener('drop', function (e) { if (!linkDrag(e)) return; e.preventDefault(); clearTimeout(LD.t); dragMark(false); keepLinks(dropped(e.dataTransfer)); });
   $('add-link').addEventListener('submit', function (e) {
     e.preventDefault(); var u = $('l-url').value.trim(), out = $('link-msg');
     if (!/^https?:\/\//i.test(u)) { out.className = 'msg bad'; out.textContent = 'Links must start with http:// or https://'; return; }
