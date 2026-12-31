@@ -160,6 +160,7 @@
             if (pop) pop.remove(); pop = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(e.lngLat).setHTML('<div class="sz-pop">' + L.map(function (q) { return '<b>' + esc(q.properties.n) + '</b>' + esc(q.properties.g); }).join('<br>') + '</div>').addTo(m);
           });
           ['sz-pin', 'sz-ico'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
+          if (x.mini) { var at = box.querySelector('.maplibregl-ctrl-attrib'); if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); } }   // small map: the credit folds behind its i button
           ready = true; pins(); near();
         });
       }).catch(function () { if (live()) box.innerHTML = '<p class="sz-e">The map couldn’t load.</p>'; });
