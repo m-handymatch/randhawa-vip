@@ -85,9 +85,9 @@
   function feed(t) {
     var z = zipNow(), box = $('feed'), f = box.querySelector('iframe');
     if (!/^\d{5}$/.test(z)) { box.innerHTML = '<div class="card need">' + ic('town') + '<h2>Add your ZIP code</h2><p>We use it to show what’s near you.</p><button type="button" class="btn" data-tab="account">Go to Account</button></div>'; return; }
-    if (f && feedZip === z) { f.title = T[t][0]; if (f.dataset.on) f.contentWindow.postMessage({ type: 'mlc-only', what: t }, location.origin); f.dataset.what = t; return; }
+    if (f && feedZip === z) { f.title = T[t][0]; if (f.dataset.on) toFeed(f, t); f.dataset.what = t; return; }
     feedZip = z; box.innerHTML = '<iframe class="feed" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; f = box.firstChild; f.title = T[t][0]; f.dataset.what = t;
-    f.addEventListener('load', function () { f.dataset.on = 1; f.contentWindow.postMessage({ type: 'mlc-only', what: f.dataset.what }, location.origin); }); f.src = '/' + z + '?embed=1&only=' + t;
+    f.addEventListener('load', function () { f.dataset.on = 1; toFeed(f, f.dataset.what); }); f.src = '/' + z + '?embed=1&only=' + t;
   }
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
@@ -111,6 +111,8 @@
 
   // ---------- home ----------
   function preview() { return '<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>' + ic('lock') + esc(addr()) + '</span></div><div class="view"><iframe title="Preview of your page" src="https://' + esc(addr()) + '/" tabindex="-1" loading="lazy" scrolling="no"></iframe><a href="https://' + esc(addr()) + '/" target="_blank" rel="noopener" aria-label="Open your page"></a></div></div>'; }
+  var homeAddr = '';   // an address typed on the home page, handed to the Address check once
+  function toFeed(f, t) { var m = { type: 'mlc-only', what: t }; if (t === 'dream' && homeAddr) { m.addr = homeAddr; homeAddr = ''; } f.contentWindow.postMessage(m, location.origin); }
   function home() {
     var h = $('home'); if (!h.firstChild) {
       h.innerHTML = '<p class="zone pub">' + ic('globe') + '<b>Public view</b><span>' + (site ? (site.is_hidden ? 'Hidden right now, so neighbors can’t see it' : 'What neighbors see') : 'You don’t have a page yet') + '</span></p><div class="hero card">' + (site ? preview() + '<div class="about"><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span><h2>' + esc(site.title || 'Your page') + '</h2><button type="button" class="addr" data-copy title="Copy the address">' + esc(addr()) + ic('copy') + '</button><p>' + esc(site.about ? String(site.about).slice(0, 170) + (site.about.length > 170 ? '…' : '') : 'Add a few words about yourself so neighbors know who you are.') + '</p><div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'View</a></div></div>'
@@ -118,9 +120,14 @@
         (site ? '<div class="card" id="h-share"></div>' : '') +
         // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
-        '<a class="card tool" href="#dream">' + ic('dream') + '<span class="nm"><b>Homes</b><small>Dream builder: find areas that fit your budget. Address check: risks, schools and what’s nearby</small></span>' + ic('right') + '</a>' +
-        '<div class="mine"><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
+        '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2>Homes</h2><a href="#dream">Open</a></div>' +
+          '<form data-haddr><label for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Street, city, state" required minlength="5"><button class="btn">Check</button></div><small>Risks, schools, what’s nearby, home values and more</small></form>' +
+          '<a class="hdream" href="#dream">' + ic('dream') + '<span class="nm"><b>Dream builder</b><small>Find areas that fit your budget</small></span>' + ic('right') + '</a></div>' +
+          '<div class="card" id="h-blank" aria-hidden="true"></div><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs();
+      // the two top panels are always as tall as Recent messages
+      var ms = $('h-msgs'), fit = function () { $('h-homes').style.minHeight = $('h-blank').style.minHeight = ms.offsetHeight + 'px'; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(ms);
+      h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
     homeCal(); homeLinks(); homeMoney();
   }

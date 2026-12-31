@@ -26,7 +26,7 @@
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-only') return;
       var d = document.getElementById('pt-dlg'); if (d && d.open) d.close();
       document.dispatchEvent(new Event('mlc-tv-stop')); ONLY = e.data.what || ''; if (ONLY) { onlyShow(); scrollTo(0, 0); }
-      document.documentElement.classList.toggle('pt-tools', ONLY === 'dream'); if (ONLY === 'dream') openTools();
+      document.documentElement.classList.toggle('pt-tools', ONLY === 'dream'); if (ONLY === 'dream') { if (typeof e.data.addr === 'string') openDream('addr', e.data.addr.slice(0, 200)); else openTools(); }
     });
   }
   if (EMBED) {
