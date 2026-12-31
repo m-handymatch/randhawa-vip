@@ -131,6 +131,7 @@
   function click(x) {
     var g = function (k) { var y = x.target.closest('[data-' + k + ']'); return y ? y.dataset[k] : null; }, v, T = C.db.from('member_costs');
     if ((v = g('cp'))) { per = v; off = 0; return draw(); } if ((v = g('co'))) { off = Math.min(0, off + +v); return draw(); } if ((v = g('ce'))) { form = L.filter(function (c) { return c.id === v; })[0]; right(); el.querySelector('.ct-a').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); el.querySelector('.ct-a [name=t]').focus({ preventScroll: true }); return; }
+    if (g('cq') != null) { setTimeout(function () { var h = document.getElementById('h-blank'); if (h && h.offsetParent) h.scrollIntoView({ block: 'center' }); }, 60); return; }
     if (g('cz') != null) { form = null; return right(); } if (g('ck') != null) return T.update({ until: ymd(new Date()) }).eq('id', form.id).then(function (r) { done(r, 'It won’t repeat after today'); });
     if (g('cd') != null) { var d = x.target.closest('[data-cd]'); if (!d.dataset.armed) { d.dataset.armed = 1; d.textContent = 'Delete it?'; return; } return T.delete().eq('id', form.id).then(function (r) { done(r, 'Deleted'); }); }
     if (g('fz') != null) { found = null; return drop(); }
@@ -150,7 +151,7 @@
     // ctx: db, esc, ic, toast
     show: function (host, ctx) {
       C = ctx; if (el !== host) {
-        el = host; el.innerHTML = '<div class="ct"><div class="card ct-l"></div><div class="ct-rt"><div class="card ct-a"></div><div class="card ct-d"></div></div></div>'; right(); drop(); left();
+        el = host; el.innerHTML = '<div class="ct-x"><button type="button" class="btn ghost sm" data-tab="home" data-cq>' + C.ic('x') + 'Close</button></div><div class="ct"><div class="card ct-l"></div><div class="ct-rt"><div class="card ct-a"></div><div class="card ct-d"></div></div></div>'; right(); drop(); left();
         el.addEventListener('click', click); el.addEventListener('change', change); el.addEventListener('pointermove', hover); el.addEventListener('pointerout', function (x) { var w = x.target.closest && x.target.closest('.ct-ch'); if (w && !w.contains(x.relatedTarget)) { w.querySelector('.tip').hidden = true; w.querySelector('.x').setAttribute('hidden', ''); } });
         el.addEventListener('submit', function (x) { x.preventDefault(); var f = x.target, a = money(f.a.value), b = f.querySelector('.btn'), row, id = form && form.id; if (!(a > 0)) { C.toast('Type an amount, like 12.50.'); f.a.focus(); return; } row = { title: f.t.value.trim(), amount: a.toFixed(2), day: f.d.value, category: f.c.value, repeats: f.r.value }; if (!row.title) return; b.disabled = true; (id ? C.db.from('member_costs').update(row).eq('id', id) : C.db.from('member_costs').insert(row)).then(function (r) { b.disabled = false; done(r, id ? 'Saved' : 'Added ' + usd(a)); if (!r.error && !id) el.querySelector('.ct-a [name=t]').focus(); }); });
         ['dragover', 'dragenter'].forEach(function (k) { el.addEventListener(k, function (x) { if (x.target.closest('.ct-a input')) return; x.preventDefault(); el.classList.add('over'); }); }); el.addEventListener('dragleave', function (x) { if (!el.contains(x.relatedTarget)) el.classList.remove('over'); }); el.addEventListener('drop', function (x) { el.classList.remove('over'); if (x.target.closest('.ct-a input')) return; x.preventDefault(); x.stopPropagation(); dropped(x); });

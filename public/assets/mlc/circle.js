@@ -219,8 +219,8 @@
   }
   // Tools: buttons for the member's private tools (Costs first)
   function homeTools() {
-    var b = $('h-blank'); if (!b) return; if (!b.firstChild) b.innerHTML = '<div class="cardhead"><h2><span class="ci c-tools">' + ic('tool') + '</span>Tools</h2><span class="dk-lock">' + ic('lock') + 'Only you</span></div><div class="tl"><button type="button" data-tab="costs"><span class="tp"><span class="ci c-cost">' + ic('money') + '</span><span><b>Costs &amp; Expenses</b><small>See what each day, week, month and year costs</small></span>' + ic('right') + '</span><dl></dl></button></div><p class="note">More tools will go here.</p>';
-    window.MLCCosts.totals(INBOX).then(function (T) { b.querySelector('dl').innerHTML = T.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd>' + t[1] + '</dd></div>'; }).join(''); });
+    var b = $('h-blank'); if (!b) return; if (!b.firstChild) b.innerHTML = '<div class="cardhead"><h2><span class="ci c-tools">' + ic('tool') + '</span>Tools</h2><span class="dk-lock">' + ic('lock') + 'Only you</span></div><div class="tl"><button type="button" class="tp" data-tab="costs"><span class="ci c-cost">' + ic('money') + '</span><b>Costs &amp; Expenses</b><small id="tl-m"></small>' + ic('right') + '</button><button type="button" class="tp" data-sec><span class="ci c-sec">' + ic('lock') + '</span><b>Security</b><small>Tips, and what we do</small>' + ic('down') + '</button></div><p class="note">More tools will go here.</p>';
+    if (!$('sc-box')) window.MLCSecurity.wire(b.querySelector('.tl'), ic); window.MLCCosts.totals(INBOX).then(function (T) { $('tl-m').textContent = T[2][1] + ' this month'; });
   }
   // notes shared between friends (share.js)
   function homeShared() { if ($('h-snote') && member) window.MLCShare.show($('h-snote'), INBOX); }
