@@ -8,7 +8,7 @@
 const SUPABASE_URL = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN'; // public key
 const ORIGIN = 'https://mylocalcircle.us';
-const VER = '20261231b'; // bump to drop saved copies
+const VER = '20261231c'; // bump to drop saved copies
 const CACHE_SECONDS = 3600;
 const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
   DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana',
