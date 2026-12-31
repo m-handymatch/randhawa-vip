@@ -59,6 +59,9 @@ function checks(): Check[] {
     text("g-robots", "Google access (robots.txt)", "/robots.txt", (x) => /^\s*disallow:\s*\/\s*$/im.test(x) ? "tells Google to stay out of the whole site" : ""),
     text("g-sitemap", "Google page list (sitemap-mlc.xml)", "/sitemap-mlc.xml", (x) => (x.match(/<loc>https:\/\/mylocalcircle\.us\//g) || []).length >= 5 ? "" : "is missing its pages"),
     text("g-desc", "Google description on the home page", "/", (h) => /<meta name="description" content="[^"]*My Local Circle/.test(h) ? "" : "is missing"),
+    { id: "g-pages", name: "Pages for Google (daily page check)", run: async () => {
+      const [d] = await sql`select count(*)::int n, count(*) filter (where issues is not null)::int bad, max(checked) at, (select string_agg(i, ', ') from (select issues i from private.page_checks where issues is not null group by 1 order by count(*) desc limit 2) x) why from private.page_checks`;
+      return !d.n ? { ok: null } : Date.now() - +new Date(d.at) > 50 * 36e5 ? { ok: false, why: "the daily check hasn't run for two days" } : d.bad > Math.max(5, d.n * .05) ? { ok: false, why: `${d.bad} of ${d.n} pages have a problem (${d.why})` } : { ok: true }; } },
     { id: "g-verify", name: "Google ownership record", run: async () => {
       const j = await (await get("https://dns.google/resolve?name=mylocalcircle.us&type=TXT")).json(); if (j.Status !== 0) return { ok: null };
       return (j.Answer || []).some((a: J) => /google-site-verification=/.test(a.data)) ? { ok: true } : { ok: false, why: "is gone from the site's DNS records in Cloudflare" }; } },

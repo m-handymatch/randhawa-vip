@@ -3292,7 +3292,8 @@
   function renderHero() {
     var h = $('#pt-hero'), place = S.place || '';
     if (S.mode === 'zip') {
-      document.title = (place ? place + ' · ' : '') + 'My Local Circle portal';
+      document.title = (place ? place + ' ' + S.zip : 'ZIP ' + S.zip) + ': local news, weather, events and map | My Local Circle';
+      var md = document.querySelector('meta[name=description]'); if (md && place) md.content = place + ' ' + S.zip + ' on one free page with no ads: local news, weather, alerts, events, open houses, recipes, games and a live map.';
       var intro = '<div class="pt-intro"><h1>' + esc(place ? place + ' ' + S.zip : 'ZIP ' + S.zip) + '</h1>' +
         kickHTML() + '</div>';
       if (!S.editing) intro = intro.replace(/<\/div>$/, '<div class="pt-intro-btns">' + trafficBtn() + '</div></div>');

@@ -8,7 +8,7 @@
 const SUPABASE_URL = 'https://pipzvzxcfvsxyiwmqpyv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN'; // public key
 const ORIGIN = 'https://mylocalcircle.us';
-const VER = '20261231a'; // bump to drop saved copies
+const VER = '20261231b'; // bump to drop saved copies
 const CACHE_SECONDS = 3600;
 const STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut',
   DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia', HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana',
@@ -195,6 +195,9 @@ async function townPage(env, slug) {
 
   const have = new Set(list.map((t) => townSlug(t.city, t.state)));
   const nearby = (L.near || []).filter((t) => have.has(townSlug(t.city, t.state)));
+  // The live page for each ZIP code here (a big city's first 24)
+  const zips = (d.zips || []).filter((z) => /^\d{5}$/.test(z)).sort();
+  const live = zips.length ? `<section class="tw-card tw-more"><h2>Live pages by ZIP code</h2><p>${zips.slice(0, 24).map((z) => `<a href="/${z}">${z}</a>`).join(' ')}</p><p class="tw-muted tw-after">Weather, alerts, news, open houses and a live map for each ZIP code in ${esc(city)}.</p></section>` : '';
   const more = nearby.length ? `<section class="tw-card tw-more"><h2>Towns near ${esc(city)}</h2><p>${nearby.map((t) =>
     `<a href="/town/${townSlug(t.city, t.state)}">${esc(t.city)}, ${esc(t.state)}</a>`).join(' ')}</p></section>` : '';
 
@@ -206,6 +209,7 @@ async function townPage(env, slug) {
 <h1>${esc(city)}, ${esc(state)}</h1>
 <p class="tw-lead">Living in ${esc(city)}: ${esc(said)}, on one page.${d.population ? ` <span class="tw-pop">Population ${Number(d.population).toLocaleString('en-US')} (U.S. Census Bureau estimate, 2024).</span>` : ''}</p>
 ${parts.join('\n') || `<section class="tw-card"><p>Nothing posted for ${esc(city)} yet. Join to get local news and events as they come in.</p></section>`}
+${live}
 ${cta(city)}
 ${more}
 </main>`;
