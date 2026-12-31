@@ -45,7 +45,7 @@
   var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Calendar', 'Only you can see this'], links: ['Saved links', 'Only you can see these'], account: ['Account', 'Your details and sign-in'], pick: ['Choose what shows', 'Pick the extras in your menu'] };
   // Dec 30: the town page's panels, one at a time. Everyone starts with all of them; what a member switches off is kept with their account.
   var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
-    ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dyk', 'dyk', 'Did you know?', 'Stories and facts about your area']];
+    ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more']];
   var feedZip = '';
   FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
   function off() { var m = me && me.user_metadata && me.user_metadata.mlc_off; return Array.isArray(m) ? m : []; }

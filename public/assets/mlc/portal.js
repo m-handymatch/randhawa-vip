@@ -10,7 +10,7 @@
   // the frame's height follows the content, and pop-ups open where the visitor is looking.
   var EMBED = window.top !== window && /[?&]embed=1\b/.test(location.search);
   // Dec 30: ?embed=1&only=politics: the member area shows one panel at a time (html.pt-only); it switches panels with a message
-  var ONLY = EMBED ? (/[?&]only=([a-z]+)/.exec(location.search) || [])[1] || '' : '', ONLY_SEL = { politics: '.pt-spot', laws: '.pt-y27p, .pt-w.laws', money: '.pt-money', homes: '.pt-w.homes', cook: '.pt-pocket', health: '.pt-w.health, .pt-w.wellness', games: '.pt-w.games', dyk: '.pt-w.dyk, .pt-gblank' };
+  var ONLY = EMBED ? (/[?&]only=([a-z]+)/.exec(location.search) || [])[1] || '' : '', ONLY_SEL = { politics: '.pt-spot', laws: '.pt-y27p, .pt-w.laws', money: '.pt-money', homes: '.pt-w.homes', cook: '.pt-pocket', health: '.pt-w.health, .pt-w.wellness', games: '.pt-w.games' };
   var ALONE = !!ONLY;
   function onlyShow() { if (ALONE) document.querySelectorAll('#pt-grid > *').forEach(function (e) { e.classList.toggle('pt-on', !!ONLY_SEL[ONLY] && e.matches(ONLY_SEL[ONLY])); }); }
   if (ALONE) {
@@ -4639,11 +4639,6 @@
         '<div class="fx-nav"><button type="button" data-fxn="-1" aria-label="Previous">‹</button><button type="button" data-fxn="1" aria-label="Next">›</button></div>' +
         '<a class="fx-src" target="_blank" rel="noopener" hidden>Wikipedia</a><i class="fx-bar" aria-hidden="true"></i></div>';
     };
-    // in the member area the panel leads with the member's own town, nearby towns and state
-    if (ALONE && S.data && S.data.facts) S.data.facts.then(function (f) {
-      if (!f || !f.name || !b.isConnected) return; var x = { place: f.name, state: f.state }, h = document.createElement('div'); h.className = 'fx-area'; h.innerHTML = triviaBox(x); b.prepend(h); trivia(h, x);
-      var k = b.querySelector('.fx-dyk .fx-k'); if (k) k.innerHTML = '<span aria-hidden="true">🌎</span> And around the world';
-    }).catch(function () { /* the other facts still show */ });
     b.innerHTML = card('fx-dyk', '💡', 'Did you know?') + card('fx-otd', '📅', 'This day in history');
     setTimeout(otdMove, 0);
     fxLoad().then(function (L) {
