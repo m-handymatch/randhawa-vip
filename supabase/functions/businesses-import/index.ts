@@ -33,8 +33,10 @@ async function fromOurWorkflow(req: Request): Promise<boolean> {
 }
 
 const clean = (v: unknown, max = 300) => {
-  const s = String(v ?? "").replace(/\s+/g, " ").trim();
-  return s ? s.slice(0, max) : null;
+  // no null characters and no half emoji (from cutting text to length): the database refuses the whole batch for one
+  const s = String(v ?? "").replace(/\0/g, "").replace(/\s+/g, " ").trim().slice(0, max)
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "").trim();
+  return s || null;
 };
 const email = (v: unknown) => {
   const s = clean(v, 200);
@@ -86,7 +88,7 @@ Deno.serve(async (req) => {
       zip: /^\d{5}$/.test(r.zip ?? "") ? r.zip : null,
       lat: Number(r.lat) || null, lon: Number(r.lon) || null,
       website: url(r.website), phone: clean(r.phone, 40), email: email(r.email),
-      socials: Array.isArray(socials) ? socials.slice(0, 5) : [],
+      socials: Array.isArray(socials) ? socials.slice(0, 5).map((x) => clean(x)).filter(Boolean) : [],
       confidence: Number(r.confidence) || null, status: clean(r.status, 30), loaded_at: now,
     };
   }).filter((x) => x.id && x.name);
@@ -95,6 +97,7 @@ Deno.serve(async (req) => {
   for (let i = 0; i < items.length; i += 1000) {
     const { error } = await db.from("businesses").upsert(items.slice(i, i + 1000), { onConflict: "id" });
     if (error) {
+      console.error("businesses-import", tile, error.code, error.message);
       if (tile) await db.from("business_areas").update({ status: "failed", note: error.message.slice(0, 300) }).eq("tile", tile);
       return json(500, { error: error.message, saved });
     }
