@@ -763,7 +763,7 @@
     var pgEl = document.querySelector('.pg');
     if (pgEl) { var cs = getComputedStyle(pgEl); ['--pg-accent', '--pg-body'].forEach(function (v) { var x = cs.getPropertyValue(v); if (x) w.style.setProperty(v, x.trim()); }); }
     owner = site.title;
-    w.querySelector('.lc-chat-lbl').textContent = 'Chat with ' + first();
+    w.querySelector('.lc-chat-lbl').textContent = BASE === 'mylocalcircle.us' ? 'Messages' : (site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal' && K.wide() ? 'Message ' + first() : 'Chat with ' + first();
     w.querySelector('.lc-chat-who b').textContent = owner;
     var av = w.querySelector('.lc-chat-av');
     if (site.headshot) { var im = el('img'); im.alt = ''; im.src = photoUrl(site.headshot); av.appendChild(im); } else av.textContent = owner.charAt(0);
@@ -772,7 +772,6 @@
     if ((site.page_type || (site.is_agent ? 'agent' : 'personal')) === 'personal' && K.wide()) {
       w.classList.add('lc-chat-personal');
       var town = site.city ? String(site.city).toLowerCase().replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); }) : '';
-      w.querySelector('.lc-chat-lbl').textContent = 'Message ' + first();
       w.querySelector('.lc-chat-who small').textContent = town ? 'Neighbor in ' + town + (site.state ? ', ' + site.state : '') : 'Your neighbor';
       w.querySelector('.lc-chat-hi').textContent = 'Say hi to ' + first() + ', ask for a local tip or suggest meeting up. Pick a topic or write your own.';
       var where = town || 'town';

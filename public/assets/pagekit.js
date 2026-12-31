@@ -53,7 +53,8 @@
     faq: { name: 'Questions & answers', icon: '❓', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Questions', [['q', 'Question'], ['a', 'Answer']]]] },
     links: { name: 'Links', icon: '🔗', fields: [['title', 'text', 'Heading'], ['items', 'list', 'Links', [['label', 'Label'], ['url', 'Web address (https://...)']]]] },
     text: { name: 'Text block', icon: '📝', fields: [['title', 'text', 'Heading'], ['text', 'long', 'Text']], many: true },
-    contact: { name: 'Contact form', icon: '✉️', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the form']], note: 'Messages arrive in “Photos & messages”.' },
+    // Dec 30: residents' pages have one way to write: the Messages button in the corner. This section is its on/off switch there.
+    contact: BASE === 'mylocalcircle.us' ? { name: 'Messages', icon: '💬', fields: [], note: 'The Messages button in the corner of your page. Turn this off and neighbors can’t write to you. What they send arrives in Messages in your member area.' } : { name: 'Contact form', icon: '✉️', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the form']], note: 'Messages arrive in “Photos & messages”.' },
     market: { name: 'Market snapshot', icon: '📈', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Uses the ZIP codes in Header, at the top of Sections.' },
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
@@ -307,7 +308,7 @@
         if (!s.text) s.text = TEXT_STARTERS[s.id] || (t ? 'Specialties: ' + t.suggest.slice(0, 4).join(', ').toLowerCase() + '.' : 'Thanks for stopping by! Send me a message any time. I’m happy to help neighbors' + (site.city ? ' in ' + site.city : '') + '.');
         break;
       case 'faq':
-        if (isEmpty(s.items)) s.items = [{ q: 'How do I get in touch?', a: 'Use the message form or the chat button on this page.' }, { q: 'Where are you based?', a: place(site) ? 'In ' + place(site) + '.' : 'Right here in the neighborhood.' }, { q: 'How soon will I hear back?', a: 'Usually within a day.' }];
+        if (isEmpty(s.items)) s.items = [{ q: 'How do I get in touch?', a: BASE === 'mylocalcircle.us' ? 'Use the Messages button on this page.' : 'Use the message form or the chat button on this page.' }, { q: 'Where are you based?', a: place(site) ? 'In ' + place(site) + '.' : 'Right here in the neighborhood.' }, { q: 'How soon will I hear back?', a: 'Usually within a day.' }];
         s.items.forEach(function (x) { if (x && x.q && !x.a) x.a = FAQ_ANSWERS[x.q] || 'Send me a message with the details and I’ll get back to you quickly.'; });
         break;
       case 'links':
@@ -582,6 +583,7 @@
       if (d._heroWx && calSec && s0.type === 'mycal') return;
       if (d._heroWx && s0.type === 'weather') { if (!calSec) return; s = calSec; }
       if (!s.on) return;
+      if (s.type === 'contact' && BASE === 'mylocalcircle.us') return;   // the Messages button, not a form
       if (s.private && !opts.owner) return; // "Only me": shown in My Page, never on the public page
       if (SECTIONS[s.type] && SECTIONS[s.type].ownerOnly && !opts.owner) return; // My calendar: My Page only
       if (COMPUTER_ONLY[s.type] && !wide()) return; // calendars: computers only

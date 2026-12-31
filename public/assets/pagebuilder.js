@@ -105,7 +105,7 @@
         var placeTxt = where.city ? where.city + (where.state ? ', ' + where.state : '') : '';
         d.sections.forEach(function (x) {
           if (x.type === 'about') x.text = 'Hi, I’m ' + firstName + '! ' + (placeTxt ? 'I live in ' + placeTxt + ' and ' : 'I ') +
-            'love getting to know the people and places around me. This is my page on ' + BASE + ': say hello with the chat button.';
+            'love getting to know the people and places around me. This is my page on ' + BASE + ': say hello with the Messages button.';
           if (x.type === 'links' && where.city && where.state) x.items = [{ label: 'What’s happening in ' + where.city, url: 'https://' + BASE + '/town/' + cleanSlug(where.city.replace(/\s+/g, '-')) + '-' + where.state.toLowerCase() }];
         });
         // Around my town: local headlines and events, right after the weather.
@@ -697,7 +697,7 @@
     pane.appendChild(add);
   }
   // Dec 30, mylocalcircle.us: what neighbors see, in page order, and under it what is switched off. Photos and videos are one row, as on the page.
-  var NAMES = { weather: 'Weather', booking: 'Public calendar' };
+  var NAMES = { weather: 'Weather', booking: 'Public calendar', contact: 'Messages' };
   function tidyList(pane, ul) {
     var secs = draft.design.sections, media = secs.filter(function (s) { return s.type === 'media'; })[0], pics = secs.filter(function (s) { return s.type === 'gallery'; })[0], both = media && pics;
     var L = secs.filter(function (s) { return !(K.COMPUTER_ONLY[s.type] && !K.wide()) && !(both && s === media); }), on = function (s) { return both && s === pics ? pics.on || media.on : s.on; };
