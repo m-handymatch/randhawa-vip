@@ -9,9 +9,21 @@
   // ?embed=1: shown inside the home page below the map. No site header, heading or ticker; links open the whole tab;
   // the frame's height follows the content, and pop-ups open where the visitor is looking.
   var EMBED = window.top !== window && /[?&]embed=1\b/.test(location.search);
+  // Dec 30: ?embed=1&only=politics: the member area shows one panel at a time (html.pt-only); it switches panels with a message
+  var ONLY = EMBED ? (/[?&]only=([a-z]+)/.exec(location.search) || [])[1] || '' : '', ONLY_SEL = { politics: '.pt-spot', laws: '.pt-y27p, .pt-w.laws', money: '.pt-money', homes: '.pt-w.homes', cook: '.pt-pocket', health: '.pt-w.health, .pt-w.wellness', games: '.pt-w.games', dyk: '.pt-w.dyk' };
+  var ALONE = !!ONLY;
+  function onlyShow() { if (ALONE) document.querySelectorAll('#pt-grid > *').forEach(function (e) { e.classList.toggle('pt-on', !!ONLY_SEL[ONLY] && e.matches(ONLY_SEL[ONLY])); }); }
+  if (ALONE) {
+    document.documentElement.classList.add('pt-only');
+    addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-only') return;
+      var d = document.getElementById('pt-dlg'); if (d && d.open) d.close();
+      document.dispatchEvent(new Event('mlc-tv-stop')); if (e.data.what) { ONLY = e.data.what; onlyShow(); scrollTo(0, 0); }
+    });
+  }
   if (EMBED) {
     document.documentElement.classList.add('pt-embed');
-    var base = document.createElement('base'); base.target = '_top'; document.head.appendChild(base);
+    var base = document.createElement('base'); base.target = ALONE ? '_blank' : '_top'; document.head.appendChild(base);
     var lastH = 0, postH = function () { var bd = document.body, bs = getComputedStyle(bd), h = Math.ceil(bd.scrollHeight + (parseFloat(bs.marginTop) || 0) + (parseFloat(bs.marginBottom) || 0)); if (Math.abs(h - lastH) > 2) { lastH = h; parent.postMessage({ type: 'mlc-pt-h', h: h }, location.origin); } };
     document.documentElement.style.overflow = 'hidden';
     try { new ResizeObserver(postH).observe(document.documentElement); } catch (e) { setInterval(postH, 800); }
@@ -3017,7 +3029,7 @@
   }
 
   function canEdit() { return S.mode === 'zip' || !!S.key; }
-  function list() { return S.editing ? S.draft.widgets : S.widgets; }
+  function list() { return ALONE ? DEFAULT : S.editing ? S.draft.widgets : S.widgets; }
 
   function renderGrid() {
     var g = $('#pt-grid'), L = list();
@@ -3031,7 +3043,7 @@
     g.querySelectorAll('.pt-w').forEach(function (el) { bodyFor(L[+el.dataset.i], el); });
     renderTray();
     stackWeatherNews();
-    evenBottoms();
+    evenBottoms(); onlyShow();
   }
   // Stretch the last card in each column so every column ends on the same line
   // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
@@ -3042,6 +3054,7 @@
     [wx, nw, g.querySelector('.pt-w.homes'), g.querySelector('.pt-w.markets')].forEach(function (e) { if (e) e.style.gridColumn = ''; });
     g.style.gridTemplateColumns = '';
     var cols = (getComputedStyle(g).gridTemplateColumns || '').split(' ').filter(Boolean).length;
+    if (ALONE) cols = 4;
     if (!wx || !nw || cols < 2 || S.editing) return;
     // with Weather and News sharing a column, wide screens can have a column left empty: use fewer, wider columns then
     var cards = g.querySelectorAll('.pt-w:not(.wellness):not(.video):not(.health):not(.laws):not(.cams)').length, need = cards - 1;
@@ -3052,7 +3065,7 @@
     var sp = g.querySelector('.pt-spot'), lw = g.querySelector('.pt-w.laws');
     if (lw) lw.style.gridColumn = '';
     g.classList.remove('lw4');
-    if (g.clientWidth >= 1000) {
+    if (g.clientWidth >= 1000 || ALONE) {
       if (!sp) { sp = document.createElement('section'); sp.className = 'pt-spot'; sp.setAttribute('aria-label', 'Bill details'); sp.innerHTML = billShell(); wx.after(sp); billCount(); billTabs(); if (S.billHTML) sp.querySelector('.bd-b').innerHTML = S.billHTML; else if (S.billFirst) setTimeout(function () { showBill(S.billSel || S.billFirst, false); }, 0); }
       if (!S.topSpan) S.topSpan = wx.dataset.rows || (wx.style.gridRow.match(/(\d+)\s*$/) || [0, 6])[1];
       sp.hidden = false; sp.style.gridRow = 'span ' + S.topSpan;

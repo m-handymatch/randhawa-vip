@@ -35,23 +35,49 @@
   function face() { return site && site.headshot ? '<img alt="" src="' + esc(pic(site.headshot)) + '">' : initial(firstName()); }
   function addr() { return site ? site.slug + '.mylocalcircle.us' : ''; }
   function shell() {
+    feedMenu();
     $('me-av').innerHTML = face(); $('me-name').textContent = [prof.first_name, prof.last_name].filter(Boolean).join(' ') || (site && site.title) || 'Your account'; $('me-mail').textContent = me.email || '';
     $('top-edit').querySelector('span').textContent = site ? 'Edit my page' : 'Make my page';
     $('top-view').hidden = !site; if (site) $('top-view').href = 'https://' + addr() + '/';
   }
 
   // ---------- moving between screens ----------
-  var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Calendar', 'Only you can see this'], links: ['Saved links', 'Only you can see these'], account: ['Account', 'Your details and sign-in'] };
+  var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Calendar', 'Only you can see this'], links: ['Saved links', 'Only you can see these'], account: ['Account', 'Your details and sign-in'], pick: ['Choose what shows', 'Pick the extras in your menu'] };
+  // Dec 30: the town page's panels, one at a time. Everyone starts with all of them; what a member switches off is kept with their account.
+  var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
+    ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dyk', 'dyk', 'Did you know?', 'Stories and facts about your area']];
+  var feedZip = '';
+  FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
+  function off() { var m = me && me.user_metadata && me.user_metadata.mlc_off; return Array.isArray(m) ? m : []; }
+  function feedMenu() { var O = off(); $('feeds').innerHTML = FEEDS.filter(function (f) { return O.indexOf(f[0]) < 0; }).map(function (f) { return '<button type="button" data-tab="' + f[0] + '"' + (tab === f[0] ? ' aria-current="page"' : '') + '>' + ic(f[1]) + '<span>' + f[2] + '</span></button>'; }).join(''); }
+  function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
+  function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
+  function feed(t) {
+    var z = zipNow(), box = $('feed'), f = box.querySelector('iframe');
+    if (!/^\d{5}$/.test(z)) { box.innerHTML = '<div class="card need">' + ic('town') + '<h2>Add your ZIP code</h2><p>We use it to show what’s near you.</p><button type="button" class="btn" data-tab="account">Go to Account</button></div>'; return; }
+    if (f && feedZip === z) { f.title = T[t][0]; if (f.dataset.on) f.contentWindow.postMessage({ type: 'mlc-only', what: t }, location.origin); f.dataset.what = t; return; }
+    feedZip = z; box.innerHTML = '<iframe class="feed" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; f = box.firstChild; f.title = T[t][0]; f.dataset.what = t;
+    f.addEventListener('load', function () { f.dataset.on = 1; f.contentWindow.postMessage({ type: 'mlc-only', what: f.dataset.what }, location.origin); }); f.src = '/' + z + '?embed=1&only=' + t;
+  }
+  function pick() {
+    var O = off(); $('pick').innerHTML = '<div class="card"><h2>In your menu</h2><p class="note">Switch off anything you don’t want to see. You can bring it back any time.</p><ul class="picks">' + FEEDS.map(function (f) {
+      return '<li><label>' + ic(f[1]) + '<span class="nm"><b>' + f[2] + '</b><small>' + f[3] + '</small></span><input type="checkbox" role="switch" data-feed="' + f[0] + '"' + (O.indexOf(f[0]) < 0 ? ' checked' : '') + '></label></li>'; }).join('') + '</ul></div>';
+  }
+  $('pick').addEventListener('change', function (e) {
+    var b = e.target.closest('[data-feed]'); if (!b) return; var was = off(), O = [].filter.call($('pick').querySelectorAll('[data-feed]'), function (x) { return !x.checked; }).map(function (x) { return x.dataset.feed; });
+    me.user_metadata = Object.assign({}, me.user_metadata, { mlc_off: O }); feedMenu();
+    db.auth.updateUser({ data: { mlc_off: O } }).then(function (r) { if (r.error) throw r.error; }).catch(function () { me.user_metadata = Object.assign({}, me.user_metadata, { mlc_off: was }); feedMenu(); if (tab === 'pick') pick(); toast('That didn’t save. Please try again.'); });
+  });
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
-    if (!T[t]) t = 'home'; tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
+    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
     document.querySelectorAll('[data-tab]').forEach(function (b) { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-    document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== (need ? 'need' : t); });
+    document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== (need ? 'need' : isFeed(t) ? 'feed' : t); });
     var h = new Date().getHours(); $('title').textContent = t === 'home' ? (h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + firstName() : T[t][0];
     $('subtitle').textContent = t === 'home' ? new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (site && site.city ? ' · ' + site.city + (site.state ? ', ' + site.state : '') : '') : T[t][1];
     document.title = T[t][0] + ' · My Local Circle'; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); scrollTo(0, 0);
     if (need) return;
-    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account();
+    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'pick') pick(); if (isFeed(t)) feed(t);
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-tab]'); if (b) { e.preventDefault(); go(b.dataset.tab); return; }
