@@ -2914,10 +2914,10 @@
           var q1 = pct(pr, 0.25), q3 = pct(pr, 0.75), span = Math.max(1, hi0 - lo0);
           var x1 = Math.max(0, Math.min(100, (q1 - lo0) / span * 100)), x2 = Math.max(x1 + 3, Math.min(100, (q3 - lo0) / span * 100));
           // Dec 29: one slim row per town; the price range is in the hover text
-          return '<button type="button" class="tn-row" data-town="' + esc(t) + '" title="' + esc('See the ' + L.length + ' homes for sale in ' + t + '. Prices ' + (lo === hi ? money(lo) : money(lo) + ' to ' + money(hi))) + '">' +
+          return '<div class="tn-row" title="' + esc(L.length + ' homes for sale in ' + t + '. Prices ' + (lo === hi ? money(lo) : money(lo) + ' to ' + money(hi))) + '">' +
             '<b class="tn-n">' + esc(t) + '</b><b class="tn-p">' + esc(money(m)) + '</b>' +
             '<span class="tn-m">' + esc([L.length + ' for sale', ppsf ? '$' + num(Math.round(ppsf)) + '/sq ft' : '', days != null ? Math.round(days) + ' days' : ''].filter(Boolean).join(' · ')) + '</span>' +
-            '<span class="bar" aria-hidden="true"><i style="left:' + x1.toFixed(1) + '%;width:' + (x2 - x1).toFixed(1) + '%"></i></span></button>';
+            '<span class="bar" aria-hidden="true"><i style="left:' + x1.toFixed(1) + '%;width:' + (x2 - x1).toFixed(1) + '%"></i></span></div>';
         }).join('') + '<p class="pt-small">Price: the median. Days: typical time on the market. Bar: the middle half of prices. Listings from RentCast' + (x.fetched_at ? ', updated ' + esc(ago(x.fetched_at)) : '') + '.</p>';
       });
     }
@@ -5094,7 +5094,6 @@
     if (t.dataset.open === 'addr') return openAddr();
     if (t.dataset.open === 'schools') return openSchools();
     if (t.dataset.open === 'matcher') return openDream('dream');
-    if (t.dataset.town) return openHomes(t.dataset.town);
     if (t.hasAttribute('data-homes-all')) return openHomes(null);
     if (t.dataset.guide) return openGuide(t.dataset.guide);
     if (t.dataset.src) {
