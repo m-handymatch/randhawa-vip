@@ -52,16 +52,18 @@
     function show(d, live) {
       var D = d.districts, P = { school: d.schools, lib: d.libraries, groc: null, food: null, coffee: null, med: null }, kind = 'school', sub = '', ready = false, pop = null;
       var ca = d.state_ela != null, name = {}; D.forEach(function (s, i) { s.c = COL[i % COL.length]; name[s.id] = s.name; });
-      var hit = d.addr ? D.filter(function (s) { return s.here; }) : [], where = d.addr ? 'this address' : 'the middle of ZIP ' + d.zip;
+      var hit = d.addr ? D.filter(function (s) { return s.here; }) : [], where = d.addr ? 'this address' : 'the middle of the built-up part of ZIP ' + d.zip;
       document.getElementById('pt-dlg-sub').textContent = d.addr || ('ZIP ' + d.zip + (d.town && d.town.indexOf(d.zip) < 0 ? ' · ' + d.town : '') + (d.pop ? ' · ' + num(d.pop) + ' people' : ''));
-      var many = D.length > 1 && !d.addr && !(D.length === 2 && D[0].hi !== D[1].hi && D[0].share > 0.9 && D[1].share > 0.9);
-      out.innerHTML = (D.length ? '<ul class="sz-d">' + (hit.length ? hit : D).map(function (s) {
+      // districts with schools in the ZIP lead; ones that only reach its rural edges get one line
+      var main = hit.length ? hit : D.filter(function (s) { return s.insch; }), edge = hit.length ? [] : main.length ? D.filter(function (s) { return !s.insch; }) : []; if (!main.length) main = D;
+      var many = !d.addr && (edge.length || main.length > 1);
+      out.innerHTML = (D.length ? '<ul class="sz-d">' + main.map(function (s) {
         var pct = Math.round(s.share * 100);
         return '<li><b><i style="background:' + s.c + '"></i>' + esc(s.name) + '</b><p>' + esc([grades(s.lo, s.hi), s.n ? num(s.n) + (s.n === 1 ? ' school' : ' schools') : '', s.students ? num(s.students) + ' students' : ''].filter(Boolean).join(' · ')) + '</p>' +
           (s.ela != null || s.math != null ? '<p>Meet the state standard: <strong>reading ' + (s.ela == null ? '–' : s.ela + '%') + ', math ' + (s.math == null ? '–' : s.math + '%') + '</strong></p>' : '') +
           (s.here && d.addr ? '<span class="you">✓ This address is in this district</span>' : '<p>Covers ' + (pct >= 99 ? 'all' : (pct < 1 ? 'under 1' : pct) + '%') + ' of this ZIP code’s area</p>') + '</li>';
       }).join('') + '</ul>' : '<p class="pt-empty">No school district is on record for this ZIP code.</p>') +
-        (many ? '<p class="sz-n" style="margin:0 0 12px">This ZIP code touches more than one district. Type a full street address above to see which one it is in.</p>' : '') +
+        (many ? '<p class="sz-n" style="margin:0 0 12px">' + (edge.length ? 'Outlying parts of this ZIP code are in ' + esc(edge.map(function (s) { return s.name; }).join(' and ')) + '. ' : 'This ZIP code is in more than one district. ') + 'Type a full street address above to see which one it is in.</p>' : '') +
         '<div class="sz-k" role="group" aria-label="What to show"></div><div class="sz-g"><div class="sz-m" role="region" aria-label="Map of school districts and places nearby"></div><div class="sz-l"><div class="sz-s" role="group" aria-label="Narrow the list"></div><ol></ol></div></div>' +
         '<p class="sz-n">Distances are straight lines from ' + esc(where) + '. ' + (ca ? 'Test results are the share of students who met or exceeded the California standard in spring 2026; the state average is ' + d.state_ela + '% in reading and ' + d.state_math + '% in math. ' : 'Test results are shown for California only for now. ') +
         'A district’s schools can have their own attendance areas, so ask the district which school serves a home. Sources: NCES 2024–25' + (ca ? ', California Department of Education (CAASPP 2025–26)' : '') + ', IMLS Public Libraries Survey 2024, Overture Maps.</p>';
