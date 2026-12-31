@@ -49,7 +49,7 @@
       photoUrl: photoUrl, photos: photos, onPhoto: openShot, preview: PH, owner: EDIT,
       onSample: EDIT ? function (id) { window.parent.postMessage({ type: 'pb-sample', id: id }, location.origin); } : null,
       onLead: EDIT ? function (f) { hintOn(f, 'This is a preview: messages are sent from your published page.', false); } : sendLead,
-      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles, booking: drawBooking, mycal: drawMyCal }
+      extra: { market: drawMarketSection, sold: drawSold, weather: placed(drawWeather), town: placed(drawTown), happenings: placed(drawHappenings), articles: drawArticles, booking: drawBooking, panels: drawPanels, mycal: drawMyCal }
     });
     var trade = K.tradeOf(design, site);
     document.title = site.title + (site.page_type === 'agent' && site.brokerage ? ' · ' + site.brokerage : '') + (trade ? ' · ' + trade.label : '') + ' · ' + BASE;
@@ -1257,6 +1257,21 @@
     return li;
   }
   function fmtDay(d) { var t = Date.parse(d && d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  // Dec 30: panels from the town page that the member chose to share (member home: Public view). Each opens in a large window.
+  var PANELS = { politics: ['🏛️', 'Politics', 'Bills in Congress and the state'], laws: ['⚖️', 'New laws', 'New state and federal laws'], homes: ['🏡', 'Open houses', 'Homes for sale nearby'], cook: ['🍳', 'Cooking', 'Videos and recipes'], health: ['❤️', 'Health', 'Fitness and wellness news'], games: ['🎮', 'Games', 'Sudoku, chess, cards and more'] };
+  function drawPanels(w, s, sec) {
+    var L = (Array.isArray(sec.show) ? sec.show : []).filter(function (k) { return PANELS[k]; });
+    if (!L.length || !/^\d{5}$/.test(s.zip || '')) { if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Pick what to share from your member home.')); else w.remove(); return; }
+    var g = el('div', 'pg-hap'); w.appendChild(g);
+    L.forEach(function (k) {
+      var p = PANELS[k], b = el('button', 'pg-hap-btn'), t = el('span', 'pg-hap-txt'), i = el('span', 'pg-hap-ico', p[0]); b.type = 'button'; i.setAttribute('aria-hidden', 'true'); t.append(el('b', null, p[1]), el('small', null, p[2])); b.append(i, t); g.appendChild(b);
+      b.addEventListener('click', function () {
+        popup(p[0] + ' ' + p[1] + (s.city ? ' · ' + s.city : ''), 'pg-panel', [], '', null);
+        var d = document.getElementById('pg-pop'), box = d.querySelector('.pg-pop-body'), f = el('iframe'); f.title = p[1]; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.src = 'https://mylocalcircle.us/' + s.zip + '?embed=1&only=' + k; box.innerHTML = ''; box.appendChild(f);
+        d.addEventListener('close', function () { f.remove(); }, { once: true });   // stops any video
+      });
+    });
+  }
   function drawHappenings(w, s) {
     if (!s.city || !s.state) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'Add your ZIP code on localconnect.site to show markets, events and sales here.')); return; }
     var townUrl = 'https://' + BASE + '/town/' + String(s.city).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + String(s.state).toLowerCase();

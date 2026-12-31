@@ -61,6 +61,7 @@
     articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: 'Recent articles on a topic, from around the web, updated automatically.' },
     booking: { name: 'Book a time', icon: '📅', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the calendar'], ['rows', 'hours', 'Days and hours you take bookings'], ['slot', 'text', 'Minutes per booking (e.g. 30)']], note: 'Your public calendar: visitors pick an open day and time and send you a request. It arrives as a chat.' },
     mycal: { name: 'My calendar', icon: '🗓️', ownerOnly: true, fields: [['title', 'text', 'Heading']], note: 'Your private calendar. Only you see it, here in My page. Neighbors never do.' },
+    panels: { name: 'From my town', icon: '🧭', fields: [['title', 'text', 'Heading']], note: 'Politics, New laws, Open houses, Cooking, Health and Games. Pick which ones neighbors see from your member home.' },
     town: { name: 'Around my town', icon: '🏘️', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Local headlines and upcoming events for your town, updated automatically.' }
   };
   // Topics for the Articles section (the server keeps a matching list).
@@ -874,6 +875,7 @@
       case 'happenings':
       case 'town':
       case 'articles':
+      case 'panels':
       case 'booking':
       case 'mycal':
         w = box(s, 'pg-live');
