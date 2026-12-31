@@ -84,6 +84,16 @@
   function toast(msg) { var t = $('#pt-toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 3200); }
   // Dec 24: YouTube preview pictures come through our own server, so Google sees nothing until someone presses play
   function ytThumb(id, sz) { return SB + '/functions/v1/yt-thumb?id=' + encodeURIComponent(id) + '&s=' + (sz === 'hq' ? 'hq' : 'mq'); }
+  // Dec 31: "Your day": the top-right panel, one card at a time through the day (day.js)
+  function dayPanel(bl) {
+    var X = dayPanel.x = dayPanel.x || { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, zip: function () { return S.zip; }, town: function () { return S.dayTown || S.zip; }, data: function () { return S.data; },
+      recipes: function () { return S.recipes || getJSON(SB + '/functions/v1/recipes?mix=1'); }, recipe: function (r) { openDlg('🍲', r.title, 'Tonight’s dinner idea', '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>'); }, busy: function () { return $('#pt-dlg').open; },
+      video: function (id, t, by) { setTimeout(function () { ytGuard($('#pt-dlg-body'), id); }, 0); openDlg('▶️', by, '', '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(t) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><h3 class="vd-dt">' + esc(t) + '</h3><p class="pc-src">Video from ' + esc(by) + ' on <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">YouTube</a>.</p>'); } };
+    if (!S.data || !S.data.wx || !/^\d{5}$/.test(S.zip || '')) return;
+    var go = function () { S.data.wx.then(function (w) { S.dayTown = w.place ? w.place + ', ' + w.state : ''; }, function () {}).then(function () { if (bl.isConnected) window.MLCDay.show(bl, X); }); };
+    if (window.MLCDay) return go(); if (dayPanel.on) return; dayPanel.on = 1;
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/day.css?v=20261231a'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/day.js?v=20261231a'; j.onload = go; document.head.appendChild(j);
+  }
   // Dec 24: if YouTube is blocked on this network (school, office), say so instead of showing an empty player
   function ytGuard(scope, id) {
     var f = scope && scope.querySelector('iframe[src*="youtube-nocookie.com"]'); if (!f) return;
@@ -3115,7 +3125,7 @@
       if (mk) mk.dataset.rows = Math.max(6, +mk.dataset.base + 3 - span);
       var bl = g.querySelector('.pt-tr');
       if (!bl) { bl = document.createElement('section'); bl.className = 'pt-blank pt-tr'; bl.setAttribute('aria-hidden', 'true'); pk.after(bl); }   // Dec 25: blank for the next idea (recipes moved into Cooking videos)
-      bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span;   // Dec 26: kept empty for the next idea (Health videos moved into Today's wellness)
+      bl.hidden = false; bl.style.gridColumn = '4'; bl.style.gridRow = '1 / span ' + span; dayPanel(bl);   // Dec 26: kept empty for the next idea (Health videos moved into Today's wellness)
       // Dec 25 (later): a second row under the top row: three blank panels (next ideas) and Did you know; everything else starts below it
       // Dec 26: Politics spans the first three top spots; the second row is Cooking · Health & Fitness · Weather · Did you know (same height as before)
       var R2 = span, top2 = span + R2 + 1, dy = g.querySelector('.pt-w.dyk');
