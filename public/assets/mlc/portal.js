@@ -1189,7 +1189,7 @@
       var d = b.querySelector('[data-dbp="dream"]');
       if (k === 'dream' && !d.firstChild) d.innerHTML = '<iframe class="pt-nm-frame" title="Dream builder: find your neighborhood" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>';
       // before an address is typed: the same map, on the visitor's town
-      var o = $('#ar-out'), hz = zip || '';
+      var o = $('#ar-out'), hz = S.zip || '';
       if (k === 'addr' && !pre && o && !o.firstChild && /^\d{5}$/.test(hz)) o.innerHTML = '<section class="ar-c ar-mapc"><div id="ar-map"><iframe title="Map of your area" allow="fullscreen" src="/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + hz + '&lens=own&zoom=outside&r=3&v=' + encodeURIComponent(VER) + '"></iframe></div></section>';
       if (k === 'addr') setTimeout(function () { var q = $('#ar-q'); if (q) q.focus(); }, 50);
     }
