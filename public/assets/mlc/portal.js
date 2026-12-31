@@ -92,7 +92,7 @@
     if (!S.data || !S.data.wx || !/^\d{5}$/.test(S.zip || '')) return;
     var go = function () { S.data.wx.then(function (w) { S.dayTown = w.place ? w.place + ', ' + w.state : ''; }, function () {}).then(function () { if (bl.isConnected) window.MLCDay.show(bl, X); }); };
     if (window.MLCDay) return go(); if (dayPanel.on) return; dayPanel.on = 1;
-    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/day.css?v=20261231b'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/day.js?v=20261231b'; j.onload = go; document.head.appendChild(j);
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/day.css?v=20261231c'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/day.js?v=20261231c'; j.onload = go; document.head.appendChild(j);
   }
   // Dec 24: if YouTube is blocked on this network (school, office), say so instead of showing an empty player
   function ytGuard(scope, id) {

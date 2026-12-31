@@ -102,7 +102,7 @@
   function html(c) {
     if (c.opt) { var o = c.opt[c.pick]; return full(photo(o[1], 1), 'End of the day', 'Shake off the day', '<p>' + e(o[2]) + '</p><div class="dy-op" role="group" aria-label="Choose">' + Object.keys(c.opt).map(function (k) { return '<button type="button" data-dyo="' + k + '" aria-pressed="' + (k === c.pick) + '">' + c.opt[k][0] + '</button>'; }).join('') + '</div><a class="dy-go" target="_blank" rel="noopener" href="' + e(o[3]) + '">' + e(o[4]) + '</a>'); }
     if (c.din) { var r = c.rec, tg = r && c.din.length ? '<div class="dy-tg" role="group" aria-label="Dinner"><button type="button" data-dym="cook" aria-pressed="' + (c.mode === 'cook') + '">Cook</button><button type="button" data-dym="out" aria-pressed="' + (c.mode === 'out') + '">' + (c.bad ? 'Order in' : 'Eat out') + '</button></div>' : '';
-      return strip(photo('dinner'), 'Dinner', c.mode === 'cook' ? 'Cook tonight' : c.bad ? 'Order dinner in' : 'Dinner near ' + e(C.town().split(',')[0]), tg + (c.mode === 'cook' ? '<h4>' + e(cut(r.title, 60)) + '</h4><p class="dy-ing">' + e(cut(r.ingredients.slice(0, 7).join(' · '), 170)) + '</p><button type="button" class="dy-go b" data-dyr>See the recipe</button>' : plist(c.din.slice(0, c.bad ? 3 : 4), true) + (c.bad ? DELIV : ''))); }
+      return strip(photo('dinner'), 'Dinner', c.mode === 'cook' ? 'Cook tonight' : c.bad ? 'Order dinner in' : 'Dinner near ' + e(C.town().split(',')[0]), tg + (c.mode === 'cook' ? '<h4>' + e(cut(r.title, 60)) + '</h4><p class="dy-ing">' + e(cut(r.ingredients.slice(0, 7).join(' · '), 120)) + '</p><button type="button" class="dy-go b" data-dyr>See the recipe</button>' : plist(c.din.slice(0, c.bad ? 3 : 4), true) + (c.bad ? DELIV : ''))); }
     return c.h;
   }
 
