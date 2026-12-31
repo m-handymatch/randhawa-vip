@@ -8,13 +8,18 @@
   var HOME = ONLINE ? 'https://mylocalcircle.us' : location.origin;
   // ?embed=1: shown inside the home page below the map. No site header, heading or ticker; links open the whole tab;
   // the frame's height follows the content, and pop-ups open where the visitor is looking.
-  var EMBED = window.top !== window && /[?&]embed=1\b/.test(location.search);
+  var EMBED = /[?&]embed=1\b/.test(location.search) && (window.top !== window || /[?&]only=[a-z]+/.test(location.search));
   // Dec 30: ?embed=1&only=politics: the member area shows one panel at a time (html.pt-only); it switches panels with a message
   var ONLY = EMBED ? (/[?&]only=([a-z]+)/.exec(location.search) || [])[1] || '' : '', ONLY_SEL = { politics: '.pt-spot', laws: '.pt-y27p, .pt-w.laws', money: '.pt-money', homes: '.pt-w.homes', cook: '.pt-pocket', health: '.pt-w.health, .pt-w.wellness', games: '.pt-w.games' };
   var ALONE = !!ONLY;
   function onlyShow() { if (ALONE) document.querySelectorAll('#pt-grid > *').forEach(function (e) { e.classList.toggle('pt-on', !!ONLY_SEL[ONLY] && e.matches(ONLY_SEL[ONLY])); }); }
   if (ALONE) {
     document.documentElement.classList.add('pt-only');
+    // opened as a page of its own from a member's public page: a slim bar with the way back
+    if (window.top === window) {
+      document.documentElement.classList.add('pt-solo'); var fr = (/[?&]from=([a-z0-9-]{3,30})(?:&|$)/.exec(location.search) || [])[1], solo = document.createElement('div'); solo.className = 'pt-solobar';
+      solo.innerHTML = (fr ? '<a target="_self" href="https://' + fr + '.mylocalcircle.us/">← Back to ' + fr + '.mylocalcircle.us</a>' : '<a target="_self" href="/">← My Local Circle</a>') + (fr ? '<a target="_self" href="' + location.pathname + '">See the whole town page</a>' : ''); document.body.prepend(solo);
+    }
     addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-only') return;
       var d = document.getElementById('pt-dlg'); if (d && d.open) d.close();

@@ -50,5 +50,4 @@ body.pg-body { background: #F5F7FB !important; } .pg-collage { display: none !im
 .pg-personal .pg-bk-day { border-color: var(--l); border-radius: 10px; } .pg-personal .pg-bk-day.is-on { background: #2257C4; border-color: #2257C4; color: #fff; }
 .lc-chat .lc-chat-fab { box-shadow: 0 8px 22px rgba(15, 30, 60, .24); border-radius: 12px; font-weight: 600; } .lc-chat .lc-chat-top { background: #0F1E3C; }
 
-/* a shared town panel, opened large */
-.pg-pop.pg-panel[open] { display: flex; flex-direction: column; width: min(1180px, 96vw); max-width: none; height: 92vh; max-height: 92vh; overflow: hidden; } .pg-pop.pg-panel .pg-pop-body { flex: 1; min-height: 0; max-height: none; padding: 10px; background: #F5F7FB; } .pg-pop.pg-panel iframe { display: block; width: 100%; height: 100%; border: 0; }
+a.pg-hap-btn { text-decoration: none; }

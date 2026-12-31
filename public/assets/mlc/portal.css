@@ -2711,3 +2711,6 @@ html.pt-only #pt-grid > .pt-on { display: flex !important; flex: 1 1 0; flex-dir
 html.pt-only dialog[open] { position: fixed !important; inset: 0 !important; margin: auto !important; height: fit-content; max-height: calc(100vh - 20px) !important; }
 @media (max-width: 760px) { html.pt-only #pt-grid { flex-direction: column; } html.pt-only #pt-grid > .pt-on { flex: none; height: min(80vh, 620px); } }
 @media (min-width: 761px) { html.pt-only { overflow: hidden !important; } html.pt-only .pt-spot .bd-b { zoom: 1.22; } html.pt-only .pt-w.games .pt-w-b { zoom: 1.5; } html.pt-only .pt-pocket .bd-b, html.pt-only .pt-w.homes .pt-w-b { zoom: 1.12; } }
+html.pt-solo, html.pt-solo body { background: #F5F7FB !important; } html.pt-solo .pt-main { padding: 12px 14px !important; }
+.pt-solobar { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 48px; box-sizing: border-box; padding: 0 18px; background: #0F1E3C; font: 600 14px/1.2 var(--body); } .pt-solobar a { color: #fff; text-decoration: none; } .pt-solobar a + a { color: #A9BADA; } .pt-solobar a:hover { text-decoration: underline; }
+@media (min-width: 761px) { html.pt-solo #pt-grid > .pt-on { height: calc(100vh - 76px); } }

@@ -1257,19 +1257,15 @@
     return li;
   }
   function fmtDay(d) { var t = Date.parse(d && d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
-  // Dec 30: panels from the town page that the member chose to share (member home: Public view). Each opens in a large window.
+  // Dec 30: panels from the town page that the member chose to share (member home: Public view). Each opens as its own page, with a link back here.
   var PANELS = { politics: ['🏛️', 'Politics', 'Bills in Congress and the state'], laws: ['⚖️', 'New laws', 'New state and federal laws'], homes: ['🏡', 'Open houses', 'Homes for sale nearby'], cook: ['🍳', 'Cooking', 'Videos and recipes'], health: ['❤️', 'Health', 'Fitness and wellness news'], games: ['🎮', 'Games', 'Sudoku, chess, cards and more'] };
   function drawPanels(w, s, sec) {
     var L = (Array.isArray(sec.show) ? sec.show : []).filter(function (k) { return PANELS[k]; });
     if (!L.length || !/^\d{5}$/.test(s.zip || '')) { if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Pick what to share from your member home.')); else w.remove(); return; }
     var g = el('div', 'pg-hap'); w.appendChild(g);
     L.forEach(function (k) {
-      var p = PANELS[k], b = el('button', 'pg-hap-btn'), t = el('span', 'pg-hap-txt'), i = el('span', 'pg-hap-ico', p[0]); b.type = 'button'; i.setAttribute('aria-hidden', 'true'); t.append(el('b', null, p[1]), el('small', null, p[2])); b.append(i, t); g.appendChild(b);
-      b.addEventListener('click', function () {
-        popup(p[0] + ' ' + p[1] + (s.city ? ' · ' + s.city : ''), 'pg-panel', [], '', null);
-        var d = document.getElementById('pg-pop'), box = d.querySelector('.pg-pop-body'), f = el('iframe'); f.title = p[1]; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.src = '/' + s.zip + '?embed=1&only=' + k; box.innerHTML = ''; box.appendChild(f);
-        d.addEventListener('close', function () { f.remove(); }, { once: true });   // stops any video
-      });
+      var p = PANELS[k], b = el('a', 'pg-hap-btn'), t = el('span', 'pg-hap-txt'), i = el('span', 'pg-hap-ico', p[0]); i.setAttribute('aria-hidden', 'true'); t.append(el('b', null, p[1]), el('small', null, p[2])); b.append(i, t); g.appendChild(b);
+      b.href = 'https://mylocalcircle.us/' + s.zip + '?embed=1&only=' + k + '&from=' + s.slug; if (EDIT) b.target = '_blank';
     });
   }
   function drawHappenings(w, s) {
