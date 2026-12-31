@@ -594,7 +594,7 @@
     if (!hero || hero.classList.contains('has-cover') || !site.city || !STATE_NAMES[site.state]) return;
     var title = String(site.city).replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); }) + ', ' + STATE_NAMES[site.state];
     var go = townPic[title] ? Promise.resolve(townPic[title]) : getData('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')))
-      .then(function (d) { townPic[title] = d && (d.originalimage || d.thumbnail) ? { src: (d.thumbnail && d.thumbnail.source || '').replace(/\/\d+px-/, '/1600px-') || d.originalimage.source, orig: d.originalimage && d.originalimage.source, page: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page } : null; return townPic[title]; });
+      .then(function (d) { townPic[title] = d && (d.originalimage || d.thumbnail) ? { src: (d.thumbnail && d.thumbnail.source || '').replace(/\/\d+px-/, d.originalimage && d.originalimage.width > 1920 ? '/1920px-' : d.originalimage && d.originalimage.width > 1280 ? '/1280px-' : '$&') || d.originalimage.source, orig: d.originalimage && d.originalimage.source, page: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page } : null; return townPic[title]; });
     go.then(function (pic) {
       var h = document.querySelector('.pg-hero');
       if (!pic || !h || h.classList.contains('has-cover')) return;
