@@ -113,7 +113,8 @@ async function townPage(env, slug) {
     if (wr.ok) {
       const w = await wr.json();
       if (w && w.type !== 'disambiguation' && w.extract) {
-        about = { text: w.extract, img: (w.thumbnail && w.thumbnail.source ? w.thumbnail.source.replace(/\/\d+px-/, '/640px-') : null), url: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || null };
+        about = { text: w.extract, // Wikipedia serves only set sizes (330, 500, 960, 1280, 1920); a picture smaller than that keeps the size it gave us
+          img: (w.thumbnail && w.thumbnail.source ? (w.originalimage && w.originalimage.width > 500 ? w.thumbnail.source.replace(/\/\d+px-/, '/500px-') : w.thumbnail.source) : null), url: (w.content_urls && w.content_urls.desktop && w.content_urls.desktop.page) || null };
       }
     }
   } catch { /* no about box */ }
