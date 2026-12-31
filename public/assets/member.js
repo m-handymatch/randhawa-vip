@@ -62,6 +62,7 @@
     shareButton();
     alignSoon();
     if (!EDIT) ownerBar();
+    alertBoxes();
     if (EDIT) { editPencils(); bioEditor(); mediaSpots(); mediaCaptions(); custSpot(); activityPanel(); }
   }
 
@@ -1260,6 +1261,17 @@
   function fmtDay(d) { var t = Date.parse(d && d.length === 10 ? d + 'T12:00:00' : d); return isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
   // Dec 30: panels from the town page that the member chose to share (member home: Public view). Each opens as its own page, with a link back here.
   var PANELS = { politics: ['🏛️', 'Politics', 'Bills in Congress and the state'], laws: ['⚖️', 'New laws', 'New state and federal laws'], homes: ['🏡', 'Open houses', 'Homes for sale nearby'], cook: ['🍳', 'Cooking', 'Videos and recipes'], health: ['❤️', 'Health', 'Fitness and wellness news'], games: ['🎮', 'Games', 'Sudoku, chess, cards and more'] };
+  // Dec 30: Local, County, State and USA & world alerts at the top of every page on mylocalcircle.us, unless the member hides them (design.alerts = false)
+  var alertHost = null;
+  // as wide as the page's cards, whatever layout the member picked
+  function alertFit() { var h = document.querySelector('#pg-root .pg-hero'); if (!h || !alertHost) return; var H = h.getBoundingClientRect(), L = Array.prototype.map.call(document.querySelectorAll('#pg-root .pg-sec'), function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width > 40; }); if (!L.length) return; var l = Math.min.apply(null, L.map(function (r) { return r.left; })), r2 = Math.max.apply(null, L.map(function (r) { return r.right; })); alertHost.style.padding = '14px ' + Math.max(12, H.right - r2) + 'px 10px ' + Math.max(12, l - H.left) + 'px'; }
+  function alertBoxes() {
+    var hero = document.querySelector('#pg-root .pg-hero'), on = BASE === 'mylocalcircle.us' && !PH && design && design.alerts !== false && /^\d{5}$/.test(site.zip || '');
+    if (!on || !hero) { if (alertHost) alertHost.remove(); return; }
+    if (alertHost) { hero.appendChild(alertHost); new ResizeObserver(alertFit).observe(hero); return; }          // the page is drawn more than once: keep the same boxes
+    alertHost = el('div', 'mlc-alerthost'); hero.appendChild(alertHost); new ResizeObserver(alertFit).observe(hero); window.__mlcZip = site.zip;
+    var c = el('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/alerts.css?v=20261230a'; c.onload = c.onerror = function () { var j = el('script'); j.src = '/assets/mlc/alertbar.js?v=20261230p1'; document.head.appendChild(j); }; document.head.appendChild(c);
+  }
   function drawPanels(w, s, sec) {
     var L = (Array.isArray(sec.show) ? sec.show : []).filter(function (k) { return PANELS[k]; });
     if (!L.length || !/^\d{5}$/.test(s.zip || '')) { if (PH || EDIT) w.appendChild(el('p', 'pg-placeholder', 'Pick what to share from your member home.')); else w.remove(); return; }

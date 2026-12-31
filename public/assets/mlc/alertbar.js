@@ -313,7 +313,7 @@
   var data = {}, btn = {}, bar, panel, open = null, zipNow = null, stNow = null;
 
   function mount() {
-    var wrap = document.querySelector('header.top .wrap'); if (!wrap || document.getElementById('mlc-alertbar')) return;
+    var wrap = document.querySelector('header.top .wrap, .mlc-alerthost'); if (!wrap || document.getElementById('mlc-alertbar')) return;
     bar = document.createElement('div'); bar.id = 'mlc-alertbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Alerts and events');
     bar.innerHTML = ORDER.map(function (k) {
       return '<button type="button" class="ab-btn" data-p="' + k + '" data-sev="blue" aria-expanded="false" aria-controls="mlc-alertpanel">' +
@@ -423,7 +423,7 @@
     var pl = panel.querySelector('[data-ab-police]');
     if (pl) pl.onclick = function (e) {
       e.preventDefault(); close();
-      if (window.__mlcPortal) document.dispatchEvent(new CustomEvent('mlc-open-police')); else location.href = '/' + zipNow;
+      if (window.__mlcPortal) document.dispatchEvent(new CustomEvent('mlc-open-police')); else location.href = 'https://mylocalcircle.us/' + zipNow;
     };
   }
   document.addEventListener('mlc-zip-change', function (e) { if (bar) setZip(e.detail); });

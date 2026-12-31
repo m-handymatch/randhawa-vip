@@ -48,10 +48,11 @@
     ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
   var feedZip = '';
   FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
-  var SHARE = [['book', 'cal', 'Public calendar', 'Neighbors pick a time and send you a request']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
+  T.alerts = ['Alerts', 'Weather, fire, earthquake and safety alerts for your town, county, state and the USA'];
+  var SHARE = [['alerts', 'bell', 'Alerts', ''], ['book', 'cal', 'Public calendar', 'Neighbors pick a time and send you a request']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
   function secs() { var d = site && site.design; return d && Array.isArray(d.sections) ? d.sections : []; }
   function secOf(t) { return secs().filter(function (x) { return x && x.type === t; })[0]; }
-  function shared(k) { if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
+  function shared(k) { if (k === 'alerts') return !!site && !(site.design && site.design.alerts === false); if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
   function pill(k, name, eye) { var on = shared(k); return '<button type="button" class="sh' + (on ? ' on' : '') + '" data-share="' + k + '" aria-pressed="' + on + '"' + (BUSY[k] ? ' disabled' : '') + ' aria-label="' + esc(name) + ': ' + (on ? 'shared on your public page. Hide it' : 'hidden from your public page. Share it') + '" title="' + (on ? 'On your public page. Click to hide' : 'Not on your public page. Click to share') + '">' + (eye ? ic(on ? 'eye' : 'eyeoff') : on ? 'Shared' : 'Hidden') + '</button>'; }
   function feedMenu() {
     $('feeds').innerHTML = SHARE.map(function (f) { return '<div class="mi"><button type="button" data-tab="' + f[0] + '"' + (tab === f[0] ? ' aria-current="page"' : '') + '>' + ic(f[1]) + '<span>' + f[2] + '</span></button>' + pill(f[0], f[2], true) + '</div>'; }).join('');
@@ -63,14 +64,26 @@
     if (!site) { toast('Make your page first, then you can share this on it.'); return; } if (BUSY[k]) return; var on = !shared(k), nm = SHARE.filter(function (f) { return f[0] === k; })[0][2]; BUSY[k] = 1; feedMenu();
     share.q = (share.q || Promise.resolve()).then(function () { return Promise.all([kit(), db.from('member_sites').select('design, page_type, is_agent, title, about, city, state, zip').eq('slug', site.slug).maybeSingle()]); }).then(function (r) {
       if (r[1].error || !r[1].data) throw 0; var d = r[0].normalize(r[1].data.design, r[1].data), L = d.sections, at = function (t) { for (var i = 0; i < L.length; i++) if (L[i].type === t) return i; return -1; };
-      if (k === 'book') { if (at('booking') < 0) throw 0; L[at('booking')].on = on; }
+      if (k === 'alerts') d.alerts = on;
+      else if (k === 'book') { if (at('booking') < 0) throw 0; L[at('booking')].on = on; }
       else {
         var p = L[at('panels')]; if (!p) { p = { id: 'panels', type: 'panels', on: true, title: 'From my town', show: [] }; var i = at('happenings') >= 0 ? at('happenings') + 1 : at('contact'); L.splice(i < 0 ? L.length : i, 0, p); }
         var S = (p.on && Array.isArray(p.show) ? p.show : []).filter(function (x) { return x !== k; }); if (on) S.push(k);
         p.show = SHARE.map(function (f) { return f[0]; }).filter(function (x) { return S.indexOf(x) >= 0; }); p.on = p.show.length > 0;
       }
-      return db.from('member_sites').update({ design: d }).eq('slug', site.slug).select('design').maybeSingle().then(function (u) { if (u.error || !u.data) throw 0; site.design = u.data.design; toast(nm + (on ? ' is now on your public page' : ' is hidden from your public page')); var f = document.querySelector('#home .view iframe'); if (f) f.src = f.src; });
+      return db.from('member_sites').update({ design: d }).eq('slug', site.slug).select('design').maybeSingle().then(function (u) { if (u.error || !u.data) throw 0; site.design = u.data.design; toast(nm + (/^(alerts|laws|homes|games)$/.test(k) ? ' are ' : ' is ') + (on ? 'now on your public page' : 'hidden from your public page')); var f = document.querySelector('#home .view iframe'); if (f) f.src = f.src; });
     }).catch(function () { toast('That didn’t save. Please try again.'); }).then(function () { delete BUSY[k]; feedMenu(); if (tab === 'book') book(); });
+  }
+  // the same alert boxes as the town page, for the member's ZIP; the local list opens by itself
+  function alertPane() {
+    var b = $('alerts'), z = zipNow(), openIt = function (n) { var x = document.querySelector('#mlc-alertbar [data-p="local"]'); if (x) { if (tab === 'alerts' && x.getAttribute('aria-expanded') !== 'true') x.click(); } else if (n < 40) setTimeout(function () { openIt(n + 1); }, 150); };
+    if (!/^\d{5}$/.test(z)) { b.innerHTML = '<div class="card need">' + ic('town') + '<h2>Add your ZIP code</h2><p>We use it to show alerts near you.</p><button type="button" class="btn" data-tab="account">Go to Account</button></div>'; return; }
+    window.__mlcZip = z; if (b.querySelector('.mlc-alerthost')) document.dispatchEvent(new CustomEvent('mlc-zip-change', { detail: z }));
+    else {
+      b.innerHTML = '<div class="mlc-alerthost"></div>'; var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/alerts.css?v=20261230a'; document.head.appendChild(c);
+      var j = document.createElement('script'); j.src = '/assets/mlc/alertbar.js?v=20261230p1'; document.head.appendChild(j);
+    }
+    setTimeout(function () { openIt(0); }, 60);
   }
   // the public calendar: the hours neighbors can book, and the requests that came in
   function book() {
@@ -91,14 +104,14 @@
   }
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
-    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
+    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); if (tab === 'alerts' && t !== tab) { var ax = document.querySelector('#mlc-alertpanel:not([hidden]) .ab-x'); if (ax) ax.click(); } tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
     document.querySelectorAll('[data-tab]').forEach(function (b) { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== (need ? 'need' : isFeed(t) ? 'feed' : t); });
     var h = new Date().getHours(); $('title').textContent = t === 'home' ? (h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + firstName() : T[t][0];
     $('subtitle').textContent = t === 'home' ? new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (site && site.city ? ' · ' + site.city + (site.state ? ', ' + site.state : '') : '') : T[t][1];
     document.title = T[t][0] + ' · My Local Circle'; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); scrollTo(0, 0);
     if (need) return;
-    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (isFeed(t)) feed(t);
+    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (t === 'alerts') alertPane(); if (isFeed(t)) feed(t);
   }
   document.addEventListener('click', function (e) {
     var w = e.target.closest('[data-share]'); if (w) { share(w.dataset.share); return; }
