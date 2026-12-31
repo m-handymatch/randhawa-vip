@@ -1,4 +1,4 @@
-// Security (Dec 31): the second button on the Tools panel. Plain advice, what the site really does, and why the public and private pages differ.
+// Security (Dec 31): a screen opened from the Tools panel. Plain advice, what the site really does, and why the public and private pages differ.
 // Every line under "What we do", "Public page" and "Private page" describes how the site works today: change it here when that changes.
 (function () {
   'use strict';
@@ -31,16 +31,12 @@
       ['You and one friend', 'Chats can be read by the two people in them.'],
       ['Friends you pick', 'A shared note or photo is seen only by friends, and stops when you stop sharing or remove them. They could still have kept a copy.']]]];
   function e(s) { return s.replace(/&/g, '&amp;'); }
-  function body(k) { var s = S.filter(function (x) { return x[0] === k; })[0]; return '<p class="sc-w">' + e(s[2]) + '</p><ul>' + s[3].map(function (r) { return '<li><b>' + e(r[0]) + '</b><span>' + e(r[1]) + '</span></li>'; }).join('') + '</ul>'; }
+  var IC = { you: 'check', us: 'lock', pub: 'globe', me: 'home' }, CO = { you: 'c-cost', us: 'c-sec', pub: 'c-pub', me: 'c-cal' };
   window.MLCSecurity = {
-    // b: the .tl box holding the tool buttons
-    wire: function (b, ic) {
-      var d = document.createElement('div'), btn = b.querySelector('[data-sec]'); d.className = 'sc'; d.id = 'sc-box'; d.hidden = true; btn.setAttribute('aria-controls', 'sc-box'); btn.setAttribute('aria-expanded', 'false'); b.appendChild(d);
-      function open(on) { d.hidden = !on; b.classList.toggle('sec', on); btn.setAttribute('aria-expanded', String(on)); }
-      function tab(k) { d.innerHTML = '<div class="sc-t" role="group" aria-label="Security topics">' + S.map(function (s) { return '<button type="button" data-st="' + s[0] + '" aria-pressed="' + (s[0] === k) + '">' + s[1] + '</button>'; }).join('') + '</div><div class="sc-b" tabindex="0">' + body(k) + '</div><button type="button" class="btn ghost sm" data-sx>' + ic('x') + 'Close</button>'; }
-      tab('you'); btn.addEventListener('click', function () { open(d.hidden); });
-      d.addEventListener('click', function (x) { var t = x.target.closest('[data-st]'); if (t) { tab(t.dataset.st); d.querySelector('[data-st=' + t.dataset.st + ']').focus(); } else if (x.target.closest('[data-sx]')) { open(false); btn.focus(); } });
-      d.addEventListener('keydown', function (x) { if (x.key === 'Escape') { open(false); btn.focus(); } });
+    show: function (el, ctx) {
+      if (el.firstChild) return;
+      el.innerHTML = '<div class="ct-x"><button type="button" class="btn ghost sm" data-tab="home">' + ctx.ic('x') + 'Close</button></div><div class="sc">' + S.map(function (s) { return '<section class="card"><div class="cardhead"><h2><span class="ci ' + CO[s[0]] + '">' + ctx.ic(IC[s[0]]) + '</span>' + s[1] + '</h2></div><p class="sc-w">' + e(s[2]) + '</p><ul>' + s[3].map(function (r) { return '<li><b>' + e(r[0]) + '</b><span>' + e(r[1]) + '</span></li>'; }).join('') + '</ul></section>'; }).join('') + '</div>';
+      el.querySelector('[data-tab=home]').addEventListener('click', function () { setTimeout(function () { var h = document.getElementById('h-blank'); if (h && h.offsetParent) h.scrollIntoView({ block: 'center' }); }, 60); });
     }
   };
 })();
