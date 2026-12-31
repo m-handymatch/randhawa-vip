@@ -19,7 +19,7 @@
       '.sz-k{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.sz-k button,.sz-s button{display:inline-flex;gap:6px;align-items:center;border:1px solid #C9D9F2;border-radius:99px;background:#fff;color:#33415C;font:700 13px/1.2 var(--body);padding:8px 13px;cursor:pointer}.sz-k small{font-weight:600;color:#6B7A93}.sz-k button[aria-pressed=true]{background:#1E3F78;border-color:#1E3F78;color:#fff}.sz-k button[aria-pressed=true] small{color:#CFDDF5}' +
       '.sz-g{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:12px}.sz-m{height:min(58vh,560px);border-radius:12px;overflow:hidden;border:1px solid #DCE5F2;background:#EEF2F8}.sz-l{display:flex;flex-direction:column;height:min(58vh,560px)}.sz-s{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.sz-s button{font-size:12px;padding:5px 10px}.sz-s button[aria-pressed=true]{background:#E4EEFC;border-color:#8FB3EA;color:#1E3F78}' +
       '.sz-l ol{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border:1px solid #DCE5F2;border-radius:12px;background:#fff}.sz-l li{border-bottom:1px solid #E8EEF7}.sz-l li:last-child{border:0}.sz-l li>button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;background:none;padding:10px 13px;cursor:pointer;color:#14284B;font:500 13px/1.4 var(--body)}.sz-l li>button:hover,.sz-l li>button:focus-visible{background:#F2F7FF}.sz-l li b{font-size:14.5px}.sz-l li em{font-style:normal;font-weight:700;color:#33415C;white-space:nowrap}.sz-l li span{grid-column:1/-1;color:#5A6880}' +
-      '.sz-l .sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.sz-l .sc u{text-decoration:none;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:#EEF2F8;color:#33415C}.sz-l .sc u.up{background:#E3F4E8;color:#1B6B36}.sz-l .sc u.dn{background:#FDF0DC;color:#8A4B08}.sz-e{padding:22px 14px;text-align:center;color:#5A6880}' +
+      '.sz-l .sz-sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.sz-l .sz-sc u{text-decoration:none;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:#EEF2F8;color:#33415C}.sz-l .sz-sc u.up{background:#E3F4E8;color:#1B6B36}.sz-l .sz-sc u.dn{background:#FDF0DC;color:#8A4B08}.sz-e{padding:22px 14px;text-align:center;color:#5A6880}' +
       '.sz-n{margin:10px 0 0;font:500 12.5px/1.5 var(--body);color:#5A6880}.sz-n a{color:#1E4FA3}.sz-pop b{display:block;font:700 14.5px/1.3 var(--body);color:#14284B}.sz-pop{font:500 13px/1.45 var(--body);color:#46556F}.sz-pop a{color:#1E4FA3;font-weight:700;margin-right:10px}' +
       '@media(max-width:820px){.sz-g{grid-template-columns:minmax(0,1fr)}.sz-m{height:300px}.sz-l{height:auto}.sz-l ol{max-height:420px}}';
     document.head.appendChild(s);
@@ -29,7 +29,7 @@
 
   window.MLCSchools = { open: function (x, zip) {
     style();
-    var esc = x.esc, num = x.num, mi = x.mi, miles = x.miles;
+    var esc = x.esc, num = x.num, mi = function (v) { return v < 0.1 ? 'under 0.1 mi' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' mi'; }, miles = x.miles;
     var b = x.openDlg('🏫', 'Schools & essentials by ZIP', 'Any ZIP code or address in the U.S.', '<form class="sz-f" role="search"><input type="search" name="q" autocomplete="off" aria-label="ZIP code or street address" placeholder="ZIP code, or a full address for the exact district"><button>Show</button></form><div class="sz-o" aria-live="polite"></div>');
     document.getElementById('pt-dlg').classList.add('pt-wide');
     var out = b.querySelector('.sz-o'), inp = b.querySelector('input');
@@ -83,7 +83,7 @@
       function info(p) {
         if (kind !== 'school') return '<span>' + esc([p.t, p.a].filter(Boolean).join(' · ')) + '</span>';
         return '<span>' + esc([grades(p.lo, p.hi), p.st ? num(p.st) + ' students' : '', p.ra ? Math.round(p.ra) + ' per teacher' : '', p.ch ? 'Charter' : '', p.ty && !/^Regular/.test(p.ty) ? p.ty.replace(/ School$/, '') : ''].filter(Boolean).join(' · ')) + '</span>' +
-          (ca && (p.ela != null || p.math != null) ? '<span class="sc">' + pill('Reading', p.ela, d.state_ela) + pill('Math', p.math, d.state_math) + '</span>' : '');
+          (ca && (p.ela != null || p.math != null) ? '<span class="sz-sc">' + pill('Reading', p.ela, d.state_ela) + pill('Math', p.math, d.state_math) + '</span>' : '');
       }
       function paint() {
         kb.innerHTML = KINDS.map(function (k) { var L = P[k[0]]; return '<button type="button" data-k="' + k[0] + '" aria-pressed="' + (k[0] === kind) + '"><span aria-hidden="true">' + k[1] + '</span>' + k[2] + '<small>' + (L ? (L.length >= 90 && k[0] === 'school' ? '90+' : L.length) : '…') + '</small></button>'; }).join('');
