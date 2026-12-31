@@ -3,6 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- /mypage, signed in: straight to the member home, before this older page draws. Signing in goes there at once too.
+       Stays for the editor (?edit=1), joining, email links and password resets. -->
+  <script>
+  (function () {
+    if (!/^\/mypage\/?$/.test(location.pathname)) return;
+    var u = location.search + location.hash; if (/[?&#](edit|join|mypage|code|access_token|type|error)=/.test(u)) return;
+    function key() { try { var v = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); return v && v.user && v.access_token || ''; } catch (e) { return ''; } }
+    function go() { document.documentElement.style.cssText = 'visibility:hidden;background:#F5F7FB'; location.replace('/assets/mlc/circle.html'); }
+    var was = key(); if (was && !/[?&]again=1/.test(u)) return go();   // again=1: the member home just sent them back, so don't bounce
+    var t = setInterval(function () { var k = key(); if (k && k !== was && !document.querySelector('dialog[open]')) { clearInterval(t); go(); } }, 60);
+  })();
+  </script>
   <title>LocalConnect | What's happening around the corner</title>
   <meta name="description" content="My Local Circle (mylocalcircle.us) is a free website for neighbors: local news, weather, alerts, events and a map for your ZIP code, plus your own free web page.">
   <meta property="og:type" content="website">

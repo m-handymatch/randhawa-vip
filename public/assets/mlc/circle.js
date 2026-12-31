@@ -17,7 +17,7 @@
 
   // ---------- who is signed in ----------
   db.auth.getSession().then(function (r) {
-    var s = r.data.session; if (!s) { location.replace('/mypage?signin=1'); return; }
+    var s = r.data.session; if (!s) { location.replace('/mypage?signin=1&again=1'); return; }
     me = s.user;
     return Promise.all([
       db.from('profiles').select('first_name, last_name, display_name, zip').eq('id', me.id).maybeSingle(),
@@ -25,6 +25,8 @@
       db.rpc('mlc_is_member', { u: me.id })
     ]).then(function (x) {
       prof = x[0].data || {}; var L = x[1].data || []; site = L.filter(function (q) { return q.site === 'mlc'; })[0] || null; var b = L.filter(function (q) { return q.site === 'lc'; })[0]; biz = b ? b.slug : ''; member = !!x[2].data;
+      // names this member's page, so the page itself can offer them "Edit my page" (editing still needs the sign-in here)
+      document.cookie = 'lc_page=' + (site ? site.slug : '') + (/(^|\.)mylocalcircle\.us$/.test(location.hostname) ? '; domain=.mylocalcircle.us' : '') + '; path=/; secure; samesite=lax; max-age=' + (site ? 31536000 : 0);
       shell(); document.body.classList.remove('loading'); go((location.hash || '#home').slice(1)); if (member) start(); town();
     });
   }).catch(function () { document.body.classList.remove('loading'); $('home').innerHTML = '<div class="card need"><h2>This didn’t load</h2><p>Please check your connection and try again.</p><button type="button" class="btn" onclick="location.reload()">Try again</button></div>'; });
