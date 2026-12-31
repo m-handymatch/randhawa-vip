@@ -679,7 +679,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   } catch (e) { /* no spot given: open as usual */ }
   if (AT) { var zh0 = document.getElementById('zhome'); zh0.title = 'Back to this address'; zh0.setAttribute('aria-label', 'Back to this address'); var fb0 = document.querySelector('#base [data-facts]'); if (fb0) fb0.remove(); }
   function atSpot() {
-    map.jumpTo({ center: AT.c, zoom: 16, pitch: 0, bearing: 0 }); window.__mlcHome = { center: AT.c, zoom: 16, name: AT.n };
+    var dy = 1 / 69.17, dx = dy / Math.cos(AT.c[1] * Math.PI / 180), cam = map.cameraForBounds([[AT.c[0] - dx, AT.c[1] - dy], [AT.c[0] + dx, AT.c[1] + dy]], { padding: 14 }), z1 = Math.max(12.5, Math.min(15, cam ? cam.zoom : 13.8));   // the whole mile in view
+    map.jumpTo({ center: AT.c, zoom: z1, pitch: 0, bearing: 0 }); window.__mlcHome = { center: AT.c, zoom: z1, name: AT.n };
     var el = document.createElement('div'), dot = document.createElement('div'), t = document.createElement('b'), pop = document.createElement('div');
     el.style.cssText = 'width:34px;height:42px;cursor:pointer;z-index:5'; dot.style.cssText = 'width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#DC2626;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45);box-sizing:border-box;display:grid;place-items:center';
     dot.innerHTML = '<span style="transform:rotate(45deg);font-size:15px;line-height:1">🏠</span>'; el.appendChild(dot); el.setAttribute('role', 'img'); el.setAttribute('aria-label', AT.n);
@@ -688,7 +689,11 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var c = [], i, r; for (i = 0; i <= 64; i++) { r = i / 32 * Math.PI; c.push([AT.c[0] + Math.cos(r) / 69.17 / Math.cos(AT.c[1] * Math.PI / 180), AT.c[1] + Math.sin(r) / 69.17]); }
     map.addSource('at-ring', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } });
     map.addLayer({ id: 'at-ring', type: 'line', source: 'at-ring', paint: { 'line-color': '#2563EB', 'line-width': 2, 'line-dasharray': [2, 2] } });
-    map.once('idle', function () { window.__mlcOpened = true; });
+    map.once('idle', function () {
+      window.__mlcRestoring = true;               // switching pins on here must not move the map
+      ['groc', 'school'].forEach(function (k) { var b = document.querySelector('#show [data-c="' + k + '"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
+      window.__mlcRestoring = false; window.__mlcOpened = true;
+    });
   }
   function fitStart(z0, b) {
     if (AT) { atSpot(); relens(); return; }
@@ -1637,7 +1642,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var MAIN3 = ['food', 'bar', 'gym', 'atm', 'civic'].map(function (k) { return bar.querySelector('[data-c="' + k + '"]'); }).filter(Boolean);
     MAIN3.forEach(function (b) { b.setAttribute('data-tick', ''); });
     tickOrder = MAIN3.concat(tickOrder);
-    var PINS = 'mlc-pins2', noSave = /[?&](cats|hike)=/.test(location.search);
+    var PINS = 'mlc-pins2', noSave = /[?&](cats|hike|addr)=/.test(location.search);
     function pinKey(b) { return b.dataset.c ? 'c:' + b.dataset.c : 'l:' + b.dataset.l; }
     function savePins() {
       if (noSave) return;

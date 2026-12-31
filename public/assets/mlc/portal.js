@@ -1333,7 +1333,7 @@
     }).catch(function () { if (live()) arSet('near', '<p class="ar-none">The map server is busy, so nearby places couldn’t be counted. Try again in a minute.</p>'); });
     // Dec 30: the same map as the main page, opened on this address. The spot goes after # so it is never sent anywhere.
     var mf = document.createElement('iframe'); mf.title = 'Map of ' + A.address; mf.allow = 'fullscreen';
-    mf.src = '/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + encodeURIComponent(A.zip || '') + '&lens=own&r=1&v=' + encodeURIComponent(VER) + '#' + encodeURIComponent(JSON.stringify({ la: A.lat, lo: A.lon, n: A.address }));
+    mf.src = '/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + encodeURIComponent(A.zip || '') + '&lens=own&r=2&v=' + encodeURIComponent(VER) + '#' + encodeURIComponent(JSON.stringify({ la: A.lat, lo: A.lon, n: A.address }));
     document.getElementById('ar-map').replaceChildren(mf);
   }
   // Tax assessments, property taxes and sale history (RentCast property records). Saved per address; a new lookup is paid,
