@@ -98,7 +98,7 @@
   function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
   // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
-  var REL = '20261231a';
+  var REL = '20261231b';
   function fresh(u) { return fresh.p = fresh.p || fresh1(u); }
   function fresh1(u) {
     try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }

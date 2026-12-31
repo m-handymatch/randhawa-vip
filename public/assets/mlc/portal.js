@@ -1976,20 +1976,39 @@
       '<h4>Steps</h4><ol class="rc-st">' + (r.steps || []).map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ol>' +
       '<p class="bd-src">' + (r.source === 'usda' ? 'Recipe: U.S. Department of Agriculture, <a href="' + esc(u) + '" target="_blank" rel="noopener">A Harvest of Recipes with USDA Foods</a> (public domain)' :
         r.source === 'wikibooks' ? 'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.title) + '</a>, Wikibooks Cookbook contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>' :
-        'Recipe and photo: <a href="' + esc(u) + '" target="_blank" rel="noopener">TheMealDB</a>') + '.</p>';
+        r.source === 'mealdb' ? 'Recipe and photo: <a href="' + esc(u) + '" target="_blank" rel="noopener">TheMealDB</a>' :
+        'Recipe: <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(r.credit || 'source') + '</a>' + (r.year ? ', ' + esc(r.year) : '') + ' (public domain)' + (r.source === 'box' ? '' : '. A recipe from an old cookbook: please use today’s safe cooking temperatures')) + '.</p>';
   }
   // Dec 25: Find a recipe: pick a cuisine, filter the list, open a recipe (Wikibooks Cookbook categories, plus the USDA cookbook under American)
   var RF = { c: null };
   function recipeFinder() {
-    var b = openDlg('🔍', 'Find a recipe', 'Pick a cuisine', '<p class="pt-small">Loading cuisines…</p>');
+    var b = openDlg('🔍', 'Find a recipe', 'Search, or pick a cuisine', '<p class="pt-small">Loading cuisines…</p>');
     getJSON(SB + '/functions/v1/recipes?cuisines=1').then(function (x) {
       var C = x.cuisines || [];
-      b.innerHTML = '<div class="rf-cz">' + C.map(function (c) { return '<button type="button" data-rfc="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div><div class="rf-out"></div>';
-      if (RF.c) rfList(b, RF.c);
+      // Dec 31: search the whole recipe box by dish or ingredient
+      b.innerHTML = '<input type="search" class="rf-q rf-all" placeholder="Search by dish or ingredient, like lentil soup" aria-label="Search all recipes" maxlength="80"><div class="rf-cz">' + C.map(function (c) { return '<button type="button" data-rfc="' + esc(c) + '">' + esc(c) + '</button>'; }).join('') + '</div><div class="rf-out"></div>';
+      getJSON(SB + '/functions/v1/recipes?count=1').then(function (n) { var a = b.querySelector('.rf-all'); if (a && n.count) a.placeholder = 'Search ' + Number(n.count).toLocaleString('en-US') + ' recipes by dish or ingredient'; }).catch(function () {});
+      if (RF.q) { b.querySelector('.rf-all').value = RF.q; rfSearch(b, RF.q); } else if (RF.c) rfList(b, RF.c);
     }).catch(function () { b.innerHTML = '<p class="pt-small">Recipe search isn’t available right now.</p>'; });
   }
+  var rfT = 0, RFS = { wikibooks: '', usda: 'USDA', box: '', boston: '1911', institute: 'classic', green: '1917', wilson: '1920' };
+  function rfItem(it) { return '<li><button type="button" ' + (it.source === 'usda' ? 'data-rfu="' + it.usda + '"' : 'data-rfp="' + esc(it.page) + '"') + '>' + esc(it.title) + (RFS[it.source] ? ' <small>' + RFS[it.source] + '</small>' : '') + '</button></li>'; }
+  function rfSearch(b, q) {
+    var out = b.querySelector('.rf-out'); if (!out) return; RF.q = q; RF.c = '';
+    [].forEach.call(b.querySelectorAll('[data-rfc]'), function (x) { x.classList.remove('on'); });
+    if (q.length < 2) { out.innerHTML = ''; $('#pt-dlg-sub').textContent = 'Search, or pick a cuisine'; return; }
+    getJSON(SB + '/functions/v1/recipes?q=' + encodeURIComponent(q)).then(function (x) {
+      if (RF.q !== q || !out.isConnected) return;
+      var I = x.items || []; $('#pt-dlg-sub').textContent = I.length ? (I.length >= 120 ? 'First ' + I.length : I.length) + (I.length === 1 ? ' recipe' : ' recipes') + ' for “' + q + '”' : 'Nothing for “' + q + '”';
+      out.innerHTML = I.length ? '<ul class="rf-list">' + I.map(rfItem).join('') + '</ul>' : '<p class="pt-small">No recipes match. Try fewer or simpler words.</p>';
+    }).catch(function () { if (RF.q === q) out.innerHTML = '<p class="pt-small">Recipe search isn’t available right now.</p>'; });
+  }
+  document.addEventListener('input', function (e) {
+    if (!e.target.classList || !e.target.classList.contains('rf-all')) return;
+    var v = e.target.value.trim(), b = $('#pt-dlg-body'); clearTimeout(rfT); rfT = setTimeout(function () { rfSearch(b, v); }, 350);
+  });
   function rfList(b, c) {
-    RF.c = c; $('#pt-dlg-sub').textContent = c + ' recipes';
+    RF.c = c; RF.q = ''; if (b.querySelector('.rf-all')) b.querySelector('.rf-all').value = ''; $('#pt-dlg-sub').textContent = c + ' recipes';
     [].forEach.call(b.querySelectorAll('[data-rfc]'), function (x) { x.classList.toggle('on', x.getAttribute('data-rfc') === c); });
     var out = b.querySelector('.rf-out'); out.innerHTML = '<p class="pt-small">Loading ' + esc(c) + ' recipes…</p>';
     getJSON(SB + '/functions/v1/recipes?cuisine=' + encodeURIComponent(c)).then(function (x) {
@@ -2007,8 +2026,8 @@
     getJSON(SB + '/functions/v1/recipes?' + qs).then(function (x) {
       var r = x.recipe;
       if (!r) { b.innerHTML = '<p class="pt-small">That recipe couldn’t be loaded.</p>'; return; }
-      $('#pt-dlg-sub').textContent = (RF.c ? RF.c + ' · ' : '') + (r.source === 'usda' ? 'USDA' : 'Wikibooks');
-      b.innerHTML = '<button type="button" class="rf-back" data-rfback>← Back to ' + esc(RF.c || 'cuisines') + '</button><h3 class="rc-t">' + esc(r.title) + '</h3>' +
+      $('#pt-dlg-sub').textContent = (RF.c ? RF.c + ' · ' : '') + ({ usda: 'USDA', wikibooks: 'Wikibooks', box: 'Home cook’s recipe' }[r.source] || 'Classic recipe' + (r.year ? ', ' + r.year : ''));
+      b.innerHTML = '<button type="button" class="rf-back" data-rfback>← Back to ' + esc(RF.c || (RF.q ? 'results' : 'cuisines')) + '</button><h3 class="rc-t">' + esc(r.title) + '</h3>' +
         (r.missing ? '<p class="pt-small">This page doesn’t list its ingredients and steps in the usual way. <a href="' + esc(safeUrl(r.url)) + '" target="_blank" rel="noopener">Read it on Wikibooks ↗</a></p>' : '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>');
       b.__back = keep; b.scrollTop = 0;
     }).catch(function () { b.innerHTML = '<p class="pt-small">That recipe couldn’t be loaded.</p>'; });
@@ -2087,7 +2106,7 @@
         var v = L[at];
         try { var sk = ckKey(v.recipe || v); ckSeen = ckSeen.filter(function (k) { return k !== sk; }).concat(sk).slice(-300); localStorage.setItem('mlc-ck-seen', JSON.stringify(ckSeen)); } catch (e) { /* storage blocked */ }
         if (v.recipe) {
-          var r = v.recipe, src = { usda: 'USDA recipe', wikibooks: 'Wikibooks recipe', mealdb: 'TheMealDB recipe' }[r.source] || 'Recipe';
+          var r = v.recipe, src = { usda: 'USDA recipe', wikibooks: 'Wikibooks recipe', mealdb: 'TheMealDB recipe' }[r.source] || (r.source === 'box' ? 'Home cook’s recipe' : 'Classic recipe' + (r.year ? ' · ' + r.year : ''));
           // Dec 25: the recipe itself (ingredients and steps), not a title card; it scrolls inside, and a click opens it larger
           st.classList.add('rc-mode'); cap.hidden = true;
           st.innerHTML = '<span class="ck-rcf"><span class="ck-rcs">' + esc(src) + '</span><b class="ck-rct">🥘 ' + esc(r.title) + '</b>' + (r.serves ? '<small class="ck-rcv">' + esc(r.serves) + '</small>' : '') +

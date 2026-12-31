@@ -82,27 +82,15 @@ async function wikibooks(day: Date, want = 1, skip: string[] = []) {
   return want === 1 ? (got[0] || null) : got;
 }
 
-// Dec 26: the pool grows by a few random Cookbook recipes at a time (at most once an hour), so the panel has hundreds to draw from
-let growing = false;
-async function grow(n = 6) {
-  if (growing) return; growing = true;
-  try {
-    const last = await sql`select max(added_at) as t, count(*)::int as c from private.recipe_pool`;
-    if (last[0].c >= 3000 || (last[0].t && Date.now() - new Date(last[0].t).getTime() < 3600e3 && last[0].c >= 300)) return;   // fast until 300, then hourly
-    const letters = "ABCDEFGHIJKLMNOPRSTUVWY";
-    for (let k = 0, added = 0; k < n * 3 && added < n; k++) {
-      const pre = letters[Math.floor(Math.random() * letters.length)] + (Math.random() < 0.5 ? "" : "aeiou"[Math.floor(Math.random() * 5)]);
-      const lj = await fetch("https://en.wikibooks.org/w/api.php?action=query&format=json&list=categorymembers&cmtitle=Category:Recipes&cmnamespace=102&cmlimit=100&cmstartsortkeyprefix=" + pre, { headers: UA, signal: AbortSignal.timeout(10000) }).then((r) => r.json()).catch(() => null);
-      const L = ((lj?.query?.categorymembers || []) as { title: string }[]).map((m) => m.title).filter((t) => t.startsWith("Cookbook:"));
-      if (!L.length) continue;
-      const title = L[Math.floor(Math.random() * L.length)];
-      const have = await sql`select 1 from private.recipe_pool where page = ${title}`; if (have.length) continue;
-      const r = await parsePage(title).catch(() => null) as Record<string, unknown> | null;
-      if (r && Array.isArray(r.ingredients) && (r.ingredients as unknown[]).length >= 3 && Array.isArray(r.steps) && (r.steps as unknown[]).length >= 2) {
-        await sql`insert into private.recipe_pool (page, data) values (${title}, ${sql.json({ ...r, page: title })}) on conflict do nothing`; added++;
-      }
-    }
-  } catch (e) { console.error("grow", String(e)); } finally { growing = false; }
+// Dec 31: the pool is filled by the recipe-import function (Wikibooks, public-domain recipe boxes and cookbooks); this one only reads it
+const OLD = ["boston", "institute", "green", "wilson"];
+async function find(q: string) {
+  const W = q.toLowerCase().normalize("NFKC").split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 6); if (!W.length) return { items: [], q };
+  const like = W.map((w) => "%" + w.replace(/(ies|es|s)$/, "") + "%");
+  const L = await sql`select page, data->>'title' as title, data->>'source' as source, lower(data->>'title') like all(${like}::text[]) as t from private.recipe_pool
+    where lower((data->>'title') || ' ' || coalesce(data->>'tags', '') || ' ' || (data->>'ingredients')) like all(${like}::text[]) order by 4 desc, (data->>'source' = any(${OLD}::text[])), 2 limit 120`;
+  const U = (USDA as { title: string; ingredients: string[] }[]).map((u, i) => ({ u, i })).filter(({ u }) => { const h = (u.title + " " + u.ingredients.join(" ")).toLowerCase(); return like.every((w) => h.includes(w.slice(1, -1))); }).map(({ u, i }) => ({ title: u.title, usda: i, source: "usda" }));
+  return { q, items: [...L.filter((r) => r.t), ...U, ...L.filter((r) => !r.t)].map((r) => { const { t: _t, ...x } = r as Record<string, unknown>; return x; }) };
 }
 
 async function mealdb() {
@@ -125,8 +113,12 @@ Deno.serve(async (req) => {
   const q = new URL(req.url).searchParams, J = (b: unknown, age = 3600) => new Response(JSON.stringify(b), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=" + age } });
   if (q.has("cuisines")) return J({ cuisines: Object.keys(CUISINES) }, 86400);
   if (q.get("cuisine")) return J((await cuisineList(q.get("cuisine")!)) || { error: "cuisine" }, 21600);
+  if (q.has("count")) return J({ count: (await sql`select count(*)::int c from private.recipe_pool`)[0].c + (USDA as unknown[]).length }, 3600);
+  if (q.get("q")) return J(await find(q.get("q")!.slice(0, 80)), 3600);
   if (q.get("page")) {
-    const t = q.get("page")!; if (!/^Cookbook:[^|#<>[\]{}]{1,200}$/.test(t)) return J({ error: "page" }, 60);
+    const t = q.get("page")!;
+    if (/^(box|boston|institute|green|wilson):[a-z0-9-]{1,100}$/.test(t) || t.startsWith("Cookbook:")) { const h = await sql`select data from private.recipe_pool where page = ${t}`; if (h.length) return J({ recipe: h[0].data }, 86400); }
+    if (!/^Cookbook:[^|#<>[\]{}]{1,200}$/.test(t)) return J({ error: "page" }, 60);
     const k = "p:" + t; if (!memo[k]) memo[k] = { at: Date.now(), v: await parsePage(t).catch(() => null) };
     const pv = memo[k].v as Record<string, unknown> | null;
     if (pv && Array.isArray(pv.ingredients) && (pv.ingredients as unknown[]).length >= 3) sql`insert into private.recipe_pool (page, data) values (${t}, ${sql.json({ ...pv, page: t })}) on conflict do nothing`.catch(() => {});
@@ -134,12 +126,11 @@ Deno.serve(async (req) => {
   }
   if (q.has("mix")) {
     const U0 = USDA as { title: string; description: string; ingredients: string[]; steps: string[]; serves: string | null }[];
-    const wiki = (await sql`select data from private.recipe_pool order by random() limit 24`).map((r) => r.data);
+    // Dec 31: mostly today's cooking, with a few classics from the old cookbooks
+    const wiki = (await sql`(select data from private.recipe_pool where not (data->>'source' = any(${OLD}::text[])) order by random() limit 18) union all (select data from private.recipe_pool where data->>'source' = any(${OLD}::text[]) order by random() limit 6)`).map((r) => r.data);
     const us = [...U0.keys()].sort(() => Math.random() - 0.5).slice(0, 14).map((i) => { const x = U0[i]; return { source: "usda", title: x.title, description: x.description, serves: x.serves, ingredients: x.ingredients, steps: x.steps,
       url: "https://www.fns.usda.gov/fdpir/harvest-recipes-usda-foods", credit: "U.S. Department of Agriculture, A Harvest of Recipes with USDA Foods", license: "Public domain", license_url: null }; });
     const deck = [...wiki, ...us].sort(() => Math.random() - 0.5);
-    // @ts-ignore EdgeRuntime is provided by Supabase
-    try { EdgeRuntime.waitUntil(grow()); } catch { grow(); }
     return new Response(JSON.stringify({ deck, pool: wiki.length }), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
   if (q.get("usda")) {
