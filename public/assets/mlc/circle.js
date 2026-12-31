@@ -180,18 +180,17 @@
     (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230j')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
+  // the Messages panel itself is inbox.js: friend chats and page notes in one list, answered in place
   function homeMsgs() {
-    var b = $('h-msgs'); if (!b) return; var head = '<div class="cardhead"><h2>Recent messages</h2>' + (member ? '<a href="#chat">See all</a>' : '') + '</div>';
-    if (!member) { b.innerHTML = head + empty('chat', 'Messages open up once you have a page.'); return; }
-    var req = friends.filter(function (f) { return f.incoming; }), nm = {}; friends.forEach(function (f) { nm[f.other] = f; });
-    db.from('mlc_messages').select('id, sender, recipient, body, created_at, read_at').order('created_at', { ascending: false }).limit(60).then(function (r) {
-      var seen = {}, L = []; (r.data || []).forEach(function (m) { var o = m.sender === me.id ? m.recipient : m.sender; if (!seen[o] && nm[o]) { seen[o] = 1; L.push({ at: m.created_at, who: nm[o].title || nm[o].slug, t: (m.sender === me.id ? 'You: ' : '') + m.body, nw: m.recipient === me.id && !m.read_at, a: 'data-hchat="' + esc(o) + '"' }); } });
-      notes.forEach(function (n) { L.push({ at: n.last_at || n.created_at, who: n.name, t: n.message, nw: !n.is_read, tag: 'From your page', a: 'data-hnote="' + esc(n.id) + '"' }); });
-      L.sort(function (p, q) { return new Date(q.at) - new Date(p.at); });
-      b.innerHTML = head + req.map(function (f) { return '<div class="req"><span class="av">' + initial(f.title || f.slug) + '</span><span class="nm"><b>' + esc(f.title || f.slug) + '</b><small>wants to be friends</small></span><button type="button" class="btn sm" data-hacc="' + esc(f.other) + '">Accept</button><button type="button" class="btn ghost sm" data-hdec="' + esc(f.other) + '">Decline</button></div>'; }).join('') +
-        (L.length ? '<ul class="feed">' + L.slice(0, 5).map(function (m) { return '<li><button type="button" ' + m.a + '><span class="av">' + initial(m.who) + '</span><span class="nm"><b>' + esc(m.who) + (m.tag ? ' <i>' + m.tag + '</i>' : '') + '</b><small>' + esc(String(m.t).slice(0, 110)) + '</small></span><time>' + esc(when(m.at)) + '</time>' + (m.nw ? '<u aria-label="Unread"></u>' : '') + '</button></li>'; }).join('') + '</ul>' : req.length ? '' : empty('chat', 'No messages yet. Add a friend to start a private chat.', '<a class="btn ghost sm" href="#friends">Add a friend</a>'));
-    });
+    var b = $('h-msgs'); if (!b) return;
+    if (!member) { b.innerHTML = '<div class="cardhead"><h2>Messages</h2></div>' + empty('chat', 'Messages open up once you have a page.'); return; }
+    window.MLCInbox.show(b, INBOX);
   }
+  var INBOX = {
+    db: db, esc: esc, ic: ic, toast: toast, me: function () { return me; }, notes: function () { return notes; }, friends: function () { return friends; }, openSrc: function (q) { openSrc(q); },
+    seen: function (x) { if (x.t === 'chat') db.rpc('mlc_mark_read', { p_other: x.id }).then(function () { loadFriends(true); }); else db.from('agent_leads').update({ is_read: true }).eq('id', x.id).then(function (r) { if (!r.error) loadNotes().then(homeMsgs); }); },
+    calBtn: function (q) { return calBtn(q.k, q, q.line); }, toCal: function (k) { toCal(k); }
+  };
   $('home').addEventListener('click', function (e) {
     var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x && x.dataset[k]; }, v;
     if ((v = g('hchat'))) { go('chat'); box('friends'); openChat(v); } if ((v = g('hnote'))) { go('chat'); box('notes'); openNote(v); }
@@ -294,7 +293,8 @@
     var w = window.MLCCal && window.MLCCal.when(line || q.text, q.at); if (!w || w.day < ymd(new Date())) return ''; q.w = w; calMsgs[key] = q;
     return '<button type="button" class="tocal" data-tocal="' + esc(key) + '">' + ic('cal') + esc((dayWord(w.day)) + (w.at != null ? ', ' + tm(('0' + Math.floor(w.at / 60)).slice(-2) + ':' + ('0' + w.at % 60).slice(-2)) : '')) + ' · Add to calendar</button>';
   }
-  $('thread').addEventListener('click', function (e) { var b = e.target.closest('[data-tocal]'), q = b && calMsgs[b.dataset.tocal]; if (!q) return; go('cal'); window.MLCCal.draft(window.MLCCal.make(q)); });
+  function toCal(k) { var q = calMsgs[k]; if (!q) return; go('cal'); window.MLCCal.draft(window.MLCCal.make(q)); }
+  $('thread').addEventListener('click', function (e) { var b = e.target.closest('[data-tocal]'); if (b) toCal(b.dataset.tocal); });
 
   // ---------- account ----------
   function removeMe(f) {
@@ -330,7 +330,7 @@
       if (current && m.sender === current.other) { addBubble(m); db.rpc('mlc_mark_read', { p_other: current.other }); }
       else loadFriends();
     }).subscribe();
-    setInterval(function () { if (!document.hidden) { loadFriends(true); loadNotes(); } }, 60000);
+    setInterval(function () { if (!document.hidden) { loadNotes().then(function () { loadFriends(true); }); } }, 60000);
   }
 
   // ---------- friends ----------
