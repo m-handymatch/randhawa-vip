@@ -1158,7 +1158,7 @@
     setTimeout(function () { gHelpBtn(g.dataset.game); }, 0);
     if (g.dataset.game === 'ws') openWordSearch(); else if (g.dataset.game === 'spot') openSpot(spotToday()); else if (g.dataset.game === 'sol') openSolitaire(); else if (g.dataset.game === 'swap') openSwap(); else if (g.dataset.game === 'more') openMoreGames(); else if (G3[g.dataset.game]) openG3(g.dataset.game); else openSudoku(g.dataset.game);
   });
-  var ADDR = { map: null, n: 0 };
+  var ADDR = { n: 0 };
   function addrSaved() { try { return JSON.parse(localStorage.getItem('mlc-addr-recent') || '[]'); } catch (e) { return []; } }
   function addrSave(a) { try { var l = addrSaved().filter(function (x) { return x !== a; }); l.unshift(a); localStorage.setItem('mlc-addr-recent', JSON.stringify(l.slice(0, 6))); } catch (e) { /* storage off */ } }
   function miles(a, b, c, d) { var r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * 3958.8; }
@@ -1211,7 +1211,6 @@
   function addrRun(q) {
     q = String(q || '').trim(); if (q.length < 5) { $('#ar-q').focus(); return; }
     var run = ++ADDR.n, out = $('#ar-out');
-    if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; } ADDR.loaded = false; ADDR.near = null;
     out.innerHTML = '<p class="ar-wait big">Looking up the address…</p>';
     getJSON('/api/mlc-addr?q=' + encodeURIComponent(q)).then(function (A) {
       if (run !== ADDR.n) return;
@@ -1225,7 +1224,7 @@
         '<a href="https://www.zillow.com/homes/' + encodeURIComponent(full) + '_rb/" target="_blank" rel="noopener nofollow">Zillow</a>' +
         '<a href="https://www.redfin.com/search?q=' + encodeURIComponent(full) + '" target="_blank" rel="noopener nofollow">Redfin</a></div></div>' +
         '<div class="ar-grid">' +
-        '<section class="ar-c ar-mapc"><div id="ar-map" role="region" aria-label="Map of the address and what’s nearby"></div><p class="ar-key"><i class="me"></i>this address <i class="k1"></i>groceries <i class="k2"></i>schools <i class="k3"></i>parks <i class="k4"></i>transit <i class="k5"></i>health</p></section>' +
+        '<section class="ar-c wide ar-mapc"><div id="ar-map"></div><p class="ar-key"><span>🏠 this address</span><span>Dashed circle: 1 mile</span></p></section>' +
         arCard('risk', '⚠️', 'Risks at this spot') + arCard('where', '🏛️', 'Districts and schools') +
         arCard('hv', '📈', 'Home values here since 1990', '', true) + '<div id="ar-pmw" class="wide" hidden></div>' +
         arCard('near', '🚶', 'Within a mile') + arCard('zip', '👥', 'The neighborhood (ZIP ' + (A.zip || '') + ')') +
@@ -1327,25 +1326,15 @@
           /hospital|clinic|doctors|pharmacy/.test(t.amenity) ? 'health' : /restaurant|cafe|fast_food/.test(t.amenity) ? 'eat' : /fire_station|police/.test(t.amenity) ? 'safe' : t.amenity === 'library' ? 'lib' : null;
         if (k) by[k].push({ n: t.name || '', la: la, lo: lo, d: miles(A.lat, A.lon, la, lo) });
       });
-      ADDR.near = by;
       arSet('near', arRows(CATS.map(function (c) {
         var L = by[c[0]].sort(function (a, b) { return a.d - b.d; }), named = L.filter(function (x) { return x.n; })[0], half = L.filter(function (x) { return x.d <= 0.5; }).length;
         return [c[1], L.length ? String(L.length) : 'None', L.length ? (named ? 'nearest ' + esc(named.n) + ' · ' + mi(named.d) : 'nearest ' + mi(L[0].d)) + (half ? ' · ' + half + ' within ½ mi' : '') : ''];
       })) + '<p class="pt-small">From OpenStreetMap, which can miss places.</p>');
-      addrPins();
     }).catch(function () { if (live()) arSet('near', '<p class="ar-none">The map server is busy, so nearby places couldn’t be counted. Try again in a minute.</p>'); });
-    loadMapLibre().then(function () {
-      if (!live() || !document.getElementById('ar-map')) return;
-      var m = ADDR.map = new maplibregl.Map({ container: 'ar-map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [A.lon, A.lat], zoom: 14.6, attributionControl: { compact: true } });
-      m.scrollZoom.setWheelZoomRate(1 / 1500);
-      var el = document.createElement('div'); el.className = 'ar-me'; new maplibregl.Marker({ element: el }).setLngLat([A.lon, A.lat]).addTo(m);
-      m.on('load', function () {
-        var c = [], n = 64; for (var i = 0; i <= n; i++) { var t = i / n * 2 * Math.PI; c.push([A.lon + Math.cos(t) / 69.17 / Math.cos(A.lat * Math.PI / 180), A.lat + Math.sin(t) / 69.17]); }
-        m.addSource('ar-ring', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: {} } });
-        m.addLayer({ id: 'ar-ring', type: 'line', source: 'ar-ring', paint: { 'line-color': '#2563EB', 'line-width': 1.5, 'line-dasharray': [2, 2] } });
-        ADDR.loaded = true; addrPins();
-      });
-    }).catch(function () { var e = document.getElementById('ar-map'); if (e) e.innerHTML = '<p class="ar-none">The map couldn’t load.</p>'; });
+    // Dec 30: the same map as the main page, opened on this address. The spot goes after # so it is never sent anywhere.
+    var mf = document.createElement('iframe'); mf.title = 'Map of ' + A.address; mf.allow = 'fullscreen';
+    mf.src = '/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + encodeURIComponent(A.zip || '') + '&lens=own&r=1&v=' + encodeURIComponent(VER) + '#' + encodeURIComponent(JSON.stringify({ la: A.lat, lo: A.lon, n: A.address }));
+    document.getElementById('ar-map').replaceChildren(mf);
   }
   // Tax assessments, property taxes and sale history (RentCast property records). Saved per address; a new lookup is paid,
   // so only signed-in members can start one. Owner names are never shown.
@@ -1426,14 +1415,6 @@
       arSet('prop', '<div class="ar-prop"><div>' + facts + '<h4>Sales</h4>' + hist + '</div><div><h4>Assessed value and taxes</h4>' + tax + ca + '</div></div>' +
         '<p class="pt-small">County records via RentCast' + (x.fetched_at ? ', looked up ' + esc(ago(x.fetched_at)) : '') + '. Check the county before you rely on them.</p>' + links);
     }).catch(function () { if (live()) arSet('prop', '<p class="ar-none">The property lookup isn’t answering right now.</p>' + links); });
-  }
-  function addrPins() {
-    var m = ADDR.map, by = ADDR.near; if (!m || !ADDR.loaded || !by || m.getSource('ar-pins')) return;
-    var COL = { groc: '#16A34A', school: '#7C3AED', park: '#65A30D', transit: '#0EA5E9', health: '#DC2626' }, fs = [];
-    Object.keys(COL).forEach(function (k) { (by[k] || []).forEach(function (p) { fs.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lo, p.la] }, properties: { c: COL[k], n: p.n } }); }); });
-    m.addSource('ar-pins', { type: 'geojson', data: { type: 'FeatureCollection', features: fs } });
-    m.addLayer({ id: 'ar-pins', type: 'circle', source: 'ar-pins', paint: { 'circle-radius': 4.5, 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } });
-    m.on('click', 'ar-pins', function (e) { var n = e.features[0].properties.n; if (n) new maplibregl.Popup({ offset: 6 }).setLngLat(e.lngLat).setText(n).addTo(m); });
   }
   // Map of the area around the ZIP with every saved listing as a pin (MapLibre, OpenFreeMap streets)
   var mlLoad = null;
@@ -1594,7 +1575,7 @@
       if (!rows.length) $('#pt-dlg-sub').textContent = 'No saved listings for this area yet. The map shows ZIP ' + S.zip + '.';
     }, function () { b.innerHTML = '<p class="pt-empty">The map couldn’t be loaded right now.</p>'; });
   }
-  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); clearInterval(SPOT.timer); ADDR.n++; if (ADDR.map) { try { ADDR.map.remove(); } catch (e) { /* gone */ } ADDR.map = null; ADDR.loaded = false; } if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
+  $('#pt-dlg').addEventListener('close', function () { this.classList.remove('pt-wide'); clearInterval(SPOT.timer); ADDR.n++; var am = $('#ar-map'); if (am) am.replaceChildren(); if (homeMap) { try { homeMap.remove(); } catch (e) { /* gone */ } homeMap = null; } });
 
   // ---------- Discover other places: a town, a ZIP code or a state ----------
   var STATES = { AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado', CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',

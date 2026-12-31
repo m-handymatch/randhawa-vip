@@ -1077,8 +1077,8 @@ html.pt-only-wx #pt-grid { grid-template-columns: 1fr !important; }
 .ar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
 .ar-c { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; background: #fff; min-width: 0; }
 .ar-c h3 { margin: 0 0 8px; font: 700 14px/1.2 'Public Sans', system-ui, sans-serif; color: #0F172A; display: flex; gap: 6px; align-items: center; }
-.ar-mapc { padding: 0; overflow: hidden; grid-row: span 2; display: flex; flex-direction: column; }
-#ar-map { flex: 1; min-height: 300px; }
+.ar-mapc { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+#ar-map iframe { display: block; width: 100%; height: clamp(440px, 72vh, 700px); border: 0; }
 .ar-key { margin: 0; padding: 6px 10px; font-size: 11.5px; color: #475569; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; border-top: 1px solid #E2E8F0; }
 .ar-key i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: -6px; vertical-align: middle; }
 .ar-key .me { background: #DC2626; border-radius: 50% 50% 50% 0; } .ar-key .k1 { background: #16A34A; } .ar-key .k2 { background: #7C3AED; } .ar-key .k3 { background: #65A30D; } .ar-key .k4 { background: #0EA5E9; } .ar-key .k5 { background: #DC2626; }

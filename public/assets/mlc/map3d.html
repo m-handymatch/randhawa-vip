@@ -671,7 +671,27 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   // Start on the visitor's county, then fly down into their city (its people-weighted centre), tilting and turning.
   // After a long flight over mountains the map can keep a stale ground height (camera ends up far too high): re-read it
   function fixGround() { var tr = map.getTerrain && map.getTerrain(); if (tr) { map.setTerrain(null); map.setTerrain(tr); } }
+  // Dec 30: the Address check shows this same map on one address. The spot comes after # so it is never sent to a server.
+  var AT = null;
+  if (/[?&]addr=1/.test(location.search)) try {
+    var a0 = JSON.parse(decodeURIComponent(location.hash.slice(1))); if (isFinite(a0.la) && isFinite(a0.lo)) AT = { c: [+a0.lo, +a0.la], n: String(a0.n || 'This address').slice(0, 140) };
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) { /* no spot given: open as usual */ }
+  if (AT) { var zh0 = document.getElementById('zhome'); zh0.title = 'Back to this address'; zh0.setAttribute('aria-label', 'Back to this address'); var fb0 = document.querySelector('#base [data-facts]'); if (fb0) fb0.remove(); }
+  function atSpot() {
+    map.jumpTo({ center: AT.c, zoom: 16, pitch: 0, bearing: 0 }); window.__mlcHome = { center: AT.c, zoom: 16, name: AT.n };
+    var el = document.createElement('div'), dot = document.createElement('div'), t = document.createElement('b'), pop = document.createElement('div');
+    el.style.cssText = 'width:34px;height:42px;cursor:pointer;z-index:5'; dot.style.cssText = 'width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#DC2626;border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.45);box-sizing:border-box;display:grid;place-items:center';
+    dot.innerHTML = '<span style="transform:rotate(45deg);font-size:15px;line-height:1">🏠</span>'; el.appendChild(dot); el.setAttribute('role', 'img'); el.setAttribute('aria-label', AT.n);
+    t.textContent = AT.n; t.style.cssText = 'font:700 13px/1.35 Public Sans,system-ui,sans-serif;color:#0F172A'; pop.appendChild(t);
+    new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(AT.c).setPopup(new maplibregl.Popup({ offset: 40, closeButton: false }).setDOMContent(pop)).addTo(map);
+    var c = [], i, r; for (i = 0; i <= 64; i++) { r = i / 32 * Math.PI; c.push([AT.c[0] + Math.cos(r) / 69.17 / Math.cos(AT.c[1] * Math.PI / 180), AT.c[1] + Math.sin(r) / 69.17]); }
+    map.addSource('at-ring', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } } });
+    map.addLayer({ id: 'at-ring', type: 'line', source: 'at-ring', paint: { 'line-color': '#2563EB', 'line-width': 2, 'line-dasharray': [2, 2] } });
+    map.once('idle', function () { window.__mlcOpened = true; });
+  }
   function fitStart(z0, b) {
+    if (AT) { atSpot(); relens(); return; }
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (b !== 'map' && z0 && !FLAT && !still) {
       // Opening: North America by night (glowing coasts, cities as towers of light), then down into the city in the chosen look
@@ -1060,6 +1080,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
   }
   function pdRef() {                        // where distances are measured from: downtown of the visitor's town, else their ZIP
     var hm = window.__mlcHome;
+    if (AT) return { ll: AT.c, label: 'this address' };
     if (hm && hm.center) return { ll: hm.center, label: hm.name ? 'downtown ' + hm.name : 'the town centre' };
     var z = /^\d{5}$/.test(startZip) && Z.find(function (r) { return r[0] === startZip; });
     return z ? { ll: [z[2], z[1]], label: 'ZIP ' + z[0] } : null;
@@ -1069,7 +1090,7 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var R = 3958.8, toR = Math.PI / 180, dLa = (ll[1] - ref.ll[1]) * toR, dLo = (ll[0] - ref.ll[0]) * toR;
     var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(ref.ll[1] * toR) * Math.cos(ll[1] * toR) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
     var mi = 2 * R * Math.asin(Math.sqrt(a));
-    if (mi < 0.05) return 'Right in ' + ref.label;
+    if (mi < 0.05) return (AT ? 'Right by ' : 'Right in ') + ref.label;
     var how = mi <= 1.5 ? 'about ' + Math.max(1, Math.round(mi * 1.25 / 3 * 60)) + ' min walk' : 'about ' + Math.max(2, Math.round(mi * 1.3 / 25 * 60 + 2)) + ' min drive';
     return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi from ' + ref.label + ' · ' + how;
   }
@@ -2157,10 +2178,10 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
       if (ch) h += '<dt>Character</dt><dd>' + ch + '</dd>';
     }
     roundOff(); here.setLngLat(e.lngLat).setHTML('<b>' + esc(best[9] || 'This area') + ', ' + esc(best.st) + '</b><div class="meta">ZIP ' + esc(best[0]) + (ctyName.get(best[8]) ? ' · ' + esc(ctyName.get(best[8])) : '') + '</div><div class="ad"></div><dl class="facts">' + h + '</dl>' +
-      '<a href="#" data-zip="' + esc(best[0]) + '">Show this ZIP\'s facts below the map</a>').addTo(map);
+      (AT ? '' : '<a href="#" data-zip="' + esc(best[0]) + '">Show this ZIP\'s facts below the map</a>')).addTo(map);
     addressInto(here.getElement().querySelector('.ad'), e.lngLat.lng, e.lngLat.lat);
     var a = here.getElement().querySelector('[data-zip]');
-    a.onclick = function (ev) { ev.preventDefault(); try { parent.postMessage({ type: 'mlc-zip', zip: best[0], place: best[9] }, location.origin); } catch (err) { /* not in the panel */ } };
+    if (a) a.onclick = function (ev) { ev.preventDefault(); try { parent.postMessage({ type: 'mlc-zip', zip: best[0], place: best[9] }, location.origin); } catch (err) { /* not in the panel */ } };
   });
 
   document.getElementById('zhome').onclick = function () {
