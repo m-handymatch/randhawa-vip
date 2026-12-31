@@ -280,7 +280,7 @@
   }
 
   window.MLCCal = {
-    when: when, fromEmail: fromEmail,
+    when: when, fromEmail: fromEmail, readMail: function (raw) { var m = mime(String(raw || '')); return { subject: m.subject || '', from: m.from || '', text: m.text || plain(m.html || '') }; },
     // ctx: db, esc, ic, toast, me(), notes(), friends(), loadNotes(), openSrc(src, text), bookable(), bookLink(), hours() (the public calendar's side card)
     show: function (el, ctx, day, pub) {
       if (P !== !!pub) { hide = {}; seq++; } P = !!pub; mine(); C = ctx; if (host !== el) {

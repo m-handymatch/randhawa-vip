@@ -42,7 +42,7 @@
   }
 
   // ---------- moving between screens ----------
-  var T = { home: ['Home', ''], page: ['My page', 'Your public page and your private page, as they are now'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], place: ['Select general area', 'A general point on a map for your page, never your exact address'], account: ['Account', 'Your details and sign-in'] };
+  var T = { home: ['Home', ''], page: ['My page', 'Your public page and your private page, as they are now'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], costs: ['Costs', 'Your running cost by day, week, month and year'], place: ['Select general area', 'A general point on a map for your page, never your exact address'], account: ['Account', 'Your details and sign-in'] };
   // Dec 30: the town page's panels, one at a time. All but Your money and Dream builder can be shared on the member's public page (hidden until they share it).
   var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
     ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
@@ -145,7 +145,7 @@
     $('subtitle').textContent = t === 'home' ? new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + (site && site.city ? ' · ' + site.city + (site.state ? ', ' + site.state : '') : '') : T[t][1];
     document.title = T[t][0] + ' · My Local Circle'; if (location.hash.slice(1) !== t) history.replaceState(null, '', '#' + t); scrollTo(0, 0);
     if (need) return;
-    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (t === 'place') placePane(); if (t === 'alerts') alertPane(); if (isFeed(t)) feed(t);
+    if (t === 'home') home(); if (t === 'page') pageView(); if (t === 'media') loadMine(); if (t === 'links') loadLinks(); if (t === 'friends') loadFriends(); if (t === 'chat') { loadNotes(); drawChatSide(); } if (t === 'cal') cal(); if (t === 'account') account(); if (t === 'book') book(); if (t === 'place') placePane(); if (t === 'costs') window.MLCCosts.show($('costs'), INBOX); if (t === 'alerts') alertPane(); if (isFeed(t)) feed(t);
   }
   document.addEventListener('click', function (e) {
     var w = e.target.closest('[data-share]'); if (w) { share(w.dataset.share); return; }
@@ -182,14 +182,14 @@
         '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2><span class="ci c-homes">' + ic('home') + '</span>Homes</h2><span class="hact"><a class="hdream" href="#dream">' + ic('dream') + 'Dream builder</a><a href="#dream" data-homemap>Open map</a></span></div>' +
           '<form data-haddr><label class="sr" for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Check any address: street, city, state" required minlength="5"><button class="btn">Check</button></div></form>' +
           '<div class="hsz" id="h-sz" role="group" aria-label="Schools and essentials near you" hidden><div class="hszb"></div><button type="button" class="hex" id="h-ex" hidden></button><a class="hsza" href="#schools">See all</a></div></div>' +
-          '<div class="card" id="h-blank" aria-hidden="true"></div><div class="trio low"><div class="card" id="h-msgs"></div><div class="card" id="h-snote"></div><div class="card" id="h-cal"></div></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
+          '<div class="card tools" id="h-blank"></div><div class="trio low"><div class="card" id="h-msgs"></div><div class="card" id="h-snote"></div><div class="card" id="h-cal"></div></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs(); homeSchools();
       // the other panels are at least as tall as Recent messages, and grow with what is in them
       var ms = $('h-msgs'), fit = function () { ['h-homes', 'h-blank', 'h-links', 'h-money'].forEach(function (id) { $(id).style.minHeight = ms.offsetHeight + 'px'; }); }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(ms);
       h.querySelector('[data-homemap]').addEventListener('click', function (e) { e.preventDefault(); homeAddr = ''; go('dream'); });
       h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
-    homeCal(); homeLinks(); homeMoney(); homeDesk(); homeShared();
+    homeCal(); homeLinks(); homeMoney(); homeDesk(); homeShared(); homeTools();
   }
   // the small version of Schools & essentials by ZIP: same map, pins and buttons (schools.js), for the member's ZIP
   function homeSchools() {
@@ -216,6 +216,11 @@
     if (!member && $('h-snote')) $('h-snote').innerHTML = '<div class="cardhead"><h2>Shared notes</h2></div>' + empty('people', 'Notes you share with friends open up once you have a page.');
     if (!member) { b.innerHTML = '<div class="cardhead"><h2>Messages</h2></div>' + empty('chat', 'Messages open up once you have a page.'); return; }
     window.MLCInbox.show(b, INBOX); homeDesk(); homeShared();
+  }
+  // Tools: buttons for the member's private tools (Costs first)
+  function homeTools() {
+    var b = $('h-blank'); if (!b) return; if (!b.firstChild) b.innerHTML = '<div class="cardhead"><h2><span class="ci c-tools">' + ic('tool') + '</span>Tools</h2><span class="dk-lock">' + ic('lock') + 'Only you</span></div><div class="tl"><button type="button" data-tab="costs"><span class="tp"><span class="ci c-cost">' + ic('money') + '</span><span><b>Costs</b><small>See what each day, week, month and year costs</small></span>' + ic('right') + '</span><dl></dl></button></div><p class="note">More tools will go here.</p>';
+    window.MLCCosts.totals(INBOX).then(function (T) { b.querySelector('dl').innerHTML = T.map(function (t) { return '<div><dt>' + t[0] + '</dt><dd>' + t[1] + '</dd></div>'; }).join(''); });
   }
   // notes shared between friends (share.js)
   function homeShared() { if ($('h-snote') && member) window.MLCShare.show($('h-snote'), INBOX); }
