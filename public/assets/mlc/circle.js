@@ -11,7 +11,7 @@
   function ic(n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
   function toast(t) { var x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { x.hidden = true; }, 3200); }
   function pic(path) { return db.storage.from('member-photos').getPublicUrl(path).data.publicUrl; }
-  var prof = {}, site = null, biz = '', member = false, tab = '', WX = null, AL = null, CNT = {};
+  var prof = {}, site = null, biz = '', member = false, tab = '';
   function zipNow() { return (site && site.zip) || prof.zip || ''; }
   function firstName() { return prof.first_name || (site && site.title ? String(site.title).split(' ')[0] : '') || (me.email || '').split('@')[0]; }
 
@@ -91,27 +91,14 @@
   function preview() { return '<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>' + ic('lock') + esc(addr()) + '</span></div><div class="view"><iframe title="Preview of your page" src="https://' + esc(addr()) + '/" tabindex="-1" loading="lazy" scrolling="no"></iframe><a href="https://' + esc(addr()) + '/" target="_blank" rel="noopener" aria-label="Open your page"></a></div></div>'; }
   function home() {
     var h = $('home'); if (!h.firstChild) {
-      h.innerHTML = '<div class="hero card">' + (site ? preview() + '<div class="about"><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span><h2>' + esc(site.title || 'Your page') + '</h2><button type="button" class="addr" data-copy title="Copy the address">' + esc(addr()) + ic('copy') + '</button><p>' + esc(site.about ? String(site.about).slice(0, 170) + (site.about.length > 170 ? '…' : '') : 'Add a few words about yourself so neighbors know who you are.') + '</p><div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'View</a></div></div>'
+      h.innerHTML = '<p class="zone pub">' + ic('globe') + '<b>Public view</b><span>' + (site ? (site.is_hidden ? 'Hidden right now, so neighbors can’t see it' : 'What neighbors see') : 'You don’t have a page yet') + '</span></p><div class="hero card">' + (site ? preview() + '<div class="about"><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span><h2>' + esc(site.title || 'Your page') + '</h2><button type="button" class="addr" data-copy title="Copy the address">' + esc(addr()) + ic('copy') + '</button><p>' + esc(site.about ? String(site.about).slice(0, 170) + (site.about.length > 170 ? '…' : '') : 'Add a few words about yourself so neighbors know who you are.') + '</p><div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'View</a></div></div>'
           : '<div class="about wide"><span class="tag">Free</span><h2>Make your own page</h2><p>Pick a name and get your own web address, yourname.mylocalcircle.us, with photos, a few words about you and a way for neighbors to say hello. It also opens up messages, friends and photo sharing.</p><div class="row"><a class="btn" href="/mypage?edit=1">Make my page</a></div></div>') + '</div>' +
-        '<div class="stats" id="h-stats"></div><div class="cols2"><div><div class="card" id="h-msgs"></div><div class="card" id="h-photos"></div><div class="card" id="h-town"></div></div><div><div class="card" id="h-steps" hidden></div><div class="card" id="h-cal"></div></div></div>';
-      stats(); homeMsgs(); homeTown(); homePhotos();
+        // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
+        '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
+        '<div class="mine"><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
+      homeMsgs();
     }
-    homeCal(); counts();
-  }
-  function counts() {
-    if (!member) return; var q = function (t, c) { return db.from(t).select('id', { count: 'exact', head: true }).eq(c, me.id).then(function (r) { return r.count || 0; }, function () { return 0; }); };
-    Promise.all([q('mlc_media', 'owner'), q('mlc_links', 'owner')]).then(function (n) { CNT.media = n[0]; CNT.links = n[1]; stats(); steps(); });
-  }
-  function stats() {
-    var b = $('h-stats'); if (!b) return; if (!member) { b.innerHTML = ''; return; }
-    var F = friends.filter(function (f) { return f.status === 'accepted'; }).length, req = friends.filter(function (f) { return f.incoming; }).length, un = friends.reduce(function (t, f) { return t + (f.status === 'accepted' ? +f.unread || 0 : 0); }, 0) + notes.filter(function (n) { return !n.is_read; }).length;
-    b.innerHTML = [['chat', 'chat', un, un === 1 ? 'Unread message' : 'Unread messages'], ['friends', 'people', F, (F === 1 ? 'Friend' : 'Friends') + (req ? ' · ' + req + (req === 1 ? ' request' : ' requests') : '')], ['media', 'photo', CNT.media, 'Photos & videos'], ['links', 'link', CNT.links, 'Saved links']].map(function (x, i) { return '<button type="button" class="card stat' + ((i === 0 && un) || (i === 1 && req) ? ' hot' : '') + '" data-tab="' + x[0] + '">' + ic(x[1]) + '<b>' + (x[2] == null ? '–' : x[2]) + '</b><span>' + x[3] + '</span></button>'; }).join('');
-  }
-  function steps() {
-    var b = $('h-steps'); if (!b || CNT.media == null) return;
-    var L = [[!!(site && site.headshot), 'Add your picture', '/mypage?edit=1'], [!!(site && site.about), 'Write a few words about you', '/mypage?edit=1'], [friends.some(function (f) { return f.status === 'accepted'; }), 'Connect with a friend', '#friends'], [CNT.media > 0, 'Add your first photo', '#media'], [CNT.links > 0, 'Save a link you use often', '#links']], done = L.filter(function (x) { return x[0]; }).length;
-    b.hidden = done === L.length; if (b.hidden) return;
-    b.innerHTML = '<div class="cardhead"><h2>Finish setting up</h2><span class="note">' + done + ' of ' + L.length + '</span></div><div class="meter"><i style="width:' + done / L.length * 100 + '%"></i></div><ul class="todo">' + L.map(function (x) { return '<li class="' + (x[0] ? 'done' : '') + '"><i>' + (x[0] ? ic('check') : '') + '</i>' + (x[0] ? '<span>' + x[1] + '</span>' : '<a href="' + x[2] + '">' + x[1] + ic('right') + '</a>') + '</li>'; }).join('') + '</ul>';
+    homeCal(); homeLinks(); homeMoney();
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
   function homeMsgs() {
@@ -129,33 +116,42 @@
   $('home').addEventListener('click', function (e) {
     var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x && x.dataset[k]; }, v;
     if ((v = g('hchat'))) { go('chat'); box('friends'); openChat(v); } if ((v = g('hnote'))) { go('chat'); box('notes'); openNote(v); }
+    if ((v = g('hday'))) { cd = v; cm = pd(v); cm.setDate(1); go('cal'); }
     if ((v = g('hacc'))) db.rpc('mlc_friend_respond', { p_other: v, p_accept: true }).then(function () { toast('You’re now friends'); loadFriends(); });
     if ((v = g('hdec'))) db.rpc('mlc_friend_respond', { p_other: v, p_accept: false }).then(loadFriends);
   });
-  function homePhotos() {
-    var b = $('h-photos'); if (!b) return; var head = '<div class="cardhead"><h2>Latest photos</h2>' + (member ? '<a href="#media">See all</a>' : '') + '</div>';
-    if (!member) { b.hidden = true; return; }
-    db.from('mlc_media').select('id, path, kind, caption, shared').eq('owner', me.id).order('created_at', { ascending: false }).limit(5).then(function (r) {
-      var L = r.data || []; if (!L.length) { b.innerHTML = head + empty('photo', 'Your album is empty. Photos stay private until you share them.', '<a class="btn ghost sm" href="#media">Add photos</a>'); return; }
-      signed(L.map(function (x) { return x.path; })).then(function (U) { b.innerHTML = head + '<div class="strip">' + L.map(function (m) { return '<a href="#media">' + tileMedia(m, U[m.path]) + (m.shared ? '<i>Shared</i>' : '') + '</a>'; }).join('') + '</div>'; });
-    });
-  }
   function homeCal() {
-    var b = $('h-cal'); if (!b) return;
-    db.from('member_calendar').select('id, day, at_time, title').gte('day', ymd(new Date())).order('day').order('at_time', { nullsFirst: true }).limit(4).then(function (r) {
-      var L = r.data || []; b.innerHTML = '<div class="cardhead"><h2>Coming up</h2><a href="#cal">Calendar</a></div>' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', 'Nothing planned yet.', '<a class="btn ghost sm" href="#cal">Add a date</a>'));
+    var b = $('h-cal'); if (!b) return; var now = new Date(), t = ymd(now), a = new Date(now.getFullYear(), now.getMonth(), 1), n = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    db.from('member_calendar').select('id, day, at_time, title').gte('day', ymd(a)).order('day').order('at_time', { nullsFirst: true }).limit(200).then(function (r) {
+      var all = r.data || [], L = all.filter(function (x) { return x.day >= t; }).slice(0, 3), has = {}, g = ''; all.forEach(function (x) { has[x.day] = 1; });
+      'SMTWTFS'.split('').forEach(function (d) { g += '<i aria-hidden="true">' + d + '</i>'; }); for (var k = 0; k < a.getDay(); k++) g += '<span></span>';
+      for (k = 1; k <= n; k++) { var d = ymd(new Date(now.getFullYear(), now.getMonth(), k)); g += '<button type="button" data-hday="' + d + '" class="' + (d === t ? 'now ' : '') + (has[d] ? 'has' : '') + '" aria-label="' + esc(pd(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + (has[d] ? ', has plans' : '')) + '">' + k + '</button>'; }
+      b.innerHTML = '<div class="cardhead"><h2>Calendar</h2><a href="#cal">Open calendar</a></div><div class="calrow"><div class="mini"><b>' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</b><div>' + g + '</div></div><div class="next">' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', 'Nothing planned yet.', '<a class="btn ghost sm" href="#cal">Add a date</a>')) + '</div></div>';
     });
   }
-  function town() {
-    var z = zipNow(); if (!/^\d{5}$/.test(z)) return homeTown();
-    fetch('/api/mlc-wx?zip=' + z).then(function (r) { return r.json(); }).then(function (w) { WX = w; var n = w.hourly && w.hourly[0]; if (n) { $('wx').hidden = false; $('wx').textContent = n.temp + '° ' + n.short; } homeTown(); }).catch(function () { /* no weather */ });
-    fetch('/api/mlc-alerts?zip=' + z + '&f=2').then(function (r) { return r.json(); }).then(function (a) { var x = a.alerts || {}; AL = [].concat.apply([], Object.keys(x).map(function (k) { return Array.isArray(x[k]) ? x[k] : []; })).filter(function (q) { return q && q.title && !(q.expires && Date.parse(q.expires) < Date.now()); }); homeTown(); }).catch(function () { /* no alerts */ });
+  function homeLinks() {
+    var b = $('h-links'); if (!b) return;
+    db.from('mlc_links').select('id, url, title, note').order('created_at', { ascending: false }).limit(6).then(function (r) {
+      var L = (r.data || []).filter(function (l) { return /^https?:\/\//i.test(l.url); }), site1 = function (u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
+      b.innerHTML = '<div class="cardhead"><h2>Saved links</h2><a href="#links">' + (L.length ? 'See all' : 'Add a link') + '</a></div>' + (L.length ? '<ul class="hlinks">' + L.map(function (l) { var h = site1(l.url); return '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener noreferrer"><span class="av">' + initial(h) + '</span><span class="nm"><b>' + esc(l.title || h) + '</b><small>' + esc(l.note || h) + '</small></span>' + ic('open') + '</a></li>'; }).join('') + '</ul>' : empty('link', 'Keep the sites you use often here.', '<a class="btn ghost sm" href="#links">Save a link</a>'));
+    });
   }
-  function homeTown() {
-    var b = $('h-town'); if (!b) return; var z = zipNow(), w = WX, D = w && w.days || [], n = w && w.hourly && w.hourly[0];
-    b.innerHTML = '<div class="cardhead"><h2>' + esc(w && w.place ? 'Around ' + w.place : 'Around you') + '</h2>' + (z ? '<a href="/">Open your town</a>' : '') + '</div>' + (!z ? empty('town', 'Add your ZIP code to see your town here.', '<a class="btn ghost sm" href="#account">Add my ZIP</a>') :
-      (AL && AL.length ? '<div class="alert">' + ic('bell') + '<span><b>' + esc(AL[0].title) + '</b><small>' + (AL.length > 1 ? 'and ' + (AL.length - 1) + ' more in effect near you' : 'in effect near you') + '</small></span></div>' : '') +
-      (n ? '<div class="now"><b>' + esc(n.temp) + '°</b><span>' + esc(n.short) + (n.wind ? '<small>Wind ' + esc(n.wind) + '</small>' : '') + '</span></div><ul class="days">' + D.slice(0, 4).map(function (d) { return '<li><span>' + esc(d.name) + '</span><small>' + esc(d.short) + '</small><b>' + esc(d.temp) + '°</b></li>'; }).join('') + '</ul>' : '<p class="note">Loading…</p>'));
+  var MK = null;
+  function homeMoney() {
+    var b = $('h-money'); if (!b) return; b.hidden = off().indexOf('money') >= 0; if (b.hidden) return;   // switched off under Choose
+    var head = '<div class="cardhead"><h2>Your money</h2><a href="#money">See more</a></div>', draw = function (x) {
+      var F = {}, T = (x.treasury && x.treasury.list || []).filter(function (y) { return y.name === '10-year'; })[0], C = (x.crypto && x.crypto.list || []).filter(function (c) { return c.sym === 'BTC'; })[0]; (x.funds || []).forEach(function (f) { F[f.sym] = f; });
+      var usd = function (v) { return '$' + Number(v).toLocaleString('en-US', v >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }, mv = function (p) { return { c: p > 0 ? 'up' : p < 0 ? 'dn' : '', t: (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p).toFixed(2) + '%' }; };
+      var R = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow Jones'], ['GLD', 'Gold']].filter(function (k) { return F[k[0]] && F[k[0]].price; }).map(function (k) { var f = F[k[0]]; return [k[1], usd(f.price) + ' · ' + k[0] + ' fund', mv(f.pct)]; });
+      if (T) R.push(['10-year Treasury', 'Yield' + (T.bps != null ? ' · ' + (T.bps > 0 ? '+' : '') + T.bps + ' bps' : ''), { c: '', t: T.yield.toFixed(2) + '%' }]); if (C) R.push(['Bitcoin', usd(C.price) + ' · 24 hours', mv(C.pct)]);
+      b.innerHTML = head + (R.length ? '<ul class="money">' + R.map(function (q) { return '<li><span><b>' + esc(q[0]) + '</b><small>' + esc(q[1]) + '</small></span><em class="' + q[2].c + '">' + q[2].t + '</em></li>'; }).join('') + '</ul><p class="note">Latest prices and change on the day. Finnhub, U.S. Treasury, CoinGecko.</p>' : '<p class="note">Prices aren’t available right now.</p>');
+    };
+    if (MK && Date.now() - MK.at < 3e5) return draw(MK.x); if (!b.firstChild) b.innerHTML = head + '<p class="note">Loading…</p>';
+    fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/markets').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (x) { MK = { at: Date.now(), x: x }; draw(x); }).catch(function () { if (!MK) b.innerHTML = head + '<p class="note">Prices aren’t available right now.</p>'; });
+  }
+  function town() {   // today's weather, at the top right
+    var z = zipNow(); if (!/^\d{5}$/.test(z)) return;
+    fetch('/api/mlc-wx?zip=' + z).then(function (r) { return r.json(); }).then(function (w) { var n = w.hourly && w.hourly[0]; if (n) { $('wx').hidden = false; $('wx').textContent = n.temp + '° ' + n.short; } }).catch(function () { /* no weather */ });
   }
 
   // ---------- my page ----------
@@ -171,7 +167,7 @@
   function loadNotes() {
     if (!site) return Promise.resolve();
     return db.from('agent_leads').select('id, name, email, phone, message, is_read, created_at, last_at').eq('site_slug', site.slug).order('last_at', { ascending: false, nullsFirst: false }).limit(100).then(function (r) {
-      notes = r.data || []; var n = notes.filter(function (x) { return !x.is_read; }).length; $('b-notes').hidden = !n; $('b-notes').textContent = n; tally(); if (tab === 'chat' && boxNow === 'notes') drawChatSide(); stats();
+      notes = r.data || []; var n = notes.filter(function (x) { return !x.is_read; }).length; $('b-notes').hidden = !n; $('b-notes').textContent = n; tally(); if (tab === 'chat' && boxNow === 'notes') drawChatSide();
     });
   }
   function tally() { var n = friends.reduce(function (t, f) { return t + (f.status === 'accepted' ? +f.unread || 0 : 0); }, 0) + notes.filter(function (x) { return !x.is_read; }).length; $('b-chat').hidden = !n; $('b-chat').textContent = n; }
@@ -258,7 +254,7 @@
     return db.rpc('mlc_friends_list').then(function (r) {
       friends = r.data || [];
       var incoming = friends.filter(function (f) { return f.incoming; }).length;
-      $('b-friends').hidden = !incoming; $('b-friends').textContent = incoming; tally(); stats(); steps(); homeMsgs();
+      $('b-friends').hidden = !incoming; $('b-friends').textContent = incoming; tally(); homeMsgs();
       drawFriends(); drawChatSide();
     });
   }

@@ -344,6 +344,7 @@
   // The page's owner (signed in on localconnect.site in this browser) gets a bar across the top:
   // Public View (this page) · Edit Page · Activity & Leads, plus Share.
   function ownerBar() {
+    if (window.top !== window) return;   // the small preview in the member area shows what neighbors see
     var m = document.cookie.match(/(?:^|;\s*)lc_page=([a-z0-9-]+)/);
     if (!m || m[1] !== slug || document.querySelector('.owner-bar')) return;
     var bar = el('header', 'owner-bar'); bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Page owner controls');
