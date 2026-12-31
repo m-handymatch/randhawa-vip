@@ -15,6 +15,8 @@
   function onlyShow() { if (ALONE) document.querySelectorAll('#pt-grid > *').forEach(function (e) { e.classList.toggle('pt-on', !!ONLY_SEL[ONLY] && e.matches(ONLY_SEL[ONLY])); }); }
   if (ALONE) {
     document.documentElement.classList.add('pt-only');
+    addEventListener('cancel', function (e) { if (ONLY === 'dream' && e.target.id === 'pt-dlg') e.preventDefault(); }, true);   // it is the whole screen there, so Esc doesn't close it
+    addEventListener('close', function (e) { if (ONLY === 'dream' && e.target.id === 'pt-dlg') openTools(); }, true);
     // opened as a page of its own from a member's public page: a slim bar with the way back
     if (window.top === window) {
       document.documentElement.classList.add('pt-solo'); var fr = (/[?&]from=([a-z0-9-]{3,30})(?:&|$)/.exec(location.search) || [])[1], solo = document.createElement('div'); solo.className = 'pt-solobar';
