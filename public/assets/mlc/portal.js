@@ -4199,6 +4199,10 @@
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
     var POSTER = tvPoster('Bloomberg');
     b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-btns"><button type="button" class="mk-clipb" data-mktv>⤢ Open bigger</button><button type="button" class="mk-clipb" data-mkclips aria-label="New clips from CNBC and experts">🎬 New clips →</button></div></div>';
+    // Dec 30: in the member area the panel is numbers only: no video, every market on its own tab (ALONE is the member area's one-panel view)
+    if (ALONE) b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-tabs" role="group" aria-label="Markets">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + !i + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mk-data" tabindex="0" role="region" aria-label="Prices"></div>';
+    var mkT = 'us', tabs = b.querySelector('.mk-tabs'), rowsBox = b.querySelector('.mk-data');
+    if (tabs) { tabs.addEventListener('click', function (e) { var t = e.target.closest('[data-mkt]'); if (!t) return; mkT = t.dataset.mkt; tabs.querySelectorAll('button').forEach(function (q) { q.setAttribute('aria-pressed', String(q === t)); }); rowsBox.scrollTop = 0; draw(); }); rowsBox.addEventListener('click', onFlip); }
     var sum = b.querySelector('.mk-sum'), scr = b.querySelector('.mk-scr'), data = null, flip = false, mvp = 'day';
     try { flip = localStorage.getItem('mlc-fxflip') === '1'; } catch (e) { /* storage off */ }
     var money = function (v) { return v >= 1000 ? '$' + Math.round(v).toLocaleString() : v >= 1 ? '$' + v.toFixed(2) : '$' + v.toPrecision(3); };
@@ -4271,11 +4275,11 @@
       draw(); var f = box.querySelector('[data-fxflip]'); if (f) f.focus({ preventScroll: true });
     }
     function bigDraw() {
-      bigBox.innerHTML = '<div class="mk-sum">' + sumHTML() + '</div><button type="button" class="mk-tvrow" data-mktv><span aria-hidden="true">📺</span><b>Market TV</b><span>Bloomberg and Yahoo Finance live, plus new clips from CNBC and market experts</span><i>Watch →</i></button><div class="mk-cols">' + TABS.map(function (t) { return '<section class="mk-card"><h3>' + t[1] + '</h3>' + tabHTML(t[0]) + '</section>'; }).join('') + '</div>';
+      bigBox.innerHTML = '<div class="mk-sum">' + sumHTML() + '</div>' + (ALONE ? '' : '<button type="button" class="mk-tvrow" data-mktv><span aria-hidden="true">📺</span><b>Market TV</b><span>Bloomberg and Yahoo Finance live, plus new clips from CNBC and market experts</span><i>Watch →</i></button>') + '<div class="mk-cols">' + TABS.map(function (t) { return '<section class="mk-card"><h3>' + t[1] + '</h3>' + tabHTML(t[0]) + '</section>'; }).join('') + '</div>';
     }
     function draw() {
       if (!data) return;
-      sum.innerHTML = sumHTML();
+      sum.innerHTML = sumHTML(); if (rowsBox) rowsBox.innerHTML = tabHTML(mkT);
       if (bigBox && bigBox.isConnected && $('#pt-dlg').open) bigDraw();
     }
     // Dec 29: Market TV: the networks' own free live streams and newest clips, in YouTube's player
@@ -4288,12 +4292,12 @@
       var d = openDlg('💰', 'Your money', 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', '<div class="mk-big"></div>');
       $('#pt-dlg').classList.add('pt-wide'); bigBox = d.querySelector('.mk-big'); bigBox.addEventListener('click', onFlip); bigDraw();
     }
-    document.addEventListener('mlc-tv-stop', function () { if (scr.querySelector('iframe')) scr.innerHTML = POSTER; });
+    document.addEventListener('mlc-tv-stop', function () { if (scr && scr.querySelector('iframe')) scr.innerHTML = POSTER; });
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-mktv]')) return openTV();
       if (e.target.closest('[data-mkclips]')) return openTV(true);
       if (e.target.closest('[data-tvplay]')) return tvInline(scr, LIVE_TV[0], openTV.bind(null, false));
-      if (e.target.closest('.mk-spot')) return;
+      if (e.target.closest('.mk-spot, .mk-data, .mk-tabs')) return;
       if (!data || e.target.closest('a, button')) return;
       openMoney();
     });
