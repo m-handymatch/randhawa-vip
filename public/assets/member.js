@@ -353,11 +353,12 @@
     status.appendChild(el('span', null, 'Your page'));
     inner.appendChild(status);
     var tabs = el('nav', 'owner-tabs'); tabs.setAttribute('aria-label', 'Your page');
-    [['Public View', 'View', null], ['Edit Page', 'Edit', 'edit'], ['Activity & Leads', 'Leads', 'leads']].forEach(function (t) {
+    (BASE === 'mylocalcircle.us' ? [['Member Home', 'Home', 'home']] : []).concat([['Public View', 'View', null], ['Edit Page', 'Edit', 'edit'], ['Activity & Leads', 'Leads', 'leads']]).forEach(function (t) {
       var a = el('a', 'owner-tab' + (t[2] ? '' : ' is-active'));
       a.appendChild(el('span', 'owner-tab__long', t[0])); a.appendChild(el('span', 'owner-tab__short', t[1]));
       t = [t[0], t[2]];
-      if (t[1]) a.href = 'https://' + BASE + (BASE === 'mylocalcircle.us' ? '/mypage' : '/') + '?mypage=' + t[1];
+      if (t[1] === 'home') a.href = 'https://' + BASE + '/mypage';   // the private member area: messages, friends, Politics, Games and the rest
+      else if (t[1]) a.href = 'https://' + BASE + (BASE === 'mylocalcircle.us' ? '/mypage' : '/') + '?mypage=' + t[1];
       else { a.href = '#'; a.setAttribute('aria-current', 'page'); a.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }); }
       tabs.appendChild(a);
     });
