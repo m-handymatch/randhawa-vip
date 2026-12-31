@@ -176,7 +176,7 @@
     var h = $('home'); if (!h.firstChild) {
       h.innerHTML = '<p class="zone pub">' + ic('globe') + '<b>Public view</b><span>' + (site ? (site.is_hidden ? 'Hidden right now, so neighbors can’t see it' : 'What neighbors see') : 'You don’t have a page yet') + '</span></p><div class="hero card">' + (site ? preview() + '<div class="about"><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span><h2>' + esc(site.title || 'Your page') + '</h2><button type="button" class="addr" data-copy title="Copy the address">' + esc(addr()) + ic('copy') + '</button><p>' + esc(site.about ? String(site.about).slice(0, 170) + (site.about.length > 170 ? '…' : '') : 'Add a few words about yourself so neighbors know who you are.') + '</p><div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'View</a></div></div>'
           : '<div class="about wide"><span class="tag">Free</span><h2>Make your own page</h2><p>Pick a name and get your own web address, yourname.mylocalcircle.us, with photos, a few words about you and a way for neighbors to say hello. It also opens up messages, friends and photo sharing.</p><div class="row"><a class="btn" href="/mypage?edit=1">Make my page</a></div></div>') + '</div>' +
-        (site ? '<div class="card" id="h-share"></div><div class="card" id="h-pub"></div>' : '') +
+        (site ? '<div class="card" id="h-share"></div><div class="trio"><div class="card" id="h-pub"></div><div class="card" id="h-sum"></div><div class="card" id="h-note"></div></div>' : '') +
         // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
         '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2><span class="ci c-homes">' + ic('home') + '</span>Homes</h2><span class="hact"><a class="hdream" href="#dream">' + ic('dream') + 'Dream builder</a><a href="#dream" data-homemap>Open map</a></span></div>' +
@@ -189,7 +189,7 @@
       h.querySelector('[data-homemap]').addEventListener('click', function (e) { e.preventDefault(); homeAddr = ''; go('dream'); });
       h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
-    homeCal(); homeLinks(); homeMoney();
+    homeCal(); homeLinks(); homeMoney(); homeDesk();
   }
   // the small version of Schools & essentials by ZIP: same map, pins and buttons (schools.js), for the member's ZIP
   function homeSchools() {
@@ -214,12 +214,15 @@
   function homeMsgs() {
     var b = $('h-msgs'); if (!b) return;
     if (!member) { b.innerHTML = '<div class="cardhead"><h2>Messages</h2></div>' + empty('chat', 'Messages open up once you have a page.'); return; }
-    window.MLCInbox.show(b, INBOX);
+    window.MLCInbox.show(b, INBOX); homeDesk();
   }
+  // the Summary box and Notes beside the public calendar (desk.js); private, though they sit in the upper half
+  function homeDesk() { if ($('h-sum')) window.MLCDesk.show($('h-sum'), $('h-note'), INBOX); }
   var INBOX = {
     db: db, esc: esc, ic: ic, toast: toast, me: function () { return me; }, notes: function () { return notes; }, friends: function () { return friends; }, openSrc: function (q) { openSrc(q); },
     seen: function (x) { if (x.t === 'chat') db.rpc('mlc_mark_read', { p_other: x.id }).then(function () { loadFriends(true); }); else db.from('agent_leads').update({ is_read: true }).eq('id', x.id).then(function (r) { if (!r.error) loadNotes().then(homeMsgs); }); },
-    calBtn: function (q) { return calBtn(q.k, q, q.line); }, toCal: function (k) { toCal(k); }
+    calBtn: function (q) { return calBtn(q.k, q, q.line); }, toCal: function (k) { toCal(k); },
+    toCalNow: function (q) { go('cal'); var x = window.MLCCal.make(q); if (q.own) { x.title = String(q.text).replace(/^[-*•\s]+/, '').slice(0, 80); x.note = ''; x.kind = 'me'; x.src = null; } window.MLCCal.draft(x); }
   };
   $('home').addEventListener('click', function (e) {
     var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x && x.dataset[k]; }, v;
@@ -236,7 +239,7 @@
       var all = (r.data || []).filter(function (x) { return !!x.pub === P; }), L = all.filter(function (x) { return x.day >= t; }).slice(0, 3), has = {}, g = ''; all.forEach(function (x) { has[x.day] = 1; });
       'SMTWTFS'.split('').forEach(function (d) { g += '<i aria-hidden="true">' + d + '</i>'; }); for (var k = 0; k < a.getDay(); k++) g += '<span></span>';
       for (k = 1; k <= n; k++) { var d = ymd(new Date(now.getFullYear(), now.getMonth(), k)); g += '<button type="button" data-hday="' + d + '" class="' + (d === t ? 'now ' : '') + (has[d] ? 'has' : '') + '" aria-label="' + esc(pd(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + (has[d] ? ', has plans' : '')) + '">' + k + '</button>'; }
-      b.innerHTML = '<div class="cardhead"><h2><span class="ci ' + (P ? 'c-pub' : 'c-cal') + '">' + ic('cal') + '</span>' + (P ? 'Public calendar' : 'Private calendar') + '</h2><span class="hact">' + (P ? pill('book', 'Public calendar') : '') + '<a href="' + to + '">Open calendar</a></span></div><div class="calrow"><div class="mini"><b>' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</b><div>' + g + '</div></div><div class="next">' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', P ? 'No public events yet.' : 'Nothing planned yet.', '<a class="btn ghost sm" href="' + to + '">Add ' + (P ? 'an event' : 'a date') + '</a>')) + '</div></div>';
+      b.innerHTML = '<div class="cardhead"><h2><span class="ci ' + (P ? 'c-pub' : 'c-cal') + '">' + ic('cal') + '</span>' + (P ? 'Public calendar' : 'Private calendar') + '</h2><span class="hact">' + (P ? pill('book', 'Public calendar') : '') + '<a href="' + to + '">' + (P ? 'Open' : 'Open calendar') + '</a></span></div><div class="calrow"><div class="mini"><b>' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</b><div>' + g + '</div></div><div class="next">' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', P ? 'No public events yet.' : 'Nothing planned yet.', '<a class="btn ghost sm" href="' + to + '">Add ' + (P ? 'an event' : 'a date') + '</a>')) + '</div></div>';
     }); });
   }
   function homeLinks() {
