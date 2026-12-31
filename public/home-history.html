@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home value history · LocalConnect</title>
+  <meta name="description" content="See what homes were worth in any state, county, city or ZIP back to 1990, with and without inflation, and estimate what one home was worth in another year.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/explore.css?v=20261230a">
+  <link rel="stylesheet" href="/assets/home-history.css?v=1">
+  <link rel="icon" href="/assets/favicon-64.png" type="image/png">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the chart</a>
+<header class="xp-top"><div class="xp-w">
+  <a class="xp-brand" href="/" aria-label="localconnect.site home"><img src="/assets/logo-192.png" width="44" height="44" alt=""><span>localconnect<b>.site</b></span></a>
+  <div class="xp-h"><h1>Home value history</h1><p>What homes were worth, year by year since 1990.</p></div>
+</div></header>
+<div class="hh-find"><div class="xp-w">
+  <form id="hh-f" role="search" autocomplete="off"><label for="hh-q">Address, ZIP, city, county or state</label>
+    <div><input id="hh-q" type="search" maxlength="120" placeholder="Try Novato, CA or 94947" role="combobox" aria-expanded="false" aria-controls="hh-hit" aria-autocomplete="list"><button class="xb">Show history</button><ul id="hh-hit" role="listbox" aria-label="Places" hidden></ul></div></form>
+</div></div>
+<main id="main" class="xp-w">
+  <p id="hh-say" role="status" aria-live="polite">Loading…</p>
+  <div id="hh-out" hidden>
+    <section class="hh-top"><h2 id="hh-name"></h2><p id="hh-lead"></p><dl id="hh-facts"></dl></section>
+    <section class="hh-card" aria-labelledby="hh-ct">
+      <div class="hh-bar"><h3 id="hh-ct">Typical home value</h3><div class="hh-seg" role="group" aria-label="Dollars"><button type="button" data-real="0" aria-pressed="true">Prices at the time</button><button type="button" data-real="1" aria-pressed="false">In today’s dollars</button></div></div>
+      <div id="hh-key" class="hh-key" role="group" aria-label="Lines on the chart"></div>
+      <div id="hh-chart"></div>
+      <p id="hh-note" class="hh-note"></p>
+      <details><summary>See every year as a table</summary><div class="xp-tw" id="hh-table"></div></details>
+    </section>
+    <section class="hh-card" aria-labelledby="hh-ht">
+      <h3 id="hh-ht">Estimate one home</h3>
+      <p class="hh-note">Know what a home sold for, or what it’s worth now? This moves that price to another year, using how prices changed in <b id="hh-in"></b>.</p>
+      <form id="hh-h" class="hh-home" autocomplete="off">
+        <label><span>Price you know</span><input name="price" inputmode="numeric" placeholder="$650,000" maxlength="14"></label>
+        <label><span>In</span><select name="from"></select></label>
+        <label><span>Show its value in</span><select name="to"></select></label>
+        <label><span>Remodeling cost in between <i>(optional)</i></span><input name="work" inputmode="numeric" placeholder="$0" maxlength="14"></label>
+      </form>
+      <div id="hh-est" class="hh-est" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+  <footer class="xp-foot">
+    <p>From 2000 on, values are the <a href="https://www.zillow.com/research/data/" target="_blank" rel="noopener">Zillow Home Value Index</a>, from Zillow Research. Some places start later.</p>
+    <p>Earlier years are our own estimates, from the FHFA House Price Index® and the 1990 and 2000 Census. We checked them against San Francisco homes sold in the early 1990s: ZIP estimates missed by 2.5% on average. We haven’t been able to check most other places, so treat the 1990s as approximate.</p>
+    <p>Inflation is the Consumer Price Index from the Bureau of Labor Statistics. A typical value is not the price of any one home, and nothing here is an appraisal. FHFA, Zillow and the Census Bureau don’t endorse this page.</p>
+  </footer>
+</main>
+<script src="/assets/home-history.js?v=1" defer></script>
+</body>
+</html>
