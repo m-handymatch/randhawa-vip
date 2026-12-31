@@ -4,6 +4,10 @@
 // clip's video ID, title, channel, cuisine and date. Clips play in YouTube's own player on the site.
 // Nothing about visitors is read or kept. Results are kept in memory for 60 minutes per function instance.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 20 });
+const KEY = "cooking-videos";      // the last good list, in private.health_local, for when YouTube does not answer
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 
@@ -24,7 +28,7 @@ const SOURCES: Src[] = [
 ];
 const SKIP = /\b(live|livestream|podcast|q&a|giveaway|merch|trailer|announcement|vlog)\b/i;
 
-let memo: { at: number; body: unknown } | null = null;
+let memo: { at: number; body: unknown } | null = null;      // at is set back when showing an older list, so YouTube is asked again in 5 minutes
 
 function cors(origin: string | null): Record<string, string> {
   const ok = origin && (ALLOWED.has(origin) || /^http:\/\/localhost(:\d+)?$/.test(origin));
@@ -67,7 +71,15 @@ Deno.serve(async (req) => {
     lists.forEach((L) => L.sort((a, b) => Date.parse(b.at || "0") - Date.parse(a.at || "0")));
     const items = [];
     for (let i = 0; i < 15; i++) for (const L of lists) if (L[i]) items.push(L[i]);
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 70) } };
+    if (items.length) {
+      memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 70) } };
+      try { await sql`insert into private.health_local (k, body, fetched_at) values (${KEY}, ${sql.json(memo.body as never)}, now()) on conflict (k) do update set body = excluded.body, fetched_at = now()`; } catch (e) { console.error("save", String(e)); }
+    } else {
+      console.error("no channel answered");
+      if (!memo) { try { const [o] = await sql`select body from private.health_local where k = ${KEY} and fetched_at > now() - interval '14 days'`; if (o) memo = { at: 0, body: o.body }; } catch (e) { console.error("read", String(e)); } }
+      if (!memo) return new Response(JSON.stringify({ at: null, items: [] }), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      memo.at = Date.now() - 55 * 60e3;
+    }
   }
   return new Response(JSON.stringify(memo.body), { headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=1800" } });
 });

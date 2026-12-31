@@ -4,6 +4,9 @@
 // returns each clip's video ID, title, channel and date. Clips play in YouTube's own player on the site.
 // Nothing about visitors is read or kept. Results are kept in memory for 30 minutes per function instance.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import postgres from "npm:postgres@3.4.4";
+
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 20 });
 
 const ALLOWED = new Set(["https://mylocalcircle.us", "https://www.mylocalcircle.us"]);
 const MAX_AGE_DAYS = 45;   // news-style clips; animations may be older
@@ -52,6 +55,7 @@ const WORKOUT = /\b(workout|exercise|yoga|stretch\w*|hiit|cardio|pilates|abs|cor
 const SKIP = /\b(call|webinar|town hall|grand rounds|livestream|live stream|press (conference|briefing)|day in the life|commencement|board meeting|year-end|testimonial|fellowship|residency|recruit\w*|careers?|alumni|donor|gala|ribbon|groundbreaking|meet (dr|our|the team)|employee|staff spotlight|award|congratulat\w*|loves our|study with|promo|sponsored|giveaway|merch|subscribe)\b|,\s*(MD|DO|PhD|RN|NP|PA-C)\b|^(dr\.?|doctor)\s+[A-Z]\w+\s+[A-Z]\w+$/i;
 const HEALTH = /\b(health\w*|body|brain|heart|blood|sleep|disease|virus\w*|vaccin\w*|cancer|medicine|medical|immune|gut|diet|food|eat\w*|exercise|muscle\w*|bones?|lungs?|skin|eyes?|teeth|pain|stress|anxiety|depression|drugs?|antibiotic\w*|bacteria|cells?|genes?|dna|allerg\w*|aging|wake|breath\w*)\b/i;
 
+const SAVED = "health-videos";      // the last good list, in private.health_local, for when YouTube does not answer
 let memo: { at: number; body: unknown } | null = null;
 
 // Dec 24: CDC warnings for the same panel: food safety recalls/alerts and travel health notices (public CDC RSS feeds).
@@ -151,7 +155,15 @@ Deno.serve(async (req) => {
     const yos = lists.flat().filter((v) => v.kind === "yoga").sort(() => Math.random() - 0.5);
     const items = [];
     for (let i = 0; i < Math.max(vids.length, anis.length, wos.length, yos.length); i++) { if (vids[i]) items.push(vids[i]); if (wos[i]) items.push(wos[i]); if (anis[i]) items.push(anis[i]); if (yos[i]) items.push(yos[i]); }
-    if (items.length || !memo) memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 60), warnings } };
+    if (items.length) {
+      memo = { at: Date.now(), body: { at: new Date().toISOString(), items: items.slice(0, 60), warnings } };
+      try { await sql`insert into private.health_local (k, body, fetched_at) values (${SAVED}, ${sql.json(memo.body as never)}, now()) on conflict (k) do update set body = excluded.body, fetched_at = now()`; } catch (e) { console.error("save", String(e)); }
+    } else {
+      console.error("no channel answered");
+      if (!memo) { try { const [o] = await sql`select body from private.health_local where k = ${SAVED} and fetched_at > now() - interval '14 days'`; if (o) memo = { at: 0, body: { ...o.body, warnings } }; } catch (e) { console.error("read", String(e)); } }
+      if (!memo) memo = { at: 0, body: { at: null, items: [], warnings } };
+      memo.at = Date.now() - 25 * 60e3;      // ask YouTube again in 5 minutes
+    }
   }
   return new Response(JSON.stringify(memo.body), {
     headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "public, max-age=300" },
