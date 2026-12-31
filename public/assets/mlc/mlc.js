@@ -1493,6 +1493,19 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       r.parentNode.insertBefore(why, r.nextSibling);
       var cl = hb.querySelector('.mlc-hb-claim');           // your own page button sits in the note's bottom line
       if (cl) { why.querySelector('.slot').replaceWith(cl); if (!cl.querySelector('.su')) cl.querySelector('.t').insertAdjacentHTML('beforebegin', '<span class="su">Sign up</span>'); cl.addEventListener('click', function () { location.href = '/mypage?join=1'; }); }
+      // Dec 30: already signed in: the bottom line is Member home and Sign out instead of Sign up and Sign in
+      var ses = null; try { ses = JSON.parse(localStorage.getItem('mlc-auth') || 'null'); } catch (e) { /* storage off */ }
+      if (ses && ses.user) {
+        var go = why.querySelector('.mlc-why-go'), out = document.createElement('div'); go.style.display = 'none'; out.className = 'mlc-why-in';
+        out.style.cssText = 'display:flex;gap:8px;align-items:center;margin-top:7px;padding-top:7px;border-top:1px solid #E2EAF6';
+        out.innerHTML = '<a href="/assets/mlc/circle.html" style="flex:1;padding:9px 12px;border-radius:10px;background:#1E4FB8;color:#fff;font:700 13.5px/1.2 system-ui,sans-serif;text-align:center;text-decoration:none">Member home</a><button type="button" style="padding:8px 13px;border:1px solid #C5D2E6;border-radius:10px;background:#fff;color:#1E293B;font:600 13.5px/1.2 system-ui,sans-serif;cursor:pointer">Sign out</button>';
+        go.after(out);
+        out.querySelector('button').addEventListener('click', function () {
+          var b = this, end = function () { try { localStorage.removeItem('mlc-auth'); } catch (e) { /* storage off */ } location.reload(); }; b.disabled = true; b.textContent = 'Signing out…';
+          var K = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', cut = setTimeout(end, 4000);
+          fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: K, Authorization: 'Bearer ' + ses.access_token } }).catch(function () { /* the saved sign-in is removed either way */ }).then(function () { clearTimeout(cut); end(); });
+        });
+      }
     }
     // Dec 21: a placeholder beside Discover, for a tool still to be decided
     if (!hb.querySelector('.mlc-hb-tbd')) {

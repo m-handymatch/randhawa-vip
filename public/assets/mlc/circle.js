@@ -129,7 +129,7 @@
     var b = e.target.closest('[data-tab]'); if (b) { e.preventDefault(); go(b.dataset.tab); return; }
     if (document.body.classList.contains('menu') && !e.target.closest('#nav')) document.body.classList.remove('menu');
     var c = e.target.closest('[data-copy]'); if (c) navigator.clipboard.writeText('https://' + addr() + '/').then(function () { toast('Address copied'); }, function () { toast(addr()); });
-    if (e.target.closest('[data-out]')) db.auth.signOut();
+    if (e.target.closest("[data-out]")) db.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { try { localStorage.removeItem("mlc-auth"); } catch (x) { /* off */ } location.replace("/"); });
   });
   addEventListener('hashchange', function () { var t = location.hash.slice(1); if (T[t] && t !== tab) go(t); });
 
