@@ -42,7 +42,7 @@
   }
 
   // ---------- moving between screens ----------
-  var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], place: ['Select general area', 'A general point on a map for your page, never your exact address'], account: ['Account', 'Your details and sign-in'] };
+  var T = { home: ['Home', ''], page: ['My page', 'Your public page and your private page, as they are now'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['Private calendar', 'Only you can see this'], book: ['Public calendar', 'Neighbors see these events on your page, and can ask for a time'], links: ['Saved links', 'Only you can see these'], place: ['Select general area', 'A general point on a map for your page, never your exact address'], account: ['Account', 'Your details and sign-in'] };
   // Dec 30: the town page's panels, one at a time. All but Your money and Dream builder can be shared on the member's public page (hidden until they share it).
   var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
     ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
@@ -138,7 +138,7 @@
   }
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
-    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); if (tab === 'home' && t !== 'home') { var mf = document.querySelector('#h-money iframe[data-on]'); if (mf) mf.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); } if (tab === 'alerts' && t !== tab) { var ax = document.querySelector('#mlc-alertpanel:not([hidden]) .ab-x'); if (ax) ax.click(); } tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
+    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); if (tab === 'home' && t !== 'home') { var mf = document.querySelector('#h-money iframe[data-on]'); if (mf) mf.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); } if (tab === 'alerts' && t !== tab) { var ax = document.querySelector('#mlc-alertpanel:not([hidden]) .ab-x'); if (ax) ax.click(); } if (tab === 'page' && t !== 'page') $('page').innerHTML = ''; tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
     document.querySelectorAll('[data-tab]').forEach(function (b) { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== (need ? 'need' : isFeed(t) ? 'feed' : t); });
     var h = new Date().getHours(); $('title').textContent = t === 'home' ? (h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + firstName() : T[t][0];
@@ -156,7 +156,7 @@
   });
   // keep an open tab on the newest version: look when the tab comes back into view and every 5 minutes; reload unless something is being written
   (function () {
-    var me = (document.querySelector('script[src*="/circle.js"]') || {}).src || '', at = 0, due = false; me = (me.match(/v=([\w-]+)/) || [])[1]; if (!me) return;
+    var me = (document.querySelector('script[src*="/circle.js"]') || {}).src || '', at = 0, due = false; me = (me.match(/v=([\w-]+)/) || [])[1]; if (!me || window.top !== window) return;
     var busy = function () { return !!document.querySelector('dialog[open]') || Array.prototype.some.call(document.querySelectorAll('textarea'), function (t) { return t.value.trim() && t.offsetParent; }) || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test((document.activeElement || {}).tagName || '') || tab === 'place'; };
     var look = function () {
       if (document.hidden) return; if (due) { if (!busy()) location.reload(); return; } if (Date.now() - at < 60000) return; at = Date.now();
@@ -276,11 +276,19 @@
   }
 
   // ---------- my page ----------
+  // My page (Dec 31): the public page and the private page side by side, loaded again each time so both are current
   function pageView() {
-    var b = $('page'); if (b.firstChild) return;
-    b.innerHTML = !site ? '<div class="card need">' + ic('page') + '<h2>You don’t have a page yet</h2><p>Pick a name and get your own address, yourname.mylocalcircle.us.</p><a class="btn" href="/mypage?edit=1">Make my page</a></div>' :
-      '<div class="pagewrap"><div class="card big">' + preview() + '</div><div><div class="card"><h2>Your address</h2><button type="button" class="addr" data-copy>' + esc(addr()) + ic('copy') + '</button><p class="note">Share it anywhere. Neighbors can read your page and send you a note without seeing your email.</p><div class="stack"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit my page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'Open in a new tab</a></div></div>' +
-      '<div class="card"><h2>At a glance</h2><dl><dt>Status</dt><dd><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span></dd><dt>Name on the page</dt><dd>' + esc(site.title || '–') + '</dd><dt>Town</dt><dd>' + esc([site.city, site.state].filter(Boolean).join(', ') || '–') + '</dd><dt>Last changed</dt><dd>' + esc(new Date(site.updated_at || site.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })) + '</dd></dl></div></div></div>';
+    var b = $('page');
+    if (!site) { b.innerHTML = '<div class="card need">' + ic('page') + '<h2>You don’t have a page yet</h2><p>Pick a name and get your own address, yourname.mylocalcircle.us.</p><a class="btn" href="/mypage?edit=1">Make my page</a></div>'; return; }
+    var shot = function (t, u, name, link) { return '<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>' + ic(t === 'pub' ? 'globe' : 'lock') + esc(name) + '</span></div><div class="view"><iframe title="' + (t === 'pub' ? 'Your public page' : 'Your private page') + '" src="' + esc(u) + '" tabindex="-1" scrolling="no"></iframe>' + link + '</div></div>'; }, pu = 'https://' + addr() + '/', now = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    b.innerHTML = '<div class="pgs"><div class="card big"><div class="cardhead"><h2><span class="ci c-pub">' + ic('globe') + '</span>Public page</h2><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span></div><p class="note">What neighbors see right now</p>' + shot('pub', pu, addr(), '<a href="' + esc(pu) + '" target="_blank" rel="noopener" aria-label="Open your public page"></a>') +
+      '<div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit</a><a class="btn ghost" href="' + esc(pu) + '" target="_blank" rel="noopener">' + ic('open') + 'Open</a><button type="button" class="btn ghost" data-copy>' + ic('copy') + 'Copy address</button></div></div>' +
+      '<div class="card big"><div class="cardhead"><h2><span class="ci c-cal">' + ic('lock') + '</span>Private page</h2><span class="tag">Only you</span></div><p class="note">What you see when you’re signed in</p>' + shot('me', '/assets/mlc/circle?peek=1#home', 'Member area', '<a href="#home" aria-label="Open your private page"></a>') +
+      '<div class="row"><a class="btn" href="#home">' + ic('home') + 'Open</a><button type="button" class="btn ghost" data-tab="book">' + ic('cal') + 'Public calendar</button><button type="button" class="btn ghost" data-tab="cal">' + ic('lock') + 'Private calendar</button></div></div></div>' +
+      '<div class="card glance"><dl><div><dt>Name on the page</dt><dd>' + esc(site.title || '–') + '</dd></div><div><dt>Town</dt><dd>' + esc([site.city, site.state].filter(Boolean).join(', ') || '–') + '</dd></div><div><dt>Page last changed</dt><dd id="pg-ch">–</dd></div><div><dt>Shown here as of</dt><dd>' + esc(now) + '</dd></div></dl><button type="button" class="btn ghost sm" id="pg-re">Refresh both</button></div>';
+    $('pg-re').onclick = pageView;
+    var put = function (r) { var x = r && r.data || site, e = $('pg-ch'); if (e) e.textContent = new Date(x.updated_at || x.created_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    db.from('member_sites').select('updated_at, created_at').eq('slug', site.slug).maybeSingle().then(put, function () { put(); });
   }
 
   // ---------- notes neighbors send from the page ----------
