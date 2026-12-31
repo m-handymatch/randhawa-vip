@@ -128,7 +128,7 @@
 
       // the ZIP's outline and the area where its places are
       function bounds(g) { var B = [180, 90, -180, -90]; (function w(a) { if (typeof a[0] === 'number') { B[0] = Math.min(B[0], a[0]); B[1] = Math.min(B[1], a[1]); B[2] = Math.max(B[2], a[0]); B[3] = Math.max(B[3], a[1]); } else a.forEach(w); })(g.coordinates); return B; }
-      function view(bb, max) { var c = map.cameraForBounds(bb, { padding: 28, maxZoom: max }); if (c) map.easeTo({ center: c.center, zoom: c.zoom - 0.5, duration: 500 }); }   // half a step further out than a tight fit
+      function view(bb, max) { var c = map.cameraForBounds(bb, { padding: x.mini ? 12 : 28, maxZoom: max }); if (c) map.easeTo({ center: c.center, zoom: c.zoom - (x.mini ? 0 : 0.5), duration: 500 }); }   // half a step further out than a tight fit
       function near() {   // schools show the whole ZIP; everything else shows what is closest
         if (!ready || !map) return;
         var L = (list() || []).slice(0, 25);

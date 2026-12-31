@@ -98,7 +98,7 @@
   function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
   // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
-  var REL = '20261230t';
+  var REL = '20261230u';
   function fresh(u) { return fresh.p = fresh.p || fresh1(u); }
   function fresh1(u) {
     try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
@@ -168,7 +168,7 @@
       getJSON: function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); },
       openDlg: function (i, t, s, h) { var b = w.querySelector('.hszb'); b.innerHTML = h; return b; },
       loadMapLibre: function () { if (window.maplibregl) return Promise.resolve(); if (!gl) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); gl = js('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'); } return gl; } };
-    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230g')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
+    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230h')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
   function homeMsgs() {
