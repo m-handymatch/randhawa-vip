@@ -66,13 +66,14 @@
   function when(t) { return new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); }
   function drawNotes() {
     var ul = noteEl.querySelector('.dk-l'); if (ul.querySelector('textarea')) return;
-    noteEl.querySelector('.dk-c').textContent = N.length ? N.length : ''; ul.innerHTML = N.map(function (n) { return '<li data-n="' + n.id + '" class="' + (n.pinned ? 'pin' : '') + '"><p>' + link(n.body) + '</p><div><span>' + (n.pinned ? '📌 ' : '') + when(n.updated_at) + '</span><button type="button" data-np>' + (n.pinned ? 'Unpin' : 'Pin') + '</button><button type="button" data-ne>Edit</button><button type="button" data-nd>Delete</button></div></li>'; }).join('') || '<li class="dk-0">No notes yet. Write one above, or drag text or a link here.</li>';
+    noteEl.querySelector('.dk-c').textContent = N.length ? N.length : ''; ul.innerHTML = N.map(function (n) { return '<li data-n="' + n.id + '" class="' + (n.pinned ? 'pin' : '') + '"><p>' + link(n.body) + '</p><div><span>' + (n.pinned ? '📌 ' : '') + when(n.updated_at) + '</span><button type="button" data-np>' + (n.pinned ? 'Unpin' : 'Pin') + '</button><button type="button" data-ne>Edit</button><button type="button" data-nh>Share</button><button type="button" data-nd>Delete</button></div></li>'; }).join('') || '<li class="dk-0">No notes yet. Write one above, or drag text or a link here.</li>';
   }
   function loadNotes() { return C.db.from('member_notes').select('id, body, pinned, created_at, updated_at').order('pinned', { ascending: false }).order('updated_at', { ascending: false }).limit(200).then(function (r) { if (r.error) { C.toast('Your notes didn’t load. Try again in a minute.'); return; } N = r.data || []; drawNotes(); drawSum(); }); }
   function saveNew(v) { v = String(v || '').trim().slice(0, 20000); if (!v) return Promise.resolve(false); return C.db.from('member_notes').insert({ body: v }).then(function (r) { if (r.error) { C.toast('That didn’t save. Please try again.'); return false; } C.toast('Note saved'); return loadNotes().then(function () { return true; }); }); }
   function noteClick(e) {
     var li = e.target.closest('[data-n]'); if (!li) return; var n = N.filter(function (x) { return String(x.id) === li.dataset.n; })[0]; if (!n) return; var bad = function () { C.toast('That didn’t save. Please try again.'); };
     if (e.target.closest('[data-np]')) C.db.from('member_notes').update({ pinned: !n.pinned }).eq('id', n.id).then(function (r) { if (r.error) bad(); else loadNotes(); });
+    if (e.target.closest('[data-nh]')) return C.shareNote(n);
     if (e.target.closest('[data-ne]')) { li.innerHTML = '<textarea maxlength="20000" aria-label="Edit note"></textarea><div><button type="button" class="s" data-ns>Save</button><button type="button" data-nx>Cancel</button></div>'; var t = li.firstChild; t.value = n.body; t.rows = Math.min(10, Math.max(3, n.body.split('\n').length + 1)); t.focus(); return; }
     if (e.target.closest('[data-nx]')) { li.querySelector('textarea').remove(); drawNotes(); }
     if (e.target.closest('[data-ns]')) { var v = li.querySelector('textarea').value.trim(); if (!v) return; C.db.from('member_notes').update({ body: v, updated_at: new Date().toISOString() }).eq('id', n.id).then(function (r) { if (r.error) return bad(); li.querySelector('textarea').remove(); loadNotes(); }); }
@@ -84,6 +85,7 @@
   }
   function head(ci, icon, t, extra) { return '<div class="cardhead"><h2><span class="ci ' + ci + '">' + C.ic(icon) + '</span>' + t + '</h2><span class="dk-lock">' + C.ic('lock') + 'Only you</span></div>' + (extra || ''); }
   window.MLCDesk = {
+    notes: function () { if (noteEl) return loadNotes(); },
     // ctx: db, esc, ic, toast, me(), friends(), notes() from the page, openSrc(src), toCalNow(q)
     show: function (a, b, ctx) {
       C = ctx; if (sumEl !== a) {

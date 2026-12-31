@@ -182,14 +182,14 @@
         '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2><span class="ci c-homes">' + ic('home') + '</span>Homes</h2><span class="hact"><a class="hdream" href="#dream">' + ic('dream') + 'Dream builder</a><a href="#dream" data-homemap>Open map</a></span></div>' +
           '<form data-haddr><label class="sr" for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Check any address: street, city, state" required minlength="5"><button class="btn">Check</button></div></form>' +
           '<div class="hsz" id="h-sz" role="group" aria-label="Schools and essentials near you" hidden><div class="hszb"></div><button type="button" class="hex" id="h-ex" hidden></button><a class="hsza" href="#schools">See all</a></div></div>' +
-          '<div class="card" id="h-blank" aria-hidden="true"></div><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
+          '<div class="card" id="h-blank" aria-hidden="true"></div><div class="trio low"><div class="card" id="h-msgs"></div><div class="card" id="h-snote"></div><div class="card" id="h-cal"></div></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs(); homeSchools();
       // the other panels are at least as tall as Recent messages, and grow with what is in them
       var ms = $('h-msgs'), fit = function () { ['h-homes', 'h-blank', 'h-links', 'h-money'].forEach(function (id) { $(id).style.minHeight = ms.offsetHeight + 'px'; }); }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(ms);
       h.querySelector('[data-homemap]').addEventListener('click', function (e) { e.preventDefault(); homeAddr = ''; go('dream'); });
       h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
-    homeCal(); homeLinks(); homeMoney(); homeDesk();
+    homeCal(); homeLinks(); homeMoney(); homeDesk(); homeShared();
   }
   // the small version of Schools & essentials by ZIP: same map, pins and buttons (schools.js), for the member's ZIP
   function homeSchools() {
@@ -213,15 +213,19 @@
   // the Messages panel itself is inbox.js: friend chats and page notes in one list, answered in place
   function homeMsgs() {
     var b = $('h-msgs'); if (!b) return;
+    if (!member && $('h-snote')) $('h-snote').innerHTML = '<div class="cardhead"><h2>Shared notes</h2></div>' + empty('people', 'Notes you share with friends open up once you have a page.');
     if (!member) { b.innerHTML = '<div class="cardhead"><h2>Messages</h2></div>' + empty('chat', 'Messages open up once you have a page.'); return; }
-    window.MLCInbox.show(b, INBOX); homeDesk();
+    window.MLCInbox.show(b, INBOX); homeDesk(); homeShared();
   }
+  // notes shared between friends (share.js)
+  function homeShared() { if ($('h-snote') && member) window.MLCShare.show($('h-snote'), INBOX); }
   // the Summary box and Notes beside the public calendar (desk.js); private, though they sit in the upper half
   function homeDesk() { if ($('h-sum')) window.MLCDesk.show($('h-sum'), $('h-note'), INBOX); }
   var INBOX = {
     db: db, esc: esc, ic: ic, toast: toast, me: function () { return me; }, notes: function () { return notes; }, friends: function () { return friends; }, openSrc: function (q) { openSrc(q); },
     seen: function (x) { if (x.t === 'chat') db.rpc('mlc_mark_read', { p_other: x.id }).then(function () { loadFriends(true); }); else db.from('agent_leads').update({ is_read: true }).eq('id', x.id).then(function (r) { if (!r.error) loadNotes().then(homeMsgs); }); },
     calBtn: function (q) { return calBtn(q.k, q, q.line); }, toCal: function (k) { toCal(k); },
+    changed: function () { window.MLCDesk.notes(); }, shareNote: function (n) { window.MLCShare.open(n); },
     toCalNow: function (q) { go('cal'); var x = window.MLCCal.make(q); if (q.own) { x.title = String(q.text).replace(/^[-*•\s]+/, '').slice(0, 80); x.note = ''; x.kind = 'me'; x.src = null; } window.MLCCal.draft(x); }
   };
   $('home').addEventListener('click', function (e) {
@@ -239,7 +243,7 @@
       var all = (r.data || []).filter(function (x) { return !!x.pub === P; }), L = all.filter(function (x) { return x.day >= t; }).slice(0, 3), has = {}, g = ''; all.forEach(function (x) { has[x.day] = 1; });
       'SMTWTFS'.split('').forEach(function (d) { g += '<i aria-hidden="true">' + d + '</i>'; }); for (var k = 0; k < a.getDay(); k++) g += '<span></span>';
       for (k = 1; k <= n; k++) { var d = ymd(new Date(now.getFullYear(), now.getMonth(), k)); g += '<button type="button" data-hday="' + d + '" class="' + (d === t ? 'now ' : '') + (has[d] ? 'has' : '') + '" aria-label="' + esc(pd(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + (has[d] ? ', has plans' : '')) + '">' + k + '</button>'; }
-      b.innerHTML = '<div class="cardhead"><h2><span class="ci ' + (P ? 'c-pub' : 'c-cal') + '">' + ic('cal') + '</span>' + (P ? 'Public calendar' : 'Private calendar') + '</h2><span class="hact">' + (P ? pill('book', 'Public calendar') : '<a href="' + to + '">Open calendar</a>') + '</span></div><div class="calrow"><div class="mini"><b>' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + (P ? '<a href="' + to + '">Open calendar</a>' : '') + '</b><div>' + g + '</div></div><div class="next">' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', P ? 'No public events yet.' : 'Nothing planned yet.', '<a class="btn ghost sm" href="' + to + '">Add ' + (P ? 'an event' : 'a date') + '</a>')) + '</div></div>';
+      b.innerHTML = '<div class="cardhead"><h2><span class="ci ' + (P ? 'c-pub' : 'c-cal') + '">' + ic('cal') + '</span>' + (P ? 'Public calendar' : 'Private calendar') + '</h2><span class="hact">' + (P ? pill('book', 'Public calendar') : '<span class="dk-lock">' + ic('lock') + 'Only you</span>') + '</span></div><div class="calrow"><div class="mini"><b>' + now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '<a href="' + to + '">Open calendar</a>' + '</b><div>' + g + '</div></div><div class="next">' + (L.length ? '<ul class="dates">' + L.map(function (x) { var d = pd(x.day); return '<li><span class="d"><small>' + d.toLocaleDateString('en-US', { month: 'short' }) + '</small><b>' + d.getDate() + '</b></span><span><b>' + esc(x.title) + '</b><small>' + esc(dayWord(x.day) + (x.at_time ? ' · ' + tm(x.at_time) : '')) + '</small></span></li>'; }).join('') + '</ul>' : empty('cal', P ? 'No public events yet.' : 'Nothing planned yet.', '<a class="btn ghost sm" href="' + to + '">Add ' + (P ? 'an event' : 'a date') + '</a>')) + '</div></div>';
     }); });
   }
   function homeLinks() {
