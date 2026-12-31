@@ -50,6 +50,8 @@
     }
 
     function show(d, live) {
+      var dup = {}, reg = function (p) { return /^Regular/.test(p.ty || 'Regular') ? 0 : 1; };   // regular schools first, special programs after them; a campus listed twice counts once
+      d.schools = d.schools.filter(function (p) { var k = (p.n + '|' + p.a).toLowerCase(); return dup[k] ? false : (dup[k] = 1); }).sort(function (p, q) { return reg(p) - reg(q) || p.mi - q.mi; });
       var D = d.districts, P = { school: d.schools, lib: d.libraries, groc: null, food: null, coffee: null, med: null }, kind = 'school', sub = '', ready = false, pop = null;
       var ca = d.state_ela != null, name = {}; D.forEach(function (s, i) { s.c = COL[i % COL.length]; name[s.id] = s.name; });
       var hit = d.addr ? D.filter(function (s) { return s.here; }) : [], where = d.addr ? 'this address' : 'the middle of the built-up part of ZIP ' + d.zip;
