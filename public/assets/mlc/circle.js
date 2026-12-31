@@ -60,7 +60,7 @@
     $('feeds').innerHTML = SHARE.map(function (f) { return '<div class="mi"><button type="button" data-tab="' + f[0] + '"' + (tab === f[0] ? ' aria-current="page"' : '') + '>' + ic(f[1]) + '<span>' + f[2] + '</span></button>' + pill(f[0], f[2], true) + '</div>'; }).join('');
     var h = $('h-share'); if (h) h.innerHTML = '<div class="cardhead"><h2>Choose what neighbors see</h2><p class="note">Click to share or hide it on your page</p></div><ul>' + SHARE.map(function (f) { return '<li>' + ic(f[1]) + '<a href="#' + f[0] + '">' + f[2] + '</a>' + pill(f[0], f[2]) + '</li>'; }).join('') + '</ul>';
   }
-  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261230d'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
+  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261231a'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
   // share or hide one thing: always works on the page as saved right now, so nothing edited elsewhere is lost
   function share(k) {
     if (!site) { toast('Make your page first, then you can share this on it.'); return; } if (BUSY[k]) return; var on = !shared(k), nm = SHARE.filter(function (f) { return f[0] === k; })[0][2]; BUSY[k] = 1; feedMenu();
@@ -192,7 +192,7 @@
   $('home').addEventListener('click', function (e) {
     var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x && x.dataset[k]; }, v;
     if ((v = g('hchat'))) { go('chat'); box('friends'); openChat(v); } if ((v = g('hnote'))) { go('chat'); box('notes'); openNote(v); }
-    if ((v = g('hday'))) { cd = v; cm = pd(v); cm.setDate(1); go('cal'); }
+    if ((v = g('hday'))) { calDay = v; go('cal'); }
     if ((v = g('hacc'))) db.rpc('mlc_friend_respond', { p_other: v, p_accept: true }).then(function () { toast('You’re now friends'); loadFriends(); });
     if ((v = g('hdec'))) db.rpc('mlc_friend_respond', { p_other: v, p_accept: false }).then(loadFriends);
   });
@@ -264,7 +264,7 @@
     note = notes.filter(function (n) { return String(n.id) === String(id); })[0]; if (!note) return; current = null; drawChatSide(); document.querySelector('.chat').classList.add('open'); var N = note;
     $('chat-head').innerHTML = '<button type="button" class="back" aria-label="Back">' + ic('left') + '</button><span><b>' + esc(N.name) + '</b><small>' + [N.email ? '<a href="mailto:' + esc(N.email) + '">' + esc(N.email) + '</a>' : '', N.phone ? '<a href="tel:' + esc(N.phone.replace(/[^0-9+]/g, '')) + '">' + esc(N.phone) + '</a>' : ''].filter(Boolean).join(' · ') + '</small></span>'; $('compose').hidden = false; $('msg').placeholder = 'Reply to ' + N.name.split(/\s+/)[0] + '…';
     db.from('lead_replies').select('id, sender, body, created_at').eq('lead_id', N.id).order('id').then(function (r) {
-      if (note !== N) return; $('thread').innerHTML = [{ sender: 'visitor', body: N.message, created_at: N.created_at }].concat(r.data || []).map(function (m) { return '<div class="bubble' + (m.sender === 'owner' ? ' me' : '') + '">' + esc(m.body) + '<time>' + esc(when(m.created_at)) + '</time></div>'; }).join(''); $('thread').scrollTop = 1e6;
+      if (note !== N) return; $('thread').innerHTML = [{ sender: 'visitor', body: N.message, created_at: N.created_at }].concat(r.data || []).map(function (m) { var rq = /^\u{1F4C5} Booking request: /u.test(m.body), body = m.body.replace(/^\u{1F4C5} Booking request: /u, ''), B = m.sender === 'owner' ? '' : calBtn('n' + N.id + '-' + (m.id || 0), { req: rq, who: N.name, text: rq ? body.split('\n').slice(1).join(' ') : body, at: m.created_at, kind: rq ? 'appt' : 'msg', src: { t: 'note', id: String(N.id), who: N.name, email: N.email || '', phone: N.phone || '' } }, body); return '<div class="bubble' + (m.sender === 'owner' ? ' me' : '') + '">' + esc(m.body) + B + '<time>' + esc(when(m.created_at)) + '</time></div>'; }).join(''); $('thread').scrollTop = 1e6;
     });
     if (!N.is_read) db.from('agent_leads').update({ is_read: true }).eq('id', N.id).then(function (r) { if (!r.error) { N.is_read = true; loadNotes(); } });
   }
@@ -274,30 +274,20 @@
   function pd(s) { var p = String(s).split('-'); return new Date(+p[0], p[1] - 1, +p[2]); }
   function tm(t) { var m = /^(\d{1,2}):(\d\d)/.exec(String(t)); if (!m || /[ap]m/i.test(t)) return String(t); var h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' AM' : ' PM'); }
   function dayWord(s) { var n = Math.round((pd(s) - pd(ymd(new Date()))) / 864e5); return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : pd(s).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); }
-  var cm = new Date(), cd = ymd(new Date()), ce = [], cx = null; cm.setDate(1);
-  function cal() {
-    var a = new Date(cm), z; a.setDate(1 - a.getDay()); z = new Date(a); z.setDate(z.getDate() + 41); calDraw(a);
-    db.from('member_calendar').select('id, day, at_time, title, note').gte('day', ymd(a)).lte('day', ymd(z)).order('day').order('at_time', { nullsFirst: true }).then(function (r) { if (r.error) { toast('Your calendar didn’t load. Try again in a minute.'); return; } ce = r.data || []; calDraw(a); });
+  // the calendar itself is calendar.js; this hands it the member's messages and the ways back to them
+  var calDay = '', CAL = {
+    db: db, esc: esc, ic: ic, toast: toast, me: function () { return me; }, notes: function () { return notes; }, friends: function () { return friends; }, loadNotes: loadNotes, openSrc: openSrc,
+    bookable: function () { return !!site && !site.is_hidden && shared('book'); }, bookLink: function () { return 'https://' + addr() + '/#book'; }
+  };
+  function cal() { var d = calDay; calDay = ''; return window.MLCCal.show($('cal-app'), CAL, d); }
+  function openSrc(q, text) { go('chat'); if (q.t === 'chat') { box('friends'); openChat(q.other); if (text) { $('msg').value = text; $('msg').focus(); } } else { box('notes'); openNote(q.id); } }
+  // a message that names a day gets an "Add to calendar" button
+  var calMsgs = {};
+  function calBtn(key, q, line) {
+    var w = window.MLCCal && window.MLCCal.when(line || q.text, q.at); if (!w || w.day < ymd(new Date())) return ''; q.w = w; calMsgs[key] = q;
+    return '<button type="button" class="tocal" data-tocal="' + esc(key) + '">' + ic('cal') + esc((dayWord(w.day)) + (w.at != null ? ', ' + tm(('0' + Math.floor(w.at / 60)).slice(-2) + ':' + ('0' + w.at % 60).slice(-2)) : '')) + ' · Add to calendar</button>';
   }
-  function calDraw(a) {
-    var h = '', d = new Date(a), t = ymd(new Date()); for (var i = 0; i < 42; i++) { var k = ymd(d), E = ce.filter(function (x) { return x.day === k; }); h += '<button type="button" data-cd="' + k + '" class="' + (d.getMonth() !== cm.getMonth() ? 'out ' : '') + (k === t ? 'today ' : '') + (k === cd ? 'sel' : '') + '" aria-label="' + d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) + (E.length ? ', ' + E.length + ' planned' : '') + '"><b>' + d.getDate() + '</b>' + E.slice(0, 2).map(function (x) { return '<span>' + esc(x.title) + '</span>'; }).join('') + (E.length > 2 ? '<small>+' + (E.length - 2) + ' more</small>' : '') + '</button>'; d.setDate(d.getDate() + 1); }
-    $('cal-grid').innerHTML = '<div class="cardhead"><h2>' + cm.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</h2><div class="row"><button type="button" class="btn ghost sm" data-cm="0">Today</button><button type="button" class="ib" data-cm="-1" aria-label="Previous month">' + ic('left') + '</button><button type="button" class="ib" data-cm="1" aria-label="Next month">' + ic('right') + '</button></div></div><div class="wk">' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function (x) { return '<i>' + x + '</i>'; }).join('') + '</div><div class="mo">' + h + '</div>';
-    var L = ce.filter(function (x) { return x.day === cd; });
-    $('cal-day').innerHTML = '<h2>' + esc(dayWord(cd)) + '</h2>' + (L.length ? '<ul class="plain evs">' + L.map(function (x) { return '<li><span class="nm"><b>' + esc(x.title) + '</b><small>' + esc([x.at_time ? tm(x.at_time) : 'All day', x.note].filter(Boolean).join(' · ')) + '</small></span><button type="button" class="ib" data-ce="' + x.id + '" aria-label="Edit">' + ic('edit') + '</button><button type="button" class="ib" data-cx="' + x.id + '" aria-label="Delete">' + ic('trash') + '</button></li>'; }).join('') + '</ul>' : '<p class="note">Nothing planned.</p>') +
-      '<form class="form" id="cal-form"><h3>' + (cx ? 'Change it' : 'Add to this day') + '</h3><label>What<input name="title" maxlength="120" required value="' + esc(cx ? cx.title : '') + '"></label><label>Time <i>optional</i><input type="time" name="at" value="' + esc(cx && cx.at_time && /^\d\d:\d\d/.test(cx.at_time) ? cx.at_time.slice(0, 5) : '') + '"></label><label>Note <i>optional</i><input name="note" maxlength="300" value="' + esc(cx ? cx.note || '' : '') + '"></label><div class="row"><button class="btn" type="submit">' + (cx ? 'Save' : 'Add') + '</button>' + (cx ? '<button type="button" class="btn ghost" data-ccancel>Cancel</button>' : '') + '</div></form>';
-  }
-  document.querySelector('[data-pane="cal"]').addEventListener('click', function (e) {
-    var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x ? x.dataset[k] : null; }, v;
-    if ((v = g('cd'))) { cd = v; cx = null; if (pd(v).getMonth() !== cm.getMonth()) cm = new Date(pd(v).getFullYear(), pd(v).getMonth(), 1); cal(); }
-    if ((v = g('cm')) != null) { if (v === '0') { cm = new Date(); cm.setDate(1); cd = ymd(new Date()); } else cm.setMonth(cm.getMonth() + +v); cx = null; cal(); }
-    if ((v = g('ce'))) { cx = ce.filter(function (x) { return String(x.id) === v; })[0]; cal(); }
-    if (g('ccancel') != null) { cx = null; cal(); }
-    if ((v = g('cx'))) { var b = e.target.closest('[data-cx]'); if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Delete?'; b.classList.add('arm'); return; } db.from('member_calendar').delete().eq('id', v).then(function () { cx = null; cal(); }); }
-  });
-  document.querySelector('[data-pane="cal"]').addEventListener('submit', function (e) {
-    e.preventDefault(); var f = e.target, row = { title: f.title.value.trim(), at_time: f.at.value || null, note: f.note.value.trim() || null }; if (!row.title) return;
-    (cx ? db.from('member_calendar').update(row).eq('id', cx.id) : db.from('member_calendar').insert(Object.assign({ day: cd }, row))).then(function (r) { if (r.error) { toast('That didn’t save. Please try again.'); return; } toast(cx ? 'Saved' : 'Added to your calendar'); cx = null; cal(); });
-  });
+  $('thread').addEventListener('click', function (e) { var b = e.target.closest('[data-tocal]'), q = b && calMsgs[b.dataset.tocal]; if (!q) return; go('cal'); window.MLCCal.draft(window.MLCCal.make(q)); });
 
   // ---------- account ----------
   function removeMe(f) {
@@ -415,7 +405,7 @@
     if (t.querySelector('[data-id="' + m.id + '"]')) return;
     var mine = m.sender === me.id, d = document.createElement('div');
     d.className = 'bubble' + (mine ? ' me' : ''); d.dataset.id = m.id;
-    d.innerHTML = (mine ? '<button class="del" type="button" aria-label="Delete this message" title="Delete">✕</button>' : '') + esc(m.body) + '<time>' + esc(when(m.created_at)) + '</time>';
+    d.innerHTML = (mine ? '<button class="del" type="button" aria-label="Delete this message" title="Delete">✕</button>' : '') + esc(m.body) + calBtn('c' + m.id, { who: current ? current.title || current.slug : '', text: m.body, at: m.created_at, kind: 'msg', src: { t: 'chat', id: String(m.id), other: mine ? m.recipient : m.sender, who: current ? current.title || current.slug : '' } }) + '<time>' + esc(when(m.created_at)) + '</time>';
     t.appendChild(d); t.scrollTop = t.scrollHeight;
   }
   $('thread').addEventListener('click', function (e) {

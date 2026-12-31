@@ -63,6 +63,7 @@
     alignSoon();
     if (!EDIT) ownerBar();
     alertBoxes();
+    if (location.hash === '#book' && !draw.booked) { draw.booked = 1; [300, 1500, 3500].forEach(function (t) { setTimeout(function () { var b = document.getElementById('book'); if (b && !(scrollY > 40 && t > 3000 && Math.abs(b.getBoundingClientRect().top) > innerHeight)) b.scrollIntoView({ block: 'start' }); }, t); }); }
     if (EDIT) { editPencils(); bioEditor(); mediaSpots(); mediaCaptions(); custSpot(); activityPanel(); }
   }
 

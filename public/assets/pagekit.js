@@ -885,7 +885,7 @@
       case 'panels':
       case 'booking':
       case 'mycal':
-        w = box(s, 'pg-live');
+        w = box(s, 'pg-live'); if (s.type === 'booking') w.id = 'book';   // name.mylocalcircle.us/#book is the booking link
         // In My page, the owner sees which calendar is which (visitors just see the heading).
         if (s.type === 'booking' && opts.owner && w.querySelector('.pg-h2')) w.querySelector('.pg-h2').appendChild(el('span', 'pg-count', '(your public calendar)'));
         if (opts.extra && opts.extra[s.type]) { Promise.resolve().then(function () { opts.extra[s.type](w, site, s); }); return w; }
