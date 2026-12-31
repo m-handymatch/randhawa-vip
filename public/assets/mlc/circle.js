@@ -97,7 +97,8 @@
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
   // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
   var REL = '20261230s';
-  function fresh(u) {
+  function fresh(u) { return fresh.p = fresh.p || fresh1(u); }
+  function fresh1(u) {
     try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
     var work = fetch(u).then(function (r) { return r.text(); }).then(function (h) {
       var L = (h.match(/\/assets\/mlc\/[\w.-]+\.(?:js|css)\?v=[\w-]+/g) || []).filter(function (x, i, a) { return a.indexOf(x) === i; }); if (!L.length) return;
@@ -114,7 +115,7 @@
   }
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
-    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); if (tab === 'alerts' && t !== tab) { var ax = document.querySelector('#mlc-alertpanel:not([hidden]) .ab-x'); if (ax) ax.click(); } tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
+    if (!T[t]) t = 'home'; if (isFeed(tab) && !isFeed(t)) feedQuiet(); if (tab === 'home' && t !== 'home') { var mf = document.querySelector('#h-money iframe[data-on]'); if (mf) mf.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); } if (tab === 'alerts' && t !== tab) { var ax = document.querySelector('#mlc-alertpanel:not([hidden]) .ab-x'); if (ax) ax.click(); } tab = t; var need = !member && /^(chat|friends|media)$/.test(t);
     document.querySelectorAll('[data-tab]').forEach(function (b) { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== (need ? 'need' : isFeed(t) ? 'feed' : t); });
     var h = new Date().getHours(); $('title').textContent = t === 'home' ? (h < 5 ? 'Hello' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + ', ' + firstName() : T[t][0];
@@ -192,8 +193,19 @@
     });
   }
   var MK = null;
+  // the main page's own Your money panel. When something in it opens bigger, the frame takes the whole window until that closes.
+  function moneyFrame(b, z) {
+    var f = b.querySelector('iframe'); if (f && f.dataset.zip === z) { if (f.dataset.on) f.contentWindow.postMessage({ type: 'mlc-only', what: 'money' }, location.origin); return; }
+    b.className = 'card moneybox'; b.innerHTML = '<iframe title="Your money" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; f = b.firstChild; f.dataset.zip = z;
+    f.addEventListener('load', function () {
+      var d; try { d = f.contentDocument; } catch (e) { return; } if (!d || !d.querySelector('#pt-grid')) return; f.dataset.on = 1;
+      var st = d.createElement('style'); st.textContent = 'html.pt-only #pt-grid > .pt-on { height: calc(100vh - 2px) !important; } html.lift #pt-grid { visibility: hidden; } html, body { background: transparent !important; }'; d.head.appendChild(st);
+      new MutationObserver(function () { var on = !!d.querySelector('dialog[open]'); if (on === f.classList.contains('lift')) return; f.classList.toggle('lift', on); d.documentElement.classList.toggle('lift', on); document.documentElement.style.overflow = on ? 'hidden' : ''; }).observe(d.documentElement, { attributes: true, subtree: true, childList: true, attributeFilter: ['open'] });
+    });
+    fresh('/' + z + '?embed=1').then(function () { f.src = '/' + z + '?embed=1&only=money'; });
+  }
   function homeMoney() {
-    var b = $('h-money'); if (!b) return;
+    var b = $('h-money'); if (!b) return; if (/^\d{5}$/.test(zipNow())) return moneyFrame(b, zipNow());
     var head = '<div class="cardhead"><h2>Your money</h2><a href="#money">See more</a></div>', draw = function (x) {
       var F = {}, T = (x.treasury && x.treasury.list || []).filter(function (y) { return y.name === '10-year'; })[0], C = (x.crypto && x.crypto.list || []).filter(function (c) { return c.sym === 'BTC'; })[0]; (x.funds || []).forEach(function (f) { F[f.sym] = f; });
       var usd = function (v) { return '$' + Number(v).toLocaleString('en-US', v >= 1000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }, mv = function (p) { return { c: p > 0 ? 'up' : p < 0 ? 'dn' : '', t: (p > 0 ? '▲ ' : p < 0 ? '▼ ' : '') + Math.abs(p).toFixed(2) + '%' }; };
