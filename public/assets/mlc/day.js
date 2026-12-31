@@ -114,6 +114,12 @@
     if (!cards.length) return; var F = el.querySelectorAll('.dy-f'), nx = 1 - front; at = (i + cards.length) % cards.length; fill(F[nx], cards[at]); F[nx].inert = false; F[front].inert = true; F[front].setAttribute('aria-hidden', 'true'); F[nx].removeAttribute('aria-hidden'); front = nx; turn += back ? -180 : 180; el.querySelector('.dy-in').style.transform = 'rotateY(' + turn + 'deg)'; shownAt = Date.now(); bar();
     var n = cards[(at + 1) % cards.length], m = /<img src="([^"]+)"/.exec(html(n)); if (m) { var im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = m[1].replace(/&amp;/g, '&'); }   // the next photo is ready before the flip
   }
+  // the town's name is always shown in full: smaller letters first, then two lines
+  function fit() {
+    var h = el && el.querySelector('.dy-h h2'); if (!h || !h.clientWidth) return; h.style.whiteSpace = 'nowrap'; h.style.lineHeight = '';
+    for (var z = 17; z >= 14; z -= .5) { h.style.fontSize = z + 'px'; if (h.scrollWidth <= h.clientWidth) return; }
+    h.style.whiteSpace = 'normal'; h.style.lineHeight = '1.1'; for (z = 14; z >= 11; z -= .5) { h.style.fontSize = z + 'px'; if (h.scrollWidth <= h.clientWidth && h.scrollHeight <= 33) return; }
+  }
   function tick() { if (!el || !el.isConnected || paused || over || document.hidden || el.hidden || !cards.length || C.busy() || Date.now() - shownAt < WAIT) return; var r = el.getBoundingClientRect(); if (!r.width) return; go(at + 1); }
   function click(x) {
     var t = x.target, b; if (t.closest('[data-dyp]')) { paused = !paused; shownAt = Date.now(); return bar(); }
@@ -124,7 +130,7 @@
   function load() {
     var n = ++run, D = {}, ok = function (p, f) { return Promise.resolve(p).then(f, function () {}); }, lim = function (p, ms) { return Promise.race([p, new Promise(function (r) { setTimeout(r, ms); })]); }, d = C.data();
     var draw = function (first) { if (n !== run) return; var key = cards[at] && cards[at].n, L = build(D); if (!L.length) return; var same = cards.length && L.map(function (c) { return c.n; }).join() === cards.map(function (c) { return c.n; }).join(); if (!first && same) return; cards = L; var i = L.map(function (c) { return c.n; }).indexOf(key); at = i < 0 ? 0 : i; el.querySelector('.dy-nav').innerHTML = L.map(function (c, j) { return '<button type="button" data-dyi="' + j + '" title="' + c.n + '" aria-label="' + c.n + '">' + c.i + '</button>'; }).join(''); fill(el.querySelectorAll('.dy-f')[front], cards[at]); if (first) shownAt = Date.now(); bar(); };
-    var wx = ok(d.wx, function (x) { D.wx = x; el.querySelector('h2').textContent = 'Your day in ' + (x.place || C.town().split(',')[0]); });
+    var wx = ok(d.wx, function (x) { D.wx = x; el.querySelector('h2').textContent = 'Your day in ' + (x.place || C.town().split(',')[0]); fit(); });
     lim(Promise.all([wx, ok(d.alerts, function (x) { var a = x && x.alerts || {}; D.alerts = [].concat(a.warnings || [], a.watches || [], a.advisories || []).filter(function (y) { return y && y.title; }); })]), 7000).then(function () {
       draw(true); var f = D.wx && D.wx.lat != null ? D.wx : null;
       Promise.all([ok(d.news, function (x) { D.news = x.articles || []; }), ok(d.events, function (x) { D.events = x.events || []; }), ok(C.recipes(), function (x) { D.rc = x && (x.deck || x.recipes) || []; }), ok(C.getJSON(C.SB + '/functions/v1/day-videos'), function (x) { D.dv = x.items || []; }), ok(C.getJSON(C.SB + '/functions/v1/health-videos'), function (x) { D.hv = x.items || []; }), f ? ok(lim(places(f.lat, f.lon), 12000), function (x) { D.pl = x; }) : null]).then(function () { draw(false); });
@@ -138,6 +144,7 @@
         el.innerHTML = '<div class="dy-h"><span aria-hidden="true">🗓️</span><h2>Your day</h2><button type="button" data-dyn="-1" aria-label="Previous card">‹</button><button type="button" data-dyp></button><button type="button" data-dyn="1" aria-label="Next card">›</button></div><div class="dy-st"><div class="dy-in"><div class="dy-f"><p class="dy-0">Getting your day ready…</p></div><div class="dy-f bk" aria-hidden="true"></div></div></div><div class="dy-nav" role="group" aria-label="Cards"></div>';
         el.addEventListener('error', function (x) { if (x.target.tagName === 'IMG') x.target.style.display = 'none'; }, true);
         el.addEventListener('click', click); el.addEventListener('mouseenter', function () { over = true; }); el.addEventListener('mouseleave', function () { over = false; shownAt = Math.max(shownAt, Date.now() - WAIT + 5000); }); el.addEventListener('focusin', function (x) { if (x.target.matches(':focus-visible')) over = true; }); el.addEventListener('focusout', function (x) { if (!el.contains(x.relatedTarget)) over = false; });
+        if (window.ResizeObserver) new ResizeObserver(fit).observe(el); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
         paused = still(); bar(); clearInterval(timer); timer = setInterval(tick, 1000); zip = null;
       }
       if (zip !== C.zip()) { zip = C.zip(); cards = []; at = 0; load(); }
