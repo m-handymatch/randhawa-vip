@@ -1267,7 +1267,7 @@
       var p = PANELS[k], b = el('button', 'pg-hap-btn'), t = el('span', 'pg-hap-txt'), i = el('span', 'pg-hap-ico', p[0]); b.type = 'button'; i.setAttribute('aria-hidden', 'true'); t.append(el('b', null, p[1]), el('small', null, p[2])); b.append(i, t); g.appendChild(b);
       b.addEventListener('click', function () {
         popup(p[0] + ' ' + p[1] + (s.city ? ' · ' + s.city : ''), 'pg-panel', [], '', null);
-        var d = document.getElementById('pg-pop'), box = d.querySelector('.pg-pop-body'), f = el('iframe'); f.title = p[1]; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.src = 'https://mylocalcircle.us/' + s.zip + '?embed=1&only=' + k; box.innerHTML = ''; box.appendChild(f);
+        var d = document.getElementById('pg-pop'), box = d.querySelector('.pg-pop-body'), f = el('iframe'); f.title = p[1]; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.src = '/' + s.zip + '?embed=1&only=' + k; box.innerHTML = ''; box.appendChild(f);
         d.addEventListener('close', function () { f.remove(); }, { once: true });   // stops any video
       });
     });
