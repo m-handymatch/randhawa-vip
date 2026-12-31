@@ -20,8 +20,8 @@
       '.sz-g{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:12px}.sz-m{height:min(58vh,560px);border-radius:12px;overflow:hidden;border:1px solid #DCE5F2;background:#EEF2F8}.sz-l{display:flex;flex-direction:column;height:min(58vh,560px)}.sz-s{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.sz-s button{font-size:12px;padding:5px 10px}.sz-s button[aria-pressed=true]{background:#E4EEFC;border-color:#8FB3EA;color:#1E3F78}' +
       '.sz-l ol{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border:1px solid #DCE5F2;border-radius:12px;background:#fff}.sz-l li{border-bottom:1px solid #E8EEF7}.sz-l li:last-child{border:0}.sz-l li>button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;background:none;padding:10px 13px;cursor:pointer;color:#14284B;font:500 13px/1.4 var(--body)}.sz-l li>button:hover,.sz-l li>button:focus-visible{background:#F2F7FF}.sz-l li b{font-size:14.5px}.sz-l li em{font-style:normal;font-weight:700;color:#33415C;white-space:nowrap}.sz-l li span{grid-column:1/-1;color:#5A6880}' +
       '.sz-l .sz-sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.sz-l .sz-sc u{text-decoration:none;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:#EEF2F8;color:#33415C}.sz-l .sz-sc u.up{background:#E3F4E8;color:#1B6B36}.sz-l .sz-sc u.dn{background:#FDF0DC;color:#8A4B08}.sz-e{padding:22px 14px;text-align:center;color:#5A6880}' +
-      '.sz-n{margin:10px 0 0;font:500 12.5px/1.5 var(--body);color:#5A6880}.sz-n a{color:#1E4FA3}.sz-pop b{display:block;font:700 14.5px/1.3 var(--body);color:#14284B}.sz-pop{font:500 13px/1.45 var(--body);color:#46556F}.sz-pop a{color:#1E4FA3;font-weight:700;margin-right:10px}' +
-      '@media(max-width:820px){.sz-g{grid-template-columns:minmax(0,1fr)}.sz-m{height:300px}.sz-l{height:auto}.sz-l ol{max-height:420px}}';
+      '.sz-key{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.sz-key button{display:inline-flex;gap:6px;align-items:center;border:1px solid #DCE5F2;border-radius:99px;background:#fff;color:#33415C;font:600 12.5px/1.2 var(--body);padding:4px 11px 4px 5px;cursor:pointer}.sz-key button:disabled{cursor:default}.sz-key i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:11px}.sz-key button[aria-pressed=false]{color:#6B7A93;background:#F5F7FB}.sz-key button[aria-pressed=false] i{background:#C3CCDA!important}.sz-n{margin:10px 0 0;font:500 12.5px/1.5 var(--body);color:#5A6880}.sz-n a{color:#1E4FA3}.sz-pop b{display:block;font:700 14.5px/1.3 var(--body);color:#14284B}.sz-pop{font:500 13px/1.45 var(--body);color:#46556F}.sz-pop a{color:#1E4FA3;font-weight:700;margin-right:10px}' +
+      '@media(max-width:820px){.sz-g{grid-template-columns:minmax(0,1fr)}.sz-m{height:300px}.sz-l{height:auto}.sz-l ol{max-height:420px}.sz-key{grid-row:2}}';
     document.head.appendChild(s);
   }
   function grade(g) { return { PK: 'Pre-K', KG: 'K', UG: 'Ungraded' }[g] || String(+g || g || ''); }
@@ -66,10 +66,10 @@
           (s.here && d.addr ? '<span class="you">✓ This address is in this district</span>' : '<p>Covers ' + (pct >= 99 ? 'all' : (pct < 1 ? 'under 1' : pct) + '%') + ' of this ZIP code’s area</p>') + '</li>';
       }).join('') + '</ul>' : '<p class="pt-empty">No school district is on record for this ZIP code.</p>') +
         (many ? '<p class="sz-n" style="margin:0 0 12px">' + (edge.length ? 'Outlying parts of this ZIP code are in ' + esc(edge.map(function (s) { return s.name; }).join(' and ')) + '. ' : 'This ZIP code is in more than one district. ') + 'Type a full street address above to see which one it is in.</p>' : '') +
-        '<div class="sz-k" role="group" aria-label="What to show"></div><div class="sz-g"><div class="sz-m" role="region" aria-label="Map of school districts and places nearby"></div><div class="sz-l"><div class="sz-s" role="group" aria-label="Narrow the list"></div><ol></ol></div></div>' +
+        '<div class="sz-k" role="group" aria-label="What to show"></div><div class="sz-g"><div class="sz-m" role="region" aria-label="Map of school districts and places nearby"></div><div class="sz-l"><div class="sz-s" role="group" aria-label="Narrow the list"></div><ol></ol></div><div class="sz-key" role="group" aria-label="Show or hide on the map"></div></div>' +
         '<p class="sz-n">Distances are straight lines from ' + esc(where) + '. ' + (ca ? 'Test results are the share of students who met or exceeded the California standard in spring 2026; the state average is ' + d.state_ela + '% in reading and ' + d.state_math + '% in math. ' : 'Test results are shown for California only for now. ') +
         'A district’s schools can have their own attendance areas, so ask the district which school serves a home. Sources: NCES 2024–25' + (ca ? ', California Department of Education (CAASPP 2025–26)' : '') + ', IMLS Public Libraries Survey 2024, Overture Maps.</p>';
-      var kb = out.querySelector('.sz-k'), sb = out.querySelector('.sz-s'), ol = out.querySelector('ol'), box = out.querySelector('.sz-m');
+      var kb = out.querySelector('.sz-k'), sb = out.querySelector('.sz-s'), ol = out.querySelector('ol'), box = out.querySelector('.sz-m'), key = out.querySelector('.sz-key'), pts = [], on = { school: 1, groc: 1, food: 1, coffee: 1 };
 
       function list() {
         var L = P[kind]; if (!L || !sub) return L;
@@ -93,15 +93,26 @@
           return '<li><button type="button" data-i="' + i + '"><b>' + esc(p.n) + '</b><em>' + mi(p.mi) + '</em>' + info(p) + '</button></li>'; }).join('');
         ol.scrollTop = 0; pins();
       }
+      // the map shows schools, groceries, places to eat and coffee together; the list picked above is larger and on top
       function pins() {
         if (!ready || !map) return;
-        var k = KINDS.filter(function (q) { return q[0] === kind; })[0], L = (list() || []).slice(0, 80);
-        map.getSource('sz-p').setData({ type: 'FeatureCollection', features: L.map(function (p, i) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [p.lon, p.lat] }, properties: { i: i, n: p.n } }; }) });
-        map.setPaintProperty('sz-pin', 'circle-color', k[3]);
+        pts = []; KINDS.forEach(function (k) {
+          if (k[0] !== kind && !on[k[0]]) return;
+          ((k[0] === kind ? list() : P[k[0]]) || []).slice(0, k[0] === kind ? 80 : 120).forEach(function (p) { pts.push([p, k[0], k[3]]); });
+        });
+        map.getSource('sz-p').setData({ type: 'FeatureCollection', features: pts.map(function (q, i) { return { type: 'Feature', geometry: { type: 'Point', coordinates: [q[0].lon, q[0].lat] }, properties: { i: i, n: q[0].n, k: q[1], c: q[2], s: q[1] === kind ? 1 : 0, r: q[1] === kind ? 0 : q[1] === 'school' ? 1 : 2 + q[0].mi } }; }) });
+        key.innerHTML = KINDS.map(function (k) { return '<button type="button" data-m="' + k[0] + '" aria-pressed="' + (k[0] === kind || !!on[k[0]]) + '"' + (k[0] === kind ? ' disabled' : '') + '><i style="background:' + k[3] + '" aria-hidden="true">' + k[1] + '</i>' + k[2] + '</button>'; }).join('');
         if (pop) { pop.remove(); pop = null; }
       }
-      function card(i, fly) {
-        var p = (list() || [])[i]; if (!p || !map || !ready) return;
+      function icon(k) {   // a round colored pin with the kind's picture
+        var c = document.createElement('canvas'); c.width = c.height = 52; var g = c.getContext('2d');
+        g.beginPath(); g.arc(26, 26, 23, 0, 7); g.fillStyle = k[3]; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff'; g.stroke();
+        g.beginPath(); g.arc(26, 26, 17, 0, 7); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+        g.font = '22px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#14284B'; g.fillText(k[1], 26, 28);
+        return g.getImageData(0, 0, 52, 52);
+      }
+      function card(p, kind, fly) {
+        if (!p || !map || !ready) return;
         var q = encodeURIComponent([p.n, p.a, d.state].filter(Boolean).join(', '));
         if (pop) pop.remove();
         pop = new maplibregl.Popup({ offset: 12, maxWidth: '290px' }).setLngLat([p.lon, p.lat]).setHTML('<div class="sz-pop"><b>' + esc(p.n) + '</b>' + esc([kind === 'school' ? grades(p.lo, p.hi) : p.t, mi(p.mi) + ' away'].filter(Boolean).join(' · ')) + (kind === 'school' && p.d ? '<br>' + esc(name[p.d] || (p.ch ? 'Charter school' : '')) : '') + (p.a ? '<br>' + esc(p.a) : '') + (p.p ? '<br>' + esc(p.p) : '') +
@@ -110,21 +121,23 @@
       }
       kb.addEventListener('click', function (e) { var t = e.target.closest('[data-k]'); if (t) { kind = t.dataset.k; sub = ''; paint(); near(); kb.querySelector('[aria-pressed=true]').focus(); } });
       sb.addEventListener('click', function (e) { var t = e.target.closest('[data-s]'); if (t) { sub = t.dataset.s; paint(); sb.querySelector('[aria-pressed=true]').focus(); } });
-      ol.addEventListener('click', function (e) { var t = e.target.closest('[data-i]'); if (t) card(+t.dataset.i, true); });
+      ol.addEventListener('click', function (e) { var t = e.target.closest('[data-i]'); if (t) card((list() || [])[+t.dataset.i], kind, true); });
+      key.addEventListener('click', function (e) { var t = e.target.closest('[data-m]'); if (!t) return; var k = t.dataset.m; on[k] = !on[k]; pins(); key.querySelector('[data-m="' + k + '"]').focus(); });
       paint();
 
       // the ZIP's outline and the area where its places are
       function bounds(g) { var B = [180, 90, -180, -90]; (function w(a) { if (typeof a[0] === 'number') { B[0] = Math.min(B[0], a[0]); B[1] = Math.min(B[1], a[1]); B[2] = Math.max(B[2], a[0]); B[3] = Math.max(B[3], a[1]); } else a.forEach(w); })(g.coordinates); return B; }
+      function view(bb, max) { var c = map.cameraForBounds(bb, { padding: 28, maxZoom: max }); if (c) map.easeTo({ center: c.center, zoom: c.zoom - 0.5, duration: 500 }); }   // half a step further out than a tight fit
       function near() {   // schools show the whole ZIP; everything else shows what is closest
         if (!ready || !map) return;
         var L = (list() || []).slice(0, 25);
-        if (kind === 'school' || !L.length) { var B = bounds(d.shape); map.fitBounds([[B[0], B[1]], [B[2], B[3]]], { padding: 28, maxZoom: 14, duration: 500 }); return; }
-        var bb = new maplibregl.LngLatBounds([d.lon, d.lat], [d.lon, d.lat]); L.forEach(function (p) { bb.extend([p.lon, p.lat]); }); map.fitBounds(bb, { padding: 40, maxZoom: 15, duration: 500 });
+        if (kind === 'school' || !L.length) { var B = bounds(d.shape); view([[B[0], B[1]], [B[2], B[3]]], 13.5); return; }
+        var bb = new maplibregl.LngLatBounds([d.lon, d.lat], [d.lon, d.lat]); L.forEach(function (p) { bb.extend([p.lon, p.lat]); }); view(bb, 14.5);
       }
       x.loadMapLibre().then(function () {
         if (!live()) return;
         var B = bounds(d.shape);
-        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: 28, maxZoom: 14 }, attributionControl: { compact: true } });
+        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: 60, maxZoom: 13 }, attributionControl: { compact: true } });
         var m = map; m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         m.on('load', function () {
           if (!live() || m !== map) return;
@@ -135,15 +148,17 @@
           m.addSource('sz-z', { type: 'geojson', data: F(d.shape) });
           m.addLayer({ id: 'sz-zip', type: 'line', source: 'sz-z', paint: { 'line-color': '#14284B', 'line-width': 2, 'line-dasharray': [2, 1.6] } });
           m.addSource('sz-p', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-          m.addLayer({ id: 'sz-pin', type: 'circle', source: 'sz-p', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4.5, 13, 8], 'circle-color': '#1E3F78', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
-          m.addLayer({ id: 'sz-name', type: 'symbol', source: 'sz-p', minzoom: 12.5, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#14284B', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+          KINDS.forEach(function (k) { m.addImage('sz-' + k[0], icon(k), { pixelRatio: 2 }); });
+          m.addLayer({ id: 'sz-pin', type: 'circle', source: 'sz-p', layout: { 'circle-sort-key': ['get', 's'] }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 3.5, 14, 6], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.2 } });
+          m.addLayer({ id: 'sz-ico', type: 'symbol', source: 'sz-p', layout: { 'icon-image': ['concat', 'sz-', ['get', 'k']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 10, ['case', ['==', ['get', 's'], 1], 0.85, 0.65], 14, ['case', ['==', ['get', 's'], 1], 1.15, 0.95]], 'symbol-sort-key': ['get', 'r'], 'icon-padding': 0,
+            'text-field': ['step', ['zoom'], '', 12.8, ['case', ['==', ['get', 's'], 1], ['get', 'n'], ''], 14.5, ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }, paint: { 'text-color': '#14284B', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
           if (d.addr) new maplibregl.Marker({ color: '#C02626' }).setLngLat([d.lon, d.lat]).addTo(m);
           m.on('click', function (e) {
-            var f = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['sz-pin'] })[0]; if (f) { card(+f.properties.i); return; }
+            var f = m.queryRenderedFeatures([[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]], { layers: ['sz-ico', 'sz-pin'] })[0]; if (f) { var q0 = pts[+f.properties.i]; if (q0) card(q0[0], q0[1]); return; }
             var g = {}, L = m.queryRenderedFeatures(e.point, { layers: ['sz-fill'] }).filter(function (q) { return g[q.properties.n] ? false : (g[q.properties.n] = 1); }); if (!L.length) return;
             if (pop) pop.remove(); pop = new maplibregl.Popup({ maxWidth: '280px' }).setLngLat(e.lngLat).setHTML('<div class="sz-pop">' + L.map(function (q) { return '<b>' + esc(q.properties.n) + '</b>' + esc(q.properties.g); }).join('<br>') + '</div>').addTo(m);
           });
-          m.on('mouseenter', 'sz-pin', function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', 'sz-pin', function () { m.getCanvas().style.cursor = ''; });
+          ['sz-pin', 'sz-ico'].forEach(function (id) { m.on('mouseenter', id, function () { m.getCanvas().style.cursor = 'pointer'; }); m.on('mouseleave', id, function () { m.getCanvas().style.cursor = ''; }); });
           ready = true; pins(); near();
         });
       }).catch(function () { if (live()) box.innerHTML = '<p class="sz-e">The map couldn’t load.</p>'; });
