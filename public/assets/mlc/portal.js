@@ -1165,11 +1165,11 @@
   function mi(v) { return v < 0.1 ? Math.round(v * 5280 / 10) * 10 + ' ft' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' mi'; }
   // Dec 29: Find your neighborhood and the Address report share one window: "Dream builder & address check".
   // The neighborhood tool covers California only, so elsewhere the window is just the address check.
-  // Dec 30: Dream builder & address check lives in the member area (Only you); outside California it is the address check alone
-  function openTools() { var go = function (f) { if (f && f.state === 'CA') openDream('dream'); else openAddr(); }; if (S.data && S.data.facts) S.data.facts.then(go, go); else go(); }
+  // Dec 30: Dream builder & address check lives in the member area (Only you). Both tools show in every state; the Dream builder says it covers California
+  function openTools() { openDream('dream'); }
   function openAddr(pre) { openDream('addr', pre); }
   function openDream(tab, pre) {
-    var rec = addrSaved(), ca = tab === 'dream';
+    var rec = addrSaved();
     var SUB = { dream: 'Set your budget and priorities, and see which California areas fit · built by Riddhant · prototype', addr: 'Paste any U.S. address to see the area, risks, schools, what’s nearby and more, all in one place' };
     var b = openDlg('🏡', 'Address check', SUB[tab],
       '<div class="db-tabs" role="group" aria-label="Choose a tool" hidden><button type="button" data-db="dream">🧭 Dream builder</button><button type="button" data-db="addr">📍 Address check</button></div>' +
@@ -1188,9 +1188,12 @@
       $('#pt-dlg-sub').textContent = SUB[k]; b.scrollTop = 0;
       var d = b.querySelector('[data-dbp="dream"]');
       if (k === 'dream' && !d.firstChild) d.innerHTML = '<iframe class="pt-nm-frame" title="Dream builder: find your neighborhood" src="' + esc(HOME) + '/neighborhood-matcher"></iframe>';
+      // before an address is typed: the same map, on the visitor's town
+      var o = $('#ar-out'), hz = zip || '';
+      if (k === 'addr' && !pre && o && !o.firstChild && /^\d{5}$/.test(hz)) o.innerHTML = '<section class="ar-c ar-mapc"><div id="ar-map"><iframe title="Map of your area" allow="fullscreen" src="/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + hz + '&lens=own&zoom=outside&r=3&v=' + encodeURIComponent(VER) + '"></iframe></div></section>';
       if (k === 'addr') setTimeout(function () { var q = $('#ar-q'); if (q) q.focus(); }, 50);
     }
-    if (ca) both(); else if (S.data && S.data.facts) S.data.facts.then(function (x) { if (x && x.state === 'CA') both(); }).catch(function () { /* address check only */ });
+    both();
     show(tab);
     f.addEventListener('submit', function (e) { e.preventDefault(); addrRun($('#ar-q').value); });
     dlgClick(b, 'addr', function (e) {
@@ -1333,7 +1336,7 @@
     }).catch(function () { if (live()) arSet('near', '<p class="ar-none">The map server is busy, so nearby places couldn’t be counted. Try again in a minute.</p>'); });
     // Dec 30: the same map as the main page, opened on this address. The spot goes after # so it is never sent anywhere.
     var mf = document.createElement('iframe'); mf.title = 'Map of ' + A.address; mf.allow = 'fullscreen';
-    mf.src = '/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + encodeURIComponent(A.zip || '') + '&lens=own&r=2&v=' + encodeURIComponent(VER) + '#' + encodeURIComponent(JSON.stringify({ la: A.lat, lo: A.lon, n: A.address }));
+    mf.src = '/assets/mlc/map3d.html?mode=2d&addr=1&zip=' + encodeURIComponent(A.zip || '') + '&lens=own&r=3&v=' + encodeURIComponent(VER) + '#' + encodeURIComponent(JSON.stringify({ la: A.lat, lo: A.lon, n: A.address }));
     document.getElementById('ar-map').replaceChildren(mf);
   }
   // Tax assessments, property taxes and sale history (RentCast property records). Saved per address; a new lookup is paid,

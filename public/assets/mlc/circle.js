@@ -95,12 +95,22 @@
   $('book').addEventListener('click', function (e) { var x = e.target.closest('[data-hnote]'); if (x) { go('chat'); box('notes'); openNote(x.dataset.hnote); } });
   function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
+  // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
+  var REL = '20261230r';
+  function fresh(u) {
+    try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+    var work = fetch(u).then(function (r) { return r.text(); }).then(function (h) {
+      var L = (h.match(/\/assets\/mlc\/[\w.-]+\.(?:js|css)\?v=[\w-]+/g) || []).filter(function (x, i, a) { return a.indexOf(x) === i; }); if (!L.length) return;
+      return Promise.all(L.map(function (x) { return fetch(x, { cache: 'reload' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }); })).then(function () { localStorage.setItem('mlc-rel', REL); });
+    }).catch(function () { /* the saved copy still works */ });
+    return Promise.race([work, new Promise(function (ok) { setTimeout(ok, 6000); })]);
+  }
   function feed(t) {
     var z = zipNow(), box = $('feed'), f = box.querySelector('iframe');
     if (!/^\d{5}$/.test(z)) { box.innerHTML = '<div class="card need">' + ic('town') + '<h2>Add your ZIP code</h2><p>We use it to show what’s near you.</p><button type="button" class="btn" data-tab="account">Go to Account</button></div>'; return; }
     if (f && feedZip === z) { f.title = T[t][0]; if (f.dataset.on) toFeed(f, t); f.dataset.what = t; return; }
     feedZip = z; box.innerHTML = '<iframe class="feed" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; f = box.firstChild; f.title = T[t][0]; f.dataset.what = t;
-    f.addEventListener('load', function () { f.dataset.on = 1; toFeed(f, f.dataset.what); }); f.src = '/' + z + '?embed=1&only=' + t;
+    f.addEventListener('load', function () { f.dataset.on = 1; toFeed(f, f.dataset.what); }); fresh('/' + z + '?embed=1').then(function () { f.src = '/' + z + '?embed=1&only=' + t; });
   }
   function go(t) {
     if (t === 'more') { document.body.classList.toggle('menu'); return; } document.body.classList.remove('menu');
@@ -124,8 +134,8 @@
 
   // ---------- home ----------
   function preview() { return '<div class="shot"><div class="chrome"><i></i><i></i><i></i><span>' + ic('lock') + esc(addr()) + '</span></div><div class="view"><iframe title="Preview of your page" src="https://' + esc(addr()) + '/" tabindex="-1" loading="lazy" scrolling="no"></iframe><a href="https://' + esc(addr()) + '/" target="_blank" rel="noopener" aria-label="Open your page"></a></div></div>'; }
-  var homeAddr = '';   // an address typed on the home page, handed to the Address check once
-  function toFeed(f, t) { var m = { type: 'mlc-only', what: t }; if (t === 'dream' && homeAddr) { m.addr = homeAddr; homeAddr = ''; } f.contentWindow.postMessage(m, location.origin); }
+  var homeAddr = null;   // an address typed on the home page, handed to the Address check once
+  function toFeed(f, t) { var m = { type: 'mlc-only', what: t }; if (t === 'dream' && homeAddr !== null) m.addr = homeAddr; homeAddr = null; f.contentWindow.postMessage(m, location.origin); }
   function home() {
     var h = $('home'); if (!h.firstChild) {
       h.innerHTML = '<p class="zone pub">' + ic('globe') + '<b>Public view</b><span>' + (site ? (site.is_hidden ? 'Hidden right now, so neighbors can’t see it' : 'What neighbors see') : 'You don’t have a page yet') + '</span></p><div class="hero card">' + (site ? preview() + '<div class="about"><span class="tag ' + (site.is_hidden ? 'off' : 'on') + '">' + (site.is_hidden ? 'Hidden' : 'Live') + '</span><h2>' + esc(site.title || 'Your page') + '</h2><button type="button" class="addr" data-copy title="Copy the address">' + esc(addr()) + ic('copy') + '</button><p>' + esc(site.about ? String(site.about).slice(0, 170) + (site.about.length > 170 ? '…' : '') : 'Add a few words about yourself so neighbors know who you are.') + '</p><div class="row"><a class="btn" href="/mypage?edit=1">' + ic('edit') + 'Edit page</a><a class="btn ghost" href="https://' + esc(addr()) + '/" target="_blank" rel="noopener">' + ic('open') + 'View</a></div></div>'
@@ -133,13 +143,14 @@
         (site ? '<div class="card" id="h-share"></div>' : '') +
         // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
-        '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2>Homes</h2><a href="#dream">Open</a></div>' +
+        '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2>Homes</h2><a href="#dream" data-homemap>Open map</a></div>' +
           '<form data-haddr><label for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Street, city, state" required minlength="5"><button class="btn">Check</button></div><small>Risks, schools, what’s nearby, home values and more</small></form>' +
           '<a class="hdream" href="#dream">' + ic('dream') + '<span class="nm"><b>Dream builder</b><small>Find areas that fit your budget</small></span>' + ic('right') + '</a></div>' +
           '<div class="card" id="h-blank" aria-hidden="true"></div><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
       feedMenu(); homeMsgs();
       // the two top panels are always as tall as Recent messages
       var ms = $('h-msgs'), fit = function () { $('h-homes').style.minHeight = $('h-blank').style.minHeight = ms.offsetHeight + 'px'; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(ms);
+      h.querySelector('[data-homemap]').addEventListener('click', function (e) { e.preventDefault(); homeAddr = ''; go('dream'); });
       h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
     homeCal(); homeLinks(); homeMoney();

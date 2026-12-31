@@ -677,7 +677,8 @@ body.in-home #ctl button:hover { color: #202124; background: #F8F9FA; }
     var a0 = JSON.parse(decodeURIComponent(location.hash.slice(1))); if (isFinite(a0.la) && isFinite(a0.lo)) AT = { c: [+a0.lo, +a0.la], n: String(a0.n || 'This address').slice(0, 140) };
     history.replaceState(null, '', location.pathname + location.search);
   } catch (e) { /* no spot given: open as usual */ }
-  if (AT) { var zh0 = document.getElementById('zhome'); zh0.title = 'Back to this address'; zh0.setAttribute('aria-label', 'Back to this address'); var fb0 = document.querySelector('#base [data-facts]'); if (fb0) fb0.remove(); }
+  if (AT) { var zh0 = document.getElementById('zhome'); zh0.title = 'Back to this address'; zh0.setAttribute('aria-label', 'Back to this address'); }
+  if (/[?&]addr=1/.test(location.search)) { var fb0 = document.querySelector('#base [data-facts]'); if (fb0) fb0.remove(); }
   function atSpot() {
     var dy = 1 / 69.17, dx = dy / Math.cos(AT.c[1] * Math.PI / 180), cam = map.cameraForBounds([[AT.c[0] - dx, AT.c[1] - dy], [AT.c[0] + dx, AT.c[1] + dy]], { padding: 14 }), z1 = Math.max(12.5, Math.min(15, cam ? cam.zoom : 13.8));   // the whole mile in view
     map.jumpTo({ center: AT.c, zoom: z1, pitch: 0, bearing: 0 }); window.__mlcHome = { center: AT.c, zoom: z1, name: AT.n };
