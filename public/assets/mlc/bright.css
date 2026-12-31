@@ -1,6 +1,6 @@
 /* The member area's brighter colors (Dec 31). Loaded last and only about color, so removing this one file brings the old look back. */
 :root { --ink: #13203F; --mute: #55658A; --line: #DAE4F7; --soft: #F1F6FF; --navy: #1D3F9E; --blue: #1F5FE8; --blue-d: #174BC0; --tint: #E6EFFF; --ok: #077A50; }
-body { background: radial-gradient(900px 480px at 88% -90px, #D9E6FF 0, rgba(217, 230, 255, 0) 70%), radial-gradient(760px 420px at 34% -140px, #DDF6F2 0, rgba(221, 246, 242, 0) 70%), #F3F7FF; background-repeat: no-repeat; }
+html body { background: radial-gradient(900px 480px at 88% -90px, #D9E6FF 0, rgba(217, 230, 255, 0) 70%), radial-gradient(760px 420px at 34% -140px, #DDF6F2 0, rgba(221, 246, 242, 0) 70%), #F3F7FF; background-repeat: no-repeat; }
 /* menu */
 .nav { background: linear-gradient(178deg, #2463EB 0%, #2350C4 42%, #233A93 100%); color: #E8EFFF; } .brand small, .me .nm small { color: #D3E0FF; } .nav p { color: #D3E0FF; }
 .nav nav button > svg { color: #C4D8FF; } .nav nav button:hover, #to-town:hover, .signout:hover { background: rgba(255, 255, 255, .14); } .nav nav button:not(.sh)[aria-current] { background: #fff; color: #1B4FC4; box-shadow: 0 4px 12px rgba(12, 32, 96, .24); } .nav nav button:not(.sh)[aria-current] > svg { color: #1F5FE8; }
@@ -27,3 +27,5 @@ body { background: radial-gradient(900px 480px at 88% -90px, #D9E6FF 0, rgba(217
 #h-share li:nth-child(9n) > svg { background: #E4EEFF; color: #1F5FE8; }
 /* the general area button, right under My page */
 .nav nav button.navbtn { width: calc(100% - 12px); margin: 6px 6px 4px; padding: 9px 12px; border: 1.5px solid rgba(255, 255, 255, .62); border-radius: 11px; background: rgba(255, 255, 255, .16); color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; } .nav nav button.navbtn > svg { color: #fff; } .nav nav button.navbtn:hover { background: rgba(255, 255, 255, .28); border-color: #fff; } .nav nav button.navbtn[aria-current] { border-color: #fff; background: #fff; color: #1B4FC4; }
+/* the site's shared blue.css loads after this file; these keep its older button edges and grays out of the member area */
+html:root { --line: #DAE4F7; } body .btn { box-shadow: none; } body .btn:not(.ghost):not(.red) { box-shadow: 0 2px 6px rgba(31, 90, 224, .24); } body .seg { background: #E3ECFC; } body .thread { border-left: 0; }

@@ -154,6 +154,16 @@
     var c = e.target.closest('[data-copy]'); if (c) navigator.clipboard.writeText('https://' + addr() + '/').then(function () { toast('Address copied'); }, function () { toast(addr()); });
     if (e.target.closest("[data-out]")) db.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { try { localStorage.removeItem("mlc-auth"); } catch (x) { /* off */ } location.replace("/"); });
   });
+  // keep an open tab on the newest version: look when the tab comes back into view and every 5 minutes; reload unless something is being written
+  (function () {
+    var me = (document.querySelector('script[src*="/circle.js"]') || {}).src || '', at = 0, due = false; me = (me.match(/v=([\w-]+)/) || [])[1]; if (!me) return;
+    var busy = function () { return !!document.querySelector('dialog[open]') || Array.prototype.some.call(document.querySelectorAll('textarea'), function (t) { return t.value.trim() && t.offsetParent; }) || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test((document.activeElement || {}).tagName || '') || tab === 'place'; };
+    var look = function () {
+      if (document.hidden) return; if (due) { if (!busy()) location.reload(); return; } if (Date.now() - at < 60000) return; at = Date.now();
+      fetch('/assets/mlc/circle', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) { var v = (h.match(/\/circle\.js\?v=([\w-]+)/) || [])[1]; if (v && v !== me) { due = true; look(); } }).catch(function () { /* offline */ });
+    };
+    document.addEventListener('visibilitychange', look); addEventListener('focus', look); setInterval(look, 3e5);
+  })();
   // a screen's name in the address is also an element here, so the browser would jump to it and hide the greeting: start at the top until the member scrolls
   (function () { var own = false, f = function () { if (own) return; if (scrollY) scrollTo(0, 0); }; ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (k) { addEventListener(k, function () { own = true; }, { once: true, passive: true }); }); addEventListener('scroll', f); addEventListener('load', f); setTimeout(function () { own = true; removeEventListener('scroll', f); }, 5000); })();
   addEventListener('hashchange', function () { var t = location.hash.slice(1); if (T[t] && t !== tab) go(t); });
