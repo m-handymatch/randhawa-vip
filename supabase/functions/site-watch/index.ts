@@ -86,14 +86,13 @@ function checks(): Check[] {
       const bad = await sql`select j.jobname from cron.job j join lateral (select status from cron.job_run_details d where d.jobid = j.jobid and d.status in ('succeeded','failed') order by start_time desc limit 1) r on true where j.active and r.status = 'failed'`;
       return bad.length ? { ok: false, why: "last run failed: " + bad.map((b) => b.jobname).join(", ") } : { ok: true }; } },
     // localconnect.site
-    page("lc-home", "LocalConnect home page", "/", /<title>LocalConnect/), page("lc-explore", "LocalConnect Market Explorer page", "/explore", /<title>Market Explorer/), page("lc-homes", "LocalConnect Home value history page", "/home-history", /<title>Home value history/), page("lc-doctors", "LocalConnect doctors page", "/doctors", /<title>Find a doctor/),
+    page("lc-home", "LocalConnect home page", "/", /<title>LocalConnect/), page("lc-explore", "LocalConnect Market Explorer page", "/explore", /<title>Market Explorer/), page("lc-doctors", "LocalConnect doctors page", "/doctors", /<title>Find a doctor/),
     feed("lc-top", "LocalConnect top stories", LC + "/api/top-stories?edition=us", (j) => len(j.stories) > 0),
     feed("lc-news", "LocalConnect local news", FN + "local-news?zip=94947", (j) => len(j.articles) > 0),
     feed("lc-health", "LocalConnect health headlines", FN + "health-news", (j) => len(j.items) > 0),
     lookup("lc-market", "LocalConnect Market Explorer numbers", "market_explore", { p: { trade: "plumb", region: "bay" } }, (j) => len(j?.rows) > 0),
     lookup("lc-market-start", "LocalConnect Market Explorer start-up", "market_meta", {}, (j) => len(j?.regions) > 0),
-    lookup("lc-homes-data", "LocalConnect home value numbers", "home_history", { p_kind: "zip", p_id: "94947" }, (j) => len(j?.place?.v) > 30 && len(j?.up) > 0),
-    lookup("lc-homes-find", "LocalConnect home value search", "home_history_find", { q: "novato" }, (j) => len(j) > 0),
+    { id: "homes-data", name: "Home value history numbers (admin page)", run: async () => { const [d] = await sql`select count(*)::int n, max(latest_month) m from private.hv_history where v[11] > 0`; return d.n < 40000 ? { ok: false, why: "has fewer places than it should" } : Date.now() - new Date(d.m).getTime() > 100 * 864e5 ? { ok: false, why: "hasn't had new prices in over three months" } : { ok: true }; } },
     lookup("lc-town", "LocalConnect town pages", "town_page", { p_city: "Novato", p_state: "CA" }, (j) => !!j?.known),
     { id: "lc-signin", name: "Sign-in", run: async () => { if (!PUB) return { ok: null }; const r = await fetch(Deno.env.get("SUPABASE_URL")! + "/auth/v1/settings", { signal: AbortSignal.timeout(25000), headers: { apikey: PUB } }); await r.body?.cancel(); return r.ok ? { ok: true } : { ok: false, why: `answered with error ${r.status}` }; } },
     // read from the database, never by asking for one: writing a digest is paid
