@@ -1,10 +1,10 @@
 /* mylocalcircle.us: a member's public page, in the same look as the member area (Dec 30).
    Only the standard colors and heading font are swapped; a member who picked other colors or another font keeps them. */
-.pg.pg-personal { --l: #E3E8F1; --t: #EDF3FF; --i: #15213B; --m: #5E6C84; --pg-bg: #F5F7FB !important; background: #F5F7FB; }
+.pg.pg-personal { --l: #E3E8F1; --t: #EDF3FF; --i: #15213B; --m: #5E6C84; --pg-bg: #F5F7FB !important; background: #F5F7FB !important; }
 .pg.pg-personal[style*="#2F8F4E" i] { --pg-accent: #2257C4 !important; }
 .pg.pg-personal[style*="Newsreader"] { --pg-head: 'Fraunces', Georgia, serif !important; }
 .lc-chat[style*="#2F8F4E" i] { --pg-accent: #2257C4 !important; }
-body.pg-body { background: #F5F7FB; } .pg-collage { display: none !important; }
+body.pg-body { background: #F5F7FB !important; } .pg-collage { display: none !important; }
 
 /* owner bar: the member menu's navy */
 .owner-bar { background: #0F1E3C !important; border-color: rgba(255, 255, 255, .1) !important; }
@@ -14,14 +14,14 @@ body.pg-body { background: #F5F7FB; } .pg-collage { display: none !important; }
 
 /* name and picture: navy fading into the town photo */
 .pg-personal .pg-hero { position: relative; background-color: #0F1E3C; }
-.pg-personal.pg-pal-navy .pg-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0F1E3C 0%, rgba(15, 30, 60, .93) 34%, rgba(15, 30, 60, .5) 100%); }
+.pg-personal.pg-pal-navy .pg-hero::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0F1E3C 0%, rgba(15, 30, 60, .9) 32%, rgba(15, 30, 60, .12) 100%); }
 .pg-personal .pg-hero-in { position: relative; z-index: 1; }
 .pg-personal .pg-title { letter-spacing: -.015em; text-shadow: none; }
 .pg-personal .pg-facts li { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; font-weight: 600; backdrop-filter: none; }
 .pg-personal .pg-hero-wx { border-radius: 10px !important; background: rgba(255, 255, 255, .1) !important; border: 1px solid rgba(255, 255, 255, .16) !important; box-shadow: none !important; backdrop-filter: none; }
-.pg-personal .pg-hero .pg-btn.pg-share { border-radius: 9px; background: #fff; border: 1px solid #fff; color: #15213B; font-weight: 600; }
+.pg-personal .pg-hero .pg-btn.pg-share { border-radius: 9px; background: #fff; border: 1px solid #fff; color: #15213B !important; font-weight: 600; }
 .pg-personal .pg-hero .pg-btn.pg-share:hover { background: #EDF3FF; }
-.pg-personal .pg-photo-credit { left: auto !important; right: 14px !important; bottom: 6px !important; top: auto !important; z-index: 1; font-size: 11px; opacity: .8; }
+.pg-personal .pg-photo-credit { left: auto !important; right: 14px !important; top: 6px !important; bottom: auto !important; z-index: 1; font-size: 11px; opacity: .8; }
 
 /* cards */
 .pg-personal .pg-sec { border: 1px solid var(--l); border-radius: 14px; box-shadow: none; background: #fff; }
