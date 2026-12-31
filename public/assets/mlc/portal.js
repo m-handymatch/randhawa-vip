@@ -13,10 +13,11 @@
   var ONLY = EMBED ? (/[?&]only=([a-z]+)/.exec(location.search) || [])[1] || '' : '', ONLY_SEL = { politics: '.pt-spot', laws: '.pt-y27p, .pt-w.laws', money: '.pt-money', homes: '.pt-w.homes', cook: '.pt-pocket', health: '.pt-w.health, .pt-w.wellness', games: '.pt-w.games' };
   var ALONE = !!ONLY;
   function onlyShow() { if (ALONE) document.querySelectorAll('#pt-grid > *').forEach(function (e) { e.classList.toggle('pt-on', !!ONLY_SEL[ONLY] && e.matches(ONLY_SEL[ONLY])); }); }
+  var TOOL = { dream: function () { openTools(); }, schools: function () { openSchools(); } };   // screens that are one full window
   if (ALONE) {
     document.documentElement.classList.add('pt-only');
-    addEventListener('cancel', function (e) { if (ONLY === 'dream' && e.target.id === 'pt-dlg') e.preventDefault(); }, true);   // it is the whole screen there, so Esc doesn't close it
-    addEventListener('close', function (e) { if (ONLY === 'dream' && e.target.id === 'pt-dlg') openTools(); }, true);
+    addEventListener('cancel', function (e) { if (TOOL[ONLY] && e.target.id === 'pt-dlg') e.preventDefault(); }, true);   // it is the whole screen there, so Esc doesn't close it
+    addEventListener('close', function (e) { if (TOOL[ONLY] && e.target.id === 'pt-dlg' && !e.target.open) TOOL[ONLY](); }, true);
     // opened as a page of its own from a member's public page: a slim bar with the way back
     if (window.top === window) {
       document.documentElement.classList.add('pt-solo'); var fr = (/[?&]from=([a-z0-9-]{3,30})(?:&|$)/.exec(location.search) || [])[1], solo = document.createElement('div'); solo.className = 'pt-solobar';
@@ -26,7 +27,7 @@
       if (e.origin !== location.origin || !e.data || e.data.type !== 'mlc-only') return;
       var d = document.getElementById('pt-dlg'); if (d && d.open) d.close();
       document.dispatchEvent(new Event('mlc-tv-stop')); ONLY = e.data.what || ''; if (ONLY) { onlyShow(); scrollTo(0, 0); }
-      document.documentElement.classList.toggle('pt-tools', ONLY === 'dream'); if (ONLY === 'dream') { if (typeof e.data.addr === 'string') openDream('addr', e.data.addr.slice(0, 200)); else openTools(); }
+      document.documentElement.classList.toggle('pt-tools', !!TOOL[ONLY]); if (ONLY === 'schools') openSchools(); if (ONLY === 'dream') { if (typeof e.data.addr === 'string') openDream('addr', e.data.addr.slice(0, 200)); else openTools(); }
     });
   }
   if (EMBED) {
@@ -1472,7 +1473,7 @@
   function openSchools() {
     var go = function () { window.MLCSchools.open({ openDlg: openDlg, esc: esc, num: num, mi: mi, miles: miles, getJSON: getJSON, loadMapLibre: loadMapLibre, SB: SB, SBH: SBH }, S.zip); };
     if (window.MLCSchools) return go();
-    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20261230f'; sc.onload = go;
+    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20261230g'; sc.onload = go;
     sc.onerror = function () { openDlg('🏫', 'Schools & essentials by ZIP', '', '<p class="pt-empty">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
   }
   function openHomeMap() {

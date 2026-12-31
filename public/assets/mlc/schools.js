@@ -31,12 +31,13 @@
     style();
     var esc = x.esc, num = x.num, mi = function (v) { return v < 0.1 ? 'under 0.1 mi' : (v < 10 ? v.toFixed(1) : Math.round(v)) + ' mi'; }, miles = x.miles;
     var b = x.openDlg('🏫', 'Schools & essentials by ZIP', 'Any ZIP code or address in the U.S.', '<form class="sz-f" role="search"><input type="search" name="q" autocomplete="off" aria-label="ZIP code or street address" placeholder="ZIP code, or a full address for the exact district"><button>Show</button></form><div class="sz-o" aria-live="polite"></div>');
-    document.getElementById('pt-dlg').classList.add('pt-wide');
+    var DL = document.getElementById('pt-dlg'), sayTop = function (t) { var e = document.getElementById('pt-dlg-sub'); if (e) e.textContent = t; };   // x.mini: the small version in the member's Homes panel, with no window around it
+    if (DL) DL.classList.add('pt-wide');
     var out = b.querySelector('.sz-o'), inp = b.querySelector('input');
     b.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); go(inp.value); });
-    if (/^\d{5}$/.test(zip || '')) { inp.value = zip; go(zip); } else inp.focus();
+    if (/^\d{5}$/.test(zip || '')) { inp.value = zip; go(zip); } else if (!x.mini) inp.focus();
 
-    function fail(t) { document.getElementById('pt-dlg-sub').textContent = 'Any ZIP code or address in the U.S.'; out.innerHTML = '<p class="pt-empty">' + esc(t) + '</p>'; }
+    function fail(t) { sayTop('Any ZIP code or address in the U.S.'); out.innerHTML = '<p class="pt-empty">' + esc(t) + '</p>'; }
     function go(q) {
       q = String(q || '').trim(); var me = ++run, live = function () { return me === run && out.isConnected; };
       if (map) { try { map.remove(); } catch (e) { /* gone */ } map = null; }
@@ -55,7 +56,7 @@
       var D = d.districts, P = { school: d.schools, lib: d.libraries, groc: null, food: null, coffee: null, med: null }, kind = 'school', sub = '', ready = false, pop = null;
       var ca = d.state_ela != null, name = {}; D.forEach(function (s, i) { s.c = COL[i % COL.length]; name[s.id] = s.name; });
       var hit = d.addr ? D.filter(function (s) { return s.here; }) : [], where = d.addr ? 'this address' : 'the middle of the built-up part of ZIP ' + d.zip;
-      document.getElementById('pt-dlg-sub').textContent = d.addr || ('ZIP ' + d.zip + (d.town && d.town.indexOf(d.zip) < 0 ? ' · ' + d.town : '') + (d.pop ? ' · ' + num(d.pop) + ' people' : ''));
+      sayTop(d.addr || ('ZIP ' + d.zip + (d.town && d.town.indexOf(d.zip) < 0 ? ' · ' + d.town : '') + (d.pop ? ' · ' + num(d.pop) + ' people' : '')));
       // districts with schools in the ZIP lead; ones that only reach its rural edges get one line
       var main = hit.length ? hit : D.filter(function (s) { return s.insch; }), edge = hit.length ? [] : main.length ? D.filter(function (s) { return !s.insch; }) : []; if (!main.length) main = D;
       var many = !d.addr && (edge.length || main.length > 1);
@@ -137,7 +138,7 @@
       x.loadMapLibre().then(function () {
         if (!live()) return;
         var B = bounds(d.shape);
-        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: 60, maxZoom: 13 }, attributionControl: { compact: true } });
+        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: 60, maxZoom: 13 }, cooperativeGestures: !!x.mini, attributionControl: { compact: true } });
         var m = map; m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         m.on('load', function () {
           if (!live() || m !== map) return;

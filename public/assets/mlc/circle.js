@@ -48,8 +48,10 @@
     ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
   var feedZip = '';
   FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
+  T.schools = ['Schools & essentials', 'School districts, schools, groceries, food, libraries and medical care for any ZIP code or address'];
   T.alerts = ['Alerts', 'Weather, fire, earthquake and safety alerts for your town, county, state and the USA'];
   var SHARE = [['alerts', 'bell', 'Alerts', ''], ['book', 'cal', 'Public calendar', 'Neighbors pick a time and send you a request']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
+  FEEDS.push(['schools', 'town', 'Schools & essentials', '']);   // opened from the Homes panel; not one of the panels to share
   function secs() { var d = site && site.design; return d && Array.isArray(d.sections) ? d.sections : []; }
   function secOf(t) { return secs().filter(function (x) { return x && x.type === t; })[0]; }
   function shared(k) { if (k === 'alerts') return !!site && !(site.design && site.design.alerts === false); if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
@@ -96,7 +98,7 @@
   function isFeed(t) { return FEEDS.some(function (f) { return f[0] === t; }); }
   function feedQuiet() { var f = $('feed').querySelector('iframe'); if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'mlc-only', what: '' }, location.origin); }   // stop any video when leaving
   // The town page's files keep one address between releases, so a browser can hold an old copy. Once per release, fetch them again first.
-  var REL = '20261230s';
+  var REL = '20261230t';
   function fresh(u) { return fresh.p = fresh.p || fresh1(u); }
   function fresh1(u) {
     try { if (localStorage.getItem('mlc-rel') === REL) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
@@ -145,16 +147,28 @@
         // Dec 30: a clear line, then the member's own things. Nothing below it is ever part of the public page.
         '<div class="line" role="separator" aria-label="Private from here"><span>' + ic('lock') + '<b>Only you can see this</b><i>Never shown on your public page</i></span></div>' +
         '<div class="mine"><div class="card" id="h-homes"><div class="cardhead"><h2>Homes</h2><a href="#dream" data-homemap>Open map</a></div>' +
-          '<form data-haddr><label for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Street, city, state" required minlength="5"><button class="btn">Check</button></div><small>Risks, schools, what’s nearby, home values and more</small></form>' +
+          '<form data-haddr><label class="sr" for="h-addr">Check an address</label><div><input id="h-addr" autocomplete="off" placeholder="Check any address: street, city, state" required minlength="5"><button class="btn">Check</button></div></form>' +
+          '<div class="hsz" id="h-sz" hidden><div class="hszh"><b>Schools & essentials near you</b><a href="#schools">See all</a></div><div class="hszb"></div></div>' +
           '<a class="hdream" href="#dream">' + ic('dream') + '<span class="nm"><b>Dream builder</b><small>Find areas that fit your budget</small></span>' + ic('right') + '</a></div>' +
           '<div class="card" id="h-blank" aria-hidden="true"></div><div class="card" id="h-msgs"></div><div class="card" id="h-cal"></div><div class="card" id="h-links"></div><div class="card" id="h-money"></div></div>';
-      feedMenu(); homeMsgs();
+      feedMenu(); homeMsgs(); homeSchools();
       // the two top panels are always as tall as Recent messages
       var ms = $('h-msgs'), fit = function () { $('h-homes').style.minHeight = $('h-blank').style.minHeight = ms.offsetHeight + 'px'; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(ms);
       h.querySelector('[data-homemap]').addEventListener('click', function (e) { e.preventDefault(); homeAddr = ''; go('dream'); });
       h.querySelector('[data-haddr]').addEventListener('submit', function (e) { e.preventDefault(); homeAddr = $('h-addr').value.trim(); if (homeAddr) go('dream'); });
     }
     homeCal(); homeLinks(); homeMoney();
+  }
+  // the small version of Schools & essentials by ZIP: same map, pins and buttons (schools.js), for the member's ZIP
+  function homeSchools() {
+    var w = $('h-sz'), z = zipNow(); if (!w || !/^\d{5}$/.test(z)) return; w.hidden = false;
+    var K = 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', js = function (u) { return new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = u; c.onload = ok; c.onerror = bad; document.head.appendChild(c); }); }, gl = null;
+    var X = { mini: true, esc: esc, num: function (n) { return Number(n).toLocaleString('en-US'); }, SB: 'https://pipzvzxcfvsxyiwmqpyv.supabase.co', SBH: { apikey: K, Authorization: 'Bearer ' + K },
+      miles: function (a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2); return 7917.6 * Math.asin(Math.sqrt(x * x + Math.cos(a * r) * Math.cos(c * r) * y * y)); },
+      getJSON: function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); },
+      openDlg: function (i, t, s, h) { var b = w.querySelector('.hszb'); b.innerHTML = h; return b; },
+      loadMapLibre: function () { if (window.maplibregl) return Promise.resolve(); if (!gl) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); gl = js('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'); } return gl; } };
+    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20261230g')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
   function homeMsgs() {
