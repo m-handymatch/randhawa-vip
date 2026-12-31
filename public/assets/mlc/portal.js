@@ -3197,7 +3197,10 @@
       var nw = g.querySelector('.pt-w.news'), low = Math.max(4, V - t2);
       if (nw) nw.style.gridRow = (span + 1) + ' / span ' + (t2 - span - 1);
       wx.style.gridColumn = '3'; wx.style.gridRow = t2 + ' / span ' + low; if (he) he.style.gridRow = t2 + ' / span ' + low;
-      hm.style.gridRow = (t2 + mkUp) + ' / span ' + Math.max(4, end - t2 - mkUp);
+      // Dec 31: Open houses on top, Games under it (they traded places; each keeps its size)
+      var gmS = g.querySelector('.pt-w.games'), hmR = Math.max(4, end - t2 - mkUp);
+      hm.style.gridRow = t2 + ' / span ' + hmR;
+      if (gmS && mkUp) gmS.style.gridRow = (t2 + hmR) + ' / span ' + mkUp;
       return;
     }
     wx.style.gridRow = t2 + ' / span ' + wr;
