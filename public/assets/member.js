@@ -4,6 +4,7 @@
 (function () {
   var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', /(^|\.)mylocalcircle\.us$/.test(location.hostname) ? { auth: { storageKey: 'mlc-auth' } } : undefined);   // Dec 28: same sign-in as the rest of mylocalcircle.us
   var K = window.PageKit, el = K.el, BASE = K.BASE;
+  var TIDY = BASE === 'mylocalcircle.us';   // plainer editing tools on residents' pages
   var $ = function (id) { return document.getElementById(id); };
   var params = new URLSearchParams(location.search);
   var EDIT = params.get('edit') === '1' && window.parent !== window;
@@ -83,7 +84,7 @@
     spot.dataset.ready = '1';
     var wrap = el('div', 'pg-pic-wrap');
     spot.parentNode.insertBefore(wrap, spot); wrap.appendChild(spot);
-    var btn = el('button', 'pg-pic-btn', site.headshot ? '📷 Change picture' : '📷 Add picture'); btn.type = 'button';
+    var btn = el('button', 'pg-pic-btn', (TIDY ? '' : '📷 ') + (site.headshot ? 'Change picture' : 'Add picture')); btn.type = 'button';
     btn.addEventListener('click', function () { window.parent.postMessage({ type: 'pb-pic' }, location.origin); });
     spot.style.cursor = 'pointer';
     spot.addEventListener('click', function () { window.parent.postMessage({ type: 'pb-pic' }, location.origin); });
@@ -101,10 +102,10 @@
     [].forEach.call(document.querySelectorAll('[data-sec]'), function (sec) {
       if (sec.querySelector(':scope > .pg-edit-sec')) return;
       var tools = el('div', 'pg-edit-tools');
-      var mv = el('button', 'pg-move-sec', '⠿ Drag'); mv.type = 'button'; mv.title = 'Drag to move this section';
+      var mv = el('button', 'pg-move-sec', TIDY ? 'Move' : '⠿ Drag'); mv.type = 'button'; mv.title = 'Drag to move this section';
       mv.addEventListener('pointerdown', function (e) { dragSection(e, sec); });
       mv.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moveMenu(mv, sec); } });
-      var b = el('button', 'pg-edit-sec', '✏️ Edit'); b.type = 'button';
+      var b = el('button', 'pg-edit-sec', TIDY ? 'Edit' : '✏️ Edit'); b.type = 'button';
       b.addEventListener('click', function (e) { e.preventDefault(); window.parent.postMessage({ type: 'pb-edit', id: sec.dataset.sec }, location.origin); });
       tools.append(mv, b);
       sec.appendChild(tools);
@@ -227,7 +228,7 @@
     }
     var items = grid.querySelectorAll('.pg-photo, .pg-media-item').length;
     var cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
-    var total = Math.ceil((items + 1) / cols) * cols;   // just fill out the last row (at least one + square)
+    var total = TIDY ? items + 1 : Math.ceil((items + 1) / cols) * cols;   // just fill out the last row (at least one + square)
     for (var i = items; i < total; i++) {
       var slot = el(grid.tagName === 'UL' ? 'li' : 'div', 'pg-slot');
       var btn = el('button', 'pg-slot-btn'); btn.type = 'button';
@@ -301,7 +302,7 @@
     var saved = (design && design.sections || []).filter(function (s) { return s.type === 'about'; })[0];
     var current = saved && saved.text != null && saved.text !== '' ? saved.text : (site.about || '');
     var box = el('div', 'pg-bio-ed');
-    box.appendChild(el('p', 'pg-bio-warn', '⚠️ What you write here shows on your public page for neighbors, and in My details.'));
+    box.appendChild(el('p', 'pg-bio-warn', TIDY ? 'Neighbors see this on your page.' : '⚠️ What you write here shows on your public page for neighbors, and in My details.'));
     var ta = document.createElement('textarea');
     ta.maxLength = 280; ta.rows = 4; ta.placeholder = 'A few words about you. Type, or tap Speak and talk.';
     ta.value = bioDraft != null ? bioDraft : current;
@@ -1314,16 +1315,27 @@
 
   // Articles: recent pieces on the section's topic (gardening for a gardener, plumbing for a plumber…).
   var articleCache; // set on first use (this part of the file isn't reached in My Page before drawing)
+  // stories that suit a neighbor's page: closest first, no crime, crashes, party politics or team schedules, no newsroom more than twice
+  var NOT_NEIGHBORLY = /\b(die[sd]?|dead|deadly|death|fatal\w*|kill\w*|murder\w*|homicide|shoot\w*|shot|gun\w*|stab\w*|arrest\w*|charged|suspect\w*|robber\w*|burglar\w*|break-?in|stolen|theft|thie(f|ves)|crash\w*|attack\w*|assault\w*|rape\w*|abuse\w*|overdose\w*|custody|chase|police|sheriff\w*|deput(y|ies)|crimes?|criminal|prison|jail|sentenced|convicted|guilty|lawsuit|sue[sd]?|burns? down|strike on|war|protest\w*|trump|biden|congress|senate|gop|republicans?|democrats?|election|schedule|recap|roster|vs\.?|nfl|nba|mlb|nhl|quarterback|touchdown|tickets?|luxury|layoffs?|missing|victims?|injur\w*)\b/i;
+  function neighborly(L, city) {
+    var rank = { city: 0, county: 1, near: 2, state: 3 }, by = {}, own = city ? new RegExp('\\b' + city.replace(/[^A-Za-z .'-]/g, '') + '\\b', 'i') : null;
+    return L.filter(function (a) { return a && a.title && !NOT_NEIGHBORLY.test(a.title); }).map(function (a, i) { return { a: a, r: (own && own.test(a.title) ? -1 : rank[a.scope] == null ? 3 : rank[a.scope]) * 100 + i }; })
+      .sort(function (x, y) { return x.r - y.r; }).map(function (x) { return x.a; }).filter(function (a) { by[a.source] = (by[a.source] || 0) + 1; return by[a.source] <= 2; })
+      .map(function (a) { return { title: a.title, link: a.link, source: a.source + (a.area && a.area !== 'Nearby' ? ' · ' + a.area : ''), published: a.published }; });
+  }
   function drawArticles(w, s, sec) {
     articleCache = articleCache || {};
     var looks = K.LOOKS || {}, trade = design && design.trade, type = s.page_type || (s.is_agent ? 'agent' : 'personal');
     var topic = sec.topic || (looks[trade] || looks[type] || looks.personal || {}).topic || 'community';
     var line = el('p', 'pg-wx', 'Loading articles…'); w.appendChild(line);
-    var p = articleCache[topic] || (articleCache[topic] = fetch('/api/top-stories?edition=topic:' + encodeURIComponent(topic))
+    // Dec 30, mylocalcircle.us: "Community & neighbors" means stories from the newsrooms around the member's own ZIP
+    var near = BASE === 'mylocalcircle.us' && topic === 'community' && /^\d{5}$/.test(s.zip || '');
+    if (near) topic = 'near:' + s.zip;
+    var p = articleCache[topic] || near && (articleCache[topic] = fetch('https://pipzvzxcfvsxyiwmqpyv.supabase.co/functions/v1/town-news?zip=' + s.zip).then(function (r) { return r.ok ? r.json() : {}; }).then(function (x) { return { stories: neighborly(x.articles || [], x.location && x.location.city) }; }).catch(function () { return { stories: [] }; })) || (articleCache[topic] = fetch('/api/top-stories?edition=topic:' + encodeURIComponent(topic))
       .then(function (r) { return r.ok ? r.json() : { stories: [] }; }).catch(function () { return { stories: [] }; }));
     p.then(function (d) {
       line.remove();
-      var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, 3);
+      var list = (d.stories || []).filter(function (a) { return a.title && /^https:\/\//.test(a.link || ''); }).slice(0, near ? 4 : 3);
       if (!list.length) { if (!PH && !EDIT) w.remove(); else w.appendChild(el('p', 'pg-placeholder', 'No articles right now. Check back soon.')); return; }
       var ul = el('ul', 'pg-articles');
       list.forEach(function (a) {

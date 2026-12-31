@@ -17,7 +17,7 @@ type Out = Story & { area: string; score: number; kind: string; scope: string; m
 const STN: Record<string, string> = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "D.C.", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto Rico" };
 
 function cors(o: string | null): Record<string, string> {
-  const ok = o && (ALLOWED.has(o) || /^http:\/\/localhost(:\d+)?$/.test(o));
+  const ok = o && (ALLOWED.has(o) || /^https:\/\/[a-z0-9-]+\.mylocalcircle\.us$/.test(o) || /^http:\/\/localhost(:\d+)?$/.test(o));
   return { "Access-Control-Allow-Origin": ok ? o! : "https://mylocalcircle.us", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Vary": "Origin" };
 }
 const json = (b: unknown, o: string | null, status = 200, age = 300) => new Response(JSON.stringify(b), { status, headers: { ...cors(o), "Content-Type": "application/json", "Cache-Control": `public, max-age=${age}` } });

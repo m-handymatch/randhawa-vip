@@ -57,7 +57,7 @@
     $('feeds').innerHTML = SHARE.map(function (f) { return '<div class="mi"><button type="button" data-tab="' + f[0] + '"' + (tab === f[0] ? ' aria-current="page"' : '') + '>' + ic(f[1]) + '<span>' + f[2] + '</span></button>' + pill(f[0], f[2], true) + '</div>'; }).join('');
     var h = $('h-share'); if (h) h.innerHTML = '<div class="cardhead"><h2>Choose what neighbors see</h2><p class="note">Click to share or hide it on your page</p></div><ul>' + SHARE.map(function (f) { return '<li>' + ic(f[1]) + '<a href="#' + f[0] + '">' + f[2] + '</a>' + pill(f[0], f[2]) + '</li>'; }).join('') + '</ul>';
   }
-  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261230a'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
+  function kit() { return window.PageKit ? Promise.resolve(window.PageKit) : new Promise(function (ok, bad) { var c = document.createElement('script'); c.src = '/assets/pagekit.js?v=20261230b'; c.onload = function () { ok(window.PageKit); }; c.onerror = bad; document.head.appendChild(c); }); }
   // share or hide one thing: always works on the page as saved right now, so nothing edited elsewhere is lost
   function share(k) {
     if (!site) { toast('Make your page first, then you can share this on it.'); return; } if (BUSY[k]) return; var on = !shared(k), nm = SHARE.filter(function (f) { return f[0] === k; })[0][2]; BUSY[k] = 1; feedMenu();

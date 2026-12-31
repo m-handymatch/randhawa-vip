@@ -125,6 +125,7 @@
   if (MLC) {
     var hd = document.querySelector('.pb-head'), cb = $('pb-close');
     cb.innerHTML = I.back + '<span>Member home</span>'; cb.setAttribute('aria-label', 'Back to member home'); hd.insertBefore(cb, hd.firstChild);
+    document.querySelector('.pb-tab[data-tab="template"]').hidden = true;   // residents have one kind of page
     hd.insertBefore(document.querySelector('.pb-devices'), $('pb-headbtns')); $('pb-photos').textContent = 'Photos';
     if (window.matchMedia('(max-width: 900px)').matches) hd.appendChild($('pb-newaddr'));   // phones: the address gets its own row
     document.querySelector('.pb-newslug-row span').textContent = '.' + BASE; $('pb-discard').textContent = 'Discard';
@@ -659,10 +660,11 @@
 
   // ----- Sections tab -----
   function paneSections(pane) {
-    pane.appendChild(head(MLC ? 'What’s on your page' : 'Sections', MLC ? 'Click a section to edit it. Drag to move it, or switch it off to hide it.' : 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
+    pane.appendChild(head(MLC ? 'What neighbors see' : 'Sections', MLC ? 'Click a name to edit it. Drag to reorder. Switch off to hide.' : 'Turn sections on or off, move them up or down, click one to edit it, and click it again to close it.'));
     var ul = el('ul', 'pb-secs');
     var secs = draft.design.sections;
     ul.appendChild(headerRow());
+    if (MLC) { tidyList(pane, ul); return; }
     secs.forEach(function (s, i) {
       var def = K.SECTIONS[s.type];
       if (K.COMPUTER_ONLY[s.type] && !K.wide()) return;   // calendars: computers only
@@ -694,6 +696,31 @@
     add.appendChild(sel);
     pane.appendChild(add);
   }
+  // Dec 30, mylocalcircle.us: what neighbors see, in page order, and under it what is switched off. Photos and videos are one row, as on the page.
+  var NAMES = { weather: 'Weather', booking: 'Public calendar' };
+  function tidyList(pane, ul) {
+    var secs = draft.design.sections, media = secs.filter(function (s) { return s.type === 'media'; })[0], pics = secs.filter(function (s) { return s.type === 'gallery'; })[0], both = media && pics;
+    var L = secs.filter(function (s) { return !(K.COMPUTER_ONLY[s.type] && !K.wide()) && !(both && s === media); }), on = function (s) { return both && s === pics ? pics.on || media.on : s.on; };
+    var shown = L.filter(on), hidden = L.filter(function (s) { return !on(s); });
+    function row(s, at) {
+      var ed = both && s === pics ? media : s, open1 = expanded === s.id || expanded === ed.id, nm = both && s === pics ? 'Photos & videos' : NAMES[s.type] || s.title || K.SECTIONS[s.type].name;
+      var li = el('li', 'pb-sec' + (on(s) ? '' : ' is-off') + (open1 ? ' is-open' : '')), r = el('div', 'pb-sec-row'), sw = el('input'); li.dataset.id = s.id;
+      sw.type = 'checkbox'; sw.checked = !!on(s); sw.className = 'pb-switch'; sw.setAttribute('aria-label', 'Show ' + nm);
+      sw.addEventListener('change', function () { s.on = sw.checked; if (ed !== s) ed.on = sw.checked; changed(ed.id); showTab('sections'); });
+      var name = el('button', 'pb-sec-name'); name.type = 'button'; name.appendChild(el('span', 'pb-sec-title', nm)); name.setAttribute('aria-expanded', String(open1));
+      name.addEventListener('click', function () { expanded = open1 ? null : ed.id; showTab('sections'); if (expanded) push({ scrollTo: ed.id, now: true }); });
+      if (at != null) {
+        var grip = el('span', 'pb-grip', '⠿'); grip.title = 'Drag to move'; grip.setAttribute('aria-hidden', 'true'); grip.addEventListener('pointerdown', function (e) { startListDrag(e, li, s.id); }); r.appendChild(grip);
+      }
+      r.append(sw, name);
+      if (at != null) [['↑', 'Move up', shown[at - 1], false], ['↓', 'Move down', shown[at + 1], true]].forEach(function (m) { var b = el('button', 'pb-icon', m[0]); b.type = 'button'; b.disabled = !m[2]; b.setAttribute('aria-label', m[1]); b.addEventListener('click', function () { moveSection(s.id, m[2].id, m[3]); }); r.appendChild(b); });
+      li.appendChild(r); if (open1) li.appendChild(sectionEditor(ed, secs.indexOf(ed)));
+      return li;
+    }
+    shown.forEach(function (s, i) { ul.appendChild(row(s, i)); }); pane.appendChild(ul);
+    if (hidden.length) { pane.appendChild(el('h4', 'pb-offh', 'Switched off')); var u2 = el('ul', 'pb-secs pb-secs-off'); hidden.forEach(function (s) { u2.appendChild(row(s)); }); pane.appendChild(u2); }
+    var add = el('div', 'pb-add'); add.appendChild(sectionPicker(function (id) { expanded = id; showTab('sections'); })); pane.appendChild(add);
+  }
   // The "Add a section…" menu (Sections tab and the column beside the page). Picking one adds it.
   function sectionPicker(after) {
     // A button that looks like a menu. Its list opens above it when there isn't room below,
@@ -703,6 +730,7 @@
       var def = K.SECTIONS[k];
       if (def.only && def.only !== draft.page_type) return;
       if (K.COMPUTER_ONLY[k] && !K.wide()) return;
+      if (MLC && (k === 'mycal' || k === 'happenings' || k === 'panels' || k === 'booking')) return;   // these are looked after in the member home
       if (k === 'media') return;                       // every page already has Videos & pictures
       if ((!def.many || k === 'text') && secs.some(function (s) { return s.type === k; })) return;   // text block: once
       kinds.push(k);
@@ -779,7 +807,7 @@
   function startListDrag(e, li, from) {
     if (e.button !== undefined && e.button !== 0) return;
     e.preventDefault();
-    var ul = li.parentNode, items = [].slice.call(ul.children), to = from;
+    var byId = typeof from === 'string', ul = li.parentNode, items = [].slice.call(ul.children), to = byId ? items.indexOf(li) : from;
     var mark = el('div', 'pb-drop-mark'); ul.appendChild(mark);
     li.classList.add('is-dragging');
     try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
@@ -796,6 +824,11 @@
     function up() {
       e.target.removeEventListener('pointermove', move); e.target.removeEventListener('pointerup', up); e.target.removeEventListener('pointercancel', up);
       mark.remove(); li.classList.remove('is-dragging');
+      if (byId) {   // the row it was dropped above, or the last one
+        var rows = items.filter(function (x) { return x.dataset.id; }), t = items[to]; if (t === li || (t && items[to - 1] === li)) return;
+        if (t && t.dataset.id) moveSection(from, t.dataset.id, false); else if (t) moveSection(from, rows[0].dataset.id, false); else if (rows[rows.length - 1] !== li) moveSection(from, rows[rows.length - 1].dataset.id, true);
+        return;
+      }
       var dest = to > from ? to - 1 : to;
       if (dest === from) return;
       var secs = draft.design.sections, moved = secs.splice(from, 1)[0];

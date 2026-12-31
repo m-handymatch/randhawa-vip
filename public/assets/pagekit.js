@@ -58,7 +58,7 @@
     sold: { name: 'Homes sold', icon: '🏷️', fields: [['title', 'text', 'Heading']], only: 'agent', note: 'Add homes with “Photos & messages”.' },
     weather: { name: 'Today’s weather', icon: '⛅', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code for the forecast (empty = yours)']] },
     happenings: { name: 'Markets, events & sales', icon: '🥕', fields: [['title', 'text', 'Heading'], ['zip', 'text', 'ZIP code to show (empty = yours)']], note: 'Farmers markets, local events and garage and estate sales near you, updated automatically.' },
-    articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: 'Recent articles on a topic, from around the web, updated automatically.' },
+    articles: { name: 'Articles', icon: '📰', fields: [['title', 'text', 'Heading'], ['topic', 'topic', 'Topic']], note: BASE === 'mylocalcircle.us' ? '“Community & neighbors” shows stories from newsrooms near you. Other topics come from around the web. Updated automatically.' : 'Recent articles on a topic, from around the web, updated automatically.' },
     booking: { name: 'Book a time', icon: '📅', fields: [['title', 'text', 'Heading'], ['intro', 'text', 'Line above the calendar'], ['rows', 'hours', 'Days and hours you take bookings'], ['slot', 'text', 'Minutes per booking (e.g. 30)']], note: 'Your public calendar: visitors pick an open day and time and send you a request. It arrives as a chat.' },
     mycal: { name: 'My calendar', icon: '🗓️', ownerOnly: true, fields: [['title', 'text', 'Heading']], note: 'Your private calendar. Only you see it, here in My page. Neighbors never do.' },
     panels: { name: 'From my town', icon: '🧭', fields: [['title', 'text', 'Heading']], note: 'Politics, New laws, Open houses, Cooking, Health and Games. Pick which ones neighbors see from your member home.' },
@@ -240,8 +240,10 @@
     d.v = Math.max(d.v || 0, 5);
     return d;
   }
+  // Dec 30, mylocalcircle.us: the private calendar lives in the member home, and "Markets, events & sales" is on the town page
+  function forResidents(d) { if (BASE === 'mylocalcircle.us') d.sections = d.sections.filter(function (s) { return s.type !== 'mycal' && s.type !== 'happenings'; }); return d; }
   function template(type, site, trade) {
-    var d = addCalendars(baseTemplate(type, site, trade));
+    var d = forResidents(addCalendars(baseTemplate(type, site, trade)));
     d.sections.forEach(function (x) { fillSection(x, site || {}, type, d.trade || trade); });
     return d;
   }
@@ -428,7 +430,7 @@
       d.v = 4;
     }
     if (d.v < 5) addCalendars(d);
-    return d;
+    return forResidents(d);
   }
 
   // ---------- Rendering ----------
