@@ -2704,9 +2704,12 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.weather .wx-sg + .wx-src { margin-top: 2px; line-height: 1.2; }
 
 /* Dec 30: one panel by itself, inside the member area */
-html.pt-only { overflow: auto !important; } html.pt-only body { min-height: 0; } html.pt-only #pt-tray, html.pt-only #pt-dock, html.pt-only .pt-dock { display: none !important; }
+html.pt-only { overflow: auto !important; } html.pt-only body { min-height: 0; margin: 0 !important; padding: 0 !important; } html.pt-only .pt-main { padding: 0 !important; margin: 0 !important; } html.pt-only #pt-tray, html.pt-only #pt-dock, html.pt-only .pt-dock { display: none !important; }
 html.pt-only #pt-grid { display: flex !important; gap: 16px; margin: 0 !important; padding: 1px !important; }
 html.pt-only #pt-grid > * { display: none !important; }
 html.pt-only #pt-grid > .pt-on { display: flex !important; flex: 1 1 0; flex-direction: column; min-width: 0; height: calc(100vh - 4px); }
 html.pt-only dialog[open] { position: fixed; top: 0; bottom: 0; margin: auto; max-height: calc(100vh - 20px); }
 @media (max-width: 760px) { html.pt-only #pt-grid { flex-direction: column; } html.pt-only #pt-grid > .pt-on { flex: none; height: auto; min-height: min(70vh, 520px); } }
+@media (min-width: 761px) { html.pt-only { overflow: hidden !important; } html.pt-only .pt-spot .bd-b { zoom: 1.22; } html.pt-only .pt-w.games .pt-w-b { zoom: 1.5; } html.pt-only .pt-pocket .bd-b, html.pt-only .pt-w.homes .pt-w-b { zoom: 1.12; } }
+html.pt-only .pt-w.dyk .pt-w-b { display: flex !important; flex-direction: column; gap: 14px; overflow: auto; } html.pt-only .fx-area { flex: 1.3 1 0; min-height: 190px; display: flex; } html.pt-only .fx-area .vd-dyk { flex: 1; } html.pt-only .fx-dyk { flex: 1 1 0; min-height: 170px; }
+html.pt-only .fx-area .vd-dyk-t { font-size: 19px; line-height: 1.5; }
