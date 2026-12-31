@@ -43,12 +43,12 @@
 
   // ---------- moving between screens ----------
   var T = { home: ['Home', ''], page: ['My page', 'What neighbors see at your address'], chat: ['Messages', 'Private chats with friends, and notes sent from your page'], friends: ['Friends', 'People in your circle'], media: ['Photos & videos', 'Your private album'], cal: ['My calendar', 'Your personal calendar. Only you can see this'], book: ['Public calendar', 'Neighbors pick an open time and send you a request'], links: ['Saved links', 'Only you can see these'], account: ['Account', 'Your details and sign-in'] };
-  // Dec 30: the town page's panels, one at a time. All but Your money can be shared on the member's public page (hidden until they share it).
+  // Dec 30: the town page's panels, one at a time. All but Your money and Dream builder can be shared on the member's public page (hidden until they share it).
   var FEEDS = [['politics', 'politics', 'Politics', 'Bills in Congress and your state'], ['laws', 'laws', 'New laws', 'New state and federal laws'], ['money', 'money', 'Your money', 'Markets, rates and currencies'], ['homes', 'sale', 'Open houses', 'Homes for sale near you'],
-    ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more']];
+    ['cook', 'cook', 'Cooking', 'Cooking videos and recipes'], ['health', 'health', 'Health', 'Exercises, fitness and wellness news'], ['games', 'games', 'Games', 'Sudoku, chess, cards and more'], ['dream', 'dream', 'Dream builder & address check', 'Find areas that fit your budget, or check any address']];
   var feedZip = '';
   FEEDS.forEach(function (f) { T[f[0]] = [f[2], f[3]]; });
-  var SHARE = [['book', 'cal', 'Public calendar', 'Neighbors pick a time and send you a request']].concat(FEEDS.filter(function (f) { return f[0] !== 'money'; })), BUSY = {};
+  var SHARE = [['book', 'cal', 'Public calendar', 'Neighbors pick a time and send you a request']].concat(FEEDS.filter(function (f) { return f[0] !== 'money' && f[0] !== 'dream'; })), BUSY = {};
   function secs() { var d = site && site.design; return d && Array.isArray(d.sections) ? d.sections : []; }
   function secOf(t) { return secs().filter(function (x) { return x && x.type === t; })[0]; }
   function shared(k) { if (k === 'book') { var b = secOf('booking'); return !!(b && b.on); } var p = secOf('panels'); return !!(p && p.on && Array.isArray(p.show) && p.show.indexOf(k) >= 0); }
