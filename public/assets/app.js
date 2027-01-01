@@ -147,7 +147,11 @@
   // Visitors (and anyone who just signed out) always land on their town; the tour opens from its tile.
   // On a computer, signed-out visitors start on the tour every time the page loads ("See my town" isn't
   // remembered, so reloading or signing out brings the tour back). Phones go straight to their town.
-  var viewMode = window.matchMedia('(max-width: 640px)').matches ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
+  // Search engines visit as a phone, from wherever their data center is. Sending them on to that town's page made Google take a ZIP page in
+  // Oregon for the home page, so they stay here and read the same page every computer visitor gets (Jan 1).
+  var CRAWLER = /googlebot|google-inspectiontool|storebot-google|googleother|bingbot|duckduckbot|applebot|yandexbot|slurp/i.test(navigator.userAgent);
+  function isPhone() { return !CRAWLER && window.matchMedia('(max-width: 640px)').matches; }
+  var viewMode = isPhone() ? 'preview' : 'landing';   // 'preview' | 'landing' | 'auth'
   // Where the visitor is (US only), asked once.
   var whereP = null;
   function whereAmI() {
@@ -159,7 +163,7 @@
     var guest = viewMode === 'preview';
     state.guest = guest;
     // Computers get the landing page; phones get the tour slides.
-    var onPhone = window.matchMedia('(max-width: 640px)').matches;
+    var onPhone = isPhone();
     show($('landing'), viewMode === 'landing' && onPhone);
     show($('home-lp'), viewMode === 'landing' && !onPhone);
     show($('welcome'), viewMode === 'auth');
