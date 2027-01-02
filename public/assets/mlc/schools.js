@@ -73,12 +73,16 @@
       var kb = out.querySelector('.sz-k'), sb = out.querySelector('.sz-s'), ol = out.querySelector('ol'), box = out.querySelector('.sz-m'), mx = out.querySelector('.sz-mx'), key = out.querySelector('.sz-key'), pts = [], on = { school: 1, groc: 1, food: 1, coffee: 1 };
       // Maximize: the map and its list fill the screen; the button or Esc brings the window back (phones without full screen get it filled another way)
       if (mx) {
-        var gg = out.querySelector('.sz-g'), full = function (on) { gg.classList.toggle('sz-full', on); mx.textContent = on ? '⤡ Smaller' : '⤢ Maximize'; mx.setAttribute('aria-pressed', String(on)); setTimeout(function () { if (map) map.resize(); }, 60); };
+        var gg = out.querySelector('.sz-g'), asked = 0;
+        // where the visible part of the window is: on the main page this runs inside a tall frame
+        var fit = function () { var t = 0, h = innerHeight; try { if (window.parent !== window && window.frameElement) { var r = window.frameElement.getBoundingClientRect(); t = Math.max(0, -r.top); h = Math.min(innerHeight - t, parent.innerHeight - Math.max(0, r.top)); } } catch (e) { /* another site's frame */ } gg.style.top = t + 'px'; gg.style.height = h + 'px'; gg.style.bottom = 'auto'; };
+        var full = function (on, real) { gg.classList.toggle('sz-full', on); if (on && !real) fit(); else gg.style.top = gg.style.height = gg.style.bottom = ''; mx.textContent = on ? '⤡ Smaller' : '⤢ Maximize'; mx.setAttribute('aria-pressed', String(on)); [60, 400].forEach(function (t) { setTimeout(function () { if (map) map.resize(); }, t); }); };
         mx.addEventListener('click', function () {
           if (document.fullscreenElement) { document.exitFullscreen(); return; } if (gg.classList.contains('sz-full')) return full(false);
-          if (gg.requestFullscreen) gg.requestFullscreen().catch(function () { full(true); }); else full(true);
+          asked = Date.now(); if (gg.requestFullscreen) gg.requestFullscreen().catch(function () { full(true); }); else full(true);
         });
-        gg.addEventListener('fullscreenchange', function () { full(document.fullscreenElement === gg); });
+        gg.addEventListener('fullscreenchange', function () { var on = document.fullscreenElement === gg; if (!on && Date.now() - asked < 900) return full(true); full(on, true); });
+        gg.addEventListener('keydown', function (e) { if (e.key === 'Escape' && gg.classList.contains('sz-full') && !document.fullscreenElement) { e.preventDefault(); e.stopPropagation(); full(false); } });
       }
 
       function list() {
