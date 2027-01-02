@@ -17,11 +17,11 @@
     s.textContent = '.sz-f{display:flex;gap:8px;margin:0 0 12px;flex-wrap:wrap}.sz-f input{flex:1 1 240px;min-width:0;border:1px solid #C9D9F2;border-radius:10px;padding:10px 13px;font:500 15px/1.2 var(--body);color:#14284B;background:#fff}.sz-f button{border:0;border-radius:10px;background:#1E3F78;color:#fff;font:700 14px/1 var(--body);padding:0 20px;min-height:42px;cursor:pointer}' +
       '.sz-d{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:0 0 12px;padding:0;list-style:none}.sz-d li{border:1px solid #DCE5F2;border-radius:12px;padding:12px 14px;background:#fff;color:#14284B;font:500 13px/1.45 var(--body)}.sz-d b{display:flex;gap:8px;align-items:baseline;font-size:15.5px;line-height:1.3}.sz-d b i{flex:none;width:11px;height:11px;border-radius:3px}.sz-d p{margin:4px 0 0;color:#46556F}.sz-d .you{display:inline-block;margin-top:7px;background:#E3F4E8;color:#1B6B36;border-radius:99px;padding:3px 10px;font-weight:700;font-size:12px}' +
       '.sz-k{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.sz-k button,.sz-s button{display:inline-flex;gap:6px;align-items:center;border:1px solid #C9D9F2;border-radius:99px;background:#fff;color:#33415C;font:700 13px/1.2 var(--body);padding:8px 13px;cursor:pointer}.sz-k small{font-weight:600;color:#6B7A93}.sz-k button[aria-pressed=true]{background:#1E3F78;border-color:#1E3F78;color:#fff}.sz-k button[aria-pressed=true] small{color:#CFDDF5}' +
-      '.sz-g{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:12px}.sz-mw{position:relative;min-width:0}.hszb .sz-mw{position:static}.sz-mx{position:absolute;left:10px;top:10px;z-index:3;padding:8px 13px;border:0;border-radius:9px;background:#fff;color:#14284B;font:700 13px/1.2 var(--body);box-shadow:0 1px 6px rgba(15,30,60,.32);cursor:pointer}.sz-mx:hover{background:#EAF2FF}.sz-mx:focus-visible{outline:3px solid #1F5FE8;outline-offset:2px}.sz-g.sz-full{position:fixed;inset:0;z-index:50;box-sizing:border-box;width:100%;height:100%;padding:12px;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;background:#fff}.sz-full .sz-m,.sz-full .sz-l{height:100%}.sz-full .sz-l{min-height:0}.sz-m{height:min(64vh,610px);border-radius:12px;overflow:hidden;border:1px solid #DCE5F2;background:#EEF2F8}.sz-l{display:flex;flex-direction:column;height:min(64vh,610px)}.sz-s{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.sz-s button{font-size:12px;padding:5px 10px}.sz-s button[aria-pressed=true]{background:#E4EEFC;border-color:#8FB3EA;color:#1E3F78}' +
+      '.sz-g{display:grid;grid-template-columns:minmax(0,1fr) 284px;gap:12px}.sz-m{height:min(64vh,610px);border-radius:12px;overflow:hidden;border:1px solid #DCE5F2;background:#EEF2F8}.sz-l{display:flex;flex-direction:column;height:min(64vh,610px)}.sz-s{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 8px}.sz-s button{font-size:12px;padding:5px 10px}.sz-s button[aria-pressed=true]{background:#E4EEFC;border-color:#8FB3EA;color:#1E3F78}' +
       '.sz-l ol{list-style:none;margin:0;padding:0;overflow:auto;flex:1;border:1px solid #DCE5F2;border-radius:12px;background:#fff}.sz-l li{border-bottom:1px solid #E8EEF7}.sz-l li:last-child{border:0}.sz-l li>button{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;border:0;background:none;padding:10px 13px;cursor:pointer;color:#14284B;font:500 13px/1.4 var(--body)}.sz-l li>button:hover,.sz-l li>button:focus-visible{background:#F2F7FF}.sz-l li b{font-size:14.5px}.sz-l li em{font-style:normal;font-weight:700;color:#33415C;white-space:nowrap}.sz-l li span{grid-column:1/-1;color:#5A6880}' +
       '.sz-l .sz-sc{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.sz-l .sz-sc u{text-decoration:none;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:#EEF2F8;color:#33415C}.sz-l .sz-sc u.up{background:#E3F4E8;color:#1B6B36}.sz-l .sz-sc u.dn{background:#FDF0DC;color:#8A4B08}.sz-e{padding:22px 14px;text-align:center;color:#5A6880}' +
       '.sz-key{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.sz-key button{display:inline-flex;gap:6px;align-items:center;border:1px solid #DCE5F2;border-radius:99px;background:#fff;color:#33415C;font:600 12.5px/1.2 var(--body);padding:4px 11px 4px 5px;cursor:pointer}.sz-key button:disabled{cursor:default}.sz-key i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:11px}.sz-key button[aria-pressed=false]{color:#6B7A93;background:#F5F7FB}.sz-key button[aria-pressed=false] i{background:#C3CCDA!important}.sz-n{margin:10px 0 0;font:500 12.5px/1.5 var(--body);color:#5A6880}.sz-n a{color:#1E4FA3}.sz-pop b{display:block;font:700 14.5px/1.3 var(--body);color:#14284B}.sz-pop{font:500 13px/1.45 var(--body);color:#46556F}.sz-pop a{color:#1E4FA3;font-weight:700;margin-right:10px}' +
-      '@media(max-width:820px){.sz-g{grid-template-columns:minmax(0,1fr)}.sz-g.sz-full{grid-template-columns:minmax(0,1fr)}.sz-full .sz-l{display:none}.sz-m{height:360px}.sz-l{height:auto}.sz-l ol{max-height:420px}.sz-key{grid-row:2}}';
+      '@media(max-width:820px){.sz-g{grid-template-columns:minmax(0,1fr)}.sz-m{height:360px}.sz-l{height:auto}.sz-l ol{max-height:420px}.sz-key{grid-row:2}}';
     document.head.appendChild(s);
   }
   function grade(g) { return { PK: 'Pre-K', KG: 'K', UG: 'Ungraded' }[g] || String(+g || g || ''); }
@@ -67,24 +67,10 @@
           (s.here && d.addr ? '<span class="you">✓ This address is in this district</span>' : '<p>Covers ' + (pct >= 99 ? 'all' : (pct < 1 ? 'under 1' : pct) + '%') + ' of this ZIP code’s area</p>') + '</li>';
       }).join('') + '</ul>' : '<p class="pt-empty">No school district is on record for this ZIP code.</p>') +
         (many ? '<p class="sz-n" style="margin:0 0 12px">' + (edge.length ? 'Outlying parts of this ZIP code are in ' + esc(edge.map(function (s) { return s.name; }).join(' and ')) + '. ' : 'This ZIP code is in more than one district. ') + 'Type a full street address above to see which one it is in.</p>' : '') +
-        '<div class="sz-k" role="group" aria-label="What to show"></div><div class="sz-g"><div class="sz-mw"><div class="sz-m" role="region" aria-label="Map of school districts and places nearby"></div>' + (x.mini ? '' : '<button type="button" class="sz-mx" aria-pressed="false">⤢ Maximize</button>') + '</div><div class="sz-l"><div class="sz-s" role="group" aria-label="Narrow the list"></div><ol></ol></div><div class="sz-key" role="group" aria-label="Show or hide on the map"></div></div>' +
+        '<div class="sz-k" role="group" aria-label="What to show"></div><div class="sz-g"><div class="sz-m" role="region" aria-label="Map of school districts and places nearby"></div><div class="sz-l"><div class="sz-s" role="group" aria-label="Narrow the list"></div><ol></ol></div><div class="sz-key" role="group" aria-label="Show or hide on the map"></div></div>' +
         '<p class="sz-n">Distances are straight lines from ' + esc(where) + '. ' + (ca ? 'Test results are the share of students who met or exceeded the California standard in spring 2026; the state average is ' + d.state_ela + '% in reading and ' + d.state_math + '% in math. ' : 'Test results are shown for California only for now. ') +
         'A district’s schools can have their own attendance areas, so ask the district which school serves a home. Sources: NCES 2024–25' + (ca ? ', California Department of Education (CAASPP 2025–26)' : '') + ', IMLS Public Libraries Survey 2024, Overture Maps.</p>';
-      var kb = out.querySelector('.sz-k'), sb = out.querySelector('.sz-s'), ol = out.querySelector('ol'), box = out.querySelector('.sz-m'), mx = out.querySelector('.sz-mx'), key = out.querySelector('.sz-key'), pts = [], on = { school: 1, groc: 1, food: 1, coffee: 1 };
-      // Maximize: the map and its list fill the screen; the button or Esc brings the window back (phones without full screen get it filled another way)
-      if (mx) {
-        var gg = out.querySelector('.sz-g'), asked = 0;
-        // where the visible part of the window is: on the main page this runs inside a tall frame
-        var fit = function () { var t = 0, h = innerHeight; try { if (window.parent !== window && window.frameElement) { var r = window.frameElement.getBoundingClientRect(); t = Math.max(0, -r.top); h = Math.min(innerHeight - t, parent.innerHeight - Math.max(0, r.top)); } } catch (e) { /* another site's frame */ } gg.style.top = t + 'px'; gg.style.height = h + 'px'; gg.style.bottom = 'auto'; };
-        var full = function (on, real) { gg.classList.toggle('sz-full', on); if (on && !real) fit(); else gg.style.top = gg.style.height = gg.style.bottom = ''; mx.textContent = on ? '⤡ Smaller' : '⤢ Maximize'; mx.setAttribute('aria-pressed', String(on)); [60, 400].forEach(function (t) { setTimeout(function () { if (map) map.resize(); }, t); }); };
-        mx.addEventListener('click', function () {
-          if (document.fullscreenElement) { document.exitFullscreen(); return; } if (gg.classList.contains('sz-full')) return full(false);
-          asked = Date.now(); if (gg.requestFullscreen) gg.requestFullscreen().catch(function () { full(true); }); else full(true);
-        });
-        gg.addEventListener('fullscreenchange', function () { var on = document.fullscreenElement === gg; if (!on && Date.now() - asked < 900) return full(true); full(on, true); });
-        gg.addEventListener('keydown', function (e) { if (e.key === 'Escape' && gg.classList.contains('sz-full') && !document.fullscreenElement) { e.preventDefault(); e.stopPropagation(); full(false); } });
-      }
-
+      var kb = out.querySelector('.sz-k'), sb = out.querySelector('.sz-s'), ol = out.querySelector('ol'), box = out.querySelector('.sz-m'), key = out.querySelector('.sz-key'), pts = [], on = { school: 1, groc: 1, food: 1, coffee: 1 };
       function list() {
         var L = P[kind]; if (!L || !sub) return L;
         return L.filter(function (p) {
@@ -142,16 +128,21 @@
       // the ZIP's outline and the area where its places are
       function bounds(g) { var B = [180, 90, -180, -90]; (function w(a) { if (typeof a[0] === 'number') { B[0] = Math.min(B[0], a[0]); B[1] = Math.min(B[1], a[1]); B[2] = Math.max(B[2], a[0]); B[3] = Math.max(B[3], a[1]); } else a.forEach(w); })(g.coordinates); return B; }
       function view(bb, max) { var c = map.cameraForBounds(bb, { padding: x.mini ? 12 : 28, maxZoom: max }); if (c) map.easeTo({ center: c.center, zoom: c.zoom - (x.mini ? 0 : 0.5), duration: 500 }); }   // half a step further out than a tight fit
-      function near() {   // schools show the whole ZIP; everything else shows what is closest
+      // the map is centered on the school district: the address's own, or the one covering most of the ZIP. One far larger than the ZIP (a whole county) would shrink the ZIP to a dot, so then the ZIP is centered.
+      function frame() {
+        var Z = bounds(d.shape), t = main.filter(function (s) { return s.here; })[0] || main.slice().sort(function (a, b) { return b.share - a.share; })[0]; if (!t || !t.shape) return Z;
+        var B = bounds(t.shape), w = Math.max((B[2] - B[0]) / (Z[2] - Z[0]), (B[3] - B[1]) / (Z[3] - Z[1])); return w > 6 ? Z : B;
+      }
+      function near() {   // schools show the whole district; everything else shows what is closest
         if (!ready || !map) return;
         var L = (list() || []).slice(0, 25);
-        if (kind === 'school' || !L.length) { var B = bounds(d.shape); view([[B[0], B[1]], [B[2], B[3]]], 13.5); return; }
+        if (kind === 'school' || !L.length) { var B = frame(); map.fitBounds([[B[0], B[1]], [B[2], B[3]]], { padding: x.mini ? 12 : 30, maxZoom: 13.5, duration: 500 }); return; }
         var bb = new maplibregl.LngLatBounds([d.lon, d.lat], [d.lon, d.lat]); L.forEach(function (p) { bb.extend([p.lon, p.lat]); }); view(bb, 14.5);
       }
       x.loadMapLibre().then(function () {
         if (!live()) return;
-        var B = bounds(d.shape);
-        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: 60, maxZoom: 13 }, cooperativeGestures: !!x.mini, attributionControl: { compact: true } });
+        var B = frame();
+        map = new maplibregl.Map({ container: box, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: [[B[0], B[1]], [B[2], B[3]]], fitBoundsOptions: { padding: x.mini ? 12 : 30, maxZoom: 13.5 }, cooperativeGestures: !!x.mini, attributionControl: { compact: true } });
         var m = map; m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
         m.on('load', function () {
           if (!live() || m !== map) return;
