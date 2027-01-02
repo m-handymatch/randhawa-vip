@@ -2748,3 +2748,8 @@ html.pt-only .pt-money .mk-tv { display: none; } html.pt-only .pt-money .mk-tabs
 /* Jan 2: Your money: numbers and video share the panel half and half, no buttons */
 .pt-money.half .mo-b { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 10px 10px; } .pt-money.half .mk-sum { padding: 0; grid-auto-rows: minmax(0, 1fr); min-height: 0; } .pt-money.half .mk-sum .mk-tile { align-content: center; }
 .pt-money.half .mk-spot { padding: 0; margin: 0; min-height: 0; display: flex; } .pt-money.half .mk-scr { flex: 1; min-height: 0; height: auto; } .pt-money.half .mk-sum:focus-visible { outline: 3px solid #F3B33D; outline-offset: 2px; border-radius: 10px; }
+/* Jan 2: the heartbeat line in the Health heading moves slowly across, in fluorescent lemon */
+.pt-w.health .pt-w-h::after { left: 0; right: auto; width: calc(100% + 150px); opacity: .95; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 36' fill='none' stroke='%23E8FF00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 19h42l5-5 5 5h9l4 4 7-19 8 27 6-15 4 3h14l5-6 5 6h36'/%3E%3C/svg%3E") left center / 150px 36px repeat-x; filter: drop-shadow(0 0 3px rgba(232, 255, 0, .75)); animation: hfLine 12s linear infinite; will-change: transform; }
+@keyframes hfLine { from { transform: translateX(-150px); } to { transform: translateX(0); } }
+.pt-w.health .hf-tab { opacity: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 6px rgba(0, 0, 0, .35); }
+@media (prefers-reduced-motion: reduce) { .pt-w.health .pt-w-h::after { animation: none; } }
