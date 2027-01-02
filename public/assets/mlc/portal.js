@@ -87,12 +87,12 @@
   // Dec 31: "Your day": the top-right panel, one card at a time through the day (day.js)
   function dayPanel(bl) {
     var X = dayPanel.x = dayPanel.x || { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, zip: function () { return S.zip; }, town: function () { return S.dayTown || S.zip; }, data: function () { return S.data; },
-      recipes: function () { return S.recipes || getJSON(SB + '/functions/v1/recipes?mix=1'); }, recipe: function (r) { openDlg('🍲', r.title, 'Tonight’s dinner idea', '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>'); }, busy: function () { return $('#pt-dlg').open; },
+      recipes: function () { return S.recipes || getJSON(SB + '/functions/v1/recipes?mix=1'); }, recipe: function (r) { openDlg('🍲', r.title, 'Tonight’s dinner idea', '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>'); }, busy: function () { return $('#pt-dlg').open; }, dlg: openDlg, ytGuard: ytGuard,
       video: function (id, t, by) { setTimeout(function () { ytGuard($('#pt-dlg-body'), id); }, 0); openDlg('▶️', by, '', '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(t) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><h3 class="vd-dt">' + esc(t) + '</h3><p class="pc-src">Video from ' + esc(by) + ' on <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">YouTube</a>.</p>'); } };
     if (!S.data || !S.data.wx || !/^\d{5}$/.test(S.zip || '')) return;
     var go = function () { S.data.wx.then(function (w) { S.dayTown = w.place ? w.place + ', ' + w.state : ''; }, function () {}).then(function () { if (bl.isConnected) window.MLCDay.show(bl, X); }); };
     if (window.MLCDay) return go(); if (dayPanel.on) return; dayPanel.on = 1;
-    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/day.css?v=20270101a'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/day.js?v=20270101a'; j.onload = go; document.head.appendChild(j);
+    var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/day.css?v=20270101b'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/day.js?v=20270101b'; j.onload = go; document.head.appendChild(j);
   }
   // Dec 24: if YouTube is blocked on this network (school, office), say so instead of showing an empty player
   function ytGuard(scope, id) {
@@ -200,7 +200,7 @@
   var DLG_H = {};
   function dlgClick(b, key, fn) { if (DLG_H[key]) b.removeEventListener('click', DLG_H[key]); DLG_H[key] = fn; b.addEventListener('click', fn); }
   function openDlg(ico, title, sub, html) {
-    var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg', 'tw-big', 'tw-news', 'tw-money'); $('#pt-dlg-ico').textContent = ico;   // each big window brings its own look
+    var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg', 'mn-big', 'tw-big', 'tw-news', 'tw-money'); $('#pt-dlg-ico').textContent = ico;   // each big window brings its own look
     $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
     var isVid = /class="vd-player/.test(html);
