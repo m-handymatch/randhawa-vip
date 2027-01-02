@@ -3,6 +3,7 @@
 //   POST { a, t, g, ... }   a: new, list, get, join, start, move, auto, leave, end, again   t: game token   g: a guest's own random key (never shown to others)
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
+import { CARD } from "./mjcard.mjs";
 import { act, bot, drop1, GAMES, join, run, start, view } from "./engine.mjs";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 3, idle_timeout: 20 }), URL0 = Deno.env.get("SUPABASE_URL")!, PUB = Deno.env.get("SUPABASE_ANON_KEY") || "";
 // deno-lint-ignore no-explicit-any
@@ -35,6 +36,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: H }); if (req.method !== "POST") return send({ error: "Not allowed." }, 405);
   const q: J = await req.json().catch(() => ({})); if (JSON.stringify(q).length > 6000) return send({ error: "Too much at once." }, 400);
   try {
+    if (q.a === "card") return send({ card: CARD.map(([s, g, v, d, c]) => [s, g, v, d, c ? 1 : 0]) });   // the American mahjong hands, for the help panel
     const { u, k } = await who(req, q.g);
     if (q.a === "list") {
       if (!u) return send({ games: [] }); const L = await sql`select * from private.play_games where uids @> array[${u}]::uuid[] order by moved_at desc limit 40`;
@@ -44,7 +46,7 @@ Deno.serve(async (req) => {
       if (!u) throw new Say("Sign in to start a game."); const G = GAMES[q.game as keyof typeof GAMES] as J; if (!Object.hasOwn(GAMES, q.game) || !G) throw new Say("Pick a game.");
       const [c] = await sql`select count(*)::int n from private.play_games where host = ${u} and created_at > now() - interval '1 day'`; if (c.n >= 40) throw new Say("That’s a lot of games for one day. Try again tomorrow.");
       await sql`delete from private.play_games where moved_at < now() - interval '60 days'`;
-      const o = q.opts || {}, opts: J = {}; if (typeof o.level === "string") opts.level = o.level.slice(0, 8); for (const x of ["size", "goal", "deals"]) if (Number.isInteger(o[x])) opts[x] = o[x];
+      const o = q.opts || {}, opts: J = {}; if (typeof o.level === "string") opts.level = o.level.slice(0, 8); if (typeof o.style === "string") opts.style = o.style.slice(0, 8); for (const x of ["size", "goal", "deals"]) if (Number.isInteger(o[x])) opts[x] = o[x];
       const seats = [{ n: await nameOf(u), u, at: Date.now() }], t = tok(), st = G.race ? start(q.game, 1, opts) : null;
       const [r] = await sql`insert into private.play_games (token, game, opts, host, seats, uids, state) values (${t}, ${q.game}, ${sql.json(opts)}, ${u}, ${sql.json(seats)}, ${[u]}::uuid[], ${st ? sql.json(st as J) : null}) returning *`; return send(out(r, 0, u));
     }
