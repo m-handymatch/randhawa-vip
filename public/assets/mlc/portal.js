@@ -2734,10 +2734,11 @@
     });
   }
   // Jan 1: the card opens one big Weather window (weather.js): forecast, videos, view from space and Storm Gap. It no longer turns into videos by itself.
+  function wxHours(L) { L = L || []; var n = L.filter(function (p) { return Date.parse(p.t) + 36e5 > Date.now(); }); return n.length > 3 ? n : L; }   // leave out hours that have passed
   function openWx(tab) {
     Promise.resolve(S.data.wx).then(function (x) {
-      if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101a'; sc.onload = go; document.head.appendChild(sc);
+      if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, hours: wxHours, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101b'; sc.onload = go; document.head.appendChild(sc);
     }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
@@ -2753,7 +2754,7 @@
   function bodyFor(w, el) {
     var b = el.querySelector('[data-body]'), sub = el.querySelector('[data-sub]'), d = S.data, zip = S.zip;
     if (w.t === 'weather') fill(b, d.wx, function (x) {
-      var h = x.hourly || [], now = h[0], days = (x.days || []);
+      var h = wxHours(x.hourly), now = h[0], days = (x.days || []);
       if (!now && !days.length) return '<p class="pt-empty">No forecast right now.</p>';
       sub.innerHTML = '<span class="wx-pl" title="' + esc(x.place + ', ' + x.state) + '">' + esc(x.place + ', ' + x.state) + '</span><button type="button" class="wxv-open" data-wxt="f" title="Open the full forecast" aria-label="Open the full forecast">⤢<span class="wxv-w"> Open</span></button>';
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
