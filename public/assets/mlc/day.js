@@ -109,14 +109,19 @@
   // ---------- flipping ----------
   function still() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
   function bar() { [].forEach.call(el.querySelectorAll('[data-dyi]'), function (b, i) { b.setAttribute('aria-current', i === at ? 'true' : 'false'); }); var p = el.querySelector('[data-dyp]'); p.innerHTML = paused ? '▶' : '❚❚'; p.setAttribute('aria-label', paused ? 'Flip the cards by themselves' : 'Stop flipping'); }
-  function fill(f, c) { f.innerHTML = html(c); }
+  function fill(f, c) { f.innerHTML = html(c); size(f); }
+  // the words on a picture card fill it: the largest letters that fit, spread from top to bottom
+  function size(f) {
+    var t = f.querySelector('.dy-full:not(.dy-vd) .dy-tx'), H = f.clientHeight; if (!t || !H) return; t.style.top = 'auto';
+    for (var k = 1.45; k > .9; k -= .03) { t.style.setProperty('--k', k.toFixed(2)); if (t.offsetHeight <= H) break; } t.style.top = '';
+  }
   function go(i, back) {
     if (!cards.length) return; var F = el.querySelectorAll('.dy-f'), nx = 1 - front; at = (i + cards.length) % cards.length; fill(F[nx], cards[at]); F[nx].inert = false; F[front].inert = true; F[front].setAttribute('aria-hidden', 'true'); F[nx].removeAttribute('aria-hidden'); front = nx; turn += back ? -180 : 180; el.querySelector('.dy-in').style.transform = 'rotateY(' + turn + 'deg)'; shownAt = Date.now(); bar();
     var n = cards[(at + 1) % cards.length], m = /<img src="([^"]+)"/.exec(html(n)); if (m) { var im = new Image(); im.referrerPolicy = 'no-referrer'; im.src = m[1].replace(/&amp;/g, '&'); }   // the next photo is ready before the flip
   }
   // the town's name is always shown in full: smaller letters first, then two lines
   function fit() {
-    var h = el && el.querySelector('.dy-h h2'); if (!h || !h.clientWidth) return; h.style.whiteSpace = 'nowrap'; h.style.lineHeight = '';
+    if (el) [].forEach.call(el.querySelectorAll('.dy-f'), size); var h = el && el.querySelector('.dy-h h2'); if (!h || !h.clientWidth) return; h.style.whiteSpace = 'nowrap'; h.style.lineHeight = '';
     for (var z = 17; z >= 14; z -= .5) { h.style.fontSize = z + 'px'; if (h.scrollWidth <= h.clientWidth) return; }
     h.style.whiteSpace = 'normal'; h.style.lineHeight = '1.1'; for (z = 14; z >= 11; z -= .5) { h.style.fontSize = z + 'px'; if (h.scrollWidth <= h.clientWidth && h.scrollHeight <= 33) return; }
   }
