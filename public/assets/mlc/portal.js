@@ -4323,8 +4323,8 @@
     function taxTab(box) {
       box.innerHTML = '<p class="mv-note">Loading taxes…</p>'; var hold = box.firstChild;
       var go = function () { if (hold.isConnected) window.MLCTaxes.open(box, { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, ytGuard: ytGuard, state: function () { return (S.data.facts || Promise.resolve()).then(function (f) { return f && f.state; }); } }); };
-      if (window.MLCTaxes) return go(); if (!document.getElementById('tx-css')) { var c = document.createElement('link'); c.id = 'tx-css'; c.rel = 'stylesheet'; c.href = '/assets/mlc/taxes.css?v=20270102a'; document.head.appendChild(c); }
-      var j = document.createElement('script'); j.src = '/assets/mlc/taxes.js?v=20270102a'; j.onload = go; j.onerror = function () { if (hold.isConnected) hold.textContent = 'Taxes didn’t load. Please try again.'; }; document.head.appendChild(j);
+      if (window.MLCTaxes) return go(); if (!document.getElementById('tx-css')) { var c = document.createElement('link'); c.id = 'tx-css'; c.rel = 'stylesheet'; c.href = '/assets/mlc/taxes.css?v=20270102b'; document.head.appendChild(c); }
+      var j = document.createElement('script'); j.src = '/assets/mlc/taxes.js?v=20270102b'; j.onload = go; j.onerror = function () { if (hold.isConnected) hold.textContent = 'Taxes didn’t load. Please try again.'; }; document.head.appendChild(j);
     }
     function openMoney(tab) {      // d (markets), t (live TV), c (new clips); the member area shows the markets only
       var sub = 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', note = 'What guests say is their opinion, not advice.';
