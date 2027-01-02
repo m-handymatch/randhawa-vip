@@ -67,7 +67,11 @@ async function board(la: number, lo: number, st: string) {
 
 const LINE = /^[A-Z]{3}\d{1,4}[A-Z]{0,2}$/;   // an airline flight. Anything else is shown without its name: private planes are somebody's own.
 const plane = (a: Any) => { const c = clip(a.flight, 9), line = LINE.test(c); return { c: line ? c : null, h: a.category === "A7", la: +(+a.lat).toFixed(4), lo: +(+a.lon).toFixed(4), t: Math.round(a.track ?? a.true_heading ?? 0), alt: typeof a.alt_baro === "number" ? a.alt_baro : 0, mph: a.gs ? Math.round(a.gs * 1.151) : null, up: Math.abs(a.baro_rate || 0) < 300 ? 0 : Math.sign(a.baro_rate), m: line ? clip(a.t, 5) : null }; };
-async function planes(la: number, lo: number) { const d = await get(`${ADSB}point/${la.toFixed(1)}/${lo.toFixed(1)}/40`, 12); return { at: d.now || Date.now(), planes: (d.ac || []).filter((a: Any) => a.lat != null && a.alt_baro !== "ground" && (a.seen_pos ?? 0) < 60).slice(0, 120).map(plane) }; }
+const last = new Map<string, { at: number; d: Any }>();
+async function air(path: string, secs: number): Promise<Any> {   // adsb.lol limits how fast it can be asked: try again once, then use positions up to two minutes old
+  for (let i = 0; ; i++) { try { const d = await get(ADSB + path, secs); if (last.size > 300) last.clear(); last.set(path, { at: Date.now(), d }); return d; } catch (e) { const o = last.get(path); if (o && Date.now() - o.at < 120e3) return o.d; if (i) throw e; await new Promise((r) => setTimeout(r, 1300)); } }
+}
+async function planes(la: number, lo: number) { const d = await air(`point/${la.toFixed(1)}/${lo.toFixed(1)}/40`, 15); return { at: d.now || Date.now(), planes: (d.ac || []).filter((a: Any) => a.lat != null && a.alt_baro !== "ground" && (a.seen_pos ?? 0) < 60).slice(0, 120).map(plane) }; }
 // two-letter ticket codes and the names airlines use on the radio
 const LINES: Record<string, string> = Object.fromEntries("UA UAL AA AAL DL DAL WN SWA AS ASA B6 JBU NK NKS F9 FFT G4 AAY HA HAL SY SCX MX MXY XP VXP OO SKW YX RPA MQ ENY OH JIA 9E EDV QX QXE AC ACA WS WJA PD POE BA BAW VS VIR LH DLH AF AFR KL KLM IB IBE EI EIN TK THY EK UAE QR QTR EY ETD AI AIC SQ SIA CX CPA JL JAL NH ANA KE KAL OZ AAR BR EVA CI CAL CA CCA MU CES CZ CSN PR PAL QF QFA NZ ANZ AM AMX Y4 VOI VB VIV CM CMP AV AVA LA LAN FI ICE SK SAS AY FIN LX SWR OS AUA SN BEL TP TAP AZ ITY LO LOT VN HVN TG THA ZG TZP FX FDX 5X UPS".split(" ").reduce((o: [string, string][], v, i, a) => (i % 2 ? o : [...o, [v, a[i + 1]] as [string, string]]), []));
 async function flight(raw: string) {
@@ -75,7 +79,7 @@ async function flight(raw: string) {
   const r = await get(`https://api.adsbdb.com/v0/callsign/${q}`, 3600).then((d) => d?.response?.flightroute, () => null), c = r?.callsign_icao || (LINE.test(q) ? q : ""); if (!c || !LINE.test(c)) return { error: "none" };
   const end = (a: Any) => a && { id: clip(a.iata_code, 4), town: clip(a.municipality || a.name, 60) }, o = r?.origin, t = r?.destination;
   const out: Any = { code: two ? typed : r?.callsign_iata || q, airline: clip(r?.airline?.name, 60) || null, from: end(o) || null, to: end(t) || null, now: null };
-  const d = await get(`${ADSB}callsign/${c}`, 12).catch(() => null); if (!d) return r ? { ...out, unsure: true } : { error: "busy" }; const a = (d.ac || [])[0]; if (!a || a.lat == null) return r ? out : { error: "none" };
+  const d = await air(`callsign/${c}`, 15).catch(() => null); if (!d) return r ? { ...out, unsure: true } : { error: "busy" }; const a = (d.ac || [])[0]; if (!a || a.lat == null) return r ? out : { error: "none" };
   const p = plane(a), ground = a.alt_baro === "ground"; out.now = { ...p, ground };
   if (t && !ground) { const left = miles(p.la, p.lo, +t.latitude, +t.longitude), whole = miles(+o.latitude, +o.longitude, +t.latitude, +t.longitude); if (left < whole + 250) { out.now.left = Math.round(left); if (p.mph && p.mph > 120) out.now.eta = Date.now() + Math.round((left / p.mph) * 36e5 + 8 * 6e4); } else out.other = true; } return out;
 }
