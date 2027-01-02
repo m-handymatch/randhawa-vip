@@ -42,7 +42,7 @@
     var me = C.me().id, day = '', prev = null, h = '';
     msgs.forEach(function (m, i) {
       var mine = m.sender === me || m.sender === 'owner', d = dayName(m.created_at), nx = msgs[i + 1], tail = !nx || nx.sender !== m.sender || dayName(nx.created_at) !== d; if (d !== day) { h += '<p class="ix-d"><span>' + d + '</span></p>'; day = d; prev = null; }
-      h += '<div class="ix-u' + (mine ? ' me' : '') + (tail ? ' tail' : '') + (prev === m.sender ? ' next' : '') + '"><p>' + C.esc(m.body) + '<time>' + C.esc(new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</time></p>' + (mine ? '' : C.calBtn(open.t === 'chat' ? { k: 'c' + m.id, who: open.name, text: m.body, at: m.created_at, kind: 'msg', src: { t: 'chat', id: String(m.id), other: open.id, who: open.name } } : note(m))) + '</div>'; prev = m.sender;
+      h += '<div class="ix-u' + (mine ? ' me' : '') + (tail ? ' tail' : '') + (prev === m.sender ? ' next' : '') + '"><p>' + C.esc(m.body).replace(/https:\/\/mylocalcircle\.us\/p\/[A-Za-z0-9_-]{16,40}/g, function (u) { return '<a href="' + u + '" target="_blank" rel="noopener">Open the outing</a>'; }) + '<time>' + C.esc(new Date(m.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })) + '</time></p>' + (mine ? '' : C.calBtn(open.t === 'chat' ? { k: 'c' + m.id, who: open.name, text: m.body, at: m.created_at, kind: 'msg', src: { t: 'chat', id: String(m.id), other: open.id, who: open.name } } : note(m))) + '</div>'; prev = m.sender;
     });
     return h || '<p class="ix-d"><span>Say hello. Only you and ' + C.esc(open.name) + ' can read this.</span></p>';
   }
