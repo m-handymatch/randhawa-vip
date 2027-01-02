@@ -200,7 +200,8 @@
   var DLG_H = {};
   function dlgClick(b, key, fn) { if (DLG_H[key]) b.removeEventListener('click', DLG_H[key]); DLG_H[key] = fn; b.addEventListener('click', fn); }
   function openDlg(ico, title, sub, html) {
-    var d = $('#pt-dlg'); $('#pt-dlg-ico').textContent = ico; $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
+    var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg'); $('#pt-dlg-ico').textContent = ico;   // the weather look belongs to the weather window only
+    $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
     var isVid = /class="vd-player/.test(html);
     // full screen must be switched off before the player loads; changing it afterwards has no effect
@@ -2738,7 +2739,7 @@
   function openWx(tab) {
     Promise.resolve(S.data.wx).then(function (x) {
       if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, hours: wxHours, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101c'; sc.onload = go; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101d'; sc.onload = go; document.head.appendChild(sc);
     }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
