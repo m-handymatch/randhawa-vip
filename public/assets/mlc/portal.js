@@ -202,7 +202,7 @@
   function openDlg(ico, title, sub, html) {
     var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg', 'mn-big', 'tw-big', 'tw-news', 'tw-money'); $('#pt-dlg-ico').textContent = ico;   // each big window brings its own look
     $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
-    var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove();   // Dec 26: the game "How to play" button belongs to one game only
+    var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove(); [].forEach.call(d.querySelectorAll('.ww-sky, .ww-hn'), function (q) { q.remove(); });   // Dec 26: the game "How to play" button belongs to one game only
     var isVid = /class="vd-player/.test(html);
     // full screen must be switched off before the player loads; changing it afterwards has no effect
     if (isVid) html = html.replace(/\s+allowfullscreen(="[^"]*")?/g, '').replace(/;\s*fullscreen/g, '').replace(/allow="fullscreen;?\s*/g, 'allow="')
@@ -2739,7 +2739,7 @@
   function openWx(tab) {
     Promise.resolve(S.data.wx).then(function (x) {
       if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, hours: wxHours, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101g'; sc.onload = go; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101h'; sc.onload = go; document.head.appendChild(sc);
     }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
