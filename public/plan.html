@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>You're invited to an outing · LocalConnect</title>
-  <meta name="description" content="An outing with friends on LocalConnect: vote on where and when, say if you're in, and chat.">
+  <title>You're invited · My Local Circle</title>
+  <meta name="description" content="Friends invited you to join them. No account needed.">
   <meta name="robots" content="noindex">
-  <meta property="og:title" content="You're invited to an outing on LocalConnect">
-  <meta property="og:description" content="Vote on where and when, say if you're in, and chat. No account needed.">
+  <meta property="og:title" content="You're invited · My Local Circle">
+  <meta property="og:description" content="Open the link to join in. No account needed.">
   <meta property="og:image" content="https://localconnect.site/assets/logo-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,6 +17,8 @@
   <style>
     body { margin: 0; font-family: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #14284B; }
     .share-menu { font-family: inherit; }
+    .pg-game { padding: 18px; border-radius: 18px; background: #fff; box-shadow: 0 6px 24px -14px rgba(20, 40, 75, .4); }
+    @media (max-width: 560px) { .pg-game { padding: 12px 10px; } }
   </style>
 </head>
 <body class="lcp-page">
@@ -39,7 +41,8 @@
       var db = window.supabase.createClient('https://pipzvzxcfvsxyiwmqpyv.supabase.co', 'sb_publishable_lt-qIsIQf8oXzk-P6b4mAQ_2BwK15ZN', { auth: { storageKey: 'mlc-auth' } });   // the member area's own sign-in, so members join as themselves
       var m = location.pathname.match(/^\/p\/([A-Za-z0-9_-]{16,40})\/?$/) || location.search.match(/[?&]t=([A-Za-z0-9_-]{16,40})/);
       var root = document.getElementById('plan');
-      if (!m) { root.innerHTML = '<p class="lcp-wait">This outing link isn’t complete. Ask for the link again.</p>'; return; }
+      if (!m) { root.innerHTML = '<p class="lcp-wait">This link isn’t complete. Ask for the link again.</p>'; return; }
+      if (/^g-/.test(m[1])) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/play.css?v=20270101a'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/play.js?v=20270101a'; root.className = 'pg-game'; document.querySelector('.lcp-page-top').innerHTML = '<a href="https://mylocalcircle.us/"><img src="/assets/mlc/logo-192.png" alt="">My Local Circle</a>'; document.querySelector('.lcp-promo').innerHTML = '<span class="lcp-promo-ico" aria-hidden="true">✨</span><div><strong>Start your own games</strong><p>Free for neighbors at mylocalcircle.us: play with friends, plus local news, events, maps and places to eat.</p></div><a href="https://mylocalcircle.us/">Take a look</a>'; document.title = 'You’re invited to play · My Local Circle'; j.onload = function () { db.auth.getSession().then(function (s) { window.MLCPlay.table(root, { db: db }, { token: m[1], signed: !!(s.data && s.data.session) }); }); }; document.body.appendChild(j); return; }   // a game, not an outing
       LCPlans.view(root, { db: db, token: m[1] });
     })();
   </script>
