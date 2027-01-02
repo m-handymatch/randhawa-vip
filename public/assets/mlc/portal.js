@@ -3411,7 +3411,7 @@
   // Jan 2: First aid (firstaid.js): a window with the steps, and short tips that take turns with the CDC warnings
   function withAid(f) {
     if (window.MLCAid) return f(window.MLCAid); if (withAid.q) return withAid.q.push(f); withAid.q = [f];
-    var j = document.createElement('script'); j.src = '/assets/mlc/firstaid.js?v=20270102c'; j.onload = function () { var q = withAid.q; withAid.q = null; q.forEach(function (g) { g(window.MLCAid); }); }; j.onerror = function () { withAid.q = null; }; document.head.appendChild(j);
+    var j = document.createElement('script'); j.src = '/assets/mlc/firstaid.js?v=20270102d'; j.onload = function () { var q = withAid.q; withAid.q = null; q.forEach(function (g) { g(window.MLCAid); }); }; j.onerror = function () { withAid.q = null; }; document.head.appendChild(j);
   }
   function openAid(id) { withAid(function (A) { A.open({ openDlg: openDlg, esc: esc }, id); }); }
   function cdcStart(root) {
