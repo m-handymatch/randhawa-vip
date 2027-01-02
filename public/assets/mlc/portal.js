@@ -4132,7 +4132,17 @@
     return out;
   }
   function localTV() { return Promise.all([localRaw(), localVids(S.data).catch(function () { return null; })]).then(function (r) { return { l: r[0], ch: localChans(r[0], r[1]) }; }); }
+  // Jan 2: which stream each national channel is showing right now (live-tv), so the player gets the exact one instead of "whatever is live"
+  function tvLive() {
+    if (tvLive.p && Date.now() - tvLive.t < 5 * 60e3) return tvLive.p; tvLive.t = Date.now();
+    return tvLive.p = getJSON(SB + '/functions/v1/live-tv?ch=UCIALMKvObZNtJ6AmdCLP7Lg,UCEAZeUIeJs0IjQiqTCdVSIg,UCeY0bbntWzzVIaj2z3QigXg,UCknLrEdhRCp1aegoMqRaCZg,UCQfwfsi5VrQ8yKZ-UWmAEFg,UCNye-wNBqNL5ZzHSJj3l8Bg').then(function (x) {
+      for (var c in (x && x.live) || {}) if (x.live[c]) { TV_STREAM[c] = x.live[c]; delete TV_OFF[c]; } }, function () { tvLive.t = 0; });
+  }
   function tvWindow(o) {
+    if (!o.onlyClips && !o.ready) {      // a moment at most; then play with what we know
+      var ph = document.createElement('p'); ph.className = 'mv-note'; ph.textContent = 'Finding the live stream…'; o.into.innerHTML = ''; o.into.appendChild(ph); o.ready = 1;
+      var go = function () { if (!o.going && ph.isConnected) { o.going = 1; tvWindow(o); } }; tvLive().then(go); return void setTimeout(go, 3500);
+    }
     document.dispatchEvent(new Event('mlc-tv-stop'));      // one sound at a time: the players in the panels stop
     var src = function (v) { return v.live && TV_OFF[v.live] && v.clip ? tvClipSrc(v.clip.id) : v.live ? tvSrc(v.live) : tvClipSrc(v.id); };
     var href = function (v) { return v.live && TV_OFF[v.live] && v.clip ? 'https://www.youtube.com/watch?v=' + v.clip.id : v.live ? tvPage(v.live) : 'https://www.youtube.com/watch?v=' + v.id; };
@@ -4341,7 +4351,7 @@
       box.innerHTML = '<p class="mv-note">Loading taxes…</p>'; var hold = box.firstChild;
       var go = function () { if (hold.isConnected) window.MLCTaxes.open(box, { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, ytGuard: ytGuard, state: function () { return (S.data.facts || Promise.resolve()).then(function (f) { return f && f.state; }); } }); };
       if (window.MLCTaxes) return go(); if (!document.getElementById('tx-css')) { var c = document.createElement('link'); c.id = 'tx-css'; c.rel = 'stylesheet'; c.href = '/assets/mlc/taxes.css?v=20270102b'; document.head.appendChild(c); }
-      var j = document.createElement('script'); j.src = '/assets/mlc/taxes.js?v=20270102b'; j.onload = go; j.onerror = function () { if (hold.isConnected) hold.textContent = 'Taxes didn’t load. Please try again.'; }; document.head.appendChild(j);
+      var j = document.createElement('script'); j.src = '/assets/mlc/taxes.js?v=20270102c'; j.onload = go; j.onerror = function () { if (hold.isConnected) hold.textContent = 'Taxes didn’t load. Please try again.'; }; document.head.appendChild(j);
     }
     function openMoney(tab) {      // d (markets), t (live TV), c (new clips); the member area shows the markets only
       var sub = 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', note = 'What guests say is their opinion, not advice.';
@@ -4349,7 +4359,7 @@
       if (ALONE) { markets(openDlg('💰', 'Your money', sub, '<div></div>').firstChild); $('#pt-dlg').classList.add('pt-wide'); return; }
       tabWin({ cls: 'tw-money', ico: '💰', title: 'Your money', sub: sub, tabs: [['d', '📊 Markets'], ['x', '🧾 Taxes'], ['t', '🔴 Live TV'], ['c', '🎬 New clips']], tab: tab || 'd', go: function (k, box) {
         bigBox = null; $('#pt-dlg-sub').textContent = k === 'x' ? 'Federal and state taxes: what’s new, tips, help and videos' : sub; if (k === 'x') return taxTab(box); if (k === 't') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], note: note }); if (k === 'c') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], onlyClips: true, noChans: true, note: note });
-        box.innerHTML = '<div class="tw-f"><div class="tw-m"></div><div class="tw-p">' + twPanel('x', 'Taxes', 'What changes in 2027 for your state, tips and free help', '<span class="txi" aria-hidden="true">🧾</span>') + twPanel('t', 'Live TV', 'Bloomberg and Yahoo Finance', '<i class="lv">🔴 LIVE</i>') + twPanel('c', 'New clips', 'CNBC and market experts') + '</div></div>'; markets(box.querySelector('.tw-m'));
+        box.innerHTML = '<div class="tw-f"><div class="tw-m"></div><div class="tw-p">' + twPanel('x', 'Taxes', new Date() < new Date(2027, 3, 18) ? 'Your 2026 return: what’s new, what to have ready, due April 15' : 'What changes in 2027 for your state, tips and free help', '<span class="txi" aria-hidden="true">🧾</span>') + twPanel('t', 'Live TV', 'Bloomberg and Yahoo Finance', '<i class="lv">🔴 LIVE</i>') + twPanel('c', 'New clips', 'CNBC and market experts') + '</div></div>'; markets(box.querySelector('.tw-m'));
         getJSON(SB + '/functions/v1/market-videos').then(function (x) { var C = (x && x.items) || [], bl = C.filter(function (c) { return /^(Bloomberg|Yahoo)/.test(c.by); })[0], o2 = C.filter(function (c) { return c !== bl; })[0]; twPic(box, 't', bl || C[1]); twPic(box, 'c', o2, o2 ? o2.by + ': ' + o2.title : ''); }).catch(function () { /* the panels still open */ });
       } });
     }

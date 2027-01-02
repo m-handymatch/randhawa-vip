@@ -20,8 +20,8 @@
   function row(c) { var e = X.esc, s = SRC[c[2]]; return '<li><i class="k k-' + c[0].toLowerCase() + '">' + c[0] + '</i><span>' + e(c[1]) + ' <a href="' + e(s[1]) + '" target="_blank" rel="noopener">' + e(s[0]) + ' ↗</a></span></li>'; }
   function newsList(L) { var e = X.esc; return '<ul class="tx-news">' + L.map(function (v) { var u = X.safeUrl(v.l); return u ? '<li><a href="' + e(u) + '" target="_blank" rel="noopener"><b>' + e(v.t) + '</b><small>' + e(v.src) + (v.at ? ' · ' + when(v.at) : '') + '</small></a></li>' : ''; }).join('') + '</ul>'; }
   window.MLCTaxes = { open: function (box, x) {
-    X = x; var e = X.esc, st = ST[kept()] ? kept() : '', tab = 'c', n = 0;
-    var T = [['c', '📜', 'What changes in 2027'], ['y', '🗓️', 'Your 2026 return'], ['t', '💡', 'Tips'], ['l', '🔗', 'Official help'], ['v', '🎬', 'Videos']];
+    X = x; var e = X.esc, st = ST[kept()] ? kept() : '', season = new Date() < new Date(2027, 3, 18), tab = season ? 'y' : 'c', n = 0;   // through April 17, 2027 the 2026 return comes first
+    var T = [['c', '📜', 'What changes in 2027'], ['y', '🗓️', 'Your 2026 return'], ['t', '💡', 'Tips'], ['l', '🔗', 'Official help'], ['v', '🎬', 'Videos']]; if (season) T.unshift(T.splice(1, 1)[0]);
     box.innerHTML = '<div class="tx"><div class="tx-top"><label>Your state <select data-tx-st><option value="">Choose a state</option>' + Object.keys(ST).sort(function (a, b) { return ST[a][0] < ST[b][0] ? -1 : 1; }).map(function (k) { return '<option value="' + k + '">' + e(ST[k][0]) + '</option>'; }).join('') + '</select></label>' +
       '<div class="tx-tabs" role="group" aria-label="Taxes">' + T.map(function (t) { return '<button type="button" data-tx="' + t[0] + '"><span aria-hidden="true">' + t[1] + '</span> ' + t[2] + '</button>'; }).join('') + '</div></div><div class="tx-b"></div><p class="tx-note">General information, not advice for your own situation. Check the official page or ask a tax professional before you act. Facts checked January 2, 2027.</p></div>';
     var root = box.firstChild, b = root.querySelector('.tx-b'), sel = root.querySelector('select');
