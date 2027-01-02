@@ -1048,7 +1048,7 @@ var MLC_V = (function () { var c = document.currentScript; var m = c && /[?&]v=(
       // Dec 30: Local radio: a button to the left of the ticker (its own files)
       if (!document.getElementById('mlc-radio-js')) {
         var rc = document.createElement('link'); rc.rel = 'stylesheet'; rc.href = '/assets/mlc/radio.css?v=20261230r7'; document.head.appendChild(rc);
-        var rj = document.createElement('script'); rj.id = 'mlc-radio-js'; rj.src = '/assets/mlc/radio.js?v=20261230r7'; rj.async = true; document.head.appendChild(rj);
+        var rj = document.createElement('script'); rj.id = 'mlc-radio-js'; rj.src = '/assets/mlc/radio.js?v=20270102r1'; rj.async = true; document.head.appendChild(rj);
         var pj = document.createElement('script'); pj.src = '/assets/mlc/pods.js?v=20261230r7'; pj.async = true; document.head.appendChild(pj);      // Podcasts share the spot
       }
       tk.addEventListener('click', function (e) {
