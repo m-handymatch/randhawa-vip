@@ -2735,3 +2735,7 @@ html.pt-only .pt-money .mk-tv { display: none; } html.pt-only .pt-money .mk-tabs
 @media (max-width: 860px) { .tw-f { grid-template-columns: minmax(0, 1fr); } }
 .tw-f .mk-big .mk-cols { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); columns: auto; }
 .pt-w.weather .wx-go > .wx-tv { background: linear-gradient(100deg, #1741B0, #2F7BD8); } .pt-w.weather .wx-go > button { padding: 2px 5px; gap: 4px; } .pt-w.weather .wx-go { flex-wrap: wrap; }
+
+/* Jan 1: Today's wellness beside Games (narrower): everything fits without scrolling */
+.pt-grid.lw4 .pt-w.wellness .pt-w-b { padding-top: 8px; padding-bottom: 8px; } .pt-grid.lw4 .pt-w.wellness .wd2-lead { margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-grid.lw4 .pt-w.wellness .wd2-row { grid-auto-columns: minmax(0, 1fr); gap: 10px; overflow-x: hidden; } .pt-grid.lw4 .pt-w.wellness .wd2-card { min-width: 0; }

@@ -5,12 +5,13 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 }), KEY = Deno.env.get("YOUTUBE_KEY") || "", API = "https://www.googleapis.com/youtube/v3/", FRESH = 40 * 60e3;
+// Left out because they refuse to play on other sites (tested Jan 1): NFL, NFL Films, FIFA, Formula 1.
 // deno-lint-ignore no-explicit-any
 type Any = any;
 const SPORTS: Record<string, [string, string[]]> = {
-  nfl: ["NFL", ["NFL", "nflfilms", "NFLonCBS"]], nba: ["NBA basketball", ["NBA", "espn"]], mlb: ["MLB baseball", ["MLB", "MLBNetwork", "JomboyMedia", "FoulTerritoryShow", "SNYtv", "NESN"]], nhl: ["NHL", ["NHL", "Sportsnet"]], soccer: ['soccer OR "Premier League" OR MLS OR "Champions League"', ["FIFA", "MLS", "CBSSportsGolazo", "premierleague"]],
+  nfl: ["NFL", ["NFLonCBS", "NFLonFOX", "NFLonNBC", "ESPNNFL", "NFLonESPN"]], nba: ["NBA basketball", ["NBA", "espn"]], mlb: ["MLB baseball", ["MLB", "MLBNetwork", "JomboyMedia", "FoulTerritoryShow", "SNYtv", "NESN"]], nhl: ["NHL OR hockey", ["NHL", "Sportsnet"]], soccer: ['soccer OR "Premier League" OR MLS OR "Champions League"', ["MLS", "CBSSportsGolazo", "premierleague"]],
   cfb: ["college football", ["espncfb", "CFBONFOX", "secnetwork"]], cbb: ["college basketball NCAA", ["MarchMadness", "CBBonFOX", "accdigitalnetwork"]], wnba: ["WNBA", ["WNBA"]], tennis: ["tennis ATP OR WTA", ["TennisTV", "WTA", "australianopen", "Wimbledon"]], golf: ["golf PGA OR LPGA", ["PGATOUR", "LPGA", "GolfDigest"]],
-  f1: ['"Formula 1"', ["Formula1", "FIAFormulaE"]], nascar: ["NASCAR", ["NASCAR", "NASCARonFOX", "dirtyMoMedia"]], cricket: ["cricket ICC OR Test OR T20", ["ICC", "cricketcomau", "englandcricket"]], mma: ["UFC OR MMA", ["ufc", "PFLMMA"]], boxing: ["boxing fight", ["MatchroomBoxing", "trboxing", "PremierBoxingChampions"]], wrestling: ["WWE wrestling", ["WWE", "AEW"]],
+  f1: ['"Formula 1"', ["TheRace", "SkySportsF1", "autosport", "motorsport", "FIAFormulaE"]], nascar: ["NASCAR", ["NASCAR", "NASCARonFOX", "dirtyMoMedia"]], cricket: ["cricket ICC OR Test OR T20", ["ICC", "cricketcomau", "englandcricket"]], mma: ["UFC OR MMA", ["ufc", "PFLMMA"]], boxing: ["boxing fight", ["MatchroomBoxing", "trboxing", "PremierBoxingChampions"]], wrestling: ["WWE wrestling", ["WWE", "AEW"]],
   rugby: ["rugby", ["worldrugby", "SixNationsRugby", "AllBlacks", "englandrugby"]], olympics: ["Olympics", ["Olympics", "Paralympics"]], running: ["marathon OR \"track and field\"", ["WorldAthletics", "bostonmarathon"]], cycling: ["cycling race UCI OR \"Tour de France\"", ["gcn", "gcnracing"]], swim: ["swimming championships", ["WorldAquatics", "usaswimming"]], ski: ["skiing OR snowboarding", ["fisalpine", "fisfreestyle", "usskiandsnowboard", "RedBullSnow", "TetonGravity"]],
   volleyball: ["volleyball", ["VolleyballWorld"]], pickleball: ["pickleball", ["PPATour", "majorleaguepickleball"]], badminton: ["badminton", ["bwftv", "BadmintonInsight", "badmintonengland", "BadmintonFamly", "BadmintonEurope"]], tabletennis: ["\"table tennis\"", ["WTTGlobal"]], horse: ["\"horse racing\"", ["AmericasBestRacing", "BreedersCup", "KentuckyDerby", "NYRAvideo", "racingtv", "GreatBritishRacing", "fei"]], skate: ["skateboarding OR surfing competition", ["wsl", "StreetLeague", "ThrasherMagazine", "braille"]], esports: ["esports tournament", ["LoLEsports", "VALORANTEsports"]],
 };
@@ -41,7 +42,7 @@ async function videos(hs: string[], why: Any) {
 }
 const busy = new Map<string, Promise<Any>>();
 async function sport(s: string): Promise<Any> {
-  const why: Any = {}, k = "SP2:" + s, o = await row(k).catch(() => null); if (o && Date.now() - +new Date(o.fetched_at) < FRESH) return o.items; const was = o?.items || { news: [], videos: [] };
+  const why: Any = {}, k = "SP3:" + s, o = await row(k).catch(() => null); if (o && Date.now() - +new Date(o.fetched_at) < FRESH) return o.items; const was = o?.items || { news: [], videos: [] };
   const [n, v] = await Promise.allSettled([news(SPORTS[s][0]), videos(SPORTS[s][1], why)]), d = { s, at: Date.now(), news: n.status === "fulfilled" && n.value.length ? n.value : was.news, videos: v.status === "fulfilled" && v.value.length ? v.value : was.videos }; if (n.status === "rejected") console.error("sports", String(n.reason)); if (v.status === "rejected") console.error("sports", String(v.reason)); if (d.videos.length < 8) console.warn("sports few", s, JSON.stringify(why)); if (d.news.length || d.videos.length) await put(k, d).catch((e) => console.error("save", String(e))); return d;
 }
 Deno.serve(async (req) => {
