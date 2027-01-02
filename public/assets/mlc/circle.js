@@ -15,6 +15,9 @@
   function zipNow() { return (site && site.zip) || prof.zip || ''; }
   function firstName() { return prof.first_name || (site && site.title ? String(site.title).split(' ')[0] : '') || (me.email || '').split('@')[0]; }
 
+  // someone who came to join or sign in from a button on the main page goes on to what they wanted (within the hour)
+  function later() { var n = null; try { n = JSON.parse(localStorage.getItem('mlc-next') || 'null'); localStorage.removeItem('mlc-next'); } catch (e) { /* storage off */ } return n && T[n.to] && Date.now() - n.at < 36e5 ? '#' + n.to : '#home'; }
+
   // ---------- who is signed in ----------
   db.auth.getSession().then(function (r) {
     var s = r.data.session; if (!s) { location.replace('/mypage?signin=1&again=1'); return; }
@@ -27,7 +30,7 @@
       prof = x[0].data || {}; var L = x[1].data || []; site = L.filter(function (q) { return q.site === 'mlc'; })[0] || null; var b = L.filter(function (q) { return q.site === 'lc'; })[0]; biz = b ? b.slug : ''; member = !!x[2].data;
       // names this member's page, so the page itself can offer them "Edit my page" (editing still needs the sign-in here)
       document.cookie = 'lc_page=' + (site ? site.slug : '') + (/(^|\.)mylocalcircle\.us$/.test(location.hostname) ? '; domain=.mylocalcircle.us' : '') + '; path=/; secure; samesite=lax; max-age=' + (site ? 31536000 : 0);
-      shell(); document.body.classList.remove('loading'); go((location.hash || '#home').slice(1)); if (member) start(); town();
+      shell(); document.body.classList.remove('loading'); go((location.hash || later()).slice(1)); if (member) start(); town();
     });
   }).catch(function () { document.body.classList.remove('loading'); $('home').innerHTML = '<div class="card need"><h2>This didn’t load</h2><p>Please check your connection and try again.</p><button type="button" class="btn" onclick="location.reload()">Try again</button></div>'; });
   db.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT' && !document.querySelector('#acc-delf:not([hidden])')) location.replace('/mypage?signin=1'); });
