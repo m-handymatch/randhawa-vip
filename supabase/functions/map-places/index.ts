@@ -1,7 +1,7 @@
 // mylocalcircle.us map: places OpenStreetMap is thin on, from Overture Maps (free, CDLA-Permissive-2.0 / Apache-2.0).
-//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar, food, body
+//   GET ?x=2612&y=6330   one zoom-14 map tile -> { items: [{ k, t, n, lat, lon, a, p, w, c }] }   k: vet, gym, groc, health, bar, food, body, hair, barb, dry
 // Overture's own map tiles are read one tile at a time (nationwide) and the few places we need are saved for 30 days,
-// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health, bars, food and auto body shops.
+// so the site keeps working from its own copy if Overture moves or changes its files. Vets, gyms, groceries, health, bars, food, auto body shops, hair salons, barbers and dry cleaners.
 // Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
@@ -43,12 +43,23 @@ const SPEC: [string, string][] = [["pediatric_clinic", "Pediatrics"], ["family_p
   ["ear_nose_and_throat", "Ear, nose and throat"], ["gastroenterology", "Gastroenterology"], ["urology", "Urology"], ["neurology", "Neurology"], ["endocrinology", "Endocrinology"], ["pulmonology", "Lung doctor"], ["nephrology", "Kidney doctor"], ["sports_medicine", "Sports medicine"], ["surgery_center", "Surgery center"], ["surgery", "Surgeon"]];
 // deno-lint-ignore no-explicit-any
 function what(p: any): [string, string] | null {
-  const tx = String(p.taxonomy ?? ""); if (!/automotive_service|animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy|eyewear_store/.test(tx)) return null;
+  const tx = String(p.taxonomy ?? ""); if (!/personal_or_beauty|laundry_service|automotive_service|animal_or_pet|food_and_drink|sport_or_|alcoholic|gastropub|grocery|convenience_store|farmers_market|butcher|specialty_foods|produce|seafood_market|health_food_store|health_care|pharmacy|eyewear_store/.test(tx)) return null;
   const t = js(tx) ?? {}, h: string[] = t.hierarchy ?? [], has = (...k: string[]) => k.some((x) => h.includes(x)), n = String(p["@name"] ?? ""), c = Number(p.confidence ?? 0);
   if (has("animal_or_pet_service")) return c >= 0.5 && !NOTVET.test(n) && (VET.has(t.primary) || VETNAME.test(n)) ? ["vet", ""] : null;
   if (has("automotive_service")) {   // auto body and collision repair only: by its label, or by its name when it is filed under repair or detailing
     if (c < 0.6 || /supply|supplies|parts|paint store|school|equipment|tattoo/i.test(n)) return null;
     return has("auto_body_shop") || /auto ?body|body ?(shop|works?)|collision|paint (and|&) body|body (and|&) paint|\bdent\b|caliber|maaco/i.test(n) ? ["body", ""] : null;
+  }
+  if (has("laundry_service")) {   // dry cleaners only: by the label, or a plain laundry service that calls itself a cleaner. Laundromats and carpet cleaners are left out
+    if (c < 0.6 || /laundromat|launderette|lavander|coin|carpet|rug\b|cleaning service|janitor|house ?clean|home clean|maid|duct|window|pressure|linen|uniform|supply|equipment|diaper/i.test(n)) return null;
+    return has("dry_cleaning") || /cleaner|dry ?clean/i.test(n) && !has("laundromat") ? ["dry", ""] : null;
+  }
+  if (has("personal_or_beauty_service")) {   // barbers and hair salons. Nails, skin, brows, tattoos and schools are left out
+    if (c < 0.7 || /school|academy|college|institute|supply|supplies|transplant|surg|medical|restoration|removal|tattoo|\b(pet|dog)s?\b|groom(ing|er)s? (pet|dog)|consult|marketing|software|wholesale|distribut/i.test(n)) return null;
+    if (/barber/i.test(n) || (has("barber") && !/super ?cuts|great clips|fantastic sams|\bsalon\b|nail/i.test(n))) return ["barb", ""];
+    const cut = /\bhair|hair(styl|cut|dress)|\bcuts?\b|clips\b|coiff|blow ?(dry|out)|\bstylist/i.test(n);
+    if (!cut && /nail|brow|lash|skin|facial|esthetic|aesthetic|wax|thread|makeup|massage|\bspa\b|tan(ning)?\b/i.test(n)) return null;
+    return has("hair_salon") || has("barber") && !/nail/i.test(n) || (cut && (has("beauty_salon") || h.length === 2)) ? ["hair", ""] : null;
   }
   if (has("health_care", "eyewear_store")) {   // hospitals, clinics, doctors, dentists and eye care. Counselling, therapy and spas are left out
     if (c < 0.76 || NOTMED.test(n)) return null;
@@ -109,7 +120,7 @@ async function read(x: number, y: number): Promise<Item[]> {
   const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, ""), out: Item[] = [], many: Record<string, number> = {};
   const w8 = (v: Item) => v.c - (v.k === "health" && PERSON.test(v.n) ? 1 : 0);   // the practice before the doctors who share its phone
   for (const v of got.sort((a, b) => w8(b) - w8(a))) {
-    if ((many[v.k] ?? 0) >= (v.k === "food" ? 500 : v.k === "health" ? 400 : 150) || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < (v.k === "food" ? 90 : 250) && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
+    if ((many[v.k] ?? 0) >= (v.k === "food" ? 500 : v.k === "health" || v.k === "hair" ? 400 : 150) || out.some((o) => o.k === v.k && Math.hypot((o.lat - v.lat) * 111e3, (o.lon - v.lon) * 88e3) < (v.k === "food" ? 90 : 250) && ((o.p && o.p === v.p) || key(o.n).startsWith(key(v.n)) || key(v.n).startsWith(key(o.n))))) continue;
     many[v.k] = (many[v.k] ?? 0) + 1; out.push(v);
   }
   return out;
@@ -127,7 +138,7 @@ Deno.serve(async (req) => {
     for (let i = 0; i < l.length; i++) { const v = l.feature(i).properties; if (Number(v.confidence ?? 0) < 0.5) continue; const h = (js(v.taxonomy)?.hierarchy ?? []).join("/"); if (re.test(h)) { r[h] ??= [0, String(v["@name"])]; r[h][0]++; } }
     return reply({ r }, o, 200, 0);
   }
-  const id = `OV8:${x}/${y}`;
+  const id = `OV10:${x}/${y}`;
   const pick = (l: Item[]) => q.get("k") ? l.filter((v) => v.k === q.get("k")) : l;   // pages opened before Dec 29 ask for vets only
   if (memo.has(id)) return reply({ items: pick(memo.get(id)!) }, o);
   const [row] = await sql`select fetched_at, items from private.legis_cache where state = ${id}`.catch(() => []);
