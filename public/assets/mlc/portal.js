@@ -4234,7 +4234,7 @@
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
     var POSTER = tvPoster('Bloomberg');
-    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-two" role="group" aria-label="Open bigger"><button type="button" data-mkdata aria-label="Data: every market, bigger">📊 Data</button><button type="button" data-mktv aria-label="Videos: live TV and new clips">🎬 Videos</button></div></div>';
+    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-two" role="group" aria-label="Open bigger"><button type="button" data-mkdata aria-label="Data: every market, bigger">📊 Data</button><button type="button" data-mktv aria-label="Videos: live TV and new clips">🎬 Videos</button><button type="button" data-mktax aria-label="Taxes: 2027 changes, tips and help">🧾 Taxes</button></div></div>';
     // Dec 30: in the member area the panel is numbers only: no video, every market on its own tab (ALONE is the member area's one-panel view)
     if (ALONE) b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-tabs" role="group" aria-label="Markets">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + !i + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mk-data" tabindex="0" role="region" aria-label="Prices"></div>';
     var mkT = 'us', tabs = b.querySelector('.mk-tabs'), rowsBox = b.querySelector('.mk-data');
@@ -4319,19 +4319,27 @@
     }
     // Dec 29: Market TV: the networks' own free live streams and newest clips, in YouTube's player
     var LIVE_TV = [['UCIALMKvObZNtJ6AmdCLP7Lg', 'Bloomberg'], ['UCEAZeUIeJs0IjQiqTCdVSIg', 'Yahoo Finance']];
+    // Jan 2: Taxes: pick a state; what changes in 2027, tips, official help, videos (taxes.js, loaded when first opened)
+    function taxTab(box) {
+      box.innerHTML = '<p class="mv-note">Loading taxes…</p>'; var hold = box.firstChild;
+      var go = function () { if (hold.isConnected) window.MLCTaxes.open(box, { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, ytGuard: ytGuard, state: function () { return (S.data.facts || Promise.resolve()).then(function (f) { return f && f.state; }); } }); };
+      if (window.MLCTaxes) return go(); if (!document.getElementById('tx-css')) { var c = document.createElement('link'); c.id = 'tx-css'; c.rel = 'stylesheet'; c.href = '/assets/mlc/taxes.css?v=20270102a'; document.head.appendChild(c); }
+      var j = document.createElement('script'); j.src = '/assets/mlc/taxes.js?v=20270102a'; j.onload = go; j.onerror = function () { if (hold.isConnected) hold.textContent = 'Taxes didn’t load. Please try again.'; }; document.head.appendChild(j);
+    }
     function openMoney(tab) {      // d (markets), t (live TV), c (new clips); the member area shows the markets only
       var sub = 'Stocks, currencies, commodities, bonds and crypto · refreshes every 5 minutes', note = 'What guests say is their opinion, not advice.';
       function markets(at) { bigBox = at; at.classList.add('mk-big'); at.addEventListener('click', onFlip); if (data) bigDraw(); else at.innerHTML = '<p class="mv-note">Loading markets…</p>'; }
       if (ALONE) { markets(openDlg('💰', 'Your money', sub, '<div></div>').firstChild); $('#pt-dlg').classList.add('pt-wide'); return; }
-      tabWin({ cls: 'tw-money', ico: '💰', title: 'Your money', sub: sub, tabs: [['d', '📊 Markets'], ['t', '🔴 Live TV'], ['c', '🎬 New clips']], tab: tab || 'd', go: function (k, box) {
-        bigBox = null; if (k === 't') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], note: note }); if (k === 'c') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], onlyClips: true, noChans: true, note: note });
-        box.innerHTML = '<div class="tw-f"><div class="tw-m"></div><div class="tw-p">' + twPanel('t', 'Live TV', 'Bloomberg and Yahoo Finance', '<i class="lv">🔴 LIVE</i>') + twPanel('c', 'New clips', 'CNBC and market experts') + '</div></div>'; markets(box.querySelector('.tw-m'));
+      tabWin({ cls: 'tw-money', ico: '💰', title: 'Your money', sub: sub, tabs: [['d', '📊 Markets'], ['x', '🧾 Taxes'], ['t', '🔴 Live TV'], ['c', '🎬 New clips']], tab: tab || 'd', go: function (k, box) {
+        bigBox = null; $('#pt-dlg-sub').textContent = k === 'x' ? 'Federal and state taxes: what’s new, tips, help and videos' : sub; if (k === 'x') return taxTab(box); if (k === 't') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], note: note }); if (k === 'c') return tvWindow({ into: box, live: LIVE_TV, sets: [['', '']], onlyClips: true, noChans: true, note: note });
+        box.innerHTML = '<div class="tw-f"><div class="tw-m"></div><div class="tw-p">' + twPanel('x', 'Taxes', 'What changes in 2027 for your state, tips and free help', '<span class="txi" aria-hidden="true">🧾</span>') + twPanel('t', 'Live TV', 'Bloomberg and Yahoo Finance', '<i class="lv">🔴 LIVE</i>') + twPanel('c', 'New clips', 'CNBC and market experts') + '</div></div>'; markets(box.querySelector('.tw-m'));
         getJSON(SB + '/functions/v1/market-videos').then(function (x) { var C = (x && x.items) || [], bl = C.filter(function (c) { return /^(Bloomberg|Yahoo)/.test(c.by); })[0], o2 = C.filter(function (c) { return c !== bl; })[0]; twPic(box, 't', bl || C[1]); twPic(box, 'c', o2, o2 ? o2.by + ': ' + o2.title : ''); }).catch(function () { /* the panels still open */ });
       } });
     }
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-mktv]')) return openMoney('t');
       if (e.target.closest('[data-mkdata]')) return openMoney();
+      if (e.target.closest('[data-mktax]')) return openMoney('x');
       if (e.target.closest('[data-tvplay]')) return openMoney('t');
       if (e.target.closest('.mk-spot, .mk-data, .mk-tabs')) return;
       if (!data || e.target.closest('a, button')) return;
