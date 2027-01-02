@@ -85,10 +85,13 @@
   // Dec 24: YouTube preview pictures come through our own server, so Google sees nothing until someone presses play
   function ytThumb(id, sz) { return SB + '/functions/v1/yt-thumb?id=' + encodeURIComponent(id) + '&s=' + (sz === 'hq' ? 'hq' : 'mq'); }
   // Dec 31: "Your day": the top-right panel, one card at a time through the day (day.js)
-  function dayPanel(bl) {
-    var X = dayPanel.x = dayPanel.x || { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, zip: function () { return S.zip; }, town: function () { return S.dayTown || S.zip; }, data: function () { return S.data; },
+  function dayTools() {
+    return { SB: SB, esc: esc, getJSON: getJSON, safeUrl: safeUrl, ytThumb: ytThumb, zip: function () { return S.zip; }, town: function () { return S.dayTown || S.zip; }, data: function () { return S.data; },
       recipes: function () { return S.recipes || getJSON(SB + '/functions/v1/recipes?mix=1'); }, recipe: function (r) { openDlg('🍲', r.title, 'Tonight’s dinner idea', '<div class="rc-b rc-dlg">' + recipeHTML(r) + '</div>'); }, busy: function () { return $('#pt-dlg').open; }, dlg: openDlg, ytGuard: ytGuard,
       video: function (id, t, by) { setTimeout(function () { ytGuard($('#pt-dlg-body'), id); }, 0); openDlg('▶️', by, '', '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(t) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><h3 class="vd-dt">' + esc(t) + '</h3><p class="pc-src">Video from ' + esc(by) + ' on <a href="https://www.youtube.com/watch?v=' + id + '" target="_blank" rel="noopener">YouTube</a>.</p>'); } };
+  }
+  function dayPanel(bl) {
+    var X = dayPanel.x = dayPanel.x || dayTools();
     if (!S.data || !S.data.wx || !/^\d{5}$/.test(S.zip || '')) return;
     var go = function () { S.data.wx.then(function (w) { S.dayTown = w.place ? w.place + ', ' + w.state : ''; }, function () {}).then(function () { if (bl.isConnected) window.MLCDay.show(bl, X); }); };
     if (window.MLCDay) return go(); if (dayPanel.on) return; dayPanel.on = 1;
@@ -3056,9 +3059,26 @@
   }
   // Stretch the last card in each column so every column ends on the same line
   // (not the Markets / things-to-do buttons: they keep their size and leave a gap below)
+  // Jan 1: Sports, in Games' old spot; Games sits under it, beside Today's wellness
+  function sportsPanel(g) {
+    var gm = g.querySelector('.pt-w.games'), wl = g.querySelector('.pt-w.wellness'), s = g.querySelector('.pt-sports');
+    if (wl) { wl.style.gridColumn = ''; wl.style.gridRow = 'span ' + W.wellness.rows; }
+    if (!gm || ALONE || S.editing) { if (s) s.hidden = true; return; }
+    if (!s) {
+      s = document.createElement('section'); s.className = 'pt-sports'; s.setAttribute('aria-label', 'Sports');
+      s.innerHTML = '<div class="bd-h"><span class="bd-ico" aria-hidden="true">🏆</span><div class="bd-ht"><h2>Sports</h2></div><button type="button" class="spx-open" aria-label="Open Sports bigger">⤢ Open</button></div><div class="spx-box"></div>'; gm.before(s);
+      var go = function () { dayPanel.x = dayPanel.x || dayTools(); window.MLCSports.show(s, dayPanel.x); };
+      if (window.MLCSports) go(); else {
+        if (!sportsPanel.on) { sportsPanel.on = 1; var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/sports.css?v=20270101a'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/sports.js?v=20270101a'; document.head.appendChild(j); sportsPanel.js = j; }
+        sportsPanel.js.addEventListener('load', function () { if (s.isConnected) go(); });
+      }
+    }
+    s.hidden = false; s.style.gridColumn = ''; s.style.gridRow = 'span ' + W.games.rows; s.style.order = '';
+  }
   // Dec 21: Weather stacks on top of News in one column (the column after Open houses)
   function stackWeatherNews() {
     var g = $('#pt-grid'); if (!g) return;
+    sportsPanel(g);
     var wx = g.querySelector('.pt-w.weather'), nw = g.querySelector('.pt-w.news');
     [wx, nw, g.querySelector('.pt-w.homes'), g.querySelector('.pt-w.markets')].forEach(function (e) { if (e) e.style.gridColumn = ''; });
     g.style.gridTemplateColumns = '';
@@ -3176,6 +3196,12 @@
       var gmS = g.querySelector('.pt-w.games'), hmR = Math.max(4, end - t2 - mkUp);
       hm.style.gridRow = t2 + ' / span ' + hmR;
       if (gmS && mkUp) gmS.style.gridRow = (t2 + hmR) + ' / span ' + mkUp;
+      // Jan 1: Sports takes that spot; Games moves one row down, beside a narrower Today's wellness
+      var spo = g.querySelector('.pt-sports'), wl = g.querySelector('.pt-w.wellness');
+      if (gmS && mkUp && spo && !spo.hidden && wl) {
+        spo.style.gridColumn = '1'; spo.style.gridRow = gmS.style.gridRow;
+        var r5 = t2 + hmR + mkUp, h5 = W.wellness.rows; gmS.style.gridRow = r5 + ' / span ' + h5; wl.style.gridColumn = '2 / -1'; wl.style.gridRow = r5 + ' / span ' + h5;
+      }
       return;
     }
     wx.style.gridRow = t2 + ' / span ' + wr;
