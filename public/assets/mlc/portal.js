@@ -203,7 +203,7 @@
   var DLG_H = {};
   function dlgClick(b, key, fn) { if (DLG_H[key]) b.removeEventListener('click', DLG_H[key]); DLG_H[key] = fn; b.addEventListener('click', fn); }
   function openDlg(ico, title, sub, html) {
-    var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg', 'mn-big', 'tw-big', 'tw-news', 'tw-money', 'spx-win'); $('#pt-dlg-ico').textContent = ico;   // each big window brings its own look
+    var d = $('#pt-dlg'); d.classList.remove('wx-bigdlg', 'mn-big', 'tw-big', 'tw-news', 'tw-money', 'spx-win', 'fa-win'); $('#pt-dlg-ico').textContent = ico;   // each big window brings its own look
     $('#pt-dlg-h').textContent = title; $('#pt-dlg-sub').textContent = sub || '';
     var ghb = $('#pt-dlg .gh-inline'); if (ghb) ghb.remove(); [].forEach.call(d.querySelectorAll('.ww-sky, .ww-hn'), function (q) { q.remove(); });   // Dec 26: the game "How to play" button belongs to one game only
     var isVid = /class="vd-player/.test(html);
@@ -2861,6 +2861,7 @@
       var hfMode = 'mix';   // Dec 26 (later): a picked tab is only for now: it always starts alternating, Health first
       var hfH = el.querySelector('.pt-w-h h2');
       if (hfH) hfH.innerHTML = '<button type="button" class="hf-tab" data-hf="health" aria-pressed="false">Health</button><span class="hf-amp" aria-hidden="true">·</span><button type="button" class="hf-tab" data-hf="fitness" aria-pressed="false">Fitness</button><span class="hf-amp" aria-hidden="true">·</span><button type="button" class="hf-tab" data-hf="exercises" aria-pressed="false" title="Our own exercise and yoga animations, and the 3D ones">Exercises</button>';
+      if (hfH && !el.querySelector('.hf-aid')) hfH.insertAdjacentHTML('afterend', '<button type="button" class="hf-aid" data-aid aria-label="First aid: what to do in an emergency">⛑️ First aid</button>');   // Jan 2
       var hfLine = function (kind) { el.classList.toggle('hf-fit', kind !== 'health');   // underline the kind that's showing
         el.querySelectorAll('.hf-tab').forEach(function (t) { t.setAttribute('aria-pressed', t.getAttribute('data-hf') === kind ? 'true' : 'false'); });
         sub.innerHTML = kind !== 'health' ? '<span class="hp-src">Exercises · yoga · workouts</span>' : '<span class="hp-src">CDC · NIH · Mayo · WHO</span>';
@@ -2869,6 +2870,7 @@
       hfSet(hfMode); if (hfMode === 'mix') hfLine('health');
       b.addEventListener('mlc-hf-show', function (e) { if (el.getAttribute('data-hf') === 'mix') hfLine(e.detail); });
       el.querySelector('.pt-w-h').addEventListener('click', function (e) {
+        if (e.target.closest('[data-aid]')) { e.stopPropagation(); return openAid(); }
         var t = e.target.closest('.hf-tab'); if (!t) return; e.stopPropagation();
         var md = t.getAttribute('data-hf'); if (md === el.getAttribute('data-hf')) md = 'mix';   // click the kept tab again to alternate
         hfSet(md); b.dispatchEvent(new CustomEvent('mlc-hf', { detail: md }));
@@ -3404,23 +3406,35 @@
       return WDM_PD.map(function (t) { return by[t]; }).filter(function (x) { return x && /^https:\/\/upload\.wikimedia\.org\//.test(x.webm); });
     }).catch(function () { return []; });
   }
+  // Jan 2: First aid (firstaid.js): a window with the steps, and short tips that take turns with the CDC warnings
+  function withAid(f) {
+    if (window.MLCAid) return f(window.MLCAid); if (withAid.q) return withAid.q.push(f); withAid.q = [f];
+    var j = document.createElement('script'); j.src = '/assets/mlc/firstaid.js?v=20270102a'; j.onload = function () { var q = withAid.q; withAid.q = null; q.forEach(function (g) { g(window.MLCAid); }); }; j.onerror = function () { withAid.q = null; }; document.head.appendChild(j);
+  }
+  function openAid(id) { withAid(function (A) { A.open({ openDlg: openDlg, esc: esc }, id); }); }
   function cdcStart(root) {
     var box = root.querySelector('.hp-cdc'); if (!box || box.__on) return; box.__on = true;
     if (!S.hv) S.hv = getJSON(SB + '/functions/v1/health-videos').catch(function () { return { items: [] }; });
     if (!S.supp) S.supp = getJSON(SB + '/functions/v1/supplements').catch(function () { return { sheets: [], fda: [] }; });
     Promise.all([S.hv, S.supp]).then(function (xr) {
       var x = xr[0], fda = ((xr[1] && xr[1].fda) || []).map(function (f) { return { title: f.title, link: f.link, at: f.at, kind: 'FDA supplement alert' }; });
-      var L = (x.warnings || []).concat(fda).filter(function (w) { return w.title; }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }), at = 0, hold = false, t = box.querySelector('.hp-cdc-t'), n = box.querySelector('.hp-cdc-n');
-      if (!L.length) { t.innerHTML = '<span>No new CDC food safety alerts or travel notices this month.</span>'; return; }
+      var L = (x.warnings || []).concat(fda).filter(function (w) { return w.title; }).sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }), at = 0, hold = false, t = box.querySelector('.hp-cdc-t'), n = box.querySelector('.hp-cdc-n'), k = box.querySelector('.hp-cdc-k');
+      withAid(function (A) {   // one tip after each warning, a different one first each time
+        var s = Math.floor(Math.random() * A.tips.length), M = []; for (var i = 0; i < Math.max(L.length, A.tips.length); i++) { if (L.length) M.push(L[i % L.length]); M.push({ aid: A.tips[(s + i) % A.tips.length] }); } var none = !L.length; L = M; at = 0; if (none) run();
+      });
       function paint() {
-        var w = L[at], u = safeUrl(w.link);
+        var w = L[at]; box.classList.toggle('aid', !!w.aid); k.textContent = w.aid ? '⛑️ First aid' : '⚠ CDC'; n.textContent = '';
+        if (w.aid) { t.innerHTML = '<button type="button" class="hp-cdc-line hp-aid" data-aid-id="' + esc(w.aid.id) + '">' + esc(w.aid.tip) + '</button>'; return; }
+        var u = safeUrl(w.link);
         t.innerHTML = '<span class="hp-cdc-line"><b>' + esc(w.kind) + '</b>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(w.title) + '</a>' : esc(w.title)) + (w.at ? '<small>' + esc(ago(w.at)) + '</small>' : '') + '</span>';
-        n.textContent = (at + 1) + ' / ' + L.length;
       }
+      box.addEventListener('click', function (e) { var a = e.target.closest('[data-aid-id]'); if (a) { e.stopPropagation(); openAid(a.getAttribute('data-aid-id')); } });
+      function run() { if (box.__run) return; box.__run = true;
       box.addEventListener('mouseenter', function () { hold = true; }); box.addEventListener('mouseleave', function () { hold = false; });
       box.addEventListener('focusin', function () { hold = true; }); box.addEventListener('focusout', function () { hold = false; });
       setInterval(function () { if (!hold && !document.hidden && box.isConnected) { at = (at + 1) % L.length; paint(); } }, 6000);
-      paint();
+      paint(); }
+      if (L.length) run(); else t.innerHTML = '<span>No new CDC food safety alerts or travel notices this month.</span>';
     });
   }
   // ---------- Dec 26: exercise animations, one per muscle group (drawn here: a side-view figure, the worked muscles glow) ----------
