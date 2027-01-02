@@ -1493,7 +1493,7 @@
   function openSchools() {
     var go = function () { window.MLCSchools.open({ openDlg: openDlg, esc: esc, num: num, mi: mi, miles: miles, getJSON: getJSON, loadMapLibre: loadMapLibre, SB: SB, SBH: SBH }, S.zip); };
     if (window.MLCSchools) return go();
-    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20270102a'; sc.onload = go;
+    var sc = document.createElement('script'); sc.src = '/assets/mlc/schools.js?v=20270102b'; sc.onload = go;
     sc.onerror = function () { openDlg('🏫', 'Schools & essentials by ZIP', '', '<p class="pt-empty">This couldn’t load. Try again in a minute.</p>'); }; document.head.appendChild(sc);
   }
   function openHomeMap() {

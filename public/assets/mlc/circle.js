@@ -210,7 +210,7 @@
       getJSON: function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); },
       openDlg: function (i, t, s, h) { var b = w.querySelector('.hszb'); b.innerHTML = h; return b; },
       loadMapLibre: function () { if (window.maplibregl) return Promise.resolve(); if (!gl) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css'; document.head.appendChild(l); gl = js('https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js'); } return gl; } };
-    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20270102a')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
+    (window.MLCSchools ? Promise.resolve() : js('/assets/mlc/schools.js?v=20270102b')).then(function () { window.MLCSchools.open(X, z); }).catch(function () { w.hidden = true; });
   }
   function empty(i, t, a) { return '<div class="none">' + ic(i) + '<p>' + t + '</p>' + (a || '') + '</div>'; }
   // the Messages panel itself is inbox.js: friend chats and page notes in one list, answered in place
