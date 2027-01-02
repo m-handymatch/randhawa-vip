@@ -233,7 +233,7 @@
     seen: function (x) { if (x.t === 'chat') db.rpc('mlc_mark_read', { p_other: x.id }).then(function () { loadFriends(true); }); else db.from('agent_leads').update({ is_read: true }).eq('id', x.id).then(function (r) { if (!r.error) loadNotes().then(homeMsgs); }); },
     calBtn: function (q) { return calBtn(q.k, q, q.line); }, toCal: function (k) { toCal(k); },
     changed: function () { window.MLCDesk.notes(); }, shareNote: function (n) { window.MLCShare.open(n); },
-    toCalNow: function (q) { go('cal'); var x = window.MLCCal.make(q); if (q.own) { x.title = String(q.text).replace(/^[-*•\s]+/, '').slice(0, 80); x.note = ''; x.kind = 'me'; x.src = null; } if (q.plan) { x.title = String(q.text).slice(0, 80); x.note = q.plan.slice(0, 500); } window.MLCCal.draft(x); }
+    toCalNow: function (q) { go('cal'); var x = window.MLCCal.make(q); if (q.own) { x.title = String(q.text).replace(/^[-*•\s]+/, '').slice(0, 80); x.note = ''; x.kind = 'me'; x.src = null; } if (q.link) { x.title = String(q.text).slice(0, 80); x.note = q.plan.slice(0, 500); x.place = q.place; x.link = q.link; } window.MLCCal.draft(x); }
   };
   $('home').addEventListener('click', function (e) {
     var g = function (k) { var x = e.target.closest('[data-' + k + ']'); return x && x.dataset[k]; }, v;
