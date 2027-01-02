@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     if (req.method === "POST") { const [k] = await sql`select value from private.app_settings where key = 'morning_key'`; if (!k?.value || req.headers.get("x-import-key") !== k.value) return send({ error: "no" }, 401); const b = await req.json().catch(() => ({})); try { return send(b.step === "check" ? await check() : await find()); } catch (e) { return send({ error: String((e as Error).message).slice(0, 120) }, 502); } }
     if (req.method !== "GET") return send({ error: "method" }, 405);
     if (!memo || Date.now() - memo.at > 10 * 60e3) {   // at most five from one channel; the groups take turns, most watched first
-      const r = await sql`with c as (select *, row_number() over (partition by channel order by views desc) k from private.morning_videos), g as (select *, row_number() over (partition by grp order by views desc) o from c where k <= 5) select id, title, by, grp, minutes, lang from g order by o, grp limit 1200`; memo = { at: Date.now(), b: { items: r.map((v) => [v.id, v.title, v.by, v.grp, v.minutes, v.lang]) } };
+      const r = await sql`with c as (select *, row_number() over (partition by channel order by views desc) k from private.morning_videos), g as (select *, row_number() over (partition by grp order by views desc) o from c where k <= 5) select id, title, by, grp, minutes, lang from g order by o, grp limit 1200`; memo = { at: Date.now(), b: { items: r.filter((v) => !NO.test(v.title) && !NO.test(v.by)).map((v) => [v.id, v.title, v.by, v.grp, v.minutes, v.lang]) } };
     } return send(memo.b, 200, 1800);
   } catch (e) { console.error("morning-videos", String((e as Error).message || e).slice(0, 200)); return send({ items: [] }, 502); }
 });
