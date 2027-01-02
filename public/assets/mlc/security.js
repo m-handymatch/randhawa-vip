@@ -27,7 +27,7 @@
       ['Notes from visitors come to you', 'They show in your Messages, not on the page. The site’s administrator can also see them.']]],
     ['me', 'Private page', 'Why you have one: a place for your own things, away from what neighbors see', [
       ['It opens only when you’re signed in', 'Everything below the line “Only you can see this” stays off your public page.'],
-      ['Only you', 'Private calendar, your notes, saved links, and Costs & Expenses.'],
+      ['Only you', 'Private calendar, your notes, saved links, and Costs & Expenses. My Favorite Places too, until you choose to share it.'],
       ['You and one friend', 'Chats can be read by the two people in them.'],
       ['Friends you pick', 'A shared note or photo is seen only by friends, and stops when you stop sharing or remove them. They could still have kept a copy.']]]];
   function e(s) { return s.replace(/&/g, '&amp;'); }
