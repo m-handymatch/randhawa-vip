@@ -1,9 +1,11 @@
 // Games with friends (Jan 1): the rules, run on the server so nobody can see another hand or make an illegal move.
 // start(g, n, opts) -> state S;  act(S, seat, move) changes S or throws a sentence;  view(S, seat) what that seat may see (-1: not seated);
 // bot(S, seat) -> a move.  S.turn: seats to act now.  S.over: null or { win: [seats], why }.  Cards are 0..51: suit = c / 13 (♣♦♥♠), rank = c % 13 (0 = two).
+import { mahjong } from './mahjong.mjs';
 export const GAMES = {
   chess: { name: 'Chess', min: 2, max: 2 }, go: { name: 'Go', min: 2, max: 2 },
   hearts: { name: 'Hearts', min: 4, max: 4, bots: 1 }, spades: { name: 'Spades', min: 4, max: 4, bots: 1 }, bridge: { name: 'Bridge', min: 4, max: 4, bots: 1 }, poker: { name: 'Poker', min: 2, max: 6, bots: 1 },
+  mahjong: { name: 'Mahjong', min: 4, max: 4, bots: 1 },
   sudoku: { name: 'Sudoku race', min: 1, max: 8, race: 1 }, words: { name: 'Word search race', min: 1, max: 8, race: 1 },
 };
 export const rnd = (n) => { const a = new Uint32Array(1), lim = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; };
@@ -222,7 +224,7 @@ const words = {
   view: (S, s) => ({ ...race.view(S, s), th: S.th, n: S.w.length, g: s >= 0 && S.st[s] ? S.g : null, w: s >= 0 && S.st[s] ? S.w : null }),
 };
 
-const E = { chess, go, hearts, spades, bridge, poker, sudoku, words };
+const E = { chess, go, hearts, spades, bridge, poker, mahjong, sudoku, words };
 export function start(g, n, opts = {}) { const S = { game: g, n: 0, turn: [], over: null }; E[g].start(S, n, opts); return S; }
 export function act(S, seat, m) { if (S.over) no('This game is over.'); if (!m || typeof m !== 'object') no('That move isn’t allowed.'); E[S.game].act(S, seat, m); if (S.over) S.turn = []; }
 export const view = (S, seat) => ({ turn: S.turn, over: S.over, ...E[S.game].view(S, seat) });

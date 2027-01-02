@@ -24,6 +24,7 @@ const nameOf = async (u: string) => { const [p] = await sql`select coalesce(null
 const people = (S: J[]) => S.filter((s) => !s.b), uids = (S: J[]) => [...new Set(S.filter((s) => s.u && !s.hid).map((s) => s.u))];
 const won = (g: string, s: J): number[] => {   // who leads when a game is stopped early
   if (g === "poker") { const m = Math.max(...s.P.map((p: J) => p.ch + (s.ph === "bet" ? p.put : 0))); return s.P.map((p: J, i: number) => [p.ch + (s.ph === "bet" ? p.put : 0), i]).filter(([c]: number[]) => c === m).map(([, i]: number[]) => i); }
+  if (g === "mahjong") { const m = Math.max(...s.tot); return [0, 1, 2, 3].filter((i) => s.tot[i] === m); }
   if (g === "hearts") { const m = Math.min(...s.tot); return [0, 1, 2, 3].filter((i) => s.tot[i] === m); } const [a, b] = s.team; return a === b ? [] : a > b ? [0, 2] : [1, 3];
 };
 function out(r: J, me: number, u: string | null) {
@@ -69,7 +70,7 @@ Deno.serve(async (req) => {
         if (!host) throw new Say("Only the person who set up the game can start it."); if (s) throw new Say("It has already started."); if (!G.bots) throw new Say("Waiting for someone to join.");
         const want = r.game === "poker" ? Math.max(S.length, Math.min(6, q.bots ? Math.max(4, S.length + 1) : S.length)) : 4; if (want < 2) throw new Say("You need at least two players."); const free = BOTS.filter((n) => !S.some((x) => x.n === n)); while (S.length < want) S.push({ n: free.shift()!, b: 1 }); s = start(r.game, S.length, r.opts); run(s, isBot);
       } else if (q.a === "move") { need(); if (!s) throw new Say("The game hasn’t started."); rule(() => act(s, me, q.m)); rule(() => run(s, isBot)); if (G.race && q.m?.a === "p") moved = false; }
-      else if (q.a === "auto") { need(); if (!s || s.over || !G.bots || !s.turn.length) throw new Say("There’s nobody to play for."); if (Date.now() - +new Date(r.moved_at) < 60000) throw new Say("Give them a minute first."); for (const i of s.turn.slice()) if (i !== me) rule(() => act(s, i, bot(s, i))); run(s, isBot); }
+      else if (q.a === "auto") { need(); if (!s || s.over || !G.bots || !s.turn.length) throw new Say("There’s nobody to play for."); if (Date.now() - +new Date(r.moved_at) < 60000) throw new Say("Give them a minute first."); for (const i of s.turn.slice()) if (i !== me && s.turn.includes(i)) rule(() => act(s, i, bot(s, i))); run(s, isBot); }
       else if (q.a === "end") { need(); if (!host) throw new Say("Only the person who set up the game can end it."); if (!s || s.over || !G.bots) throw new Say("There’s nothing to end."); s.over = { win: won(r.game, s), why: "ended" }; s.turn = []; }
       else if (q.a === "again") { need(); if (!s?.over) throw new Say("Finish this one first."); const o = { ...r.opts }; if (r.game === "chess" || r.game === "go") o.w = 1 - (r.game === "chess" ? s.w : s.B); for (const x of S) x.hid = false; s = start(r.game, S.length, o); run(s, isBot); }
       else if (q.a === "leave") {
