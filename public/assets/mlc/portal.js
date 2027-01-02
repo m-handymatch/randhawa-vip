@@ -3069,7 +3069,7 @@
       s.innerHTML = '<div class="bd-h"><span class="bd-ico" aria-hidden="true">🏆</span><div class="bd-ht"><h2>Sports</h2></div><button type="button" class="spx-open" aria-label="Open Sports bigger">⤢ Open</button></div><div class="spx-box"></div>'; gm.before(s);
       var go = function () { dayPanel.x = dayPanel.x || dayTools(); window.MLCSports.show(s, dayPanel.x); };
       if (window.MLCSports) go(); else {
-        if (!sportsPanel.on) { sportsPanel.on = 1; var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/sports.css?v=20270101b'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/sports.js?v=20270101b'; document.head.appendChild(j); sportsPanel.js = j; }
+        if (!sportsPanel.on) { sportsPanel.on = 1; var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = '/assets/mlc/sports.css?v=20270101b'; document.head.appendChild(c); var j = document.createElement('script'); j.src = '/assets/mlc/sports.js?v=20270101c'; document.head.appendChild(j); sportsPanel.js = j; }
         sportsPanel.js.addEventListener('load', function () { if (s.isConnected) go(); });
       }
     }

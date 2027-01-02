@@ -124,7 +124,10 @@
       if (D.spxV != null) { show(+D.spxV, true); b.querySelector('.spw-pl').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     });
     document.addEventListener('mlc-tv-stop', function off() { if (!box.isConnected) return document.removeEventListener('mlc-tv-stop', off); var f = b.querySelector('.spw-pl iframe'); if (f) show(0); });
-    d.addEventListener('close', function () { stop(); box.remove(); d.classList.remove('spx-win'); done(); }, { once: true });
+    d.addEventListener('close', function off() {
+      if (d.open && box.isConnected) return;   // the browser reports a close late: this one belongs to the window before
+      d.removeEventListener('close', off); stop(); if (box.isConnected) d.classList.remove('spx-win'); box.remove(); done();
+    });
     tiles(); draw(false, o);
   }
   window.MLCSports = { show: function (sec, x) {
