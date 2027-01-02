@@ -2658,10 +2658,8 @@
   // (free, no key) feels-like, humidity, gusts, UV, air quality, sunrise and sunset for the ZIP's centre
   // Dec 30: Storm Gap (stormgap.app, by Freestyle Web Solutions): when to drive over the mountain passes. A link only: its terms allow
   // links and say nothing about showing it inside other sites. Shown October 15 to May 15, in the states it covers.
-  function stormGap(st) {
-    var P = { CA: 'to Tahoe', NV: 'to Tahoe', CO: 'the I-70 passes', WA: 'the Cascades', OR: 'the Cascades' }[st], d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
-    if (!P || (md > 515 && md < 1015)) return '';
-    return '<a class="wx-sg" href="https://stormgap.app/" target="_blank" rel="noopener" title="Storm Gap: a free forecast of the best time to cross the passes. Always check official road conditions too."><span aria-hidden="true">🏔️</span><b>Storm Gap</b><small>Best time to cross ' + esc(P) + '</small><i aria-hidden="true">↗</i></a>';
+  function gapTo(st) {
+    var P = { CA: 'to Tahoe', NV: 'to Tahoe', CO: 'the I-70 passes', WA: 'the Cascades', OR: 'the Cascades' }[st], d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); return !P || (md > 515 && md < 1015) ? '' : P;
   }
   function wxMore(b, x) {
     if (!b || !b.isConnected || b.querySelector('.wx-more')) return;
@@ -2669,12 +2667,8 @@
     var p0 = (x.days || [])[0], det = p0 && p0.detail ? String(p0.detail) : '';
     var txt = det ? '<p class="wx-det" title="' + esc(det) + '"><b>' + esc(p0.name) + ':</b> ' + esc(det) + '</p>' : '';
     var cell = function (k, v, t) { return v == null || v === '' ? '' : '<div' + (t ? ' title="' + esc(t) + '"' : '') + '><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
-    box.innerHTML = txt + '<div class="wx-grid"></div><div class="wx-go">' + (x.lat == null ? '' : '<button type="button" class="wx-sky" aria-label="View from space: satellite pictures and wind flow"><span aria-hidden="true">🛰️</span><b>View from space</b></button>') + stormGap(x.state) + '</div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
+    box.innerHTML = txt + '<div class="wx-grid"></div><div class="wx-go"><button type="button" class="wx-vd" data-wxt="v"><span aria-hidden="true">▶</span><b>Videos</b></button>' + (x.lat == null ? '' : '<button type="button" class="wx-sky" data-wxt="s" aria-label="View from space"><span aria-hidden="true">🛰️</span><b>From space</b></button>') + (gapTo(x.state) ? '<button type="button" class="wx-sg" data-wxt="g"><span aria-hidden="true">🏔️</span><b>Storm Gap</b></button>' : '') + '</div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
     if (x.lat == null) return;
-    box.querySelector('.wx-sky').addEventListener('click', function (e) {   // Jan 1: NOAA's satellite loop (sky.js)
-      e.stopPropagation(); var go = function () { window.MLCSky.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre }, { lat: x.lat, lon: x.lon, state: x.state, town: x.place, place: [x.place, x.state].filter(Boolean).join(', ') }); }; if (window.MLCSky) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/sky.js?v=20270101f'; sc.onload = go; document.head.appendChild(sc);
-    });
     var ll = 'latitude=' + (+x.lat).toFixed(3) + '&longitude=' + (+x.lon).toFixed(3);
     var f1 = getJSON('https://api.open-meteo.com/v1/forecast?' + ll + '&current=apparent_temperature,relative_humidity_2m,wind_gusts_10m,dew_point_2m,pressure_msl,visibility&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch').catch(function () { return null; });
     var f2 = getJSON('https://air-quality-api.open-meteo.com/v1/air-quality?' + ll + '&current=us_aqi,pm2_5&timezone=auto').catch(function () { return null; });
@@ -2739,44 +2733,12 @@
       return out;
     });
   }
-  function wxVidSetup(el) {
-    clearTimeout(el.__wxT); clearInterval(el.__wxI);
-    el.__wxT = setTimeout(function () { if (!S.wxBack && el.isConnected && !document.hidden) wxVidShow(el, true); }, 30000);
-  }
-  function wxVidBack(el) {
-    clearInterval(el.__wxI); S.wxBack = true;
-    var v = el.querySelector('.wxv'); if (v) v.remove();
-    el.classList.remove('wxv-on');
-  }
-  function wxVidShow(el, auto) {
-    wxVidList().then(function (list) {
-      if (!list.length || !el.isConnected || (auto && S.wxBack)) return;
-      var b = el.querySelector('[data-body]'), at = 0, box = el.querySelector('.wxv');
-      if (!box) { box = document.createElement('div'); box.className = 'wxv'; b.appendChild(box); }
-      el.classList.add('wxv-on');
-      function paint() {
-        var v = list[at];
-        box.innerHTML = '<div class="wxv-top"><span class="wxv-lbl">' + (v.nb ? '\ud83c\udfd8\ufe0f From your neighbors' : '▶ Weather videos') + ' <small>' + (at + 1) + ' / ' + list.length + '</small></span>' +
-          '<button type="button" class="wxv-back">☁ Back to weather</button></div>' +
-          '<button type="button" class="wxv-pic" aria-label="Play: ' + esc(v.title) + '"><img class="bg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><img class="fg" alt="" referrerpolicy="no-referrer" src="' + ytThumb(v.id, 'mq') + '"><span class="vd-play" aria-hidden="true">▶</span></button>' +
-          '<div class="wxv-cap"><button type="button" class="wxv-nav" data-d="-1" aria-label="Previous video">‹</button><p><b>' + esc(v.title) + '</b><span>' + esc(v.by || '') + '</span></p><button type="button" class="wxv-nav" data-d="1" aria-label="Next video">›</button></div>';
-      }
-      function cycle() { clearInterval(el.__wxI); el.__wxI = setInterval(function () { if (!document.hidden) { at = (at + 1) % list.length; paint(); } }, 9000); }
-      box.onclick = function (e) {
-        e.stopPropagation();
-        if (e.target.closest('.wxv-back')) { wxVidBack(el); return; }
-        var n = e.target.closest('.wxv-nav'); if (n) { at = (at + (+n.dataset.d) + list.length) % list.length; paint(); cycle(); return; }
-        if (e.target.closest('.wxv-pic')) {   // Dec 25: play in the big pop-up, like the other videos
-          var v = list[at];
-          setTimeout(function () { ytGuard($('#pt-dlg-body'), v.id); }, 0);
-          openDlg('▶', v.by || 'Weather video', v.at ? new Date(v.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '',
-            '<div class="vd-player"><iframe src="https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&modestbranding=1" title="' + esc(v.title) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
-            '<h3 class="vd-dt">' + esc(v.title) + '</h3><p class="pc-src">Video from ' + esc(v.by || '') + ' on <a href="https://www.youtube.com/watch?v=' + v.id + '" target="_blank" rel="noopener">YouTube</a>.' +
-            (v.nb ? ' Posted by someone nearby, found by YouTube search. <button type="button" class="wx-hide" data-id="' + v.id + '">Not weather? Hide this clip</button>' : '') + '</p>');
-        }
-      };
-      paint(); cycle();
-    }).catch(function () { /* no videos: keep the forecast */ });
+  // Jan 1: the card opens one big Weather window (weather.js): forecast, videos, view from space and Storm Gap. It no longer turns into videos by itself.
+  function openWx(tab) {
+    Promise.resolve(S.data.wx).then(function (x) {
+      if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101a'; sc.onload = go; document.head.appendChild(sc);
+    }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
     var hb = e.target.closest && e.target.closest('.wx-hide');
@@ -2785,18 +2747,15 @@
       try { localStorage.setItem('mlc-wx-hide', JSON.stringify(hs.slice(-200))); } catch (x) { /* storage blocked */ }
       hb.outerHTML = '<span class="wx-hidden">Hidden. It won\u2019t show here again.</span>'; return;
     }
-    var o = e.target.closest && e.target.closest('.wxv-open'); var el = o && o.closest('.pt-w.weather');
-    if (el) { e.stopPropagation(); S.wxBack = false; wxVidShow(el, false); return; }
-    var h = e.target.closest && e.target.closest('.pt-w.weather.wxv-on .pt-w-h'); if (h) wxVidBack(h.closest('.pt-w'));
+    var o = e.target.closest && e.target.closest('.pt-w.weather'); if (!o || e.target.closest('.pt-w-ctl, a')) return; var t = e.target.closest('[data-wxt]'); if (t || !e.target.closest('button, input')) openWx(t ? t.dataset.wxt : 'f');
   });
 
   function bodyFor(w, el) {
     var b = el.querySelector('[data-body]'), sub = el.querySelector('[data-sub]'), d = S.data, zip = S.zip;
-    if (w.t === 'weather') wxVidSetup(el);
     if (w.t === 'weather') fill(b, d.wx, function (x) {
       var h = x.hourly || [], now = h[0], days = (x.days || []);
       if (!now && !days.length) return '<p class="pt-empty">No forecast right now.</p>';
-      sub.innerHTML = '<span class="wx-pl" title="' + esc(x.place + ', ' + x.state) + '">' + esc(x.place + ', ' + x.state) + '</span><button type="button" class="wxv-open" title="Watch weather videos" aria-label="Watch weather videos">▶<span class="wxv-w"> Videos</span></button>';
+      sub.innerHTML = '<span class="wx-pl" title="' + esc(x.place + ', ' + x.state) + '">' + esc(x.place + ', ' + x.state) + '</span><button type="button" class="wxv-open" data-wxt="f" title="Open the full forecast" aria-label="Open the full forecast">⤢<span class="wxv-w"> Open</span></button>';
       var pairs = [], i = days[0] && !days[0].day ? 1 : 0;
       if (i === 1) pairs.push({ name: 'Tonight', lo: days[0].temp, short: days[0].short, day: false });
       for (; i < days.length && pairs.length < 3; i += 2) pairs.push({ name: pairs.length || i ? days[i].name.replace(/^This /, '').replace(/ Night$/, '') : 'Today', hi: days[i].temp, lo: days[i + 1] && days[i + 1].temp, short: days[i].short, pop: days[i].pop, day: true });
