@@ -4248,7 +4248,9 @@
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
     var POSTER = tvPoster('Bloomberg');
-    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-two" role="group" aria-label="Open bigger"><button type="button" data-mkdata aria-label="Data: every market, bigger">📊 Data</button><button type="button" data-mktv aria-label="Videos: live TV and new clips">🎬 Videos</button><button type="button" data-mktax aria-label="Taxes: 2027 changes, tips and help">🧾 Taxes</button></div></div>';
+    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div></div>';
+    // Jan 2: no buttons: numbers on top, video below, half each; a click on the numbers opens everything (Markets, Taxes, Live TV, New clips)
+    if (!ALONE) { sec.classList.add('half'); var sm = b.querySelector('.mk-sum'); sm.tabIndex = 0; sm.setAttribute('role', 'button'); sm.setAttribute('aria-label', 'Open Your money: markets, taxes, live TV and clips'); sm.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMoney(); } }); }
     // Dec 30: in the member area the panel is numbers only: no video, every market on its own tab (ALONE is the member area's one-panel view)
     if (ALONE) b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-tabs" role="group" aria-label="Markets">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + !i + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mk-data" tabindex="0" role="region" aria-label="Prices"></div>';
     var mkT = 'us', tabs = b.querySelector('.mk-tabs'), rowsBox = b.querySelector('.mk-data');
@@ -4271,13 +4273,14 @@
     }
     function sumHTML() {
       var F = data.funds || [], fs = function (sym) { return F.filter(function (f) { return f.sym === sym; })[0]; };
-      var spy = fs('SPY'), gld = fs('GLD'), t10 = data.treasury && data.treasury.list.filter(function (y) { return y.name === '10-year'; })[0], btc = data.crypto && data.crypto.list.filter(function (c) { return c.sym === 'BTC'; })[0];
+      var spy = fs('SPY'), qqq = fs('QQQ'), dia = fs('DIA'), gld = fs('GLD'), t10 = data.treasury && data.treasury.list.filter(function (y) { return y.name === '10-year'; })[0], btc = data.crypto && data.crypto.list.filter(function (c) { return c.sym === 'BTC'; })[0];
       return [
         ['S&P 500', spy ? pc(spy.pct) : '<span class="mk-p">–</span>', spy ? money(spy.price) + ' SPY' : 'needs key'],
+        qqq && !ALONE && ['Nasdaq 100', pc(qqq.pct), money(qqq.price) + ' QQQ'], dia && !ALONE && ['Dow Jones', pc(dia.pct), money(dia.price) + ' DIA'],
         ['10-yr Treasury', t10 ? '<span class="mk-p">' + t10.yield.toFixed(2) + '%</span>' : '–', t10 && t10.bps != null ? (t10.bps > 0 ? '+' : '') + t10.bps + ' bps' : ''],
         ['Gold', gld ? pc(gld.pct) : '<span class="mk-p">–</span>', gld ? money(gld.price) + ' GLD' : 'needs key'],
         ['Bitcoin', btc ? pc(btc.pct) : '–', btc ? money(btc.price) : '']
-      ].map(function (t) { return '<div class="mk-tile"><small>' + t[0] + '</small>' + t[1] + '<em>' + esc(t[2]) + '</em></div>'; }).join('');
+      ].filter(Boolean).map(function (t) { return '<div class="mk-tile"><small>' + t[0] + '</small>' + t[1] + '<em>' + esc(t[2]) + '</em></div>'; }).join('');
     }
     // Dec 29: top 5 winners and losers among the S&P 500: day, week or month so far
     function moversHTML() {
@@ -4351,9 +4354,6 @@
       } });
     }
     sec.addEventListener('click', function (e) {
-      if (e.target.closest('[data-mktv]')) return openMoney('t');
-      if (e.target.closest('[data-mkdata]')) return openMoney();
-      if (e.target.closest('[data-mktax]')) return openMoney('x');
       if (e.target.closest('[data-tvplay]')) return openMoney('t');
       if (e.target.closest('.mk-spot, .mk-data, .mk-tabs')) return;
       if (!data || e.target.closest('a, button')) return;
