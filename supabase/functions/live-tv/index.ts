@@ -1,14 +1,15 @@
 // mylocalcircle.us: which live stream is a TV channel showing right now? (Jan 2). GET ?ch=UC...,UC... -> { at, live: { channel: videoId | null } }.
 // Why: YouTube's own "whatever is live" player refuses a channel that runs several live shows at once, and a stream's ID changes when the station restarts it.
 // How: the known stream is checked with YouTube's official service (one small question for all of them, every 10 minutes); only when it has ended does it look
-// through the channel's list of live shows, and after that a search, at most every 3 hours (100 of the 10,000 a day). Only the national channels this site already shows. Nothing about visitors is read or kept.
+// through the channel's list of live shows, and after that a search, at most every 3 hours (100 of the 10,000 a day). Only channels this site already shows. Nothing about visitors is read or kept.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import postgres from "npm:postgres@3.4.4";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 2, idle_timeout: 20 }), KEY = Deno.env.get("YOUTUBE_KEY") || "", API = "https://www.googleapis.com/youtube/v3/";
 // deno-lint-ignore no-explicit-any
 type Any = any;
 // national channels with the stream each was last seen on; a channel not listed here isn't looked up
-const KNOWN: Record<string, string> = { UCIALMKvObZNtJ6AmdCLP7Lg: "QB5BNdBFujE", "UCEAZeUIeJs0IjQiqTCdVSIg": "KQp-e_XQnDE", UCeY0bbntWzzVIaj2z3QigXg: "SqO0I8_51YI",
+// (the last three are local stations that stream around the clock, KTVU FOX 2 first)
+const KNOWN: Record<string, string> = { "UCVhtkN7-c8mA8GXEoxS4YQw": "", UCinjnmQEwCddOudyCC1v7qA: "", "UC-BSVXejMFhhml4V_VyoGxg": "", UCIALMKvObZNtJ6AmdCLP7Lg: "QB5BNdBFujE", "UCEAZeUIeJs0IjQiqTCdVSIg": "KQp-e_XQnDE", UCeY0bbntWzzVIaj2z3QigXg: "SqO0I8_51YI",
   UCknLrEdhRCp1aegoMqRaCZg: "LuKwFajn37U", "UCQfwfsi5VrQ8yKZ-UWmAEFg": "HvZt-nh9sGg", "UCNye-wNBqNL5ZzHSJj3l8Bg": "gCNeDWCI0vo" };
 const ALLOW = new Set(Object.keys(KNOWN));
 type Row = { id: string | null; ok: number; looked: number };
@@ -23,7 +24,7 @@ async function onAir(ids: string[]): Promise<Map<string, Any>> {
 }
 let memo: { at: number; d: Record<string, Row> } | null = null, busy: Promise<Record<string, Row>> | null = null;
 async function load(): Promise<Record<string, Row>> {
-  if (memo) return memo.d; const o = (await sql`select items from private.legis_cache where state = 'LIVETV'`.catch(() => []))[0]; const d: Record<string, Row> = o?.items || {}; for (const c in KNOWN) d[c] ||= { id: KNOWN[c], ok: 0, looked: 0 }; return d;
+  if (memo) return memo.d; const o = (await sql`select items from private.legis_cache where state = 'LIVETV'`.catch(() => []))[0]; const d: Record<string, Row> = o?.items || {}; for (const c in KNOWN) d[c] ||= { id: KNOWN[c] || null, ok: 0, looked: 0 }; return d;
 }
 async function refresh(want: string[]): Promise<Record<string, Row>> {
   const d = { ...(await load()) }, now = Date.now(); for (const c of want) d[c] ||= { id: null, ok: 0, looked: 0 };
