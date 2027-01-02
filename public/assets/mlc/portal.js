@@ -2673,7 +2673,7 @@
     if (x.lat == null) return;
     box.querySelector('.wx-sky').addEventListener('click', function (e) {   // Jan 1: NOAA's satellite loop (sky.js)
       e.stopPropagation(); var go = function () { window.MLCSky.open({ openDlg: openDlg, esc: esc, SB: SB }, { lat: x.lat, lon: x.lon, state: x.state, town: x.place, place: [x.place, x.state].filter(Boolean).join(', ') }); }; if (window.MLCSky) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/sky.js?v=20270101a'; sc.onload = go; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/sky.js?v=20270101b'; sc.onload = go; document.head.appendChild(sc);
     });
     var ll = 'latitude=' + (+x.lat).toFixed(3) + '&longitude=' + (+x.lon).toFixed(3);
     var f1 = getJSON('https://api.open-meteo.com/v1/forecast?' + ll + '&current=apparent_temperature,relative_humidity_2m,wind_gusts_10m,dew_point_2m,pressure_msl,visibility&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch').catch(function () { return null; });
