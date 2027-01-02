@@ -31,7 +31,7 @@
       show: [['all', 'Everyone'], ['current', 'License not lapsed'], ['trouble', 'Lapsed or suspended'], ['suspended', 'Suspended from Medi-Cal'], ['new', 'New in the last 90 days']] },
     movers: { about: 'California movers in the federal motor carrier register. Private to you. A mover that only works inside California needs a state permit, which isn’t in this list. Complaints aren’t published as a download.', q: 'Name or USDOT number', one: 'mover', many: 'movers',
       show: [['all', 'Active movers'], ['good', 'Licensed between states, 5+ years'], ['trouble', 'Inactive or in trouble'], ['everyone', 'Every company that hauls household goods']] },
-    finance: { about: 'Complaints Californians sent to the Consumer Financial Protection Bureau in the past three years. Private to you. Big companies get more complaints, so compare the shares, not the totals. Complaints aren’t verified.', q: 'Company name', one: 'company', many: 'companies',
+    finance: { about: 'Complaints Californians sent to the Consumer Financial Protection Bureau in the past three years. Private to you. Big companies get more complaints, so compare the shares, not the totals. Complaints aren’t verified, and a jump can simply follow a merger.', q: 'Company name', one: 'company', many: 'companies',
       show: [['all', 'Every company'], ['good', 'Handles complaints well'], ['trouble', 'Late or getting worse']] } };
   function mark(t) { return t === 1 ? '<span class="bl-n g">Good</span>' : t === -1 ? '<span class="bl-n r">Check</span>' : '<span class="bl-n m">Neutral</span>'; }
   function pct(a, b) { return b ? Math.round(100 * a / b) + '%' : '–'; }
