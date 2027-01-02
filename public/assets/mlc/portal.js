@@ -2668,7 +2668,7 @@
     var p0 = (x.days || [])[0], det = p0 && p0.detail ? String(p0.detail) : '';
     var txt = det ? '<p class="wx-det" title="' + esc(det) + '"><b>' + esc(p0.name) + ':</b> ' + esc(det) + '</p>' : '';
     var cell = function (k, v, t) { return v == null || v === '' ? '' : '<div' + (t ? ' title="' + esc(t) + '"' : '') + '><span>' + esc(k) + '</span><b>' + v + '</b></div>'; };
-    box.innerHTML = txt + '<div class="wx-grid"></div><div class="wx-go"><button type="button" class="wx-vd" data-wxt="v"><span aria-hidden="true">▶</span><b>Videos</b></button>' + (x.lat == null ? '' : '<button type="button" class="wx-sky" data-wxt="s" aria-label="View from space"><span aria-hidden="true">🛰️</span><b>From space</b></button>') + (gapTo(x.state) ? '<button type="button" class="wx-sg" data-wxt="g"><span aria-hidden="true">🏔️</span><b>Storm Gap</b></button>' : '') + '</div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
+    box.innerHTML = txt + '<div class="wx-grid"></div><div class="wx-go">' + (x.lat == null ? '' : '<button type="button" class="wx-tv" data-wxt="t" aria-label="Travel: flights and roads"><span aria-hidden="true">✈️</span><b>Travel</b></button>') + '<button type="button" class="wx-vd" data-wxt="v"><span aria-hidden="true">▶</span><b>Videos</b></button>' + (x.lat == null ? '' : '<button type="button" class="wx-sky" data-wxt="s" aria-label="View from space"><span aria-hidden="true">🛰️</span><b>From space</b></button>') + (gapTo(x.state) ? '<button type="button" class="wx-sg" data-wxt="g"><span aria-hidden="true">🏔️</span><b>Storm Gap</b></button>' : '') + '</div><p class="wx-src">Forecast: National Weather Service · details: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p>';
     if (x.lat == null) return;
     var ll = 'latitude=' + (+x.lat).toFixed(3) + '&longitude=' + (+x.lon).toFixed(3);
     var f1 = getJSON('https://api.open-meteo.com/v1/forecast?' + ll + '&current=apparent_temperature,relative_humidity_2m,wind_gusts_10m,dew_point_2m,pressure_msl,visibility&daily=uv_index_max,sunrise,sunset,precipitation_sum&timezone=auto&forecast_days=1&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch').catch(function () { return null; });
@@ -2739,7 +2739,7 @@
   function openWx(tab) {
     Promise.resolve(S.data.wx).then(function (x) {
       if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, hours: wxHours, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101d'; sc.onload = go; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101e'; sc.onload = go; document.head.appendChild(sc);
     }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
