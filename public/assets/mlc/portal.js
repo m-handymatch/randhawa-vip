@@ -2739,7 +2739,7 @@
   function openWx(tab) {
     Promise.resolve(S.data.wx).then(function (x) {
       if (!x) return; var go = function () { window.MLCWx.open({ openDlg: openDlg, esc: esc, SB: SB, loadMapLibre: loadMapLibre, wxIcon: wxIcon, ytThumb: ytThumb, ytGuard: ytGuard, vids: wxVidList, hours: wxHours, gap: gapTo(x.state) }, x, tab); }; if (window.MLCWx) return go();
-      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101h'; sc.onload = go; document.head.appendChild(sc);
+      var sc = document.createElement('script'); sc.src = '/assets/mlc/weather.js?v=20270101i'; sc.onload = go; document.head.appendChild(sc);
     }).catch(function () { /* no forecast to open */ });
   }
   document.addEventListener('click', function (e) {
