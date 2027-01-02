@@ -65,7 +65,7 @@ async function board(la: number, lo: number, st: string) {
   return { at: Date.now(), faa: ev.status === "fulfilled", airports: near.map((a) => ({ id: a.id, town: a.town, st: a.st, mi: Math.round(a.mi), ev: by.has(a.id) ? events(by.get(a.id)) : [], later: L[a.id] || null, wx: weather(M.get(a.wx)) || null })), nation, soon, chains: st === "CA" ? (ch.status === "fulfilled" ? ch.value : { ok: false, list: [] }) : null, bart: bay ? { ok: bart.status === "fulfilled", notes } : null };
 }
 
-const LINE = /^[A-Z]{3}\d{1,4}[A-Z]{0,2}$/;   // an airline flight. Anything else is shown without its name: private planes are somebody's own.
+const LINE = /^(?!CHP|CMD|RCH|PAT|CNV|EVAC)[A-Z]{3}\d{1,4}[A-Z]{0,2}$/;   // an airline flight. Anything else is shown without its name: private planes are somebody's own, and police and military planes are at work.
 const plane = (a: Any) => { const c = clip(a.flight, 9), line = LINE.test(c); return { c: line ? c : null, h: a.category === "A7", la: +(+a.lat).toFixed(4), lo: +(+a.lon).toFixed(4), t: Math.round(a.track ?? a.true_heading ?? 0), alt: typeof a.alt_baro === "number" ? a.alt_baro : 0, mph: a.gs ? Math.round(a.gs * 1.151) : null, up: Math.abs(a.baro_rate || 0) < 300 ? 0 : Math.sign(a.baro_rate), m: line ? clip(a.t, 5) : null }; };
 const last = new Map<string, { at: number; d: Any }>();
 async function air(path: string, secs: number): Promise<Any> {   // adsb.lol limits how fast it can be asked: try again once, then use positions up to two minutes old
