@@ -2014,7 +2014,7 @@ input.sdk-c:focus { outline: none; background: #FEF9C3; }
 .pt-w.health .hf-tab:hover { opacity: .85; }
 .pt-w.health .hf-tab[aria-pressed="true"] { opacity: 1; border-bottom-color: currentColor; }
 .pt-w.health.hf-pin .hf-tab[aria-pressed="true"] { border-bottom-width: 3px; }   /* kept to one kind: a slightly heavier line */
-.pt-w.health .hf-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 3px; }
+.pt-w.health .hf-tab:focus-visible { outline: 2px solid #16240A; outline-offset: 2px; border-radius: 3px; }
 .pt-w.health .hf-amp { opacity: .55; }
 .pt-w.health[data-hf="fitness"] .hp-cdc { display: none; }
 /* Dec 26: Politics panel: New in 2027 */
@@ -2748,8 +2748,14 @@ html.pt-only .pt-money .mk-tv { display: none; } html.pt-only .pt-money .mk-tabs
 /* Jan 2: Your money: numbers and video share the panel half and half, no buttons */
 .pt-money.half .mo-b { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 10px 10px; } .pt-money.half .mk-sum { padding: 0; grid-auto-rows: minmax(0, 1fr); min-height: 0; } .pt-money.half .mk-sum .mk-tile { align-content: center; }
 .pt-money.half .mk-spot { padding: 0; margin: 0; min-height: 0; display: flex; } .pt-money.half .mk-scr { flex: 1; min-height: 0; height: auto; } .pt-money.half .mk-sum:focus-visible { outline: 3px solid #F3B33D; outline-offset: 2px; border-radius: 10px; }
-/* Jan 2: the heartbeat line in the Health heading moves slowly across, in fluorescent lemon */
-.pt-w.health .pt-w-h::after { left: 0; right: auto; width: calc(100% + 150px); opacity: .95; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 36' fill='none' stroke='%23E8FF00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 19h42l5-5 5 5h9l4 4 7-19 8 27 6-15 4 3h14l5-6 5 6h36'/%3E%3C/svg%3E") left 14px / 150px 30px repeat-x; filter: drop-shadow(0 0 3px rgba(232, 255, 0, .75)); animation: hfLine 12s linear infinite; will-change: transform; }
-@keyframes hfLine { from { transform: translateX(-150px); } to { transform: translateX(0); } }
-.pt-w.health .hf-tab { opacity: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 6px rgba(0, 0, 0, .35); }
-@media (prefers-reduced-motion: reduce) { .pt-w.health .pt-w-h::after { animation: none; } }
+/* Jan 2: the Health panel in fluorescent lemon; the words in the heading move slowly, the heartbeat line stays still */
+.pt-grid .pt-w.health, .pt-grid .pt-w.health.hf-fit { background: #EDFF3B; border-color: #C6DB00; }
+.pt-w.health .pt-w-h { background: linear-gradient(100deg, #E4FF00 0%, #F4FF57 60%, #DDF500 100%); border-bottom: 1px solid #C6DB00; } .pt-w.health .pt-w-h::before { display: none; }
+.pt-w.health .pt-w-h::after { left: 0; right: 0; width: auto; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 36' fill='none' stroke='%23E11D48' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 19h42l5-5 5 5h9l4 4 7-19 8 27 6-15 4 3h14l5-6 5 6h36'/%3E%3C/svg%3E") left 14px / 150px 30px repeat-x; }
+.pt-w.health .hf-roll { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+.pt-w.health .hf-track { display: inline-flex; animation: hfRoll 18s linear infinite; will-change: transform; } .pt-w.health .hf-set { display: inline-flex; align-items: center; flex: none; } .hf-roll:hover .hf-track, .hf-roll:focus-within .hf-track { animation-play-state: paused; }
+@keyframes hfRoll { to { transform: translateX(-25%); } }
+.pt-w.health .hf-tab { opacity: 1; color: #16240A; text-shadow: none; } .pt-w.health .hf-tab[aria-pressed="true"] { text-decoration-color: #E11D48; border-color: #E11D48; } .pt-w.health .hf-amp { opacity: 1; color: #16240A; margin: 0 7px; }
+.pt-w.health .pt-w-sub, .pt-w.health .hp-src { color: #16240A !important; }
+.pt-w.health .wd2-media, .pt-w.health.hf-fit .wd2-media { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #A9BC00, 0 8px 18px -8px rgba(70, 80, 0, .5); }
+@media (prefers-reduced-motion: reduce) { .pt-w.health .hf-track { animation: none; } }
