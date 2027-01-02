@@ -3137,7 +3137,7 @@
       // Dec 26: Did you know moved to the bottom row (Quiz's old spot); a "Your money" panel holds this spot for the next idea
       if (dy) { dy.style.gridColumn = ''; dy.style.gridRow = 'span 9'; }
       var mo = g.querySelector('.pt-money');
-      if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div><button type="button" class="mk-tv" data-mktv>\ud83d\udcfa Market TV</button></div><div class="mo-b"></div>'; pk.after(mo); moneyPanel(mo); }   // Dec 26: markets
+      if (!mo) { mo = document.createElement('section'); mo.className = 'pt-money'; mo.setAttribute('aria-label', 'Your money'); mo.innerHTML = '<div class="bd-h"><span class="bd-ico mo-ico" aria-hidden="true">\ud83d\udcb0</span><div class="bd-ht"><h2>Your money</h2></div></div><div class="mo-b"></div>'; pk.after(mo); moneyPanel(mo); }   // Dec 26: markets
       mo.hidden = false; mo.style.gridColumn = '4'; mo.style.gridRow = (span + 1) + ' / span ' + R2;
       S.top2 = top2;
       [[mk, top2], [hm, top2], [nw, span + 1]].forEach(function (a) { var e = a[0]; if (e) { e.dataset.top = String(a[1]); rowSpan(e, e.dataset.rows || (e.style.gridRow.match(/(\d+)\s*$/) || [0, 8])[1]); } });
@@ -4241,7 +4241,7 @@
     var TABS = [['us', 'Stocks'], ['fx', 'Currencies'], ['commod', 'Commodities'], ['world', 'Global'], ['bonds', 'Bonds'], ['crypto', 'Crypto']];
     // Dec 29: upper half: four headline numbers (a click opens every market); lower half: Bloomberg live, then the clips button
     var POSTER = tvPoster('Bloomberg');
-    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-btns"><button type="button" class="mk-clipb" data-mktv>⤢ Open bigger</button><button type="button" class="mk-clipb" data-mkclips aria-label="New clips from CNBC and experts">🎬 New clips →</button></div></div>';
+    b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-spot"><div class="mk-scr">' + POSTER + '</div><div class="mk-two" role="group" aria-label="Open bigger"><button type="button" data-mkdata aria-label="Data: every market, bigger">📊 Data</button><button type="button" data-mktv aria-label="Videos: live TV and new clips">🎬 Videos</button></div></div>';
     // Dec 30: in the member area the panel is numbers only: no video, every market on its own tab (ALONE is the member area's one-panel view)
     if (ALONE) b.innerHTML = '<div class="mk-sum"><p class="mv-note">Loading markets…</p></div><div class="mk-tabs" role="group" aria-label="Markets">' + TABS.map(function (t, i) { return '<button type="button" data-mkt="' + t[0] + '" aria-pressed="' + !i + '">' + t[1] + '</button>'; }).join('') + '</div><div class="mk-data" tabindex="0" role="region" aria-label="Prices"></div>';
     var mkT = 'us', tabs = b.querySelector('.mk-tabs'), rowsBox = b.querySelector('.mk-data');
@@ -4339,6 +4339,7 @@
     sec.addEventListener('click', function (e) {
       if (e.target.closest('[data-mktv]')) return openTV();
       if (e.target.closest('[data-mkclips]')) return openTV(true);
+      if (e.target.closest('[data-mkdata]')) return openMoney();
       if (e.target.closest('[data-tvplay]')) return tvInline(scr, LIVE_TV[0], openTV.bind(null, false));
       if (e.target.closest('.mk-spot, .mk-data, .mk-tabs')) return;
       if (!data || e.target.closest('a, button')) return;
